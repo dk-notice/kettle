@@ -203,8 +203,8 @@ ${lines.join("\n")}
  * binomial shift to central moments, Fei's collision with the consistent forcing scheme (Eq. 5,
  * A3, A5, A6), the shift back, and the populations rebuilt with M⁻¹. Same signature as the BGK
  * `relax`; `u` is (j + F/2) / rho (Eq. 9); `eta` is the pseudopotential force's consistency term
- * on the diagonal second moments (Fei et al. 2020, Eq. 14), which are a pure trace. The collision lines mirror collideCentral in
- * src/physics/cascaded.js, which the CPU copy calls.
+ * on the diagonal second moments (Fei et al. 2020, Eq. 14), which are a pure trace. The collision
+ * lines mirror collideCentral in src/physics/cascaded.js, which the CPU copy calls.
  * @param {VelocitySet} C
  * @returns {string}
  */

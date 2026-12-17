@@ -35,7 +35,9 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   omega: omegaFor(0.01), // shear relaxation rate 1/tau, here for viscosity 0.01 (physics/cascaded.js)
   collision: "cascaded", // the default; "bgk" for comparisons
   rates: { bulk: 1, third: 1, fourth: 1 }, // the cascaded collision's other rates (these are the defaults)
-  phase: { fluid: PAPERS_FLUID, temperature: T, sigma: SIGMA }, // leave out for no force
+  // The liquid-vapor force; leave out for none. Its imports, and the settings two-phase runs
+  // are tested with, are on liquid-vapor-force.md.
+  phase: { fluid: PAPERS_FLUID, temperature: T, sigma: SIGMA },
   external: forces, // optional: Float32Array, [fx, fy, fz, unused] per cell
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it

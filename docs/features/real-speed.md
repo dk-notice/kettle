@@ -7,8 +7,10 @@ physics. From the benchmark's measured kernels it builds a table: for each grid 
 full steps a second the GPU manages, the steps a second real speed needs, the fraction of real
 speed, the bubble size and the liquid's viscosity.
 
-Some of the rows measured in Chrome on the Apple M4 Max (step 1b), Esoteric Pull with the force
-plus the finite-difference temperature update, lattice gravity 3×10⁻⁵:
+Some of the rows measured in Chrome on the Apple M4 Max (step 1b, with that step's stand-in
+force; the Peng-Robinson force of step 3a ran at the same speed, and the table was not measured
+again), Esoteric Pull with the force plus the finite-difference temperature update, lattice
+gravity 3×10⁻⁵:
 
 | Grid | Cell | Cube edge | Full steps / s | Needed / s | Real speed | Bubbles across |
 |---|---|---|---|---|---|---|

@@ -73,10 +73,16 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
   if (FORCED) {
     // Li et al. 2016 review, Eq. 75.
     let s = interaction(c);
-    force = -params.g * psi[c.n] * s;
+    let psi_here = psi[c.n];
+    force = -params.g * psi_here * s;
     // The consistency term (Fei et al. 2020, Eq. 15): 2 sigma |F|² / (psi² (1/s_b - 1/2)), where
-    // |F|² / psi² is G² |s|², so no division by a psi that may be zero. Cascaded only.
-    eta = 2.0 * params.sigma * params.g * params.g * dot(s, s) / (1.0 / params.omega_bulk - 0.5);
+    // |F|² / psi² is G² |s|², so no division by psi; zero where psi is zero, as consistencyEta
+    // in src/physics/pseudopotential.js. Cascaded only.
+    eta = select(
+      2.0 * params.sigma * params.g * params.g * dot(s, s) / (1.0 / params.omega_bulk - 0.5),
+      0.0,
+      psi_here == 0.0,
+    );
   }
   if (EXTERNAL) {
     force += params.external_scale * external_force[c.n].xyz;

@@ -138,6 +138,8 @@ export async function createCollideStream(device, dims, scheme, options) {
   const { omega, phase, external, precision = "f32", collision = "cascaded" } = options;
   const rates = ratesFor(omega, options.rates);
   const forced = phase !== undefined;
+  // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
+  if (forced && !(rates.bulk < 2)) throw new Error("with the force, the bulk rate must be below 2");
   const cells = dims.nx * dims.ny * dims.nz;
   const popBytes = precision === "f16" ? 2 : 4;
   const latticeBytes = aligned(cells * Q * popBytes);

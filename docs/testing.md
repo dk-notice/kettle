@@ -71,7 +71,8 @@ The full log is `build/test.log`.
     Peng-Robinson force, a slab of liquid in its vapor settles at the Maxwell construction's
     densities at 0.86 Tc: liquid within 2%, vapor within 5% (*proposed*), and no longer changing.
     Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
-    densities at other σ, Fei et al. 2020's among them. Not checked: curved interfaces, surface
+    densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
+    condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces, surface
     tension, mass drift (step 3b), lower viscosities (step 6), a temperature that varies (step 7).
 
 

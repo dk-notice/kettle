@@ -17,7 +17,7 @@ On a flat slab of liquid in its vapor, at 0.86 Tc with σ = 0.111:
 | Liquid density | 6.4991 | 6.4992 | −0.002% |
 | Vapor density | 0.37889 | 0.37960 | −0.19% |
 
-From 0.65 to 0.95 Tc the liquid stays within 0.01% and the vapor within 2.7%
+From 0.65 to 0.95 Tc the liquid stays within 0.02% and the vapor within 2.7%
 ([flat-slab report page](../validation/flat-slab.md)).
 
 ## How to use it
@@ -40,7 +40,9 @@ const lattice = await createCollideStream(device, dims, "esoteric-pull", {
 });
 ```
 
-Leave `phase` out for a fluid with no force. Start a two-phase run from densities near the
+Leave `phase` out for a fluid with no force. Leave `sigma` out and it is 0: the fluid still
+separates, but its vapor settles far from the Maxwell construction's density (9% thin already
+at σ = 0.095). Start a two-phase run from densities near the
 Maxwell construction's, joined by a tanh profile about 5 cells wide (as the flat-slab suite
 does): a sharp step can be unstable.
 
@@ -74,6 +76,8 @@ does): a sharp step can be unstable.
 
 ## Known limits
 
+- **σ = 0.111 is for the papers' fluid at viscosity 0.1.** Another fluid (other a, b or acentric
+  factor) needs σ tuned again on the flat slab; Li, Luo & Li 2013 change it with a.
 - **One temperature for the whole grid.** A temperature per cell comes with heat, in step 7.
 - **Flat interfaces only so far.** Surface tension, the Laplace law, spurious currents around a
   droplet and long-run mass drift are step 3b. In one trial run during step 3a a slab's total
@@ -85,15 +89,20 @@ does): a sharp step can be unstable.
 - **Below about 0.75 Tc** the interface is under 3 cells wide and leftover velocities grow (10⁻³
   at 0.65 Tc, against 4×10⁻⁶ at 0.86 Tc); nothing below 0.65 Tc was tried.
 - ψ is set to zero where p_EOS exceeds ρ/3 (liquid squeezed past about ρ = 9), where no real ψ
-  exists. No run so far has reached it.
+  exists, and the consistency term with it. No run so far has reached it.
+- **Nothing stops a run that blows up.** A density at or above 1/b (10.5 for the papers' fluid)
+  makes the pressure, and so ψ, infinite, and the grid fills with NaN without an error. Check
+  the result of a run started far from equilibrium.
+- With the force, the bulk rate s_b must be below 2 (the consistency term divides by
+  1/s_b − 1/2); `createCollideStream` refuses otherwise.
 
 ## Decisions
 
 - **σ = 0.111, not Fei et al. 2020's 0.102** (step 3a). Tuned on the flat slab at 0.86 Tc, where
   it puts the vapor within 0.2% of Maxwell; 0.102 leaves it 5.2% thin there and 20% thin at
-  0.75 Tc. The mechanical stability condition of Li, Luo & Li 2013, evaluated numerically for
-  this fluid, predicts the same (−4.6% at 0.102, +0.4% at 0.111), so the difference is not a
-  fault in this code. The paper doesn't say how its value was tuned. Step 3b's surface tension
+  0.75 Tc. The mechanical stability condition of Li, Luo & Li 2013, which the flat-slab suite
+  evaluates for this fluid, predicts the same (−4.6% at 0.102, +0.4% at 0.111), so the
+  difference is not a fault in this code. The paper doesn't say how its value was tuned. Step 3b's surface tension
   may differ a little from Fei's 0.066 because of it.
 - **The consistency term without a separate surface-tension knob** (recommended, owner OK'd,
   2026-12-17): this is Fei et al. 2020's scheme as published. Li & Luo 2013's surface-tension
@@ -102,7 +111,8 @@ does): a sharp step can be unstable.
   densities came out the same with every rate at 1; the paper's rates are used so later
   comparisons with it are like for like.
 - **The stand-in ψ of step 1b was deleted** (step 3a): the benchmark's force rows now run the real
-  force, above the critical temperature so the rest state stays uniform while it is timed. In
+  force (without σ's term in the BGK rows), above the critical temperature so the rest state
+  stays uniform while it is timed. In
   Chrome on the M4 Max the simulation's kernel ran at 2,025 MLUPS at 128³ and 1,989 at 256³,
   the same as with the stand-in.
 - **Pass marks, proposed for the engineer to approve:** at 0.86 Tc, liquid within 2% and vapor

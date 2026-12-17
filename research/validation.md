@@ -18,7 +18,7 @@ lets results be compared with theirs directly.
 |---|---|---|---|
 | Coexistence densities | bulk averages either side of a flat interface (a slab, not a droplet: Laplace pressure shifts droplet densities), swept over T/Tc | graphs only (Li, Luo & Li, PRE 2013, arXiv 1211.6932, read) | *proposed:* liquid within 2%, vapor within 5% of Maxwell |
 | Laplace law | Δp = p_in − p_out for R ≈ 15–40; fit Δp against 1/R; slope = surface tension σ | used by every boiling paper to get σ | *proposed:* R² > 0.99, intercept near 0 |
-| Spurious currents | max \|u\| around a still droplet | 3D, 0.86 Tc: ≈ 7×10⁻⁴ (arXiv 2201.06039); 2D table in Li 2013 rises with density ratio and falls 15–20× with a wider interface | *proposed:* max \|u\| < 1×10⁻³ at 0.86 Tc |
+| Spurious currents | max \|u\| around a still droplet | 3D, 0.86 Tc: ≈ 7×10⁻⁴ (arXiv 2201.06039); 2D table in Li 2013 rises with density ratio and falls 15–20× with a wider interface | *proposed:* max \|u\| < 2×10⁻³ at 0.86 Tc, against the 1.8×10⁻³ Fei et al. 2020 report with the cascaded collision (was 1×10⁻³; changed 2026-12-17, `docs/plan.md`) |
 | Mass | total mass over time | exact in theory | *proposed:* drift < 1×10⁻⁶ relative over 10⁵ steps (float32) |
 
 ## Step 2: walls, gravity, contact angle, hysteresis

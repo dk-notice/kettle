@@ -14,13 +14,17 @@
 // them): at 0.86 Tc, liquid within 2% and vapor within 5% of Maxwell. Other temperatures are
 // reported without a mark: sigma is tuned at 0.86 Tc.
 //
-// Takes about ten seconds: fourteen runs of 30,000 steps, each to a settled interface.
+// The report also shows what the mechanical stability condition of Li, Luo & Li 2013 predicts
+// for each sigma, worked out here on the CPU: a check on the force that is independent of the
+// simulation.
+//
+// Takes a few seconds: eighteen runs of 30,000 steps, each to a settled interface.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
-import { coexistence } from "../../src/physics/maxwell.js";
-import { criticalPoint, PAPERS_FLUID } from "../../src/physics/peng_robinson.js";
-import { SIGMA } from "../../src/physics/pseudopotential.js";
+import { coexistence, spinodals } from "../../src/physics/maxwell.js";
+import { criticalPoint, PAPERS_FLUID, pressure } from "../../src/physics/peng_robinson.js";
+import { G, psi, SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
@@ -175,6 +179,62 @@ async function runSlab(device, t, sigma) {
   };
 }
 
+/**
+ * Bisection for a root of f between a and b, where f changes sign.
+ * @param {(x: number) => number} f @param {number} a @param {number} b
+ * @returns {number}
+ */
+function bisect(f, a, b) {
+  const fa = f(a);
+  if ((fa > 0) === (f(b) > 0)) throw new Error("bisect: the ends don't bracket a root");
+  for (let k = 0; k < 60; k++) {
+    const m = 0.5 * (a + b);
+    if ((f(m) > 0) === (fa > 0)) a = m;
+    else b = m;
+  }
+  return 0.5 * (a + b);
+}
+
+/**
+ * The densities a flat interface settles at for a given sigma, by the mechanical stability
+ * condition (Li, Luo & Li 2013): both phases at one pressure p0, and
+ * ∫ (p0 - p_EOS) psi' / psi^(1 + eps) drho = 0 from vapor to liquid, with
+ * eps = -2 (alpha + 24 G sigma) / beta = -16 G sigma for nearest-neighbour interactions
+ * (alpha = 0, beta = 3; the paper's example: sigma = 0.125, G = -1 gives eps = 2). The integral
+ * is taken as ∫ (p0 - p_EOS) d(psi^-eps), up to a constant factor, so it needs no derivative of
+ * psi. The Maxwell construction is the same integral with drho / rho² in place of d(psi^-eps).
+ * @param {number} t T/Tc @param {number} sigma
+ * @returns {{ rhoL: number, rhoV: number }}
+ */
+function mechanicalStability(t, sigma) {
+  const fluid = PAPERS_FLUID;
+  const temperature = t * criticalPoint(fluid).Tc;
+  const phase = { fluid, temperature };
+  const eps = -16 * G * sigma;
+  const p = (/** @type {number} */ rho) => pressure(rho, temperature, fluid);
+  const spinodal = spinodals(temperature, fluid);
+  /** @param {number} p0 @returns {{ rhoL: number, rhoV: number }} the two densities at p0 */
+  const densitiesAt = (p0) => ({
+    rhoV: bisect((rho) => p(rho) - p0, 1e-9, spinodal.vapor),
+    rhoL: bisect((rho) => p(rho) - p0, spinodal.liquid, 0.999 / fluid.b),
+  });
+  /** @param {number} p0 @returns {number} the integral, by the midpoint rule */
+  const integral = (p0) => {
+    const { rhoL, rhoV } = densitiesAt(p0);
+    const n = 4000, h = (rhoL - rhoV) / n;
+    let sum = 0, before = psi(rhoV, phase) ** -eps;
+    for (let k = 0; k < n; k++) {
+      const after = psi(rhoV + (k + 1) * h, phase) ** -eps;
+      sum += (p0 - p(rhoV + (k + 0.5) * h)) * (after - before);
+      before = after;
+    }
+    return sum;
+  };
+  // p0 lies between the pressures at the two spinodals (or zero, if the liquid one is negative).
+  const lowest = Math.max(p(spinodal.liquid), 0) + 1e-9;
+  return densitiesAt(bisect(integral, lowest, p(spinodal.vapor) * (1 - 1e-9)));
+}
+
 /** @param {number} x a fraction @returns {string} signed percent; a third decimal below 0.1% */
 const percent = (x) =>
   `${x >= 0 ? "+" : "−"}${Math.abs(100 * x).toFixed(Math.abs(x) < 1e-3 ? 3 : 2)}%`;
@@ -210,6 +270,14 @@ Deno.test("flat slab: the liquid and vapor densities settle at the Maxwell const
   const settled = ref.change <= SETTLED;
   const verdict = (/** @type {boolean} */ ok) => (ok ? "pass" : "**fail**");
 
+  // What theory predicts for each sigma, and how fast the simulated vapor density moves with it.
+  const predicted = SIGMA_SWEEP.map((sigma) => {
+    const { rhoL, rhoV } = mechanicalStability(T_REF, sigma);
+    return { sigma, errL: rhoL / ref.maxwellL - 1, errV: rhoV / ref.maxwellV - 1 };
+  });
+  const first = bySigma[0], last = /** @type {Slab} */ (bySigma.at(-1));
+  const perThousandth = (last.rhoV - first.rhoV) / ref.maxwellV / (last.sigma - first.sigma) / 1000;
+
   const md = `# Flat slab: coexistence densities
 
 Step 3a's validation of the force that separates liquid from vapor: the pseudopotential
@@ -224,7 +292,7 @@ tanh profile ${START_WIDTH} cells wide, and run ${STEPS.toLocaleString("en-US")}
 interface has no Laplace pressure, so the two bulk densities should be exactly the
 [Maxwell construction](equation-of-state.md)'s. Each bulk density is the mean over the middle
 half of its phase. Settings are Fei et al. 2020's: viscosity ${NU}, s_b = ${RATES.bulk}, s_3 =
-s_4 = ${RATES.third}, fluid a = 2/49, b = 2/21, ω = 0.344. The tuning number σ is ${SIGMA},
+s_4 = ${RATES.third}, fluid a = 2/49, b = 2/21, acentric factor 0.344. The tuning number σ is ${SIGMA},
 this project's own (see "Choosing σ").
 
 ## Summary
@@ -270,8 +338,8 @@ left anywhere is ${ref.maxSpeed.toExponential(1)}.
 
 The same σ at every temperature; no pass mark, since σ is tuned at ${T_REF} Tc. The last column
 is the largest change of either density over the final ${SETTLE_STEPS.toLocaleString("en-US")}
-steps: the run at ${T_REF} Tc must be under ${SETTLED}; the coldest runs, with the thinnest
-interfaces and the largest leftover velocities, are still moving a little more than that.
+steps: the run at ${T_REF} Tc must be under ${SETTLED}; some of the colder runs, with thinner
+interfaces and larger leftover velocities, are still moving a little more than that.
 
 ${
     table(
@@ -305,13 +373,16 @@ ${
 ## Choosing σ
 
 σ scales the consistency term; the method tunes it until the simulated densities match Maxwell's.
-At ${T_REF} Tc the vapor density moves by about 0.55% for each 0.001 of σ, the liquid's hardly
-at all:
+At ${T_REF} Tc the vapor density moves by about ${(100 * perThousandth).toFixed(2)}% for each
+0.001 of σ, the liquid's hardly at all. The last column is what the mechanical stability
+condition of Li, Luo & Li 2013 predicts for the vapor: the integral that fixes a flat
+interface's densities for a given σ (here ε = 16σ), evaluated numerically for this fluid. It
+is worked out from the equation of state alone, so it checks the simulated force independently.
 
 ${
     table(
-      ["σ", "ρl against Maxwell", "ρv against Maxwell"],
-      bySigma.map((r) => [
+      ["σ", "ρl against Maxwell", "ρv against Maxwell", "ρv predicted by theory"],
+      bySigma.map((r, k) => [
         r.sigma === SIGMA
           ? `**${r.sigma}** (used)`
           : r.sigma === FEI_SIGMA
@@ -319,6 +390,7 @@ ${
           : r.sigma,
         percent(r.rhoL / r.maxwellL - 1),
         percent(r.rhoV / r.maxwellV - 1),
+        percent(predicted[k].errV),
       ]),
     )
   }
@@ -339,10 +411,9 @@ ${
     )
   }
 
-The paper does not say how its value was tuned. The mechanical stability condition of Li, Luo &
-Li 2013 (the integral that fixes the densities for a given σ, here with ε = 16σ) predicts the
-same: evaluated numerically for this fluid at ${T_REF} Tc, it gives the vapor −4.6% from Maxwell
-at σ = 0.102 and +0.4% at 0.111.
+The paper does not say how its value was tuned. Theory and simulation agree that ${FEI_SIGMA}
+is too low for a flat interface (the table above); Li, Luo & Li 2013 themselves use σ = 0.11
+and 0.114 in their own tests, with another equation of state.
 
 ## Not covered here
 
@@ -408,10 +479,11 @@ at σ = 0.102 and +0.4% at 0.111.
           points: bySigma.map((r) => [r.sigma, 100 * (r.rhoV / r.maxwellV - 1)]),
         },
         {
-          name: "Maxwell",
+          name: "mechanical stability (theory)",
           style: "line",
-          points: [[SIGMA_SWEEP[0], 0], [SIGMA_SWEEP.at(-1) ?? 0, 0]],
+          points: predicted.map((r) => [r.sigma, 100 * r.errV]),
         },
+        { name: "Maxwell", style: "line", points: [[first.sigma, 0], [last.sigma, 0]] },
       ],
     },
   });
