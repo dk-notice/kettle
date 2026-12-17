@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0, 1a and 1b done; step 2a in progress.
+**Status:** steps 0 to 2a done; step 2b is next.
 
 # Part 1 — a boiling kettle
 
@@ -23,31 +23,14 @@ Throughout, each step:
   can read without running anything.
 
 Pass marks marked *proposed* come from `research/validation.md` and are for the engineer
-reviewing the physics to approve before the step is built. Sources are in `research/`. The plan
+reviewing the physics to approve. Until then, steps are built and tested with the proposed marks,
+and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 2a — Cascaded collision and one-phase flow
+### 2b — Equation of state
 
 Step 2 was split in two (recommended, owner OK'd, 2026-12-16): the collision and its checks
-first, the equation of state after.
-
-- **Cascaded collision** on D3Q19 with central moments and its consistent forcing (Fei, Luo & Li
-  2018), the model of Fei's 3D pool boiling and its GPU port. Chosen over MRT because real speed
-  needs a liquid viscosity 10–50 times lower than the published runs use (ν ≈ 0.002–0.008
-  against 0.1), where central-moment models are more stable; JAX-LaB implements the same model,
-  for cross-checking numbers. Written out direction by direction like step 1b's kernels
-  (`src/sim/unrolled.js`), for both streaming schemes, and timed on the benchmark page against
-  BGK: step 1b's real-speed table assumes it costs about the same.
-- Checked on problems with exact answers, on the periodic grid (no walls until step 5):
-  Taylor-Green vortex decay driven by Fei's time-dependent force (the viscosity and the forcing
-  together), and Kolmogorov flow, a steady flow driven by a sine-wave force (the forcing).
-  *Proposed:* viscosity and velocity profile within 1%, at the published viscosity ν = 0.1.
-  Taylor-Green is also swept down to ν ≈ 0.002 and the report says where it stays stable and
-  accurate, without a pass mark.
-- The owner sees: the first validation report, a Markdown page with SVG charts in
-  `docs/validation/`, readable on GitHub.
-
-### 2b — Equation of state
+(2a, done), then this.
 
 - Peng-Robinson equation of state and the Maxwell construction on the CPU, over a range of T/Tc,
   checked against published values (ρl ≈ 6.5, ρv ≈ 0.38, p_sat ≈ 0.0185 at 0.86 Tc with a = 2/49,

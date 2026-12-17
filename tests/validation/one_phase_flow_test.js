@@ -136,6 +136,7 @@ async function taylorGreen(device, nu) {
         num += flow[4 * n] * ex + flow[4 * n + 1] * ey;
         den += ex * ex + ey * ey;
       }
+      // Projection on the starting field, so 1 at the start: the amplitude relative to u0.
       const amplitude = num / den;
       if (!Number.isFinite(amplitude)) {
         stable = false;
@@ -320,7 +321,7 @@ ${
         {
           name: "simulation",
           style: "dots",
-          points: tgCurve.map(([t, a]) => [t, a / 0.01]),
+          points: tgCurve,
         },
         {
           name: "exact, exp(−νK²t)",
@@ -342,7 +343,7 @@ ${
           points: tg.filter((r) => r.stable).map((r) => [r.nu, Math.max(Math.abs(r.error), 1e-6)]),
         },
         {
-          name: "pass mark at ν = 0.1 (proposed)",
+          name: "1%: proposed pass mark, ν = 0.1 only",
           style: "line",
           points: [[0.002, PASS_MARK], [0.1, PASS_MARK]],
         },

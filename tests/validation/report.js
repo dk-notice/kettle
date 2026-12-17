@@ -74,7 +74,8 @@ export function svgChart({ title, xLabel, yLabel, series, logX = false, logY = f
   /** @param {number[]} v @param {boolean} log @returns {[number, number]} */
   const range = (v, log) => {
     let lo = Math.min(...v), hi = Math.max(...v);
-    if (log) return [10 ** Math.floor(Math.log10(lo)), 10 ** Math.ceil(Math.log10(hi))];
+    // Half a step of room either side, so points and lines stay off the frame.
+    if (log) return [10 ** Math.floor(Math.log10(lo / 1.5)), 10 ** Math.ceil(Math.log10(hi * 1.5))];
     if (lo === hi) [lo, hi] = [lo - 1, hi + 1];
     const pad = (hi - lo) * 0.05;
     return [lo - pad, hi + pad];

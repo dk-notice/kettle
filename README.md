@@ -12,13 +12,15 @@ about 1600), it is thicker than water, and its bubbles are centimetres across.
 
 **Status:** being built. There is no fluid on screen yet: a benchmark page times the simulation's
 kernels on the GPU and shows how close they come to real speed (a few percent on an Apple M4 Max,
-for a grid big enough to boil in). The plan is in [docs/plan.md](docs/plan.md).
+for a grid big enough to boil in), and the [validation report](docs/validation/README.md) checks
+the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).
 
 ## How it works, briefly
 
 - **Lattice Boltzmann method (LBM):** the fluid is a 3D grid of cells, each holding 19 numbers for
   how much fluid moves in each lattice direction (D3Q19). Each time step, every cell relaxes those
-  numbers towards equilibrium (collision: the cascaded model from step 2; BGK until then) and passes them to its neighbours (streaming).
+  numbers towards equilibrium (collision, with the cascaded model) and passes them to its
+  neighbours (streaming).
 - **Pseudopotential multiphase:** cells attract their neighbours through a force derived from a
   real-gas equation of state, so the fluid separates into liquid and vapor on its own, with surface
   tension. Li's corrections keep the liquid and vapor densities right.
