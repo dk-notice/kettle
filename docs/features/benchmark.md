@@ -15,7 +15,7 @@ kernels and turns the numbers into the real-speed table.
 
 ## How to use it
 
-- **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read web/serve.js [port]` (port
+- **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port
   8000 by default) and open <http://127.0.0.1:8000/>. Tick kernels and grid sizes (both kernels and
   32³, 64³, 128³ are ticked at first), then press Run. Stop ends the run after the current row.
 - **Headless:** `deno run --allow-read web/benchmark-headless.js [size ...]` prints the same rows
@@ -33,8 +33,11 @@ kernels and turns the numbers into the real-speed table.
   comes from the clock, marked "clock" on the page and "c" by the headless runner.
 - The page and the headless runner call the same commands, `openGpu` (`src/commands/gpu.js`) and
   `runBenchmarkSuite` (`src/commands/benchmark.js`).
-- The server (`web/serve.js`) listens on 127.0.0.1 only. It serves the files under `web/` and
-  `src/` and refuses everything else, including encoded `..` paths.
+- The server (`web/serve.js`) listens on 127.0.0.1 only and answers only requests addressed to
+  `127.0.0.1` or `localhost`. That stops a web page that points its own domain at this machine
+  ("DNS rebinding"). It serves files under `web/` and `src/` whose path, decoded once, holds only
+  letters, digits, `-`, `_`, `.` and `/`, with no `..`. Run with `--allow-read=web,src`, Deno itself
+  can read nothing else.
 
 ## Files
 
@@ -57,4 +60,6 @@ kernels and turns the numbers into the real-speed table.
 - **GPU timestamps, summed per pass.** In Chrome, GPU time matched the wall clock to within a
   millisecond, so per-dispatch overhead is included, not hidden. (Step 1a.)
 - **The server serves `web/` and `src/` only, on 127.0.0.1** (`CLAUDE.md`, "Exposure";
-  recommended, owner OK'd, 2026-12-16).
+  recommended, owner OK'd, 2026-12-16). Paths are checked against a list of allowed characters,
+  not a list of bad ones: step 1a's security review found that `%252e%252e` (`..` encoded twice)
+  got past a list of bad ones and could read any file. (Step 1a.)

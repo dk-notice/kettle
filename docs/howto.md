@@ -5,7 +5,7 @@
 There is no build: the browser and Deno load the source files as they are. Needs Deno 2.9 or
 later (`brew install deno`).
 
-- The page: `deno run --allow-net=127.0.0.1 --allow-read web/serve.js [port]` (port 8000 by
+- The page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port 8000 by
   default), then open <http://127.0.0.1:8000/>. It serves only `web/` and `src/`.
 - Headless benchmark: `deno run --allow-read web/benchmark-headless.js [size ...]`.
 

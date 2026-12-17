@@ -31,7 +31,8 @@ The full log is `build/test.log`.
   and grid, uses GPU time when the GPU has timestamps, and stops when asked. Not checked: that the
   numbers are right (compared once with the wall clock, step 1a).
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
-  and refuses files outside `web/` and `src/`, including encoded `..` paths. Calls the handler
+  and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
+  addressed to another host name. Calls the handler
   directly; doesn't open a socket.
 
 ## Opt-in tests

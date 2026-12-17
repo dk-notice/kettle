@@ -33,7 +33,7 @@ Needs [Deno](https://deno.com) 2.9 or later and a browser with WebGPU (Chrome, o
 is nothing to build: the browser loads the source files as they are.
 
 - Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).
-- The benchmark page: `deno run --allow-net=127.0.0.1 --allow-read web/serve.js`, then open
+- The benchmark page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`, then open
   <http://127.0.0.1:8000/> ([docs/features/benchmark.md](docs/features/benchmark.md)).
 - The same benchmark without a browser: `deno run --allow-read web/benchmark-headless.js`.
 
