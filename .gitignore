@@ -14,3 +14,6 @@ __pycache__/
 # template:end basics
 
 # This project's own entries go below.
+
+# Papers are kept locally, not redistributed.
+research/papers/
