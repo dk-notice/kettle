@@ -81,6 +81,12 @@ fn density(p: vec3f) -> f32 {
   return mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z);
 }
 
+// A surface direction turned to face the ray that met it. At the liquid's outline the gradient's
+// direction can face a little away from the camera, and refract needs it on the ray's side.
+fn facing_ray(n: vec3f, dir: vec3f) -> vec3f {
+  return select(n, -n, dot(n, dir) > 0.0);
+}
+
 // The surface's outward direction: against the density's gradient, by central differences.
 fn normal_at(p: vec3f) -> vec3f {
   let g = vec3f(
@@ -230,7 +236,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
     }
     // How far the ray, bent on its way in, runs through the liquid before it first meets the
     // surface again: white is the box's diagonal.
-    let d = refract(dir, normal_at(at), 1.0 / view.ior);
+    let d = refract(dir, facing_ray(normal_at(at), dir), 1.0 / view.ior);
     let out = crossing(at, d, INSIDE_START, max(box_exit(at, d), INSIDE_START), false);
     return vec4f(vec3f(out.x / length(view.dims)), 1.0);
   }
@@ -243,7 +249,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
         color = mix(color, vec3f(0.42, 0.44, 0.47), 0.35);
       }
       if (hit) {
-        color = on_screen(glass(at, dir, normal_at(at)));
+        color = on_screen(glass(at, dir, facing_ray(normal_at(at), dir)));
       }
       if (on_box_edge(view.eye + t_in * dir) && t_in > 0.0) {
         color = mix(color, vec3f(0.42, 0.44, 0.47), 0.5);

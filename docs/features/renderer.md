@@ -93,6 +93,8 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - In the glass view a ray that has left the liquid is not followed further: it takes the
   studio's light even if more liquid lies in its way, so a second droplet behind the first would
   not show through it, and the box's outline is not seen through the liquid.
+- Every view needs the studio photograph: if it fails to load, the page shows the error and no
+  picture, the debug views included.
 - The tint is set per cell, not per millimetre: a bigger grid gives a deeper color.
 - Seen very close, the studio's finest detail (the grid on its softboxes) shimmers: the
   photograph is stored at half its size, and the picture has no antialiasing.

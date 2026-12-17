@@ -17,8 +17,9 @@ const EXPOSURE: f32 = 1.15;
 @group(0) @binding(3) var studio_sampler: sampler;
 
 // How far the studio is turned round the vertical, in radians, chosen by eye: from the default
-// camera the studio's white backdrop is across the scene, where rays bent through the liquid
-// look, and its two softboxes are on the camera's side, where the surface mirrors them.
+// camera the rays bent through the liquid look at the edge of the studio's white backdrop, so
+// the droplet shows the room's bright half and its dark half, with a softbox, side by side.
+// Facing the white backdrop squarely (-0.73) the droplet was one pale patch, like porcelain.
 const STUDIO_TURN: f32 = 0.59;
 
 // The light arriving from direction d (unit length, in the grid's axes, z up), linear.

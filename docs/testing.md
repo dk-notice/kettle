@@ -54,7 +54,7 @@ The full log is `build/test.log`.
   float texture and read back. A sphere of density is drawn where exact geometry puts it: the
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
   radius. Light bends into the sphere as Snell's law says: the thickness view's path through
-  it is within 0.25 cells of the exact one, and the glass view draws colors on one flat
+  it is within 0.2 cells of the exact one, and the glass view draws colors on one flat
   backdrop. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). The
   orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and

@@ -249,8 +249,9 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
   if (onSphere < 100 || !backdrop) {
     throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
   }
-  if (worst > 0.25) {
-    throw new Error(`a path through the sphere is off by ${worst} cells, expected under 0.25`);
+  // Measured 0.13: the surface is placed within 0.1 cells at each end of the path.
+  if (worst > 0.2) {
+    throw new Error(`a path through the sphere is off by ${worst} cells, expected under 0.2`);
   }
 });
 

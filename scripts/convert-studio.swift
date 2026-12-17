@@ -33,7 +33,8 @@ let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
     guard let context = CGContext(
         data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 32,
         bytesPerRow: width * 16, space: space,
-        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            | CGBitmapInfo.floatComponents.rawValue
             | CGBitmapInfo.byteOrder32Little.rawValue) else { return false }
     context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
     return true
