@@ -11,6 +11,14 @@
 // coordinates (x, xp, xm, ...), `index(x, y, z)`, `params.cells`, and the storage arrays it names.
 // Stored values have type `Pop` (f32, or f16 for 16-bit storage) and are converted on load.
 
+import {
+  CS2,
+  MOMENTS,
+  populationsFromRaw,
+  rawMomentMatrix,
+  shiftTerms,
+} from "../physics/cascaded.js";
+
 /** @typedef {ReadonlyArray<readonly [number, number, number]>} VelocitySet */
 
 /**
@@ -126,7 +134,7 @@ export function moments(C) {
 
 /**
  * BGK relaxation towards the second-order equilibrium (Li et al. 2016 review, Eq. 9), with Guo's
- * forcing term (Eq. 25) when FORCED. `u` is (j + F/2) / rho (Eq. 26).
+ * forcing term (Eq. 25) when any force is on (ANY_FORCE). `u` is (j + F/2) / rho (Eq. 26).
  * @param {VelocitySet} C @param {ReadonlyArray<number>} W
  * @returns {string}
  */
@@ -139,7 +147,7 @@ export function relaxFlow(C, W) {
     return `  { let cu = ${cu}; let cf = ${cf};
     let feq = ${w} * rho * (1.0 + 3.0 * cu + 4.5 * cu * cu - 1.5 * uu);
     (*f)[${i}] += omega * (feq - (*f)[${i}]);
-    if (FORCED) { (*f)[${i}] += half * ${source}; } }`;
+    if (ANY_FORCE) { (*f)[${i}] += half * ${source}; } }`;
   });
   return `fn relax(f: ptr<function, array<f32, ${C.length}>>, rho: f32, u: vec3f, force: vec3f) {
   let omega = params.omega;
@@ -185,5 +193,89 @@ export function relaxTemperature(C, W, cs2) {
   return `fn relax(g: ptr<function, array<f32, ${C.length}>>, t: f32, u: vec3f) {
   let omega = params.omega;
 ${lines.join("\n")}
+}`;
+}
+
+/**
+ * The cascaded collision (Fei, Luo & Li 2018), written out: raw moments of the populations, the
+ * binomial shift to central moments, Fei's collision with the consistent forcing scheme (Eq. 5,
+ * A3, A5, A6), the shift back, and the populations rebuilt with M⁻¹. Same signature as the BGK
+ * `relax`; `u` is (j + F/2) / rho (Eq. 9). The collision lines mirror collideCentral in
+ * src/physics/cascaded.js, which the CPU copy calls.
+ * @param {VelocitySet} C
+ * @returns {string}
+ */
+export function relaxCascaded(C) {
+  const M = rawMomentMatrix();
+  const Minv = populationsFromRaw();
+  const q = C.length;
+  /** @param {[number, number, number]} power @returns {string[]} factors of ux, uy, uz */
+  const powers = (power) =>
+    power.flatMap((p, k) => (p === 0 ? [] : [`u${"xyz"[k]}${p === 2 ? "2" : ""}`]));
+  /** @param {number} c @param {string[]} factors @returns {string} one signed term */
+  const term = (c, factors) => {
+    const mag = Math.abs(c) === 1
+      ? factors.join(" * ")
+      : [float(Math.abs(c)), ...factors].join(" * ");
+    return `${c < 0 ? "-" : "+"} ${mag}`;
+  };
+  /** @param {string[]} terms @returns {string} a sum, without a leading + */
+  const sum = (terms) => (terms.length ? terms.join(" ").replace(/^\+ /, "") : "0.0");
+
+  const raw = M.map((row, j) =>
+    `  let r${j} = ${sum(row.flatMap((v, i) => (v === 0 ? [] : [term(v, [`(*f)[${i}]`])])))};`
+  );
+  /** @param {string} out @param {string} from @param {1 | -1} sign */
+  const shift = (out, from, sign) =>
+    MOMENTS.map((_, j) =>
+      `  let ${out}${j} = ${
+        sum(
+          shiftTerms(j, sign).map((t) =>
+            term(t.coefficient, [...powers(t.power), `${from}${t.from}`])
+          ),
+        )
+      };`
+    );
+  const rebuild = Minv.map((row, i) =>
+    `  (*f)[${i}] = ${sum(row.flatMap((v, j) => (v === 0 ? [] : [term(v, [`p${j}`])])))};`
+  );
+  // Third moments take the force component of the axis whose exponent is 1 (Fei 2018, Eq. A6).
+  const third = MOMENTS.flatMap((e, j) =>
+    e[0] + e[1] + e[2] === 3
+      ? [
+        `  let c${j} = (1.0 - s3) * k${j} + (1.0 - 0.5 * s3) * force.${"xyz"[e.indexOf(1)]} * CS2;`,
+      ]
+      : []
+  );
+  return `fn relax(f: ptr<function, array<f32, ${q}>>, rho: f32, u: vec3f, force: vec3f) {
+  let s_nu = params.omega;
+  let s_b = params.omega_bulk;
+  let s3 = params.omega_third;
+  let s4 = params.omega_fourth;
+  let CS2 = ${float(CS2)};
+  let ux = u.x; let uy = u.y; let uz = u.z;
+  let ux2 = ux * ux; let uy2 = uy * uy; let uz2 = uz * uz;
+  // Raw moments, M f.
+${raw.join("\n")}
+  // Central moments, by the binomial shift with -u.
+${shift("k", "r", -1).join("\n")}
+  // Collision (Fei 2018, Eq. 5): density kept; first moments relax at rate 1 to F/2.
+  let c0 = rho;
+  let c1 = 0.5 * force.x; let c2 = 0.5 * force.y; let c3 = 0.5 * force.z;
+  let c4 = (1.0 - s_nu) * k4; let c5 = (1.0 - s_nu) * k5; let c6 = (1.0 - s_nu) * k6;
+  // Diagonal second moments: the trace relaxes at s_b to 3 rho cs², the rest at s_nu to zero.
+  let tr = k7 + k8 + k9;
+  let tr_post = ((1.0 - s_b) * tr + s_b * 3.0 * rho * CS2) / 3.0;
+  let c7 = tr_post + (1.0 - s_nu) * (k7 - tr / 3.0);
+  let c8 = tr_post + (1.0 - s_nu) * (k8 - tr / 3.0);
+  let c9 = tr_post + (1.0 - s_nu) * (k9 - tr / 3.0);
+${third.join("\n")}
+  let c16 = (1.0 - s4) * k16 + s4 * rho * CS2 * CS2;
+  let c17 = (1.0 - s4) * k17 + s4 * rho * CS2 * CS2;
+  let c18 = (1.0 - s4) * k18 + s4 * rho * CS2 * CS2;
+  // Raw moments again, by the shift with +u.
+${shift("p", "c", 1).join("\n")}
+  // Populations, M⁻¹ p.
+${rebuild.join("\n")}
 }`;
 }

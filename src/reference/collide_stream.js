@@ -1,5 +1,6 @@
-// Slow CPU copy of one D3Q19 BGK collide-and-stream step on a periodic grid, with or without the
-// pseudopotential force, to check the GPU kernels in src/sim/collide_stream.js against.
+// Slow CPU copy of one D3Q19 collide-and-stream step on a periodic grid, BGK or cascaded, with or
+// without the pseudopotential force and an external force field, to check the GPU kernels in
+// src/sim/collide_stream.js against.
 //
 // The state is the populations a cell sees after streaming and before collision ("post-stream"),
 // laid out direction by direction: f[i * cells + n], with n = x + nx * (y + ny * z). This is the
@@ -7,11 +8,30 @@
 //
 // Arithmetic is in float64 and rounded to float32 when stored; the GPU computes in float32
 // throughout, so the match is to a relative tolerance, not bit for bit (docs/plan.md, Part 1).
+//
+// The cascaded collision here takes the direct route, on purpose a different one from the GPU's:
+// central moments straight from their definition, then the populations rebuilt by solving the
+// 19 × 19 system those moments make. The GPU goes through raw moments and the binomial shift
+// (src/sim/unrolled.js). Both follow src/physics/cascaded.js, so agreement checks the algebra of
+// each.
 
+import { centralEquilibrium, collideCentral, MOMENTS, ratesFor } from "../physics/cascaded.js";
 import { C, equilibrium, Q } from "../physics/d3q19.js";
 import { guoSource, interactionWeight, psiStandIn } from "../physics/pseudopotential.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
+
+/**
+ * What a step computes, as the GPU kernel's options (src/sim/collide_stream.js) set it.
+ * @typedef {object} StepOptions
+ * @property {number} omega shear relaxation rate, 1/tau
+ * @property {number} [g] pseudopotential interaction strength G; 0 or absent for no force
+ * @property {"bgk" | "cascaded"} [collision] "cascaded" unless given
+ * @property {Partial<Omit<import("../physics/cascaded.js").Rates, "shear">>} [rates] the cascaded
+ *   collision's other rates, 1 unless given
+ * @property {ArrayLike<number>} [external] external force per cell, [fx, fy, fz, unused], already
+ *   scaled
+ */
 
 /**
  * The cell one step from cell n along (dx, dy, dz), wrapping round the grid's edges.
@@ -24,44 +44,52 @@ function shifted({ nx, ny, nz }, n, dx, dy, dz) {
 }
 
 /**
- * Density and the pseudopotential force on every cell, from post-stream populations: the force
- * is F = -G psi(x) sum_i w_i psi(x + c_i) c_i (Shan & Chen 1993; Li et al. 2016 review, Eq. 75).
- * @param {Float32Array} f @param {Dims} dims @param {number} g interaction strength G
+ * Density and the total force on every cell, from post-stream populations: the pseudopotential
+ * force F = -G psi(x) sum_i w_i psi(x + c_i) c_i (Shan & Chen 1993; Li et al. 2016 review, Eq. 75)
+ * plus the external force.
+ * @param {ArrayLike<number>} f @param {Dims} dims @param {StepOptions} options
  * @returns {{ rho: Float64Array, force: Float64Array }} force as [fx, fy, fz] per cell
  */
-function densityAndForce(f, dims, g) {
+function densityAndForce(f, dims, { g = 0, external }) {
   const cells = dims.nx * dims.ny * dims.nz;
   const rho = new Float64Array(cells);
   for (let i = 0; i < Q; i++) {
     for (let n = 0; n < cells; n++) rho[n] += f[i * cells + n];
   }
-  const psi = rho.map(psiStandIn);
   const force = new Float64Array(3 * cells);
-  if (g === 0) return { rho, force };
-  for (let n = 0; n < cells; n++) {
-    for (let i = 1; i < Q; i++) {
-      const [cx, cy, cz] = C[i];
-      const p = interactionWeight(i) * psi[shifted(dims, n, cx, cy, cz)];
-      force[3 * n] += p * cx;
-      force[3 * n + 1] += p * cy;
-      force[3 * n + 2] += p * cz;
+  if (g !== 0) {
+    const psi = rho.map(psiStandIn);
+    for (let n = 0; n < cells; n++) {
+      for (let i = 1; i < Q; i++) {
+        const [cx, cy, cz] = C[i];
+        const p = interactionWeight(i) * psi[shifted(dims, n, cx, cy, cz)];
+        force[3 * n] += p * cx;
+        force[3 * n + 1] += p * cy;
+        force[3 * n + 2] += p * cz;
+      }
+      for (let k = 0; k < 3; k++) force[3 * n + k] *= -g * psi[n];
     }
-    for (let k = 0; k < 3; k++) force[3 * n + k] *= -g * psi[n];
+  }
+  if (external) {
+    for (let n = 0; n < cells; n++) {
+      for (let k = 0; k < 3; k++) force[3 * n + k] += external[4 * n + k];
+    }
   }
   return { rho, force };
 }
 
 /**
  * Velocity and density of every cell, as the GPU's flow buffer holds them: [ux, uy, uz, rho],
- * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26).
- * @param {Float32Array} f post-stream populations
+ * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26; Fei 2018, Eq. 9).
+ * @param {ArrayLike<number>} f post-stream populations
  * @param {Dims} dims
- * @param {number} [g] interaction strength G; 0 for no force
+ * @param {StepOptions | { omega?: number, g?: number, external?: ArrayLike<number> }} [options]
+ *   the forces; none if absent
  * @returns {Float32Array}
  */
-export function flowOf(f, dims, g = 0) {
+export function flowOf(f, dims, options = {}) {
   const cells = dims.nx * dims.ny * dims.nz;
-  const { rho, force } = densityAndForce(f, dims, g);
+  const { rho, force } = densityAndForce(f, dims, /** @type {StepOptions} */ (options));
   const flow = new Float32Array(4 * cells);
   for (let n = 0; n < cells; n++) {
     for (let k = 0; k < 3; k++) {
@@ -75,29 +103,98 @@ export function flowOf(f, dims, g = 0) {
 }
 
 /**
- * One time step: collide every cell towards its BGK equilibrium, with Guo's forcing term when the
- * pseudopotential force is on (Li et al. 2016 review, Eq. 25), then stream each population to the
- * neighbour in its direction, wrapping round the grid's edges.
+ * Solve a x = b for a small dense system, by Gaussian elimination with partial pivoting.
+ * @param {number[][]} a square, overwritten @param {number[]} b overwritten
+ * @returns {number[]} x
+ */
+function solve(a, b) {
+  const n = b.length;
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
+    }
+    [a[col], a[pivot]] = [a[pivot], a[col]];
+    [b[col], b[pivot]] = [b[pivot], b[col]];
+    for (let r = col + 1; r < n; r++) {
+      const factor = a[r][col] / a[col][col];
+      if (factor === 0) continue;
+      for (let c = col; c < n; c++) a[r][c] -= factor * a[col][c];
+      b[r] -= factor * b[col];
+    }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = b[r];
+    for (let c = r + 1; c < n; c++) s -= a[r][c] * x[c];
+    x[r] = s / a[r][r];
+  }
+  return x;
+}
+
+/**
+ * The matrix taking a cell's populations to its central moments at velocity u:
+ * K[j][i] = (cx - ux)^m (cy - uy)^n (cz - uz)^p (Fei 2018, Eq. 2).
+ * @param {number} ux @param {number} uy @param {number} uz
+ * @returns {number[][]}
+ */
+function centralMatrix(ux, uy, uz) {
+  return MOMENTS.map(([m, n, p]) =>
+    C.map(([x, y, z]) => (x - ux) ** m * (y - uy) ** n * (z - uz) ** p)
+  );
+}
+
+/**
+ * One cell's cascaded collision: central moments, Fei 2018's collision, populations rebuilt.
+ * @param {number[]} fCell the cell's post-stream populations
+ * @param {number} rho @param {number} ux @param {number} uy @param {number} uz
+ * @param {[number, number, number]} force
+ * @param {import("../physics/cascaded.js").Rates} rates
+ * @returns {number[]} post-collision populations
+ */
+function collideCascaded(fCell, rho, ux, uy, uz, force, rates) {
+  const k = centralMatrix(ux, uy, uz).map((row) => row.reduce((s, v, i) => s + v * fCell[i], 0));
+  const post = collideCentral(k, rho, force, rates);
+  return solve(centralMatrix(ux, uy, uz), post);
+}
+
+/**
+ * Populations whose central moments are the equilibrium ones (Fei 2018, Eq. A5) at density rho
+ * and velocity u: the cascaded model's own equilibrium, for starting a run at rest or in motion.
+ * @param {number} rho @param {number} ux @param {number} uy @param {number} uz
+ * @returns {number[]}
+ */
+export function cascadedEquilibrium(rho, ux, uy, uz) {
+  return solve(centralMatrix(ux, uy, uz), centralEquilibrium(rho));
+}
+
+/**
+ * One time step: collide every cell (BGK with Guo's forcing term, Li et al. 2016 review, Eq. 25;
+ * or cascaded with Fei 2018's consistent forcing), then stream each population to the neighbour
+ * in its direction, wrapping round the grid's edges.
  * @param {Float32Array} f post-stream populations before the step
  * @param {Dims} dims grid size
- * @param {number} omega relaxation rate 1/tau
- * @param {number} [g] interaction strength G; 0 for no force
+ * @param {StepOptions} options
  * @returns {Float32Array} post-stream populations after the step
  */
-export function collideAndStream(f, dims, omega, g = 0) {
+export function collideAndStream(f, dims, options) {
+  const { omega, collision = "cascaded" } = options;
+  const rates = ratesFor(omega, options.rates);
   const cells = dims.nx * dims.ny * dims.nz;
-  const flow = flowOf(f, dims, g);
-  const { force } = densityAndForce(f, dims, g);
+  const flow = flowOf(f, dims, options);
+  const { force } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
   for (let n = 0; n < cells; n++) {
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];
     const fx = force[3 * n], fy = force[3 * n + 1], fz = force[3 * n + 2];
-    for (let i = 0; i < Q; i++) {
-      const fi = f[i * cells + n];
-      const post = fi + omega * (equilibrium(i, rho, ux, uy, uz) - fi) +
-        (1 - omega / 2) * guoSource(i, ux, uy, uz, fx, fy, fz);
-      next[i * cells + shifted(dims, n, ...C[i])] = post;
-    }
+    const fCell = Array.from({ length: Q }, (_, i) => f[i * cells + n]);
+    const post = collision === "cascaded"
+      ? collideCascaded(fCell, rho, ux, uy, uz, [fx, fy, fz], rates)
+      : fCell.map((fi, i) =>
+        fi + omega * (equilibrium(i, rho, ux, uy, uz) - fi) +
+        (1 - omega / 2) * guoSource(i, ux, uy, uz, fx, fy, fz)
+      );
+    for (let i = 0; i < Q; i++) next[i * cells + shifted(dims, n, ...C[i])] = post[i];
   }
   return next;
 }

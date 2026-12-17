@@ -1,8 +1,10 @@
 // Creates and dispatches the D3Q19 collide-and-stream kernels (collide_stream.wgsl) in either
-// streaming scheme, with or without the pseudopotential force, stored in 32 or 16 bits. Converts
+// streaming scheme, with the BGK or the cascaded collision, with or without the pseudopotential
+// force and an external force field, stored in 32 or 16 bits. Converts
 // between their memory layouts and plain post-stream populations (the form
 // src/reference/collide_stream.js uses), so tests can compare the two.
 
+import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
 import { readBytes } from "./readback.js";
 import {
@@ -10,6 +12,7 @@ import {
   gatherTwoBuffer,
   interaction,
   moments,
+  relaxCascaded,
   relaxFlow,
   storeTwoBuffer,
 } from "./unrolled.js";
@@ -29,12 +32,23 @@ export const WORKGROUP = 64;
 /** WebGPU's limit on workgroups along one dispatch dimension. */
 const MAX_GROUPS_PER_DIMENSION = 65535;
 
+/**
+ * The two collisions: BGK, a stand-in kept for speed comparisons, and the cascaded collision
+ * (Fei, Luo & Li 2018) the simulation uses.
+ * @typedef {"bgk" | "cascaded"} Collision
+ */
+
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
 /**
  * @typedef {object} CollideStreamOptions
- * @property {number} omega BGK relaxation rate, 1/tau
+ * @property {number} omega shear relaxation rate, 1/tau: viscosity (1/omega - 1/2) / 3
+ * @property {Collision} [collision] "cascaded" unless given
+ * @property {Partial<Omit<import("../physics/cascaded.js").Rates, "shear">>} [rates] the cascaded
+ *   collision's bulk, third- and fourth-moment rates, 1 unless given
  * @property {number} [g] interaction strength G; leave out for no force (and no density pass)
+ * @property {Float32Array} [external] an external force per cell, [fx, fy, fz, unused] at cell n
+ *   from 4n, times a scale (setExternalScale, 1 at first); leave out for none
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -42,10 +56,10 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  * The WGSL source: the stored type and the per-direction functions written in front of the
  * kernels, generated from the velocity set in src/physics/d3q19.js so the GPU and the CPU
  * reference share one definition.
- * @param {Precision} precision
+ * @param {Precision} precision @param {Collision} collision
  * @returns {Promise<string>}
  */
-async function shaderSource(precision) {
+async function shaderSource(precision, collision) {
   const prelude = [
     precision === "f16" ? "enable f16;\nalias Pop = f16;" : "alias Pop = f32;",
     `const WORKGROUP: u32 = ${WORKGROUP}u;`,
@@ -54,7 +68,7 @@ async function shaderSource(precision) {
     storeTwoBuffer(C, "dst"),
     esotericPull(C, "lattice"),
     moments(C),
-    relaxFlow(C, W),
+    collision === "cascaded" ? relaxCascaded(C) : relaxFlow(C, W),
     interaction(C, W),
   ].join("\n\n");
   return prelude + "\n\n" + await wgsl("collide_stream.wgsl");
@@ -118,7 +132,8 @@ const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
  * @param {CollideStreamOptions} options
  */
 export async function createCollideStream(device, dims, scheme, options) {
-  const { omega, g, precision = "f32" } = options;
+  const { omega, g, external, precision = "f32", collision = "cascaded" } = options;
+  const rates = ratesFor(omega, options.rates);
   const forced = g !== undefined;
   const cells = dims.nx * dims.ny * dims.nz;
   const popBytes = precision === "f16" ? 2 : 4;
@@ -131,18 +146,26 @@ export async function createCollideStream(device, dims, scheme, options) {
     : [storage(latticeBytes)];
   // Without the force the kernels still declare psi and flow, so they get a token buffer each.
   const psi = storage(forced ? cells * 4 : 4);
-  const flow = storage(forced ? cells * 16 : 16);
+  const anyForce = forced || external !== undefined;
+  const flow = storage(anyForce ? cells * 16 : 16);
+  const externalField = storage(external ? cells * 16 : 16);
+  if (external) {
+    if (external.length !== 4 * cells) throw new Error("the external force needs 4 values a cell");
+    device.queue.writeBuffer(externalField, 0, /** @type {Float32Array<ArrayBuffer>} */ (external));
+  }
 
   const params = device.createBuffer({
-    size: 32,
+    size: 48,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const data = new ArrayBuffer(32);
+  const data = new ArrayBuffer(48);
   new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
-  new Float32Array(data, 16, 2).set([omega, g ?? 0]);
+  new Float32Array(data, 16, 6).set([omega, g ?? 0, rates.bulk, rates.third, rates.fourth, 1]);
   device.queue.writeBuffer(params, 0, data);
+  /** Byte offset of external_scale in Params. */
+  const EXTERNAL_SCALE_OFFSET = 36;
 
-  const module = device.createShaderModule({ code: await shaderSource(precision) });
+  const module = device.createShaderModule({ code: await shaderSource(precision, collision) });
   const esoteric = scheme === "esoteric-pull";
   const entry = esoteric ? "esoteric_pull" : "two_buffer";
   // Esoteric Pull has a pipeline per step parity; two buffers differ only in their bind groups.
@@ -151,7 +174,11 @@ export async function createCollideStream(device, dims, scheme, options) {
   const pipeline = (entryPoint, parity) =>
     device.createComputePipelineAsync({
       layout: "auto",
-      compute: { module, entryPoint, constants: { FORCED: forced ? 1 : 0, EVEN: 1 - parity } },
+      compute: {
+        module,
+        entryPoint,
+        constants: { FORCED: forced ? 1 : 0, EXTERNAL: external ? 1 : 0, EVEN: 1 - parity },
+      },
     });
   const collidePipelines = await Promise.all(parities.map((p) => pipeline(entry, p)));
   const densityPipelines = forced
@@ -187,9 +214,13 @@ export async function createCollideStream(device, dims, scheme, options) {
       pipe,
       bindGroup(
         pipe,
-        esoteric
-          ? [[3, lattices[0]], [4, psi], [6, flow]]
-          : [[1, lattices[parity]], [2, lattices[1 - parity]], [4, psi], [6, flow]],
+        esoteric ? [[3, lattices[0]], [4, psi], [6, flow], [7, externalField]] : [
+          [1, lattices[parity]],
+          [2, lattices[1 - parity]],
+          [4, psi],
+          [6, flow],
+          [7, externalField],
+        ],
       ),
     ]);
     return passes;
@@ -211,14 +242,16 @@ export async function createCollideStream(device, dims, scheme, options) {
   return {
     dims,
     scheme,
+    collision,
     precision,
     forced,
     cells,
     /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
-    bytes: latticeBytes * lattices.length + (forced ? psi.size + flow.size : 0),
-    /** The flow field, vec4f(u, rho) per cell, written by each forced step, for the temperature
-     * update to read; null without the force, which writes none. */
-    flow: forced ? flow : null,
+    bytes: latticeBytes * lattices.length + (forced ? psi.size : 0) + (anyForce ? flow.size : 0) +
+      (external ? externalField.size : 0),
+    /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
+     * temperature update to read; null without a force, which writes none. */
+    flow: anyForce ? flow : null,
     /** Steps encoded so far. */
     get steps() {
       return steps;
@@ -239,6 +272,14 @@ export async function createCollideStream(device, dims, scheme, options) {
         }
         steps++;
       }
+    },
+
+    /**
+     * Set the factor on the external force field, for the steps submitted after this call.
+     * @param {number} scale
+     */
+    setExternalScale(scale) {
+      device.queue.writeBuffer(params, EXTERNAL_SCALE_OFFSET, new Float32Array([scale]));
     },
 
     /**
@@ -293,7 +334,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     destroy() {
-      for (const buffer of [...lattices, psi, flow, params]) buffer.destroy();
+      for (const buffer of [...lattices, psi, flow, externalField, params]) buffer.destroy();
     },
   };
 }
