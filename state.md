@@ -55,6 +55,9 @@ Keeping it short without losing anything:
   what to aim for is an open question below.
 - The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
   trying on other hardware.
+  Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
+  the owner on an iPhone 18 Pro (Safari, not a target): the app runs; the benchmark page stalls
+  (`docs/bugs.md`).
 - Waiting on the owner: the benchmark page (now `/web/benchmark.html`) and the app run by hand
   on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
