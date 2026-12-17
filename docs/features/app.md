@@ -50,6 +50,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The page's own code (buttons, dragging, the frame loop) has no automated test. It was checked
   by hand in the desktop app's built-in Chromium on an Apple M4 Max: each view, reset, pause,
   dragging and zooming.
+- The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17), though Safari
+  is not a target and nothing there is tested.
 - Speed was measured on one machine only: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
   display. Headless, a frame of eight steps and one picture took 5.3 ms.

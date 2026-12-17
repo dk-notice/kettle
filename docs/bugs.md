@@ -18,6 +18,10 @@ bugs: they are under "Known limits" on the feature's page in
   (`onSubmittedWorkDone`, the pipeline's creation or the timestamp read-back) never comes back
   in Safari's WebGPU, or iOS dropped the page's GPU work without an error. Safari is not a
   A second run with only 16³ and 32³ ticked finished every row, the force kernels included, so
-  the stall goes with the grid's size, not with one kernel. Safari is not a
+  the stall goes with the grid's size, not with one kernel. But the app's droplet page, a 96³
+  grid with the force on, runs fine on the same phone, so size alone isn't it either. What
+  differs: the benchmark submits steps in large batches and reads GPU timestamps; the app
+  submits a few steps a frame and waits for each. A guess: Safari gives up on a single
+  submission that runs too long. Safari is not a
   target (`state.md`); worth a look only if phones become one. The page has no time-out, so a
   stuck row looks the same as a slow one.
