@@ -55,7 +55,9 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   there is tested; on a touch screen there is no way to zoom.
 - Speed was measured on one machine only: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
-  display. Headless, a frame of eight steps and one picture took 5.3 ms.
+  display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
+  (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps
+  and one picture took 5.3 ms.
 - Reset rebuilds the starting state on the page's main thread: about 85 ms on the M4 Max, during
   which the view doesn't turn.
 - The published site is the whole repository at its latest `main`, docs included, and changes
