@@ -74,7 +74,10 @@ Yu & Wen 2020 explain why).
 - **Hysteresis:** the geometric approach extends naturally: measure the local angle at each
   contact-line cell each step; if it lies between the receding angle θR and the advancing angle
   θA, keep it (the line is pinned), otherwise clamp it (Ding & Spelt 2008; Wang, Huang & Lu, PRE
-  87, 013301, 2013). In 3D pseudopotential MRT: Yang et al., J. Colloid Interface Sci. 566, 327
+  87, 013301, 2013). Wang, Huang & Lu (read) build it on the He-Chen-Zhang and Lee-Lin index-function
+  models, not the pseudopotential model, in 2D and in 3D on D3Q15; the geometric rule carries over
+  but how the wall density is set must be redone for the pseudopotential model, which is what Yang
+  et al. 2020 and Qin et al. 2021 do. In 3D pseudopotential MRT: Yang et al., J. Colloid Interface Sci. 566, 327
   (2020), abstract only. Qin et al., Transp. Porous Media 140, 395 (2021, open access, method
   read) give a 2D pseudopotential version that measures the angle automatically along lines at
   π/2 − θ from the wall normal.
