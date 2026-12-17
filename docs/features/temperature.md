@@ -18,7 +18,10 @@ vapor condense (step 7).
 ## How to use it
 
 ```js
-const fluid = await createCollideStream(device, dims, "esoteric-pull", { omega: 1.0, g: -1.0 });
+const fluid = await createCollideStream(device, dims, "esoteric-pull", {
+  omega: 1.0,
+  phase: { fluid: PAPERS_FLUID, temperature: T, sigma: SIGMA }, // liquid-vapor-force.md
+});
 const heat = await createTemperature(device, dims, "finite-difference", {
   kappa: 0.1, // thermal diffusivity, lattice units
   flow: fluid.flow, // leave out to give it its own flow field, at rest

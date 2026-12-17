@@ -24,7 +24,9 @@ contact angle, 3D, GPU). Fei's own 3D boiling code (OpenACC, multi-GPU) is not p
   PRE 97, 053309, 2018, arXiv 1801.04586). JAX-LaB implements both.
 - **Thermodynamic consistency:** Li's forcing modification, controlled by ε (or written as
   η = 2σ|F|²/(ψ²(1/s_e − 0.5)) in the cascaded form), tuned so coexistence densities match the
-  Maxwell construction.
+  Maxwell construction. Fei et al. 2020 give σ = 0.102 at 0.86 Tc, with s_b = 0.8, s_3 = s_4 = 1.2,
+  and measure surface tension 0.066, interface width 3.96 and spurious currents 1.8×10⁻³; this
+  project's flat slab needs σ = 0.111 (`docs/features/liquid-vapor-force.md`).
 - **Surface tension:** tuned independently with κ (Li & Luo, PRE 88, 053307, 2013, arXiv
   1306.6445).
 - **Lowest stable viscosity:** Li, Luo & Li 2013 (read) reach νL ≈ 0.0039 with νv/νl = 50 at

@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 2b done; step 3a is next.
+**Status:** steps 0 to 3a done; step 3b is next.
 
 # Part 1 — a boiling kettle
 
@@ -27,24 +27,16 @@ reviewing the physics to approve. Until then, steps are built and tested with th
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 3a — The force and the flat slab
-
-Step 3 split in two (recommended, owner OK'd, 2026-12-17): the force first, checked where the
-answer is known exactly, then the droplet.
-
-- Pseudopotential force with thermodynamic-consistency forcing (Li, Luo & Li 2013, in the cascaded
-  form of Fei et al. 2020 and Gabbana et al. 2025: one tuning number, σ), its ψ from the
-  Peng-Robinson equation of state (step 2b, `src/physics/peng_robinson.js`) in place of step 1b's
-  stand-in. The temperature is one value for the whole grid until step 7.
-- Test: flat-slab coexistence densities against Maxwell at 0.86 Tc (*proposed:* liquid within 2%,
-  vapor within 5%); other temperatures reported without a mark, since σ is tuned at 0.86 Tc.
-- The owner sees: the validation report.
-
 ### 3b — A static droplet
 
+- Step 3 was split in two (recommended, owner OK'd, 2026-12-17); 3a built the force
+  (`docs/features/liquid-vapor-force.md`), with σ = 0.111 where Fei et al. 2020 use 0.102, so
+  the surface tension may differ a little from theirs.
 - Tests, on step 3a's force: Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near
   zero; gives the surface tension, which Fei et al. 2020 publish as 0.066); mass drift
-  (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps); the droplet round within one cell.
+  (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps; a trial slab in step 3a moved by 3×10⁻⁵ in
+  40,000 steps, so expect this one to need work or a finding for the engineer); the droplet
+  round within one cell.
 - Spurious currents in two tiers: at the published settings (ν = 0.1), *proposed* max |u| <
   2×10⁻³ at 0.86 Tc, against the 1.8×10⁻³ Fei et al. 2020 report with this collision
   (recommended, owner OK'd, 2026-12-17; the mark was 1×10⁻³, from the 7×10⁻⁴ Li, Yu & Luo 2022
