@@ -22,14 +22,22 @@ The full log is `build/test.log`.
   what a layer does with what it imports (that the renderer never writes simulation buffers, say).
 - **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
   buffer. Checks the machine, not the code.
-- **Collide and stream** (`tests/collide_stream_test.js`): each kernel matches the CPU copy on an
-  uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
-  pattern). Both conserve mass and momentum over 501 steps. Runs only in Deno's WebGPU: Chrome's
-  shader compiler was checked once, by hand (step 1a). Not checked: speed, or grids larger than
-  24×20×16.
+- **Collide and stream** (`tests/collide_stream_test.js`): each scheme, plain, with the force, and
+  with the force in 16-bit storage, matches the CPU copy on an uneven 7×5×4 grid after an odd and
+  an even number of steps (both halves of Esoteric Pull's pattern); with the force, the flow field
+  matches too. Both schemes conserve mass and momentum over 501 steps, with and without the force.
+  Runs only in Deno's WebGPU: Chrome's shader compiler was checked by hand, once each in steps 1a
+  and 1b. Not checked: speed, grids larger than 24×20×16, or that the force separates phases
+  (its ψ is a stand-in until step 2).
+- **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
+  carried by a moving flow field. Not checked: accuracy against the heat equation (step 7).
 - **Benchmark** (`tests/benchmark_test.js`): a run through the command gives a speed for every kernel
   and grid, uses GPU time when the GPU has timestamps, and stops when asked. Not checked: that the
   numbers are right (compared once with the wall clock, step 1a).
+- **Real speed** (`tests/real_speed_test.js`): the table reproduces the plan's worked example
+  (about 18,000 and 12,800 steps a second for real speed with 1 and 2 mm cells, 46-cell bubbles at
+  lattice gravity 3×10⁻⁵) and adds flow and temperature times per step. Not checked: the page's
+  drawing of it (checked by hand in step 1b).
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler

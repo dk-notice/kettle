@@ -2,7 +2,7 @@
 // kernels (src/sim/unrolled.js, collide_stream.wgsl) both compute them.
 //
 // The pseudopotential here is a cost stand-in: the original Shan-Chen form, psi = 1 - exp(-rho)
-// (Shan & Chen 1993). Step 2 replaces it with the one that gives the Peng-Robinson equation of
+// (Shan & Chen 1993). Step 3 replaces it with the one that gives the Peng-Robinson equation of
 // state, which also reads the temperature. The force pass costs the same memory traffic either
 // way, which is what step 1 measures.
 

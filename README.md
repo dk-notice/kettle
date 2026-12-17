@@ -10,8 +10,9 @@ The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice unit
 simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
 about 1600), it is thicker than water, and its bubbles are centimetres across.
 
-**Status:** being built. There is no fluid on screen yet: step 1a added a benchmark page that times
-the simulation's core kernel on the GPU. The plan is in [docs/plan.md](docs/plan.md).
+**Status:** being built. There is no fluid on screen yet: a benchmark page times the simulation's
+kernels on the GPU and shows how close they come to real speed (a few percent on an Apple M4 Max,
+for a grid big enough to boil in). The plan is in [docs/plan.md](docs/plan.md).
 
 ## How it works, briefly
 
@@ -21,8 +22,8 @@ the simulation's core kernel on the GPU. The plan is in [docs/plan.md](docs/plan
 - **Pseudopotential multiphase:** cells attract their neighbours through a force derived from a
   real-gas equation of state, so the fluid separates into liquid and vapor on its own, with surface
   tension. Li's corrections keep the liquid and vapor densities right.
-- **Heat and phase change:** a second lattice carries temperature; because the equation of state
-  depends on temperature, liquid near the hot block boils and vapor at the cold lid condenses.
+- **Heat and phase change:** a temperature field is carried with the flow; because the equation of
+  state depends on temperature, liquid near the hot block boils and vapor at the cold lid condenses.
 - **WebGPU:** all of it runs in WGSL compute shaders, with no libraries.
 
 The research behind it (similar projects, methods, benchmarks) is in [research/](research/).

@@ -6,16 +6,22 @@ what it describes.
 ## Terms
 
 - **Lattice units:** the simulation's own units: one cell is 1 long, one time step lasts 1. A
-  physical size comes from choosing what one cell and one step stand for (`docs/plan.md`, step 1).
-- **D3Q19, D3Q7:** 3D lattices with 19 and 7 directions. D3Q19 carries the fluid, D3Q7 the
-  temperature.
+  physical size comes from choosing what one cell and one step stand for ([real-speed.md](features/real-speed.md)).
+- **D3Q19, D3Q7:** 3D lattices with 19 and 7 directions. D3Q19 carries the fluid; D3Q7 is one of
+  the two ways benchmarked for the temperature (the other, chosen, is a finite-difference field).
 - **Distribution functions:** the 19 (or 7) numbers each cell holds, one per direction.
 - **Collision, streaming:** the two halves of a time step: relax a cell's numbers towards
   equilibrium, then move each to the neighbour in its direction.
 - **MRT, cascaded:** collision models that relax different moments of the distribution at
   different rates; more stable than the simplest (BGK) at low viscosity.
 - **Pseudopotential:** the force between neighbouring cells that makes the fluid separate into
-  liquid and vapor.
+  liquid and vapor. It needs every cell's density first, so a step with it is two passes: a
+  density pass, then collide-and-stream.
+- **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
+- **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
+  pass for the temperature update to read.
+- **Finite difference:** updating a field from its neighbours' values by difference formulas (here
+  the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here
   Peng-Robinson.
 - **Maxwell construction:** the liquid and vapor densities the equation of state predicts at a
@@ -26,6 +32,9 @@ what it describes.
 - **Esoteric Pull:** streaming in place in one copy of the lattice (Lehmann 2022), against two
   copies swapped every step ("two-buffer").
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
+- **Real speed:** one second on screen for one second of physics ([real-speed.md](features/real-speed.md)).
+- **Unrolled code:** WGSL written out direction by direction by `src/sim/unrolled.js` instead of a
+  loop over the directions; about twice as fast.
 - **Command:** a function in `src/commands/` for one thing a user can do. The page and the tests
   both call it.
 
@@ -33,11 +42,11 @@ what it describes.
 
 | Folder | Holds |
 |---|---|
-| `src/physics/` | The D3Q19 velocity set; the equation of state and other plain math from step 2 |
+| `src/physics/` | The D3Q19 and D3Q7 velocity sets, the pseudopotential and forcing term, lattice-unit conversion; the equation of state from step 2 |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
 | `src/render/` | The raymarching renderer (from step 4) |
-| `src/commands/` | The actions a user can take (open the GPU, run the benchmark), called by the page and the tests |
+| `src/commands/` | The actions a user can take (open the GPU, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The page, its local server (`serve.js`) and the headless benchmark runner; the page and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |

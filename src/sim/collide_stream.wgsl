@@ -37,7 +37,7 @@ struct Params {
 override FORCED: bool = false;
 override EVEN: bool = true;
 
-// Stand-in pseudopotential (Shan & Chen 1993), as src/physics/pseudopotential.js: step 2 brings
+// Stand-in pseudopotential (Shan & Chen 1993), as src/physics/pseudopotential.js: step 3 brings
 // the Peng-Robinson one.
 fn psi_of(rho: f32) -> f32 {
   return 1.0 - exp(-rho);
