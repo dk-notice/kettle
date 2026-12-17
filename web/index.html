@@ -16,6 +16,10 @@
       font-size: 1.5rem;
       margin-bottom: .2rem;
     }
+    h2 {
+      font-size: 1.2rem;
+      margin-top: 2rem;
+    }
     p.note {
       color: #6e6e73;
       margin-top: 0;
@@ -62,13 +66,14 @@
   </head>
   <body>
 <h1>Kettle: benchmark</h1>
-<p class="note">No fluid is shown yet. This page times the D3Q19 collide-and-stream kernels on a
-cube of model fluid at rest, to size the simulation the hardware can run.</p>
+<p class="note">No fluid is shown yet. This page times the simulation's kernels on a cube of model
+fluid at rest, to size the simulation the hardware can run. The force and temperature kernels are
+cost stand-ins: they move the same memory as the finished physics will, with simpler formulas.</p>
 <p id="gpu" class="note">Opening the GPU…</p>
 
 <fieldset>
   <legend>Kernels</legend>
-  <div id="schemes"></div>
+  <div id="kernels"></div>
 </fieldset>
 <fieldset>
   <legend>Grid (cells along each edge)</legend>
@@ -85,6 +90,28 @@ cube of model fluid at rest, to size the simulation the hardware can run.</p>
 </table>
 <p class="note">MLUPS: million lattice cell updates a second. Times come from the GPU's own
 timestamps when the browser offers them, otherwise from the clock (marked "clock").</p>
+
+<h2>Real speed</h2>
+<p class="note">Real speed means one second on screen is one second of physics. A full step is one
+flow step and one temperature step. The lattice gravity fixes the time step for each cell size,
+dt = &radic;(g<sub>lattice</sub>&middot;dx / 9.81 m/s&sup2;), and the bubble size, about
+0.253&middot;g<sub>lattice</sub><sup>&minus;0.5</sup> cells (Li, Yu &amp; Luo 2022). Viscosity is
+for lattice viscosity 0.1, as in that paper, against boiling water's 0.29 mm&sup2;/s.</p>
+<fieldset>
+  <label>Flow <select id="flow-kernel"></select></label>
+  <label>Temperature <select id="temperature-kernel"></select></label>
+  <label>Lattice gravity <input id="gravity" type="number" value="3e-5" step="1e-5" min="1e-6"></label>
+</fieldset>
+<table>
+  <thead>
+    <tr><th>Grid</th><th>Cell</th><th>Cube edge</th><th>Full steps / s</th>
+      <th>Needed / s</th><th>Real speed</th><th>Bubble</th><th>Viscosity (mm&sup2;/s)</th>
+      <th>&times; water</th></tr>
+  </thead>
+  <tbody id="real-speed"></tbody>
+</table>
+<p class="note" id="real-speed-note">Run the benchmark with both kernels chosen above to fill the
+table.</p>
 
 <script type="module" src="benchmark-page.js"></script>
   </body>

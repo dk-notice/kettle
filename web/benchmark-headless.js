@@ -8,13 +8,15 @@ import { runBenchmarkSuite, SIZES } from "../src/commands/benchmark.js";
 const sizes = Deno.args.length ? Deno.args.map(Number) : SIZES;
 const gpu = await openGpu();
 console.log(`GPU: ${gpu.adapterName}. Timestamps: ${gpu.timestamps ? "yes" : "no (clock)"}.`);
-console.log("kernel         grid   memory MB   steps    seconds     steps/s     MLUPS");
+console.log(
+  "kernel                           grid   memory MB   steps    seconds     steps/s     MLUPS",
+);
 await runBenchmarkSuite(gpu, {
   sizes,
   onRow: (r) =>
     console.log(
       [
-        r.scheme.padEnd(13),
+        r.kernel.padEnd(30),
         `${r.size}³`.padStart(5),
         r.megabytes.toFixed(0).padStart(11),
         String(r.steps).padStart(7),

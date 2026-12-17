@@ -5,11 +5,12 @@
  * @property {GPUDevice} device
  * @property {string} adapterName what the browser or Deno says the GPU is, if it says
  * @property {boolean} timestamps whether the GPU can time its own work (WebGPU "timestamp-query")
+ * @property {boolean} f16 whether shaders can store 16-bit floats (WebGPU "shader-f16")
  */
 
 /**
- * Open the GPU with the largest buffers it allows (one lattice can take gigabytes) and GPU
- * timestamps when available.
+ * Open the GPU with the largest buffers it allows (one lattice can take gigabytes), and GPU
+ * timestamps and 16-bit storage when available.
  * @returns {Promise<Gpu>}
  */
 export async function openGpu() {
@@ -17,8 +18,13 @@ export async function openGpu() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) throw new Error("WebGPU is present but found no GPU adapter.");
   const timestamps = adapter.features.has("timestamp-query");
+  const f16 = adapter.features.has("shader-f16");
+  /** @type {GPUFeatureName[]} */
+  const requiredFeatures = [];
+  if (timestamps) requiredFeatures.push("timestamp-query");
+  if (f16) requiredFeatures.push("shader-f16");
   const device = await adapter.requestDevice({
-    requiredFeatures: timestamps ? ["timestamp-query"] : [],
+    requiredFeatures,
     requiredLimits: {
       maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
       maxBufferSize: adapter.limits.maxBufferSize,
@@ -29,5 +35,5 @@ export async function openGpu() {
   const info = adapter.info;
   const adapterName = info?.description || info?.device ||
     [info?.vendor, info?.architecture].filter(Boolean).join(" ") || "unknown GPU";
-  return { device, adapterName, timestamps };
+  return { device, adapterName, timestamps, f16 };
 }

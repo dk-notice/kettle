@@ -1,20 +1,21 @@
 // The benchmark command (src/commands/benchmark.js), run as the page runs it.
 
 import { openGpu } from "../src/commands/gpu.js";
-import { runBenchmarkSuite, SCHEMES } from "../src/commands/benchmark.js";
+import { kernelsFor, runBenchmarkSuite } from "../src/commands/benchmark.js";
 
 Deno.test("a benchmark run reports a speed for every kernel and grid, stops when asked, and refuses a grid too big for the GPU", async () => {
   const gpu = await openGpu();
+  const kernels = kernelsFor(gpu).length;
   const sizes = [8, 12];
   const steps = 600; // more than one timed pass, so the per-pass times are summed
   const rows = await runBenchmarkSuite(gpu, { sizes, steps });
-  if (rows.length !== SCHEMES.length * sizes.length) {
-    throw new Error(`expected ${SCHEMES.length * sizes.length} rows, got ${rows.length}`);
+  if (rows.length !== kernels * sizes.length) {
+    throw new Error(`expected ${kernels * sizes.length} rows, got ${rows.length}`);
   }
   for (const r of rows) {
     const time = r.gpuSeconds ?? r.wallSeconds;
     if (!(time > 0 && r.mlups > 0 && Number.isFinite(r.mlups))) {
-      throw new Error(`${r.scheme} ${r.size}³: time ${time}, MLUPS ${r.mlups}`);
+      throw new Error(`${r.kernel} ${r.size}³: time ${time}, MLUPS ${r.mlups}`);
     }
     if (gpu.timestamps && r.gpuSeconds === null) {
       throw new Error("the GPU has timestamps but the row has no GPU time");
@@ -37,7 +38,7 @@ Deno.test("a benchmark run reports a speed for every kernel and grid, stops when
   );
   if (!refused?.includes("2048³")) throw new Error(`an impossible grid ran: ${refused}`);
   // The suite must still run afterwards: a failed row leaves no GPU error scope open.
-  if ((await runBenchmarkSuite(gpu, { sizes: [8], steps })).length !== SCHEMES.length) {
+  if ((await runBenchmarkSuite(gpu, { sizes: [8], steps })).length !== kernels) {
     throw new Error("the suite failed after a refused grid");
   }
   gpu.device.destroy();
