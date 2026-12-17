@@ -38,6 +38,12 @@ Deno.test("the server refuses every file outside web/ and src/, however the path
       "/web/..%2fstate.md",
       "/web%5c..%5cstate.md",
       "/web/missing.js",
+      // Encoded twice: decoding once leaves "%2e%2e", which a second URL parse would fold into
+      // "..". "%3F" and "%23" would become "?" and "#", hiding the real extension.
+      "/web/%252e%252e/deno.json%3F.js",
+      "/web/%252e./state.md%23.html",
+      "/src/%252e%252e/%252e%252e/%252e%252e/%252e%252e/etc/hosts%3F.css",
+      "/web/index.html%3F.js",
       "/%E0%A4%A",
     ]
   ) {
@@ -47,4 +53,16 @@ Deno.test("the server refuses every file outside web/ and src/, however the path
       throw new Error(`${path}: status ${response.status}, expected 404`);
     }
   }
+});
+
+Deno.test("the server answers only requests addressed to this machine by name or loopback address", async () => {
+  // A web page that points its own domain at 127.0.0.1 (DNS rebinding) sends its own Host header.
+  const foreign = await handle(new Request("http://attacker.example:8000/web/"));
+  await foreign.body?.cancel();
+  if (foreign.status !== 403) {
+    throw new Error(`foreign Host: status ${foreign.status}, expected 403`);
+  }
+  const local = await handle(new Request("http://localhost:8000/web/"));
+  await local.body?.cancel();
+  if (local.status !== 200) throw new Error(`localhost: status ${local.status}, expected 200`);
 });
