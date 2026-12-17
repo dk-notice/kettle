@@ -89,7 +89,7 @@ export function coexistence(T, fluid) {
   // (or zero, if that is negative) no liquid. Between them, raising the pressure raises the
   // vapor's chemical potential faster than the liquid's, so the difference has one root.
   let lo = Math.max(pressure(sp.liquid, T, fluid), 0);
-  let hi = pressure(sp.vapor, T, fluid);
+  const hi = pressure(sp.vapor, T, fluid);
   const gap = (/** @type {number} */ P) => {
     const { rhoV, rhoL } = densitiesAt(P);
     return chemicalPotential(rhoV, T, fluid) - chemicalPotential(rhoL, T, fluid);
