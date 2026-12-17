@@ -23,12 +23,17 @@ function slope(rho, T, fluid) {
 }
 
 /**
- * Bisection for a root of f between x0 and x1, where f changes sign.
+ * Bisection for a root of f between x0 and x1. Throws if f has the same sign at both ends, so a
+ * bad bracket is an error rather than a quietly wrong answer.
  * @param {(x: number) => number} f @param {number} x0 @param {number} x1
  * @returns {number}
  */
 function bisect(f, x0, x1) {
   let f0 = f(x0);
+  const f1 = f(x1);
+  if ((f0 > 0 && f1 > 0) || (f0 < 0 && f1 < 0)) {
+    throw new Error(`no sign change between ${x0} and ${x1} (f = ${f0}, ${f1})`);
+  }
   for (let i = 0; i < 200; i++) {
     const m = 0.5 * (x0 + x1);
     if (m === x0 || m === x1) break;
@@ -59,12 +64,16 @@ export function spinodals(T, fluid) {
   }
   const rhoMid = rhoMax * iMin / n;
   if (slope(rhoMid, T, fluid) >= 0) {
-    throw new Error(`no two-phase region at T = ${T}: at or above the critical temperature`);
+    // Either T >= Tc, or T is so close to Tc (within about 1e-7 of it) that the unstable region
+    // is narrower than the scan's spacing.
+    throw new Error(`no two-phase region found at T = ${T}: at or too near the critical point`);
   }
   const f = (/** @type {number} */ rho) => slope(rho, T, fluid);
   return {
     vapor: bisect(f, 1e-12 * rhoMax, rhoMid),
-    liquid: bisect(f, rhoMid, rhoMax * (1 - 1e-9)),
+    // Stop short of 1/b by more than the slope's difference step, which would otherwise straddle
+    // the pole there; the pressure is already steeply rising this close to it.
+    liquid: bisect(f, rhoMid, rhoMax * (1 - 1e-4)),
   };
 }
 
@@ -89,14 +98,23 @@ export function coexistence(T, fluid) {
   // (or zero, if that is negative) no liquid. Between them, raising the pressure raises the
   // vapor's chemical potential faster than the liquid's, so the difference has one root.
   let lo = Math.max(pressure(sp.liquid, T, fluid), 0);
-  const hi = pressure(sp.vapor, T, fluid);
+  let hi = pressure(sp.vapor, T, fluid);
   const gap = (/** @type {number} */ P) => {
     const { rhoV, rhoL } = densitiesAt(P);
     return chemicalPotential(rhoV, T, fluid) - chemicalPotential(rhoL, T, fluid);
   };
-  // At P = 0 the vapor root is rho = 0, where the chemical potential is -infinity: start just
-  // above it.
-  if (lo === 0) lo = hi * 1e-12;
+  // If the liquid turning point's pressure is negative, the bracket's low end is zero, where the
+  // vapor's chemical potential is -infinity. Far below Tc the saturation pressure can be many
+  // decades smaller than the turning point's, so step down a decade at a time until the gap
+  // changes sign, then bisect within that decade.
+  if (lo === 0) {
+    lo = hi;
+    while (gap(lo) > 0) {
+      hi = lo;
+      lo /= 10;
+      if (lo < 1e-300) throw new Error(`saturation pressure below 1e-300 at T = ${T}`);
+    }
+  }
   const pSat = bisect(gap, lo, hi);
   return { ...densitiesAt(pSat), pSat };
 }

@@ -42,6 +42,24 @@ Deno.test("the critical point is where the pressure curve turns flat, at the pub
   );
 });
 
+Deno.test("the Maxwell construction finds true coexistence far below the papers' temperature, down to 0.15 Tc", () => {
+  // Far below Tc the saturation pressure is tiny and the liquid's turning point has negative
+  // pressure, so the search must reach very low pressures: it once stopped at 1e-12 of the vapor
+  // turning point's pressure and returned unequal chemical potentials at 0.2 Tc, without an error.
+  const { Tc } = criticalPoint(PAPERS_FLUID);
+  for (const t of [0.15, 0.2, 0.3]) {
+    const T = t * Tc;
+    const { rhoL, rhoV, pSat } = coexistence(T, PAPERS_FLUID);
+    near(`${t} Tc: vapor pressure / pSat`, pressure(rhoV, T, PAPERS_FLUID) / pSat, 1, 1e-9);
+    near(
+      `${t} Tc: chemical potential difference / (R T)`,
+      (chemicalPotential(rhoL, T, PAPERS_FLUID) - chemicalPotential(rhoV, T, PAPERS_FLUID)) / T,
+      0,
+      1e-9,
+    );
+  }
+});
+
 Deno.test("the Maxwell construction gives the papers' coexisting densities at 0.86 Tc for each published a", () => {
   // Published to the digits checked here: rhoL ≈ 6.5, rhoV ≈ 0.38, p_sat ≈ 0.0185 at 0.86 Tc with
   // a = 2/49 (Li, Yu & Luo 2022). a only scales Tc and pc, so a = 1/49 and 3/49, which other runs
