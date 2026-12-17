@@ -4,6 +4,7 @@
 import { Q } from "../physics/d3q19.js";
 import { Q7 } from "../physics/d3q7.js";
 import { criticalPoint, PAPERS_FLUID } from "../physics/peng_robinson.js";
+import { SIGMA } from "../physics/pseudopotential.js";
 import { createCollideStream } from "../sim/collide_stream.js";
 import { readBytes } from "../sim/readback.js";
 import { createTemperature } from "../sim/temperature.js";
@@ -40,7 +41,7 @@ const OMEGA = 1.0;
 const PHASE = {
   fluid: PAPERS_FLUID,
   temperature: 1.1 * criticalPoint(PAPERS_FLUID).Tc,
-  sigma: 0.102,
+  sigma: SIGMA,
 };
 /** Thermal diffusivity for the temperature rows; speed doesn't depend on it. */
 const KAPPA = 0.1;

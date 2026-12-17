@@ -17,9 +17,17 @@ import { alpha, pressure } from "./peng_robinson.js";
 export const G = -1;
 
 /**
+ * The sigma that brings a flat interface's densities to the Maxwell construction's for the
+ * papers' fluid: tuned at 0.86 Tc on the flat slab of tests/validation/flat_slab_test.js, where it
+ * puts the vapor density within 0.2% (step 3a). Fei et al. 2020 give 0.102, which leaves the
+ * slab's vapor 5.2% thin at 0.86 Tc and 20% thin at 0.75 Tc.
+ */
+export const SIGMA = 0.111;
+
+/**
  * What the force is built from: the fluid, its temperature (one value for the whole grid until
  * step 7 brings a temperature field), and sigma, which tunes the coexisting densities towards the
- * Maxwell construction (cascaded collision only; Fei et al. 2020 use 0.102 at 0.86 Tc).
+ * Maxwell construction (cascaded collision only; SIGMA above).
  * @typedef {object} Phase
  * @property {import("./peng_robinson.js").Fluid} fluid
  * @property {number} temperature

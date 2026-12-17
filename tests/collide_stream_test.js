@@ -3,6 +3,7 @@
 
 import { C, equilibrium, Q } from "../src/physics/d3q19.js";
 import { criticalPoint, PAPERS_FLUID } from "../src/physics/peng_robinson.js";
+import { SIGMA } from "../src/physics/pseudopotential.js";
 import { collideAndStream, flowOf } from "../src/reference/collide_stream.js";
 import { createCollideStream, SCHEMES } from "../src/sim/collide_stream.js";
 import { readFloats } from "../src/sim/readback.js";
@@ -97,7 +98,7 @@ const OMEGA = 1.3;
 const PHASE = {
   fluid: PAPERS_FLUID,
   temperature: 0.86 * criticalPoint(PAPERS_FLUID).Tc,
-  sigma: 0.102,
+  sigma: SIGMA,
 };
 // docs/plan.md, Part 1: the GPU may fuse operations and its maths differs from the CPU's, so the
 // match is to about 1e-5 relative per step. After ten steps the differences are still near 1e-7.

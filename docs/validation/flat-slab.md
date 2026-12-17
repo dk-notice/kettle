@@ -1,0 +1,93 @@
+# Flat slab: coexistence densities
+
+Step 3a's validation of the force that separates liquid from vapor: the pseudopotential
+interaction with ψ from the Peng-Robinson equation of state and the thermodynamic-consistency
+term (Li, Luo & Li 2013, in the cascaded form of Fei et al. 2020), with the simulation's own
+kernel, in float32 on the GPU. Written by `tests/validation/flat_slab_test.js`
+(`scripts/test.sh validation`); all values in lattice units.
+
+A slab of liquid 100 cells thick sits in its vapor in a periodic box 4 ×
+4 × 200, started at rest at the Maxwell construction's densities with a
+tanh profile 5 cells wide, and run 30,000 steps. A flat
+interface has no Laplace pressure, so the two bulk densities should be exactly the
+[Maxwell construction](equation-of-state.md)'s. Each bulk density is the mean over the middle
+half of its phase. Settings are Fei et al. 2020's: viscosity 0.1, s_b = 0.8, s_3 =
+s_4 = 1.2, fluid a = 2/49, b = 2/21, ω = 0.344. The tuning number σ is 0.111,
+this project's own (see "Choosing σ").
+
+## Summary
+
+Pass marks are *proposed* (step 3a) and await the reviewing engineer's approval; they are listed
+in `docs/testing.md`, "Opt-in tests".
+
+| At 0.86 Tc | Simulated | Maxwell | Difference | Pass mark (proposed) | Result |
+| --- | --- | --- | --- | --- | --- |
+| Liquid density ρl | 6.4991 | 6.4992 | −0.002% | within 2% | pass |
+| Vapor density ρv | 0.37889 | 0.37960 | −0.19% | within 5% | pass |
+
+The interface at 0.86 Tc is 4.05 cells wide (the W of a tanh(2z/W) profile
+with the same 10–90% rise; Fei et al. 2020 measure 3.96 on a droplet), and the largest velocity
+left anywhere is 3.5e-6.
+
+![Density across the slab at 0.86 Tc](flat-slab-profile.svg)
+
+## Other temperatures
+
+The same σ at every temperature; no pass mark, since σ is tuned at 0.86 Tc. The last column
+is the largest change of either density over the final 5,000
+steps: the run at 0.86 Tc must be under 0.0001; the coldest runs, with the thinnest
+interfaces and the largest leftover velocities, are still moving a little more than that.
+
+| T/Tc | ρl | against Maxwell | ρv | against Maxwell | ρl / ρv | W | max speed | Still changing by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.65 | 8.4248 | −0.006% | 0.02543 | −0.82% | 331 | 2.33 | 1.3e-3 | 4.3e-4 |
+| 0.7 | 8.0807 | +0.003% | 0.05417 | −2.61% | 149 | 2.50 | 3.4e-4 | 7.6e-5 |
+| 0.75 | 7.6787 | −0.003% | 0.1064 | −2.08% | 72.2 | 2.70 | 6.3e-5 | 1.6e-4 |
+| 0.8 | 7.2040 | −0.001% | 0.1950 | −1.08% | 37.0 | 3.27 | 8.7e-6 | 3.4e-5 |
+| 0.86 | 6.4991 | −0.002% | 0.3789 | −0.19% | 17.2 | 4.05 | 3.5e-6 | 9.6e-6 |
+| 0.9 | 5.9084 | +0.003% | 0.5805 | +0.091% | 10.2 | 4.82 | 1.7e-6 | 1.7e-6 |
+| 0.95 | 4.9293 | +0.013% | 1.014 | +0.13% | 4.86 | 7.13 | 1.1e-5 | 2.0e-6 |
+
+![Simulated densities on the coexistence curve](flat-slab-coexistence.svg)
+
+## Choosing σ
+
+σ scales the consistency term; the method tunes it until the simulated densities match Maxwell's.
+At 0.86 Tc the vapor density moves by about 0.55% for each 0.001 of σ, the liquid's hardly
+at all:
+
+| σ | ρl against Maxwell | ρv against Maxwell |
+| --- | --- | --- |
+| 0.095 | −0.13% | −9.11% |
+| 0.102 (Fei et al. 2020) | −0.073% | −5.16% |
+| 0.108 | −0.025% | −1.83% |
+| **0.111** (used) | −0.002% | −0.19% |
+| 0.114 | +0.020% | +1.44% |
+| 0.12 | +0.064% | +4.65% |
+
+![Vapor density error against σ](flat-slab-sigma.svg)
+
+Fei et al. 2020 give σ = 0.102 for this fluid at 0.86 Tc. On this flat slab that
+leaves the vapor −5.16% from Maxwell, and further off at lower temperatures:
+
+| T/Tc | ρv against Maxwell, σ = 0.102 | σ = 0.111 |
+| --- | --- | --- |
+| 0.65 | −46.16% | −0.82% |
+| 0.7 | −32.24% | −2.61% |
+| 0.75 | −20.44% | −2.08% |
+| 0.8 | −11.76% | −1.08% |
+| 0.86 | −5.16% | −0.19% |
+| 0.9 | −2.55% | +0.091% |
+| 0.95 | −0.72% | +0.13% |
+
+The paper does not say how its value was tuned. The mechanical stability condition of Li, Luo &
+Li 2013 (the integral that fixes the densities for a given σ, here with ε = 16σ) predicts the
+same: evaluated numerically for this fluid at 0.86 Tc, it gives the vapor −4.6% from Maxwell
+at σ = 0.102 and +0.4% at 0.111.
+
+## Not covered here
+
+- Curved interfaces (the Laplace law, surface tension, spurious currents) and mass drift: the
+  static droplet, step 3b.
+- A temperature that varies across the grid: step 7. Here it is one value for the whole box.
+- Lower viscosities, and below 0.65 Tc.
