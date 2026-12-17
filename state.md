@@ -53,6 +53,8 @@ Keeping it short without losing anything:
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
 - Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
   what to aim for is an open question below.
+- The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
+  trying on other hardware.
 - Waiting on the owner: the benchmark page (now `/web/benchmark.html`) and the app run by hand
   on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`

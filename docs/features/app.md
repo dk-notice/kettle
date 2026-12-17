@@ -8,8 +8,9 @@ surface tension pulls it into a sphere.
 
 ## How to use it
 
-Start the server (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
-<http://127.0.0.1:8000/> in Chrome.
+Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the server
+(`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
+<http://127.0.0.1:8000/>.
 
 - **Drag** turns the view; **scroll** zooms.
 - **Reset** puts the blob back to its stretched start; the step count starts again.
@@ -54,6 +55,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   display. Headless, a frame of eight steps and one picture took 5.3 ms.
 - Reset rebuilds the starting state on the page's main thread: about 85 ms on the M4 Max, during
   which the view doesn't turn.
+- The published site is the whole repository at its latest `main`, docs included, and changes
+  with every merge.
 - With no gravity there is no real-time scale, so the page shows steps a second, not a fraction
   of real speed.
 - The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps
@@ -61,6 +64,11 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   on a 120 Hz display, it was over in a second.
 
 ## Decisions
+
+- **The app is published with GitHub Pages from `main`'s top folder** (recommended, owner OK'd,
+  2026-12-17): there is nothing to build, so no workflow is needed. `.nojekyll` makes GitHub
+  serve the files as they are, and the top-level `index.html` forwards to `web/`. A workflow
+  publishing only `web/` and `src/` was the alternative; it adds a moving part for no gain here.
 
 - **The app is the front page; the benchmark has its own** (`web/benchmark.html`) (recommended,
   owner OK'd, 2026-12-17).

@@ -16,6 +16,9 @@ A benchmark page times the simulation's kernels on the GPU and shows how close t
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).
 
+**Try it:** <https://dk-notice.github.io/kettle/> in Chrome on a computer with a recent GPU. It
+shows the latest `main`.
+
 ## How it works, briefly
 
 - **Lattice Boltzmann method (LBM):** the fluid is a 3D grid of cells, each holding 19 numbers for

@@ -8,6 +8,9 @@ later (`brew install deno`).
 - The page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port 8000 by
   default), then open <http://127.0.0.1:8000/> for the app, or
   <http://127.0.0.1:8000/web/benchmark.html> for the benchmark. It serves only `web/` and `src/`.
+- Online: every push to `main` is published by GitHub Pages at
+  <https://dk-notice.github.io/kettle/> within a few minutes (the repository's Settings, Pages:
+  branch `main`, folder `/`).
 - Headless benchmark: `deno run --allow-read web/benchmark-headless.js [size ...]`.
 
 ## Tests
