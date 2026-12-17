@@ -1,51 +1,89 @@
 #!/bin/sh
-# Build and run the project's tests, printing only a short summary.
+# Check and test the project, printing only a short summary. Always run it as a command of its own.
 #
-# Placeholder: /start-project (step 0) replaces this with the real wrapper. The real one:
-#   scripts/test.sh                 all tests
-#   scripts/test.sh <group>         one group
-#   scripts/test.sh <group>/<test>  one test
-# keeps the full log in build/test.log, prints a short summary, guards against the traps of
-# running the tool by hand (listed here once known), and exits 0 only when every test passed.
-# A full run also ends with its total time and its slowest groups, and warns (doesn't fail) above
-# the project's time budget (docs/howto.md, "Tests still lean"). Where the tool allows, the tests
-# build into their own folder, so an app build with other settings doesn't force a rebuild.
+#   scripts/test.sh                        all fast tests (tests/*_test.js), after the static checks
+#   scripts/test.sh <group>                one file: tests/<group>_test.js, e.g. `architecture`
+#   scripts/test.sh <group> "<name part>"  tests in that file whose name contains the text
+#   scripts/test.sh validation             the physics validation suites (tests/validation/), slow;
+#   scripts/test.sh validation/<group>     one of them. Run at the end of each physics step
+#                                          (docs/howto.md, "Project-specific checks").
 #
-# Static checks (in every real test.sh the tool allows): a full run first runs what the
-# language's tools catch without running anything, as errors, and a failure fails the run. For
-# example `swift build -Xswiftc -warnings-as-errors`, `ruff check` and `mypy --strict`,
-# `tsc --noEmit` and `eslint`, `cargo clippy -- -D warnings`, `go vet`. Which ones:
-# CLAUDE.md, "Testing in this project".
+# The full log is build/test.log; a JUnit report of the last run is build/junit.xml.
 #
-# Pass record (every real test.sh keeps it): a full run (no arguments) calls
-# scripts/record-pass.py before the tests and again once every test passed; it records the commit
-# for scripts/guard.py (no push to main without a pass) and the run time for
-# scripts/check-tests.py (a step's test cost). The two lines are marked "pass record" below;
-# copy them into the real wrapper. The logic is in record-pass.py, shared with the template.
-# Where the test tool reports how long the tests took, pass it (`record-pass.py --seconds 21.5`)
-# so a build before the tests doesn't count as test time.
+# Static checks (full run only, before the tests; any failure fails the run): `deno fmt --check`
+# (formatting), `deno lint` (recommended rules) and `deno check` (types from JSDoc, strict). WGSL
+# shaders are checked by the tests that compile them.
 #
-# Until step 0 (while TEMPLATE.md exists) this runs the template's own tests, tests/template/:
-#   scripts/test.sh                                  all of them
-#   scripts/test.sh guard_test.GuardTest.test_no_verify   one file, class or test
+# Traps it guards against:
+# - Running `deno test` by hand skips the static checks and the pass record (the guard blocks it).
+# - Deno colours its output; NO_COLOR keeps the log readable and the summary parseable.
+# - Two test runs at once share one GPU and slow each other: timings from such a run mean little.
+#
+# Pass record: a full run calls scripts/record-pass.py before the tests and again once every test
+# passed, with the tests' own time (not the static checks'). It records the commit for
+# scripts/guard.py (no push to main without a pass) and the run time for scripts/check-tests.py.
+# A full run ends with its time and slowest files, and warns above BUDGET seconds.
+
+BUDGET=120
 
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p build
+export NO_COLOR=1
 [ $# -eq 0 ] && python3 scripts/record-pass.py --start             # pass record
 
-if [ ! -f TEMPLATE.md ]; then
-    echo "scripts/test.sh is not set up yet: run /start-project." >&2
-    exit 1
+: > build/test.log
+if [ $# -eq 0 ]; then
+    dirs=$(for d in src web tests; do [ -d "$d" ] && printf '%s ' "$d"; done)
+    for check in "deno fmt --check" "deno lint" "deno check $dirs"; do
+        if ! $check >> build/test.log 2>&1; then
+            echo "Static check failed: $check"
+            echo "Full log: build/test.log"
+            exit 1
+        fi
+    done
+    targets=$(ls tests/*_test.js)
+    filter=""
+elif [ "$1" = "validation" ]; then
+    targets=$(ls tests/validation/*_test.js 2>/dev/null)
+    [ -z "$targets" ] && { echo "No validation suites yet (tests/validation/)."; exit 1; }
+    filter="$2"
+else
+    targets="tests/$1_test.js"
+    [ -f "$targets" ] || { echo "No such group: $targets"; exit 1; }
+    filter="$2"
+fi
+
+start=$(python3 -c 'import time; print(time.time())')
+if [ -n "$filter" ]; then
+    deno test --allow-read --junit-path=build/junit.xml --filter "$filter" $targets >> build/test.log 2>&1
+else
+    deno test --allow-read --junit-path=build/junit.xml $targets >> build/test.log 2>&1
+fi
+status=$?
+seconds=$(python3 -c "import time; print(round(time.time() - $start, 1))")
+
+summary=$(grep -E '^(ok|FAILED) \|' build/test.log | tail -n 1)
+echo "${summary:-No test summary: see build/test.log}"
+if [ $status -ne 0 ]; then
+    grep -E '^\S.* => ' build/test.log | head -n 10
+    echo "Full log: build/test.log"
 fi
 
 if [ $# -eq 0 ]; then
-    python3 -m unittest discover -s tests/template -p '*_test.py' > build/test.log 2>&1
-else
-    (cd tests/template && python3 -m unittest "$@") > build/test.log 2>&1
+    python3 - "$seconds" "$BUDGET" <<'EOF'
+import sys, xml.etree.ElementTree as ET
+seconds, budget = float(sys.argv[1]), float(sys.argv[2])
+try:
+    suites = ET.parse("build/junit.xml").getroot().iter("testsuite")
+    times = sorted(((float(s.get("time", 0)), s.get("name", "?")) for s in suites), reverse=True)
+    slowest = ", ".join(f"{name} {t:.1f}s" for t, name in times[:3])
+except (OSError, ET.ParseError):
+    slowest = "unknown"
+print(f"Time: {seconds:.1f}s; slowest: {slowest}")
+if seconds > budget:
+    print(f"Warning: over the {budget:.0f}s budget (docs/howto.md, 'Tests still lean').")
+EOF
 fi
-status=$?
-tail -n 3 build/test.log | grep -E '^(Ran|OK|FAILED)'
-[ $status -ne 0 ] && echo "Full log: build/test.log"
 
-[ $status -eq 0 ] && [ $# -eq 0 ] && python3 scripts/record-pass.py   # pass record
+[ $status -eq 0 ] && [ $# -eq 0 ] && python3 scripts/record-pass.py --seconds "$seconds"   # pass record
 exit $status

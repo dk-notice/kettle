@@ -8,7 +8,7 @@ tested.
 | [prior-art.md](prior-art.md) | Similar projects and code, and what can be borrowed |
 | [methods.md](methods.md) | How published work builds each part of the physics, with its parameters |
 | [validation.md](validation.md) | Published benchmarks and proposed pass marks for each step |
-| [build-order.md](build-order.md) | The proposed order of work, each step with its tests |
+| [../docs/plan.md](../docs/plan.md) | The build plan that this research led to |
 | `papers/` | PDFs of the papers below, kept locally: git ignores the folder, since most papers may not be redistributed |
 
 ## Papers

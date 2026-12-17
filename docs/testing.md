@@ -7,15 +7,26 @@ The full log is `build/test.log`.
 
 ## Kinds of test
 
+- **Static checks:** `deno fmt --check`, `deno lint`, `deno check` (strict JSDoc types), before
+  every full run.
+- **Fast tests** (`tests/*_test.js`): run on every change; the whole set stays under two minutes.
+- **GPU against CPU:** each GPU kernel compared with its CPU copy (`src/reference/`) on a tiny grid
+  (from step 1).
+- **Physics validation** (`tests/validation/`): slow suites that compare the simulation with
+  theory and published results, run at the end of each physics step; they write the report for
+  the engineer reviewing the physics (from step 2).
+
 ## What each area's tests cover
 
-<!-- One short entry per suite or area: what it covers, the data it checks against, and what
-it doesn't cover. Not each test's assertions: the test names and code say that. -->
+- **Architecture** (`tests/architecture_test.js`): every import in `src/` and `web/` follows the
+  layer table in `CLAUDE.md`, and nothing is imported from outside the repository. Doesn't check
+  what a layer does with what it imports (that the renderer never writes simulation buffers, say).
+- **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
+  buffer. Checks the machine, not the code.
 
 ## Opt-in tests
 
-<!-- Slow or visual suites that run only when asked (an environment variable), and what each is
-for. -->
+- **Physics validation:** `scripts/test.sh validation`. None yet (from step 2).
 
 
 ## Removed with the owner's OK

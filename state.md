@@ -1,6 +1,6 @@
 # State
 
-Updated: <date> (<what just finished>)
+Updated: 2026-12-16 (step 0: project set up from the template)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,7 +25,17 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Template not yet set up: run `/start-project`.
+- Part 1 (a boiling kettle), step 1 next: skeleton and benchmark (`docs/plan.md`). Start it with
+  `/next-step`.
+- Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
+  (local only). Missing: Yang et al. 2020, needed by step 5.
+
+**Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
+- in Chrome and Safari on the M4 Max, the kettle boils on the heated block, vapor condenses on
+  the cold lid and drips into the side pocket, all from the simulated fields;
+- the app shows how its speed compares with real speed;
+- every physics validation suite through step 8 passes with pass marks the engineer reviewing the
+  physics has approved.
 
 ## Decisions that steer future work
 
@@ -33,8 +43,19 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 ### Project
 
-<!-- step 0: project-level decisions (with "owner, date"). Git and worktree rules are in
-`CLAUDE.md`, "How we work"; don't repeat them here. -->
+- Physics at real speed is the aim; if the M4 Max and RTX 4090 can't reach it, a hosted GPU may be
+  considered (owner, 2026-12-16). Note: WebGPU runs on the viewer's GPU, so a hosted GPU means a
+  different app (headless simulation, streamed picture).
+- Part 1 ends at the one-fluid boiling kettle; the second fluid and trays are later batches
+  (recommended, owner OK'd, 2026-12-16).
+- Method: D3Q19 MRT lattice Boltzmann, pseudopotential with Peng-Robinson and Li's forcing, D3Q7
+  thermal lattice, geometric contact angle with a hysteresis window; cascaded collision only if
+  MRT can't reach a low enough viscosity (recommended, owner OK'd, 2026-12-16).
+- Tests are the owner's check on the physics; an engineer reviews the validation reports and
+  approves the pass marks (owner, 2026-12-16).
+- Browsers: Chrome and Safari on macOS; Chrome on Windows (RTX 4090) checked by hand
+  (recommended, owner OK'd, 2026-12-16).
+- MIT licence, public repository (owner, 2026-12-16).
 
 ### Rules a step in any area can break
 
@@ -43,13 +64,30 @@ elsewhere, each with the test that guards it. -->
 
 ### Owner decided: ask before changing
 
+- No libraries or third-party code (owner, 2026-12-16): `CLAUDE.md`, "Architecture".
+- Everything on screen comes from the simulation's fields; the app says the fluid is a model fluid
+  (owner, 2026-12-16).
+
 ## Owner's direction
 
-<!-- What the owner wants the project to become, in their words. -->
+A real-time 3D boiling and distillation simulation in the browser: one sealed glass column with
+a heated block, boiling pool, rising bubbles, perforated trays, a cold condensing plate and a side
+pocket for the condensate. The liquid-vapor interface emerges from the physics. A second, more
+volatile fluid and the trays are compared against McCabe-Thiele. The rendering is a physical
+object in a studio, with refraction, Fresnel and absorption, in the style of the owner's earlier
+projects (Lepine, Foldscape). Physics at real speed.
 
 ## Open questions
 
+- Grid and cell size: from step 1's measurements, with the owner.
+- The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
+  ideally before step 2.
+- The column's proportions, the number of trays and the side pocket's shape: at step 7.
+
 ## Known limits
+
+- The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and at real
+  speed more viscous than water (`docs/plan.md`, step 1).
 
 ## Workflow changes to upstream
 
@@ -67,7 +105,11 @@ Changes to how we work that aren't specific to this project, to copy back into
 | `docs/howto.md` | Testing, checking it works, docs for a step, undoing a step, batch-end checks |
 | `docs/testing.md` | What's tested and what isn't |
 | `docs/ideas.md`, `docs/bugs.md`, `docs/tweaks.md` | Parked ideas, known bugs, tiny changes |
+| `research/` | Prior art, methods, validation benchmarks, the paper list |
+| `ASSETS.md` | Outside material and its licences |
 
 ## Machine setup
 
-<!-- step 0: tool versions, signing, anything a fresh machine needs. -->
+- Deno 2.9.8 (`brew install deno`), Python 3 for the workflow scripts, `gh` for GitHub.
+- macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
+- `pdftotext` (poppler) to read the papers in `research/papers/`.

@@ -50,7 +50,7 @@ JAX-LaB reports density ratios up to ~5×10⁵ for PR in isothermal tests, so hi
 | Fei 2020 via Gabbana 2025 (read) | 3D, cascaded | PR as above; buoyancy −(ρ − ρ̄)g; bottom wall fixed T; top constant pressure; periodic sides; starts half liquid; up to 1024³ |
 
 These grids (200×200×280 and larger) are far beyond real time; this project must work at a
-smaller scale (see "Grid size" in `build-order.md`).
+smaller scale (see step 1, "The real-speed budget", in `docs/plan.md`).
 
 ## Temperature and phase change
 
@@ -92,7 +92,7 @@ Yu & Wen 2020 explain why).
   4% of a flash calculation in composition, 2.1% in density. 2D, single relaxation time,
   **isothermal**. Follow-up: Soomro et al., PRE 107, 015304 (2023).
 - **Nobody found** has run a pseudopotential binary mixture with an energy equation (boiling or
-  distillation of a mixture). Step 5 is new work; see the fallback in `build-order.md`.
+  distillation of a mixture). Step 5 is new work; see the fallback in `docs/plan.md`.
 
 ## Broad review
 

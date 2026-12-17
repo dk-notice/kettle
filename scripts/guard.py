@@ -4,7 +4,7 @@
 # expression searched for in each simple command, e.g. r"^swift test\b" or r"^pytest\b". Only the
 # test commands: a build the project runs for other reasons stays allowed.
 # Empty: not checked. /start-project fills it in.
-TEST_TOOL = r""
+TEST_TOOL = r"^deno test\b"
 # Files no test reads, as patterns (`*` also matches across folders). A push to main is allowed
 # when only such files changed since the last full pass (a docs-only commit, a merge of a tested
 # branch); anything else needs a new full run. So a file left off costs a test run, never an

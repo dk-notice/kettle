@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "lib": ["deno.window", "deno.unstable", "dom", "dom.iterable"]
+  },
+  "fmt": {
+    "lineWidth": 100,
+    "include": ["src/", "web/", "tests/", "scripts/"],
+    "exclude": ["scripts/*.py", "scripts/*.sh"]
+  },
+  "lint": {
+    "include": ["src/", "web/", "tests/"],
+    "rules": { "tags": ["recommended"] }
+  }
+}

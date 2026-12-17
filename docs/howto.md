@@ -2,16 +2,31 @@
 
 ## Build and run
 
-<!-- step 0 -->
+There is no build: the browser and Deno load the source files as they are. Needs Deno 2.9 or
+later (`brew install deno`). The local page arrives in step 1; until then there is nothing to run
+but the tests.
 
 ## Tests
 
-Always `scripts/test.sh` (`CLAUDE.md`, "Testing"). <!-- step 0: the forms for one group and one
-test, where the log and results go, traps the script guards against. -->
+Always `scripts/test.sh` (`CLAUDE.md`, "Testing"), as a command of its own:
+
+- `scripts/test.sh`: static checks, then every fast test; records the pass for the guard.
+- `scripts/test.sh architecture`: one file, `tests/architecture_test.js`.
+- `scripts/test.sh architecture "layer table"`: the tests in that file whose name contains the
+  text.
+- `scripts/test.sh validation`, `scripts/test.sh validation/<group>`: the slow physics suites.
+
+It prints one summary line (and the failing tests); the full log is `build/test.log`, a JUnit
+report `build/junit.xml`. A full run ends with its time and slowest files and warns over two
+minutes. The traps it guards against are in its header.
 
 ## Writing a test
 
-<!-- step 0: framework, where tests live, naming, helpers. Grows as the project does. -->
+- Deno's built-in `Deno.test` in `tests/<group>_test.js`; the name is a sentence about the
+  behavior. No assertion library: throw an `Error` that says what was expected and what was found.
+- GPU tests request their own device and destroy it at the end.
+- A physics test states its reference (the equation or the paper and figure) in a comment, and
+  its tolerance with where it came from (`docs/plan.md`, the step's pass marks).
 
 <!-- template:start writing-a-test -->
 - A test checks behavior a user would notice or a rule a later change could break silently. Name
@@ -37,10 +52,13 @@ test, where the log and results go, traps the script guards against. -->
 
 ## Checking it works
 
-<!-- step 0: how Claude uses the result the way a user would. For example: computer use on a
-desktop app (ask the owner for access first; what it can and can't do), a browser on a local web
-page, running a command and reading its output. List what Claude can't check, so the owner knows
-what to try by hand. -->
+- **Headless:** every action is a command (`src/commands/`), so a feature is first checked by
+  running its commands from a test or a Deno script and reading the numbers.
+- **In a browser:** the local page in the desktop app's built-in browser, with screenshots.
+  Whether that browser has WebGPU is checked in step 1; if it doesn't, Chrome through computer use,
+  with the owner's OK.
+- **By the owner, by hand:** Safari on the Mac, and Chrome on the Windows RTX 4090 machine (the
+  benchmark page and the app).
 
 ## Reading by kind of step
 
@@ -324,8 +342,9 @@ Nothing is removed without the owner's OK.
 
 ### Project-specific checks
 
-<!-- step 0 or later: e.g. a validation or sanitizer run of the whole suite, a dependency audit.
-The static checks (compiler warnings as errors, a linter) run in scripts/test.sh itself. -->
+- **Physics validation:** at the end of every step that changes the physics, and at each batch
+  end, `scripts/test.sh validation`. Every suite must pass with the pass marks in
+  `docs/plan.md`; its report is regenerated and its numbers go in the merge commit's message.
 
 ## Project additions
 

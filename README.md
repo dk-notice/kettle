@@ -1,16 +1,50 @@
-# Project name
+# Kettle
 
-<!-- step 0: one paragraph on what this is and who it's for. Rewritten by /start-project. -->
+A sealed glass column, simulated in 3D in real time in the browser. A heated metal block at the
+bottom boils a pool of liquid, vapor bubbles rise through it, perforated trays sit above, a cold
+plate at the top condenses the vapor, and the condensate drips into a side pocket. Nothing is
+drawn or scripted: the liquid surface, the bubbles and the drips all come out of the simulated
+fluid, and the picture is a raymarch of its density.
 
-This repository was created from `dk-notice/claude-project-template`. Until `/start-project` has
-run, see [TEMPLATE.md](TEMPLATE.md).
+The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice units, chosen so the
+simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
+about 1600), and at real speed it is thicker than water.
+
+**Status:** being built. Step 0 (project setup) is done; the plan is in
+[docs/plan.md](docs/plan.md).
+
+## How it works, briefly
+
+- **Lattice Boltzmann method (LBM):** the fluid is a 3D grid of cells, each holding 19 numbers for
+  how much fluid moves in each lattice direction (D3Q19). Each time step, every cell relaxes those
+  numbers towards equilibrium (collision, here MRT) and passes them to its neighbours (streaming).
+- **Pseudopotential multiphase:** cells attract their neighbours through a force derived from a
+  real-gas equation of state, so the fluid separates into liquid and vapor on its own, with surface
+  tension. Li's corrections keep the liquid and vapor densities right.
+- **Heat and phase change:** a second lattice carries temperature; because the equation of state
+  depends on temperature, liquid near the hot block boils and vapor at the cold lid condenses.
+- **WebGPU:** all of it runs in WGSL compute shaders, with no libraries.
+
+The research behind it (similar projects, methods, benchmarks) is in [research/](research/).
 
 ## Build and run
 
-<!-- step 0 -->
+Needs [Deno](https://deno.com) 2.9 or later and a browser with WebGPU (Chrome, or Safari 26). There
+is nothing to build: the browser loads the source files as they are.
+
+- Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).
+- The app: not yet (step 1 adds the local page).
 
 ## Documentation
 
 - [Features](docs/features/README.md): one page per feature
 - [How it works](docs/how-it-works.md): terms and how the code is laid out
 - [Testing](docs/testing.md): what is tested and what isn't
+- [Plan](docs/plan.md): the work ahead
+
+## Credits and licence
+
+The physics follows published work by Q. Li, K. H. Luo, L. Fei and colleagues; full citations
+are in [research/README.md](research/README.md). Outside material: [ASSETS.md](ASSETS.md).
+
+MIT licence: see [LICENSE](LICENSE).
