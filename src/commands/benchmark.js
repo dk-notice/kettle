@@ -101,7 +101,7 @@ export async function runBenchmark({ device, timestamps }, { scheme, size, steps
  */
 async function timeRun(device, timestamps, scheme, size, steps) {
   const dims = { nx: size, ny: size, nz: size };
-  const lattice = await createCollideStream(device, dims, scheme, OMEGA);
+  const lattice = await createCollideStream(device, dims, scheme, { omega: OMEGA });
   const cells = lattice.cells;
   const total = Math.min(steps ?? stepsFor(cells), MAX_STEPS);
   /** @type {GPUQuerySet | null} */
