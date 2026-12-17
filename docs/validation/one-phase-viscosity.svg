@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Taylor-Green: |measured ν − set ν| / set ν</text>
+<line x1="72.0" x2="72.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="72.0" y="360" text-anchor="middle">0.001</text>
+<line x1="154.5" x2="154.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="154.5" y="360" text-anchor="middle">0.002</text>
+<line x1="263.5" x2="263.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="263.5" y="360" text-anchor="middle">0.005</text>
+<line x1="346.0" x2="346.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="346.0" y="360" text-anchor="middle">0.01</text>
+<line x1="428.5" x2="428.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="428.5" y="360" text-anchor="middle">0.02</text>
+<line x1="537.5" x2="537.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="537.5" y="360" text-anchor="middle">0.05</text>
+<line x1="620.0" x2="620.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="620.0" y="360" text-anchor="middle">0.1</text>
+<line x1="72" x2="620" y1="344.0" y2="344.0" stroke="#e4e4e4"/>
+<text x="66" y="348.0" text-anchor="end">1e-5</text>
+<line x1="72" x2="620" y1="313.1" y2="313.1" stroke="#e4e4e4"/>
+<text x="66" y="317.1" text-anchor="end">2e-5</text>
+<line x1="72" x2="620" y1="272.2" y2="272.2" stroke="#e4e4e4"/>
+<text x="66" y="276.2" text-anchor="end">5e-5</text>
+<line x1="72" x2="620" y1="241.3" y2="241.3" stroke="#e4e4e4"/>
+<text x="66" y="245.3" text-anchor="end">1e-4</text>
+<line x1="72" x2="620" y1="210.4" y2="210.4" stroke="#e4e4e4"/>
+<text x="66" y="214.4" text-anchor="end">2e-4</text>
+<line x1="72" x2="620" y1="169.6" y2="169.6" stroke="#e4e4e4"/>
+<text x="66" y="173.6" text-anchor="end">5e-4</text>
+<line x1="72" x2="620" y1="138.7" y2="138.7" stroke="#e4e4e4"/>
+<text x="66" y="142.7" text-anchor="end">0.001</text>
+<line x1="72" x2="620" y1="107.8" y2="107.8" stroke="#e4e4e4"/>
+<text x="66" y="111.8" text-anchor="end">0.002</text>
+<line x1="72" x2="620" y1="66.9" y2="66.9" stroke="#e4e4e4"/>
+<text x="66" y="70.9" text-anchor="end">0.005</text>
+<line x1="72" x2="620" y1="36.0" y2="36.0" stroke="#e4e4e4"/>
+<text x="66" y="40.0" text-anchor="end">0.01</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">set viscosity ν (lattice units)</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">relative error</text>
+<circle cx="620.0" cy="247.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="476.7" cy="253.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="346.0" cy="260.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="263.5" cy="200.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="154.5" cy="167.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="52">simulation</text>
+<path d="M154.5 36.0 L620.0 36.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">pass mark at ν = 0.1 (proposed)</text>
+</svg>

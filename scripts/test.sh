@@ -7,6 +7,8 @@
 #   scripts/test.sh validation             the physics validation suites (tests/validation/), slow;
 #   scripts/test.sh validation/<group>     one of them. Run at the end of each physics step
 #                                          (docs/howto.md, "Project-specific checks").
+#                                          They may write their report to docs/validation/,
+#                                          the only place a test may write.
 #
 # The full log is build/test.log; a JUnit report of the last run is build/junit.xml.
 #
@@ -53,11 +55,14 @@ else
     filter="$2"
 fi
 
+perms="--allow-read"
+case "$1" in validation*) perms="--allow-read --allow-write=docs/validation" ;; esac
+
 start=$(python3 -c 'import time; print(time.time())')
 if [ -n "$filter" ]; then
-    deno test --allow-read --junit-path=build/junit.xml --filter "$filter" $targets >> build/test.log 2>&1
+    deno test $perms --junit-path=build/junit.xml --filter "$filter" $targets >> build/test.log 2>&1
 else
-    deno test --allow-read --junit-path=build/junit.xml $targets >> build/test.log 2>&1
+    deno test $perms --junit-path=build/junit.xml $targets >> build/test.log 2>&1
 fi
 status=$?
 seconds=$(python3 -c "import time; print(round(time.time() - $start, 1))")
