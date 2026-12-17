@@ -3,6 +3,7 @@
 
 import { Q7, temperatureEquilibrium } from "../src/physics/d3q7.js";
 import { d3q7Step, finiteDifferenceStep } from "../src/reference/temperature.js";
+import { readFloats } from "../src/sim/readback.js";
 import { createTemperature, METHODS } from "../src/sim/temperature.js";
 
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
@@ -12,7 +13,10 @@ const KAPPA = 0.1;
 // docs/plan.md, Part 1: float32 on the GPU against float64 rounded on the CPU.
 const TOLERANCE = 1e-5;
 
-/** A smooth velocity field in every direction, and a lumpy temperature. */
+/**
+ * A smooth velocity field in every direction, and a lumpy temperature.
+ * @returns {{ flow: Float32Array, t: Float32Array }}
+ */
 function start() {
   const flow = new Float32Array(4 * CELLS);
   const t = new Float32Array(CELLS);
@@ -49,7 +53,16 @@ for (const method of METHODS) {
     }
     field.upload(cpu);
     const step = method === "d3q7" ? d3q7Step : finiteDifferenceStep;
-    for (let k = 0; k < 10; k++) cpu = step(cpu, flow, DIMS, KAPPA);
+    /** The temperature D3Q7 writes during the tenth step: the sum of its populations before it. */
+    const lastT = new Float32Array(CELLS);
+    for (let k = 0; k < 10; k++) {
+      if (k === 9 && method === "d3q7") {
+        for (let i = 0; i < Q7; i++) {
+          for (let n = 0; n < CELLS; n++) lastT[n] += cpu[i * CELLS + n];
+        }
+      }
+      cpu = step(cpu, flow, DIMS, KAPPA);
+    }
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass();
     field.encode(pass, 10);
@@ -61,6 +74,14 @@ for (const method of METHODS) {
     // Relative to the temperature, about 1 (D3Q7 populations are a fraction of it).
     if (!(worst <= TOLERANCE)) {
       throw new Error(`${method}: worst difference ${worst} after 10 steps; expected ${TOLERANCE}`);
+    }
+    if (field.temperature) {
+      const t10 = await readFloats(device, field.temperature);
+      let off = 0;
+      for (let n = 0; n < CELLS; n++) off = Math.max(off, Math.abs(t10[n] - lastT[n]));
+      if (!(off <= TOLERANCE)) {
+        throw new Error(`d3q7: written temperature off by ${off}; expected ${TOLERANCE}`);
+      }
     }
     field.destroy();
     device.destroy();

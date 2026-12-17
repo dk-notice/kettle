@@ -62,6 +62,9 @@ function memoryIndex(dims, n, i) {
  */
 export async function createTemperature(device, dims, method, { kappa, flow }) {
   const cells = dims.nx * dims.ny * dims.nz;
+  if (flow && flow.size < cells * 16) {
+    throw new Error(`the flow field holds ${flow.size} bytes; ${cells} cells need ${cells * 16}`);
+  }
   const lattice = method === "d3q7";
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
   /** @param {number} size */
@@ -118,6 +121,8 @@ export async function createTemperature(device, dims, method, { kappa, flow }) {
       (ownFlow?.size ?? 0),
     /** The flow field read, for tests to fill when the temperature has its own. */
     flow: flowBuffer,
+    /** D3Q7 only: the temperature of each cell before the last step, written by each step. */
+    temperature: temperatureOut,
     get steps() {
       return steps;
     },

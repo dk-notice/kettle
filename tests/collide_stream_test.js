@@ -130,6 +130,7 @@ for (const scheme of SCHEMES) {
       cpu = collideAndStream(cpu, DIMS, OMEGA, g);
       expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name}, 10 steps`);
       if (g !== undefined) {
+        if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
         const flow = await readFloats(device, lattice.flow);
         expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);
       }

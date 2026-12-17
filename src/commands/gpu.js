@@ -18,7 +18,8 @@ export async function openGpu() {
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
   if (!adapter) throw new Error("WebGPU is present but found no GPU adapter.");
   const timestamps = adapter.features.has("timestamp-query");
-  const f16 = adapter.features.has("shader-f16");
+  // 16-bit rows also need JavaScript's Float16Array to upload and read them (Chrome 135 and later).
+  const f16 = adapter.features.has("shader-f16") && typeof Float16Array === "function";
   /** @type {GPUFeatureName[]} */
   const requiredFeatures = [];
   if (timestamps) requiredFeatures.push("timestamp-query");

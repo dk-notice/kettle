@@ -199,7 +199,9 @@ table and to the test in the same commit, with the owner's OK.
 - Physics code names quantities as the papers do (`rho`, `psi`, `tau`, `omega`) and cites the
   paper and equation it implements, e.g. `// Li, Luo & Li 2013, Eq. 12`. Values are in lattice
   units unless a name says otherwise (`dxMetres`).
-- WGSL kernels live in `.wgsl` files next to the JavaScript that dispatches them.
+- WGSL kernels live in `.wgsl` files next to the JavaScript that dispatches them. Code over the
+  lattice directions is the exception: it is generated, written out direction by direction, by
+  `src/sim/unrolled.js` (about twice as fast as loops), and the `.wgsl` entry points call it.
 - User-facing text in US English. The app says plainly that the fluid is a model fluid.
 
 ## Testing in this project

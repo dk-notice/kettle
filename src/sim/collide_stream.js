@@ -216,8 +216,9 @@ export async function createCollideStream(device, dims, scheme, options) {
     cells,
     /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
     bytes: latticeBytes * lattices.length + (forced ? psi.size + flow.size : 0),
-    /** The flow field, vec4f(u, rho) per cell, written by each forced step; for other kernels. */
-    flow,
+    /** The flow field, vec4f(u, rho) per cell, written by each forced step, for the temperature
+     * update to read; null without the force, which writes none. */
+    flow: forced ? flow : null,
     /** Steps encoded so far. */
     get steps() {
       return steps;
