@@ -90,7 +90,7 @@ Yu & Wen 2020 explain why).
   110018 (2021), arXiv 1909.12390 (read): Peng-Robinson with mixing rules; the force split between
   components by factors set so fugacities match. Flat-interface VLE for propane/n-pentane within
   4% of a flash calculation in composition, 2.1% in density. 2D, single relaxation time,
-  **isothermal**. Follow-up: Soomro & Ayala, PRE 107, 015304 (2023).
+  **isothermal**. Follow-up: Soomro et al., PRE 107, 015304 (2023).
 - **Nobody found** has run a pseudopotential binary mixture with an energy equation (boiling or
   distillation of a mixture). Step 5 is new work; see the fallback in `build-order.md`.
 
