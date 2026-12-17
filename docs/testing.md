@@ -25,14 +25,14 @@ The full log is `build/test.log`.
 - **Collide and stream** (`tests/collide_stream_test.js`): each scheme matches the CPU copy on an
   uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
   pattern): BGK plain, with the force and with the force in 16-bit storage; cascaded plain and
-  with both forces (the pseudopotential and an external field at half scale), with its bulk,
-  third and fourth rates set apart from 1. With a force, the flow field matches too. The
+  with both forces (the pseudopotential, with its consistency term, and an external field at half
+  scale), with its bulk, third and fourth rates set apart from 1. With a force, the flow field matches too. The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
   without the force. Runs only in Deno's WebGPU: Chrome's shader compiler was checked by hand,
-  once each in steps 1a, 1b and 2a. Not checked: speed, grids larger than 24×20×16, or that the
-  force separates phases (its ψ is a stand-in until step 3).
+  once each in steps 1a, 1b, 2a and 3a. Not checked: speed, or grids larger than 24×20×16. That
+  the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
   equation (step 7), or a temperature update reading the flow field a collide-and-stream kernel
@@ -48,8 +48,8 @@ The full log is `build/test.log`.
   where the pressure curve turns flat, at the published Tc and pc. The Maxwell construction gives
   the papers' liquid and vapor densities and saturation pressure at 0.86 Tc, with equal pressure
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
-  coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. Not checked: that the
-  simulation reaches these densities (step 3).
+  coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. That the simulation reaches
+  these densities is the flat-slab validation suite's.
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
@@ -57,7 +57,7 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about 6 seconds on the M4 Max.
+- **Physics validation:** `scripts/test.sh validation`, about 11 seconds on the M4 Max.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -67,6 +67,13 @@ The full log is `build/test.log`.
     Peng-Robinson coexistence curve from 0.5 to 0.999 Tc. At 0.86 Tc, ρl, ρv and p_sat match the
     published 6.5, 0.38 and 0.0185 to the digits given (*proposed*). Near Tc, the fitted exponent
     of ρl − ρv against 1 − T/Tc is within 0.02 of the mean-field 0.5 (*proposed*).
+  - **Flat slab** (`tests/validation/flat_slab_test.js`): with the simulation's kernel and the
+    Peng-Robinson force, a slab of liquid in its vapor settles at the Maxwell construction's
+    densities at 0.86 Tc: liquid within 2%, vapor within 5% (*proposed*), and no longer changing.
+    Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
+    densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
+    condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces, surface
+    tension, mass drift (step 3b), lower viscosities (step 6), a temperature that varies (step 7).
 
 
 ## Removed with the owner's OK

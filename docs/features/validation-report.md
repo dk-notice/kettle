@@ -7,13 +7,13 @@ writes what it found as a report an engineer can read on GitHub without running 
 Markdown pages with charts in [docs/validation/](../validation/README.md). Each page gives the
 settings, the measured numbers against theory, the pass marks and whether each passed.
 
-So far there is one page, [one-phase flow](../validation/one-phase-flow.md) (step 2a): the
-viscosity from Taylor-Green vortex decay and the velocity profile of Kolmogorov flow.
+The pages so far are listed in the report's own [README](../validation/README.md): one-phase
+flow, the equation of state, and the flat slab.
 
 ## How to use it
 
 - `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. The one-phase suite takes about 6 seconds on the M4 Max.
+  validation/one_phase_flow` runs one. All three take about 11 seconds on the M4 Max.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows
   what failed.
 - The report is committed with the step that changed the physics; its numbers also go in that
@@ -37,6 +37,8 @@ viscosity from Taylor-Green vortex decay and the velocity profile of Kolmogorov 
 
 - `tests/validation/report.js`: pages, charts and tables
 - `tests/validation/one_phase_flow_test.js`: Taylor-Green and Kolmogorov flow
+- `tests/validation/equation_of_state_test.js`: the coexistence curve
+- `tests/validation/flat_slab_test.js`: a slab of liquid in its vapor against that curve
 - `docs/validation/`: the report (written by the suites)
 
 ## Known limits

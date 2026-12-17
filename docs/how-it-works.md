@@ -21,7 +21,8 @@ what it describes.
 - **Validation report:** the pages the physics validation suites write to `docs/validation/`, for
   an engineer to check the physics ([validation-report.md](features/validation-report.md)).
 - **Pseudopotential:** the force between neighbouring cells that makes the fluid separate into
-  liquid and vapor. It needs every cell's density first, so a step with it is two passes: a
+  liquid and vapor, built from the equation of state
+  ([liquid-vapor-force.md](features/liquid-vapor-force.md)). It needs every cell's density first, so a step with it is two passes: a
   density pass, then collide-and-stream.
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream

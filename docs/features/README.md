@@ -19,6 +19,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | Page | Covers |
 |---|---|
 | [collide-and-stream.md](collide-and-stream.md) | The D3Q19 collide-and-stream kernels, two-buffer and Esoteric Pull, with the cascaded or BGK collision, the pseudopotential force and an external force, and their CPU copy |
+| [liquid-vapor-force.md](liquid-vapor-force.md) | The pseudopotential force built from the Peng-Robinson equation of state, with the term that brings the liquid and vapor densities to the Maxwell construction's |
 | [temperature.md](temperature.md) | The temperature update, as a finite-difference field or a D3Q7 lattice, and its CPU copy |
 | [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |
 | [real-speed.md](real-speed.md) | The real-speed table: how close a full step comes to real speed, per grid and cell size |

@@ -51,7 +51,8 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
   don't bracket a root throws an error.
 - With b fixed, a only scales Tc and pc. So the densities at a given T/Tc are the same for every
   a the papers use (1/49, 2/49, 3/49). The papers choose a for the interface width it gives in
-  the simulation (`research/methods.md`), which step 3 will show.
+  the simulation (`research/methods.md`): about 4 cells at 0.86 Tc with a = 2/49
+  ([flat-slab report page](../validation/flat-slab.md)).
 
 ## Files
 
@@ -70,9 +71,9 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
 - **Near Tc** the gap ρl − ρv closes as (1 − T/Tc)^½, as with any cubic equation of state. A
   real fluid's exponent is about 0.33. This matters only very close to Tc, far from the 0.86 Tc
   the kettle boils at.
-- **Not yet used by the simulation:** the GPU force still uses step 1b's stand-in
-  pseudopotential. Step 3 builds ψ from this equation of state, and its flat-slab test compares
-  the simulated densities with this curve.
+- **The simulation uses it at one temperature per run:** the force
+  ([liquid-vapor-force.md](liquid-vapor-force.md)) gets the pressure curve for the grid's
+  temperature as three numbers. A temperature per cell comes in step 7.
 
 ## Decisions
 

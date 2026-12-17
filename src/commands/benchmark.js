@@ -3,6 +3,8 @@
 
 import { Q } from "../physics/d3q19.js";
 import { Q7 } from "../physics/d3q7.js";
+import { criticalPoint, PAPERS_FLUID } from "../physics/peng_robinson.js";
+import { SIGMA } from "../physics/pseudopotential.js";
 import { createCollideStream } from "../sim/collide_stream.js";
 import { readBytes } from "../sim/readback.js";
 import { createTemperature } from "../sim/temperature.js";
@@ -31,8 +33,16 @@ import { createTemperature } from "../sim/temperature.js";
 
 /** Any stable relaxation rate will do: speed doesn't depend on it. */
 const OMEGA = 1.0;
-/** Interaction strength for the force rows; fluid at rest feels no force, but pays for it. */
-const G = -1.0;
+/**
+ * The fluid for the force rows. Fluid at rest feels no force, but pays for it. Above the critical
+ * temperature, so the rest state at density 1 is stable: below it, density 1 lies between vapor
+ * and liquid, and rounding noise would grow into phase separation during the timing.
+ */
+const PHASE = {
+  fluid: PAPERS_FLUID,
+  temperature: 1.1 * criticalPoint(PAPERS_FLUID).Tc,
+  sigma: SIGMA,
+};
 /** Thermal diffusivity for the temperature rows; speed doesn't depend on it. */
 const KAPPA = 0.1;
 
@@ -57,7 +67,7 @@ function flowKernels(scheme) {
       part: "flow",
       largestBufferPerCell: Q * 4,
       create: (device, dims) =>
-        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, collision: "bgk" }),
+        createCollideStream(device, dims, scheme, { omega: OMEGA, phase: PHASE, collision: "bgk" }),
     },
     {
       name: `${scheme} + force, BGK, 16-bit`,
@@ -67,7 +77,7 @@ function flowKernels(scheme) {
       create: (device, dims) =>
         createCollideStream(device, dims, scheme, {
           omega: OMEGA,
-          g: G,
+          phase: PHASE,
           collision: "bgk",
           precision: "f16",
         }),
@@ -77,7 +87,11 @@ function flowKernels(scheme) {
       part: "flow",
       largestBufferPerCell: Q * 4,
       create: (device, dims) =>
-        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, collision: "cascaded" }),
+        createCollideStream(device, dims, scheme, {
+          omega: OMEGA,
+          phase: PHASE,
+          collision: "cascaded",
+        }),
     },
   ];
 }

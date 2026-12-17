@@ -134,7 +134,8 @@ export function moments(C) {
 
 /**
  * BGK relaxation towards the second-order equilibrium (Li et al. 2016 review, Eq. 9), with Guo's
- * forcing term (Eq. 25) when any force is on (ANY_FORCE). `u` is (j + F/2) / rho (Eq. 26).
+ * forcing term (Eq. 25) when any force is on (ANY_FORCE). `u` is (j + F/2) / rho (Eq. 26). It
+ * takes the cascaded collision's consistency term `eta` and ignores it: BGK has no such term.
  * @param {VelocitySet} C @param {ReadonlyArray<number>} W
  * @returns {string}
  */
@@ -149,7 +150,8 @@ export function relaxFlow(C, W) {
     (*f)[${i}] += omega * (feq - (*f)[${i}]);
     if (ANY_FORCE) { (*f)[${i}] += half * ${source}; } }`;
   });
-  return `fn relax(f: ptr<function, array<f32, ${C.length}>>, rho: f32, u: vec3f, force: vec3f) {
+  return `fn relax(f: ptr<function, array<f32, ${C.length}>>, rho: f32, u: vec3f, force: vec3f,
+  eta: f32) {
   let omega = params.omega;
   let uu = dot(u, u);
   let uf = dot(u, force);
@@ -200,8 +202,9 @@ ${lines.join("\n")}
  * The cascaded collision (Fei, Luo & Li 2018), written out: raw moments of the populations, the
  * binomial shift to central moments, Fei's collision with the consistent forcing scheme (Eq. 5,
  * A3, A5, A6), the shift back, and the populations rebuilt with M⁻¹. Same signature as the BGK
- * `relax`; `u` is (j + F/2) / rho (Eq. 9). The collision lines mirror collideCentral in
- * src/physics/cascaded.js, which the CPU copy calls.
+ * `relax`; `u` is (j + F/2) / rho (Eq. 9); `eta` is the pseudopotential force's consistency term
+ * on the diagonal second moments (Fei et al. 2020, Eq. 14), which are a pure trace. The collision
+ * lines mirror collideCentral in src/physics/cascaded.js, which the CPU copy calls.
  * @param {VelocitySet} C
  * @returns {string}
  */
@@ -247,7 +250,8 @@ export function relaxCascaded(C) {
       ]
       : []
   );
-  return `fn relax(f: ptr<function, array<f32, ${q}>>, rho: f32, u: vec3f, force: vec3f) {
+  return `fn relax(f: ptr<function, array<f32, ${q}>>, rho: f32, u: vec3f, force: vec3f,
+  eta: f32) {
   let s_nu = params.omega;
   let s_b = params.omega_bulk;
   let s3 = params.omega_third;
@@ -265,7 +269,7 @@ ${shift("k", "r", -1).join("\n")}
   let c4 = (1.0 - s_nu) * k4; let c5 = (1.0 - s_nu) * k5; let c6 = (1.0 - s_nu) * k6;
   // Diagonal second moments: the trace relaxes at s_b to 3 rho cs², the rest at s_nu to zero.
   let tr = k7 + k8 + k9;
-  let tr_post = ((1.0 - s_b) * tr + s_b * 3.0 * rho * CS2) / 3.0;
+  let tr_post = ((1.0 - s_b) * tr + s_b * 3.0 * rho * CS2) / 3.0 + (1.0 - 0.5 * s_b) * eta;
   let c7 = tr_post + (1.0 - s_nu) * (k7 - tr / 3.0);
   let c8 = tr_post + (1.0 - s_nu) * (k8 - tr / 3.0);
   let c9 = tr_post + (1.0 - s_nu) * (k9 - tr / 3.0);

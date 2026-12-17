@@ -6,6 +6,7 @@
 
 import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
+import { G, pressureConstants } from "../physics/pseudopotential.js";
 import { readBytes } from "./readback.js";
 import {
   esotericPull,
@@ -46,7 +47,9 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  * @property {Collision} [collision] "cascaded" unless given
  * @property {Partial<Omit<import("../physics/cascaded.js").Rates, "shear">>} [rates] the cascaded
  *   collision's bulk, third- and fourth-moment rates, 1 unless given
- * @property {number} [g] interaction strength G; leave out for no force (and no density pass)
+ * @property {import("../physics/pseudopotential.js").Phase} [phase] the fluid, temperature and
+ *   sigma of the pseudopotential force; leave out for no force (and no density pass). Sigma
+ *   acts in the cascaded collision only.
  * @property {Float32Array} [external] an external force per cell, [fx, fy, fz, unused] at cell n
  *   from 4n, times a scale (setExternalScale, 1 at first); leave out for none
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
@@ -132,9 +135,11 @@ const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
  * @param {CollideStreamOptions} options
  */
 export async function createCollideStream(device, dims, scheme, options) {
-  const { omega, g, external, precision = "f32", collision = "cascaded" } = options;
+  const { omega, phase, external, precision = "f32", collision = "cascaded" } = options;
   const rates = ratesFor(omega, options.rates);
-  const forced = g !== undefined;
+  const forced = phase !== undefined;
+  // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
+  if (forced && !(rates.bulk < 2)) throw new Error("with the force, the bulk rate must be below 2");
   const cells = dims.nx * dims.ny * dims.nz;
   const popBytes = precision === "f16" ? 2 : 4;
   const latticeBytes = aligned(cells * Q * popBytes);
@@ -155,12 +160,24 @@ export async function createCollideStream(device, dims, scheme, options) {
   }
 
   const params = device.createBuffer({
-    size: 48,
+    size: 56,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const data = new ArrayBuffer(48);
+  const data = new ArrayBuffer(56);
   new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
-  new Float32Array(data, 16, 6).set([omega, g ?? 0, rates.bulk, rates.third, rates.fourth, 1]);
+  const eos = phase ? pressureConstants(phase) : { rt: 0, aAlpha: 0, b: 0 };
+  new Float32Array(data, 16, 10).set([
+    omega,
+    G,
+    rates.bulk,
+    rates.third,
+    rates.fourth,
+    1,
+    eos.rt,
+    eos.aAlpha,
+    eos.b,
+    phase?.sigma ?? 0,
+  ]);
   device.queue.writeBuffer(params, 0, data);
   /** Byte offset of external_scale in Params. */
   const EXTERNAL_SCALE_OFFSET = 36;

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kettle-page",
+      "runtimeExecutable": "deno",
+      "runtimeArgs": ["run", "--allow-net=127.0.0.1", "--allow-read=web,src", "web/serve.js", "8000"],
+      "port": 8000
+    }
+  ]
+}
