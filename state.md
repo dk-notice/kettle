@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 3b done)
+Updated: 2026-12-17 (step 4a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,8 +25,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 3b are done; **step 4 next**: renderer v1, a
-  glass-like droplet in the studio (`docs/plan.md`). Start it with `/next-step`.
+- Part 1 (a boiling kettle). Steps 1a to 4a are done; **step 4b next**: the glass look and the
+  studio for the droplet (`docs/plan.md`). Start it with `/next-step`. Its proposal must ask
+  again whether Claude may read the studio code of the owner's Foldscape and Lepine projects
+  (asked 2026-12-17, not answered).
+- Step 4a: the app page shows the simulated droplet live, plainly shaded, with an orbit camera
+  and normals and depth debug views; the benchmark has its own page
+  (`docs/features/renderer.md`, `app.md`). Still to check by hand: the app in Chrome on the RTX
+  4090 machine.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
 - Step 2b: Peng-Robinson and the Maxwell construction on the CPU match the papers at 0.86 Tc
   (ρl 6.499, ρv 0.3796, p_sat 0.01849); the coexistence curve is in the validation report
@@ -42,10 +48,13 @@ Keeping it short without losing anything:
   round a curved surface is far denser than thermodynamics predicts; spurious currents grow
   fast below viscosity 0.1 (step 6 picks the viscosity).
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
-  video (`docs/plan.md`).
+  video (`docs/plan.md`). Agreed for step 8 on 2026-12-17: the speed control stops at real speed.
+- A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
+  droplet is a diagram: swap in a real screenshot when the owner next wants slides.
 - Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
   what to aim for is an open question below.
-- Waiting on the owner: the benchmark page run by hand on the RTX 4090 machine in Chrome.
+- Waiting on the owner: the benchmark page (now `/web/benchmark.html`) and the app run by hand
+  on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, needed by step 5.
 
@@ -98,6 +107,11 @@ Only what a step in any area must respect, one line each, with who decided and w
   160³ boxes); run it in the background.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
+- The renderer reads the simulation's flow field and never writes it; its debug views carry
+  numbers the tests read back (`tests/render_test.js`), so a change to their encoding changes
+  the tests too.
+- The flow field holds the density only after a step has run: a scene runs one step before its
+  first picture (`src/commands/droplet.js`).
 - Code over the lattice directions is generated, written out direction by direction
   (`src/sim/unrolled.js`): loops ran at half the speed. The cascaded collision (step 2a) is
   written the same way.
@@ -164,6 +178,7 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 - Deno 2.9.8 (`brew install deno`), Python 3 for the workflow scripts, `gh` for GitHub.
 - The desktop app's built-in browser has WebGPU with timestamps; `preview_start` with the name
-  `kettle-page` (`.claude/launch.json`) starts the local server and opens the page.
+  `kettle-page` (`.claude/launch.json`) starts the local server and opens the app page. While
+  the pane is hidden its frames are throttled: speeds read there mean nothing.
 - macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
 - `pdftotext` (poppler) to read the papers in `research/papers/`.
