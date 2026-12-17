@@ -170,8 +170,8 @@ covers:
 
 - **Actions run without the interface:** everything the page can do is a command in
   `src/commands/`, so tests and headless scripts drive the same code a click does.
-- **Platform:** WebGPU in Chrome and Safari on macOS 26 (Apple M4 Max), and Chrome on Windows (RTX
-  4090, checked by hand). Tests run headless in Deno 2.9 (its built-in WebGPU).
+- **Platform:** WebGPU in Chrome on macOS 26 (Apple M4 Max) and on Windows (RTX 4090, checked by
+  hand). Not Safari: its WebGPU has been too buggy (owner, 2026-12-16). Tests run headless in Deno 2.9 (its built-in WebGPU).
 - **Language:** JavaScript ES modules with JSDoc types, checked strictly by `deno check`; WGSL for
   the GPU. No build step: the browser loads the same files the tests do.
 - **No third-party dependencies** (owner, 2026-12-16): no npm or JSR packages, no CDN scripts.

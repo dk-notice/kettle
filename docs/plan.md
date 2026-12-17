@@ -39,7 +39,9 @@ Step 1a built the page, the server, the commands and the two collide-and-stream 
   against 3,000 MLUPS at 128³) though it halves memory: try specializing its even and odd steps
   (two pipelines instead of a branch) and unrolling the direction loops before choosing.
 - The budget comes from the browser's numbers: Chrome ran the same kernels about twice as fast as
-  Deno's WebGPU in 1a. Run the page in Safari and on the RTX 4090 machine by hand.
+  Deno's WebGPU in 1a. Run the page on the RTX 4090 machine by hand (Chrome; Safari
+  is not a target, owner, 2026-12-16). The owner's own Chrome run on the M4 Max repeated 1a's
+  numbers within about 2%.
 - **The real-speed budget.** Real speed means one second on screen is one second of physics. A
   step covers dt = √(g_lattice·dx / 9.81 m/s²), so it needs 1/dt steps per real second. Two limits
   set lattice gravity:

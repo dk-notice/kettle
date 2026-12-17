@@ -53,7 +53,7 @@ kernels and turns the numbers into the real-speed table.
   up to 64³ fit in the M4 Max's on-chip cache and run faster than memory bandwidth allows.
 - Chrome and Deno give different numbers on the same GPU (Chrome about twice as fast in step 1a).
   The budget should be taken from the browser, where the app runs.
-- Timings were not checked on the Windows RTX 4090 machine or in Safari yet (step 1b).
+- Timings were not checked on the Windows RTX 4090 machine yet (step 1b).
 
 ## Decisions
 

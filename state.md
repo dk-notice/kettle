@@ -35,7 +35,7 @@ Keeping it short without losing anything:
   (local only). Missing: Yang et al. 2020, needed by step 5.
 
 **Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
-- in Chrome and Safari on the M4 Max, the kettle boils on the heated block, vapor condenses on
+- in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
   the cold lid and drips into the side pocket, all from the simulated fields;
 - the app shows how its speed compares with real speed;
 - every physics validation suite through step 8 passes with pass marks the engineer reviewing the
@@ -60,8 +60,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
-- Browsers: Chrome and Safari on macOS; Chrome on Windows (RTX 4090) checked by hand
-  (recommended, owner OK'd, 2026-12-16).
+- Browsers: Chrome only, on macOS and on Windows (RTX 4090, checked by hand). Safari is not a
+  target: its WebGPU has had several bugs in the owner's earlier projects (owner, 2026-12-16).
 - MIT licence, public repository (owner, 2026-12-16).
 
 ### Rules a step in any area can break

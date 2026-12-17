@@ -29,7 +29,7 @@ The research behind it (similar projects, methods, benchmarks) is in [research/]
 
 ## Build and run
 
-Needs [Deno](https://deno.com) 2.9 or later and a browser with WebGPU (Chrome, or Safari 26). There
+Needs [Deno](https://deno.com) 2.9 or later and Chrome (the app is built and checked for Chrome's WebGPU only). There
 is nothing to build: the browser loads the source files as they are.
 
 - Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).

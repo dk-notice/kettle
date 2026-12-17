@@ -61,8 +61,8 @@ minutes. The traps it guards against are in its header.
   and GPU timestamps on the M4 Max, checked in step 1a), with screenshots. Shader compilers differ
   between Chrome and Deno, so a new kernel is also compared with its CPU copy once in the browser,
   by importing the modules in the page's console.
-- **By the owner, by hand:** Safari on the Mac, and Chrome on the Windows RTX 4090 machine (the
-  benchmark page and the app).
+- **By the owner, by hand:** Chrome on the Windows RTX 4090 machine (the benchmark page and the
+  app). Safari is not a target (`state.md`, decisions).
 
 ## Reading by kind of step
 
