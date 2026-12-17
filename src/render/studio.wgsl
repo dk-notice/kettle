@@ -1,10 +1,8 @@
 // The studio: the light that reaches the liquid from every direction, and how that light becomes
-// a picture. It is drawn in code, with no image file. Its layout follows the photographed studio
-// the owner's Lepine and Antikythera projects light their scenes with (Poly Haven's "Studio Small
-// 09", measured there): one large softbox about 25 degrees up, two small bright lamps about 13
-// degrees up and 118 degrees apart, a white backdrop, and a dark ceiling. As in those projects the
-// studio lights the scene but is not drawn behind it: the picture's own backdrop is a flat dark
-// gray. Directions are in the grid's axes, z up.
+// a picture. The light is a photograph of a real photo studio, taken in every direction at once
+// ("Studio Small 09", ASSETS.md), the one the owner's Lepine and Antikythera projects light their
+// scenes with. As in those projects the studio lights the scene but is not drawn behind it: the
+// picture's own backdrop is a flat dark gray.
 
 const PI: f32 = 3.14159265358979;
 
@@ -13,63 +11,25 @@ const BACKDROP: vec3f = vec3f(30.0 / 255.0, 30.0 / 255.0, 32.0 / 255.0);
 // Chosen by eye in Lepine and kept here.
 const EXPOSURE: f32 = 1.15;
 
-// Where the lights are: the angle round the z axis (0 along +x) and the angle above the horizon,
-// in degrees. The default camera sits at -60 degrees, so the softbox is above and to its left,
-// and the white backdrop is across the scene from it, where rays bent through the liquid look.
-const SOFTBOX_AT: vec2f = vec2f(-115.0, 32.0);
-const LAMP_1_AT: vec2f = vec2f(5.0, 13.0);
-const LAMP_2_AT: vec2f = vec2f(123.0, 13.0);
-const BACKDROP_AT: vec2f = vec2f(120.0, 8.0);
+// The photograph: linear light, a full turn across its width (the horizon along its middle row)
+// and straight up along its top row.
+@group(0) @binding(2) var studio_image: texture_2d<f32>;
+@group(0) @binding(3) var studio_sampler: sampler;
 
-// Light given off, in linear units where 1 is a white wall under the softbox.
-const SOFTBOX_LIGHT: vec3f = vec3f(11.0, 10.6, 10.0);
-const LAMP_LIGHT: vec3f = vec3f(60.0, 56.0, 50.0);
-const BACKDROP_LIGHT: vec3f = vec3f(0.62, 0.63, 0.66);
+// How far the studio is turned round the vertical, in radians, chosen by eye: from the default
+// camera the studio's white backdrop is across the scene, where rays bent through the liquid
+// look, and its two softboxes are on the camera's side, where the surface mirrors them.
+const STUDIO_TURN: f32 = 0.59;
 
-fn direction_at(degrees: vec2f) -> vec3f {
-  let a = radians(degrees.x);
-  let e = radians(degrees.y);
-  return vec3f(cos(e) * cos(a), cos(e) * sin(a), sin(e));
-}
-
-// How much of a flat rectangular light a direction sees: 1 inside, 0 outside, with an edge `soft`
-// wide. `half_size` is the tangent of the rectangle's half-angles; the rectangle faces the scene
-// and stands upright.
-fn panel(d: vec3f, at: vec2f, half_size: vec2f, soft: f32) -> f32 {
-  let centre = direction_at(at);
-  let along = dot(d, centre);
-  if (along <= 0.0) {
-    return 0.0;
-  }
-  let right = normalize(vec3f(-centre.y, centre.x, 0.0));
-  let up = cross(centre, right);
-  let q = abs(vec2f(dot(d, right), dot(d, up)) / along);
-  let inside = vec2f(1.0) - smoothstep(half_size - vec2f(soft), half_size + vec2f(soft), q);
-  return inside.x * inside.y;
-}
-
-// The light arriving from direction d (unit length), linear.
+// The light arriving from direction d (unit length, in the grid's axes, z up), linear.
 fn studio(d: vec3f) -> vec3f {
-  // The room: walls brightest just above the horizon, a dark ceiling, a dim floor.
-  let above = smoothstep(0.05, 0.75, d.z);
-  let below = smoothstep(0.0, -0.6, d.z);
-  var light = vec3f(0.16, 0.165, 0.18) * (1.0 - 0.85 * above) * (1.0 - 0.6 * below);
-
-  light += BACKDROP_LIGHT * panel(d, BACKDROP_AT, vec2f(0.75, 0.5), 0.12);
-
-  // The softbox: four panels of cloth with a darker seam between them.
-  let box = panel(d, SOFTBOX_AT, vec2f(0.23, 0.19), 0.012);
-  if (box > 0.0) {
-    let centre = direction_at(SOFTBOX_AT);
-    let right = normalize(vec3f(-centre.y, centre.x, 0.0));
-    let q = vec2f(dot(d, right), dot(d, cross(centre, right))) / dot(d, centre);
-    let seam = smoothstep(0.0, 0.012, abs(q.x)) * smoothstep(0.0, 0.012, abs(q.y));
-    light += SOFTBOX_LIGHT * box * (0.55 + 0.45 * seam);
-  }
-
-  light += LAMP_LIGHT * panel(d, LAMP_1_AT, vec2f(0.047, 0.021), 0.004);
-  light += LAMP_LIGHT * panel(d, LAMP_2_AT, vec2f(0.047, 0.021), 0.004);
-  return light;
+  // The photograph's axes have y up: (x, y, z) there is (x, z, -y) here, then the turn.
+  let c = cos(STUDIO_TURN);
+  let s = sin(STUDIO_TURN);
+  let p = vec3f(c * d.x + s * d.y, d.z, s * d.x - c * d.y);
+  // The mapping Lepine uses (its EnvironmentMapping.h): longitude from -z, the top row straight up.
+  let at = vec2f(0.5 + atan2(p.x, -p.z) / (2.0 * PI), acos(clamp(p.y, -1.0, 1.0)) / PI);
+  return textureSampleLevel(studio_image, studio_sampler, at, 0.0).rgb;
 }
 
 // The Khronos PBR Neutral tone mapper, as Lepine and Antikythera use it: colors below about 0.76
