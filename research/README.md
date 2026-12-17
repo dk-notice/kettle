@@ -43,8 +43,8 @@ hand in a browser. Suggested file name in `papers/` in brackets.
 9. Yang et al., "Effects of hysteresis window on contact angle hysteresis behaviour at large Bond
    number", J. Colloid Interface Sci. 566, 327 (2020). doi 10.1016/j.jcis.2020.01.042. Accepted
    manuscript on UCL Discovery. **Manual.** (step 2) [`yang2020-hysteresis.pdf`]
-10. Wang, Huang, Lu, contact angle hysteresis in lattice Boltzmann, Phys. Rev. E 87, 013301
-    (2013); title to confirm. doi 10.1103/PhysRevE.87.013301. **Paywalled.** (step 2) [`wang2013-hysteresis.pdf`]
+10. Wang, Huang, Lu, "Scheme for contact angle and its hysteresis in a multiphase lattice
+    Boltzmann method", Phys. Rev. E 87, 013301 (2013). doi 10.1103/PhysRevE.87.013301. **Paywalled.** (step 2) [`wang2013-hysteresis.pdf`]
 11. Qin, Zhao, Kang, Derome, Carmeliet, "Lattice Boltzmann modeling of drying of porous media
     considering contact angle hysteresis", Transp. Porous Media 140, 395 (2021). Open access. **Manual.**
     (step 2) [`qin2021-hysteresis.pdf`]
