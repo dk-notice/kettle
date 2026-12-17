@@ -42,13 +42,16 @@ async function main() {
   const scene = await startDroplet(gpu);
   const view = await createView(scene, format);
 
+  // Called every frame: the page's size and the screen's pixel ratio (a window dragged to
+  // another display) can both change, and setting a canvas's size clears it.
   const fit = () => {
     const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
-    canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-    canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
   };
-  new ResizeObserver(fit).observe(canvas);
-  fit();
+  byId("box-size").textContent = String(scene.lattice.dims.nx);
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
@@ -57,11 +60,19 @@ async function main() {
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
   steps.oninput = () => byId("steps-value").textContent = steps.value;
 
+  // Steps a second: the steps this page ran, counted over about a second of the clock. Null
+  // until a full second has been counted since the page opened or the simulation resumed.
+  let countedFrom = performance.now(), countedSteps = 0;
+  /** @type {number | null} */
+  let rate = null;
   let running = true;
   const pause = /** @type {HTMLButtonElement} */ (byId("pause"));
   pause.onclick = () => {
     running = !running;
     pause.textContent = running ? "Pause" : "Run";
+    countedFrom = performance.now();
+    countedSteps = 0;
+    rate = null;
   };
   const reset = /** @type {HTMLButtonElement} */ (byId("reset"));
   reset.onclick = () => resetDroplet(scene);
@@ -70,6 +81,7 @@ async function main() {
   /** @type {{ x: number, y: number } | null} */
   let dragFrom = null;
   canvas.onpointerdown = (e) => {
+    if (e.button !== 0) return;
     dragFrom = { x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("dragging");
@@ -93,10 +105,13 @@ async function main() {
     zoomView(view, Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
 
-  // Steps a second, counted over about a second of the clock.
-  let countedFrom = performance.now(), countedSteps = scene.lattice.steps, rate = 0;
   for (;;) {
-    if (running) stepDroplet(scene, Number(steps.value));
+    fit();
+    if (running) {
+      const count = Number(steps.value);
+      stepDroplet(scene, count);
+      countedSteps += count;
+    }
     drawView(view, context.getCurrentTexture().createView(), canvas.width, canvas.height);
     // Wait for the GPU before the next frame, so work can't pile up faster than it is done and
     // the rate shown is what the GPU really manages.
@@ -104,15 +119,16 @@ async function main() {
     await new Promise(requestAnimationFrame);
     const now = performance.now();
     if (now - countedFrom >= 1000) {
-      rate = (scene.lattice.steps - countedSteps) * 1000 / (now - countedFrom);
+      rate = countedSteps * 1000 / (now - countedFrom);
       countedFrom = now;
-      countedSteps = scene.lattice.steps;
+      countedSteps = 0;
     }
-    readout(
-      `Step ${scene.lattice.steps.toLocaleString("en-US")} · ${
-        running ? `${Math.round(rate).toLocaleString("en-US")} steps a second` : "paused"
-      }`,
-    );
+    const speed = !running
+      ? " · paused"
+      : rate === null
+      ? ""
+      : ` · ${Math.round(rate).toLocaleString("en-US")} steps a second`;
+    readout(`Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}`);
   }
 }
 

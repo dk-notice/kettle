@@ -65,21 +65,21 @@
     <p
       class="note">A droplet of liquid in its own vapor, simulated live on your GPU. It starts stretched
 and surface tension pulls it round. The fluid is a model fluid, not water: its liquid is about 17
-times denser than its vapor and as thick as glycerine. There is no gravity, wall or heat yet.</p>
+times denser than its vapor and as thick as glycerin. There is no gravity, wall or heat yet.</p>
 
     <canvas id="view"></canvas>
 
     <div id="controls">
       <button id="reset" disabled>Reset</button>
       <button id="pause" disabled>Pause</button>
-      <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="8">
-    <span id="steps-value">8</span></label>
+      <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
+    <span id="steps-value">3</span></label>
       <label>View <select id="mode"></select></label>
       <span id="readout">Opening the GPU…</span>
     </div>
 
     <p
-      class="note">Drag to turn the view; scroll to zoom. The outline is the simulated box, 96 cells
+      class="note">Drag to turn the view; scroll to zoom. The outline is the simulated box, <span id="box-size">96</span> cells
 along each edge; fluid leaving one face comes back in at the opposite one. The debug views color
 the surface by its direction (normals) or by its distance from the camera (depth).
 <a href="benchmark.html">Benchmark and real-speed table</a>.</p>

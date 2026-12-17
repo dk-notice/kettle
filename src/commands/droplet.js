@@ -83,7 +83,9 @@ export function resetDroplet(scene) {
   for (let z = 0; z < nz; z++) {
     for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
-        // The radius of the sphere this point would lie on if the blob were unstretched.
+        // The radius of the sphere this point would lie on if the blob were unstretched. The
+        // profile across the surface is Fei et al. 2020's starting one (Phys. Fluids 32, 103312,
+        // Eq. 22), as in tests/validation/static_droplet_test.js.
         const r = Math.hypot(
           (x - nx / 2) * along,
           (y - ny / 2) * across,

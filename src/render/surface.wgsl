@@ -26,7 +26,6 @@ const MODE_DEPTH: u32 = 2u;
 
 // Ray step in cells. The interface is about 4 cells wide, so a step under one cell can't jump it.
 const STEP: f32 = 0.7;
-const MAX_STEPS: i32 = 1024;
 const REFINEMENTS: i32 = 8;
 
 struct VertexOut {
@@ -93,10 +92,11 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       in.screen.y * view.tan_half_fov * view.up,
   );
 
-  // Where the ray is inside the grid (the slab method). A zero component of dir gives infinities
-  // of the right sign for a ray that starts between the two faces.
-  let t0 = (vec3f(0.0) - view.eye) / dir;
-  let t1 = (view.dims - view.eye) / dir;
+  // Where the ray is inside the grid (the slab method). A component of dir that is exactly zero
+  // is nudged off it: for a camera lying in a face's plane it would give 0 / 0.
+  let along = select(dir, vec3f(1e-20), abs(dir) < vec3f(1e-20));
+  let t0 = (vec3f(0.0) - view.eye) / along;
+  let t1 = (view.dims - view.eye) / along;
   let t_in = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), max(min(t0.z, t1.z), 0.0));
   let t_out = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
 
@@ -110,7 +110,9 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       hit = true;
       t_hit = t_in;
     } else {
-      for (var k = 0; k < MAX_STEPS; k++) {
+      // The longest way through the box is its diagonal.
+      let most = i32(ceil(length(view.dims) / STEP)) + 1;
+      for (var k = 0; k < most; k++) {
         let t = min(t_before + STEP, t_out);
         let rho = density(view.eye + t * dir);
         if (rho >= view.threshold) {

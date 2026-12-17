@@ -18,7 +18,7 @@ The glass look (refraction, reflection, absorption) and the studio are step 4b.
 
 On the app page ([app.md](app.md)): drag to turn the view, scroll to zoom, and pick the view from
 the list. From code, the commands in `src/commands/view.js`: `createView`, `orbitView`,
-`zoomView`, `setViewMode`, `drawView`.
+`zoomView`, `setViewMode`, `drawView`, `endView`.
 
 ## How it works
 
@@ -33,7 +33,9 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - **The surface's direction** is against the density's gradient, by central differences one cell
   either way.
 - **The camera** orbits the box's centre with the grid's z axis up. Its elevation stops at 85°,
-  short of the poles, where "up" has no direction.
+  short of the poles, where "up" has no direction. It starts 1.6 box diagonals away, 20° above
+  the horizontal, with a 36° field of view; zoom stops between a quarter of the diagonal and
+  four times it.
 - **The field is read where the simulation wrote it:** the flow field, vec4f(u, ρ) a cell, bound
   as a read-only storage buffer. The renderer copies nothing and writes nothing to it.
 - **The debug views carry numbers.** Alpha is 1 on the surface and 0 off it; normals are stored
@@ -51,7 +53,8 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 
 - Liquid touching a face of the box is drawn cut flat at the face, and the box's wrap-round is
   not shown: a droplet that drifted across a face would appear in two pieces.
-- With the camera inside the liquid, the picture is one flat color.
+- With the camera inside the liquid, the picture shows the box's face as the surface, not the
+  liquid's inside.
 - The shaded view's look is checked by eye only; the tests read the debug views.
 - There is no CPU copy of the shader. It is checked against exact geometry (a sphere) and against
   the simulated field instead.

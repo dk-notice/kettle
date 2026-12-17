@@ -12,9 +12,9 @@ Start the server (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve
 <http://127.0.0.1:8000/> in Chrome.
 
 - **Drag** turns the view; **scroll** zooms.
-- **Reset** puts the blob back to its stretched start.
+- **Reset** puts the blob back to its stretched start; the step count starts again.
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
-- **Steps per frame** (1 to 40, 8 at first) sets how many simulation steps run between two
+- **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
   pictures.
 - **View** switches between the lit surface and the debug views ([renderer.md](renderer.md)).
 - The line beside the controls shows the step count and the steps run each second.
@@ -31,8 +31,9 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   longer than that sphere along x and thinner across, with the liquid's and vapor's densities
   from the Maxwell construction and a tanh profile 5 cells wide between them.
 - **Each frame** the page runs the chosen number of steps, draws, and waits for the GPU to
-  finish before asking for the next frame. Work can't pile up, and the rate shown is what the GPU
-  managed.
+  finish and then for the display's next refresh. Work can't pile up, and the rate shown is what
+  the GPU managed, at most the steps per frame times the display's refresh rate.
+- **The picture** is drawn at the screen's own pixels, up to two per CSS pixel.
 - **One step runs before the first picture:** the renderer reads the density from the flow
   field, which the simulation fills as it steps.
 
@@ -48,13 +49,16 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The page's own code (buttons, dragging, the frame loop) has no automated test. It was checked
   by hand in the desktop app's built-in Chromium on an Apple M4 Max: each view, reset, pause,
   dragging and zooming.
-- The frame rate in a visible Chrome window was not measured: the built-in browser ran in the
-  background, where frames are throttled. Headless, a frame of eight steps and one picture took
-  5.3 ms on the M4 Max.
+- Speed was measured on one machine only: in the built-in Chromium on the M4 Max, at eight
+  steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
+  display. Headless, a frame of eight steps and one picture took 5.3 ms.
+- Reset rebuilds the starting state on the page's main thread: about 85 ms on the M4 Max, during
+  which the view doesn't turn.
 - With no gravity there is no real-time scale, so the page shows steps a second, not a fraction
   of real speed.
 - The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps
-  (the test allows it 4,000).
+  (the test allows it 4,000). That is why the page starts at three steps per frame: at eight,
+  on a 120 Hz display, it was over in a second.
 
 ## Decisions
 
