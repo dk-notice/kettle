@@ -44,6 +44,11 @@ The full log is `build/test.log`.
   (about 18,000 and 12,800 steps a second for real speed with 1 and 2 mm cells, 46-cell bubbles at
   lattice gravity 3×10⁻⁵) and adds flow and temperature times per step. Not checked: the page's
   drawing of it (checked by hand in step 1b).
+- **Equation of state** (`tests/equation_of_state_test.js`): Peng-Robinson's critical point is
+  where the pressure curve turns flat, at the published Tc and pc. The Maxwell construction gives
+  the papers' liquid and vapor densities and saturation pressure at 0.86 Tc, with equal pressure
+  and chemical potential, for each a the papers use (a only scales Tc). Not checked: that the
+  simulation reaches these densities (step 3).
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
@@ -57,6 +62,10 @@ The full log is `build/test.log`.
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
     without a pass mark. Not checked: walls, two phases, or stability in sharp flows (steps 5, 3
     and 6).
+  - **Equation of state** (`tests/validation/equation_of_state_test.js`): on the CPU, the
+    Peng-Robinson coexistence curve from 0.5 to 0.999 Tc. At 0.86 Tc, ρl, ρv and p_sat match the
+    published 6.5, 0.38 and 0.0185 to the digits given (*proposed*). Near Tc, the fitted exponent
+    of ρl − ρv against 1 − T/Tc is within 0.02 of the mean-field 0.5 (*proposed*).
 
 
 ## Removed with the owner's OK
