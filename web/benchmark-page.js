@@ -101,6 +101,7 @@ function showRealSpeed(rows) {
       fmt(r.stepsNeeded, 0),
       `${fmt(r.fraction * 100, 1)}%`,
       `${fmt(r.bubbleMetres * 100, 1)} cm (${fmt(r.bubbleCells, 0)} cells)`,
+      fmt(r.bubblesAcross, 1),
       fmt(r.viscosity * 1e6, 0),
       fmt(r.viscosityVsWater, 0),
     ]);

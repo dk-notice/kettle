@@ -36,6 +36,7 @@ Deno.test("the real-speed table reproduces the plan's worked example and adds fl
   near(mm1.fraction, 2000 / mm1.stepsNeeded, 1e-9, "fraction of real speed");
   near(mm1.bubbleCells, 46, 0.01, "bubble cells");
   near(mm2.bubbleMetres, 0.092, 0.01, "bubble size, 2 mm");
+  near(mm1.bubblesAcross, 100 / 46.2, 0.01, "bubbles across");
   // nu dx² / dt: 0.1 × (1 mm)² / 55.3 µs = 1.8e-3 m²/s.
   near(mm1.viscosity, 1.81e-3, 0.01, "viscosity, 1 mm");
 });

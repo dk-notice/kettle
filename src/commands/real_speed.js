@@ -26,6 +26,7 @@ export const DEFAULT_VISCOSITY = 0.1;
  * @property {number} fraction of real speed, stepsPerSecond / stepsNeeded
  * @property {number} bubbleCells departure diameter, cells
  * @property {number} bubbleMetres departure diameter
+ * @property {number} bubblesAcross how many departing bubbles fit along the cube's edge
  * @property {number} viscosity liquid kinematic viscosity, m²/s
  * @property {number} viscosityVsWater that viscosity over boiling water's
  */
@@ -67,6 +68,7 @@ export function realSpeedTable(rows, options) {
         fraction: stepsPerSecond * dt,
         bubbleCells,
         bubbleMetres: bubbleCells * cellMetres,
+        bubblesAcross: size / bubbleCells,
         viscosity: nu,
         viscosityVsWater: nu / BOILING_WATER_VISCOSITY,
       });
