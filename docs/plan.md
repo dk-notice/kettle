@@ -99,7 +99,9 @@ the thermal coupling.
   (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5
   scaling and the Fritz correlation.
 - The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
-  note on screen.
+  note on screen. The speed control stops at real speed: on hardware fast enough to go past it,
+  the app holds one second on screen to one second of physics and doesn't fast-forward
+  (recommended, owner OK'd, 2026-12-17).
 - Owner asked (2026-12-17), not yet agreed: a record mode that renders the simulation to a video
   that plays at real speed, beside the live app in slow motion (at 5% of real speed, a
   30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
