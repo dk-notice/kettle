@@ -24,8 +24,10 @@ export async function openGpu() {
       maxBufferSize: adapter.limits.maxBufferSize,
     },
   });
+  // The description names the chip ("Apple M4 Max"); some platforms leave it empty, and Deno
+  // reports the vendor as a bare id, so the vendor is only a fallback.
   const info = adapter.info;
-  const adapterName = [info?.vendor, info?.architecture, info?.description || info?.device]
-    .filter(Boolean).join(" ") || "unknown GPU";
+  const adapterName = info?.description || info?.device ||
+    [info?.vendor, info?.architecture].filter(Boolean).join(" ") || "unknown GPU";
   return { device, adapterName, timestamps };
 }
