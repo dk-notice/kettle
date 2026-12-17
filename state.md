@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (step 0: project set up from the template)
+Updated: 2026-12-16 (plan revised after Gemini's review)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -48,9 +48,12 @@ Only what a step in any area must respect, one line each, with who decided and w
   different app (headless simulation, streamed picture).
 - Part 1 ends at the one-fluid boiling kettle; the second fluid and trays are later batches
   (recommended, owner OK'd, 2026-12-16).
-- Method: D3Q19 MRT lattice Boltzmann, pseudopotential with Peng-Robinson and Li's forcing, D3Q7
-  thermal lattice, geometric contact angle with a hysteresis window; cascaded collision only if
-  MRT can't reach a low enough viscosity (recommended, owner OK'd, 2026-12-16).
+- Method: D3Q19 cascaded lattice Boltzmann (Fei, Luo & Li 2018), pseudopotential with
+  Peng-Robinson and consistent forcing, geometric contact angle with a hysteresis window; the
+  temperature as a D3Q7 lattice or a finite-difference field, chosen by step 1's benchmark
+  (recommended, owner OK'd, 2026-12-16; cascaded in place of MRT after Gemini's review).
+- Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
+  below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
 - Browsers: Chrome and Safari on macOS; Chrome on Windows (RTX 4090) checked by hand
@@ -79,15 +82,19 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 ## Open questions
 
-- Grid and cell size: from step 1's measurements, with the owner.
+- Real speed: the revised estimate is roughly 0.1–0.3× real speed on the M4 Max (`docs/plan.md`,
+  step 1). Whether real speed stays the aim, and the grid, cell size and gravity, are decided with
+  the owner after step 1 measures it.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
   ideally before step 2.
-- The column's proportions, the number of trays and the side pocket's shape: at step 7.
+- The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
+  step 8.
 
 ## Known limits
 
-- The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and at real
-  speed more viscous than water (`docs/plan.md`, step 1).
+- The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and more viscous
+  than water. Bubbles are centimetres across, set by the lattice gravity the hydrostatic limit
+  allows (`docs/plan.md`, step 1).
 
 ## Workflow changes to upstream
 

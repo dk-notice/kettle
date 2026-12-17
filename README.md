@@ -8,7 +8,7 @@ fluid, and the picture is a raymarch of its density.
 
 The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice units, chosen so the
 simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
-about 1600), and at real speed it is thicker than water.
+about 1600), it is thicker than water, and its bubbles are centimetres across.
 
 **Status:** being built. Step 0 (project setup) is done; the plan is in
 [docs/plan.md](docs/plan.md).
@@ -17,7 +17,7 @@ about 1600), and at real speed it is thicker than water.
 
 - **Lattice Boltzmann method (LBM):** the fluid is a 3D grid of cells, each holding 19 numbers for
   how much fluid moves in each lattice direction (D3Q19). Each time step, every cell relaxes those
-  numbers towards equilibrium (collision, here MRT) and passes them to its neighbours (streaming).
+  numbers towards equilibrium (collision, here the cascaded model) and passes them to its neighbours (streaming).
 - **Pseudopotential multiphase:** cells attract their neighbours through a force derived from a
   real-gas equation of state, so the fluid separates into liquid and vapor on its own, with surface
   tension. Li's corrections keep the liquid and vapor densities right.
