@@ -60,8 +60,9 @@ Two ways, both validated:
    ∂T/∂t = −u·∇T + (1/ρcv)·∇·(λ∇T) − (T/ρcv)·(∂p/∂T)ρ·∇·u. The last term is where latent heat
    comes from. Fei/Gabbana use isotropic stencils and fourth-order Runge-Kutta in time.
 2. **Thermal lattice Boltzmann on D3Q7 with a source term** (Li, Yu & Luo 2022): shown to match
-   the finite-difference result on the D² law and cheaper. Chosen here: one more lattice in the
-   same style as the flow, seven values a cell instead of a multi-stage time integrator.
+   the finite-difference result on the D² law and cheaper than the finite-difference form with
+   fourth-order Runge-Kutta. A single-field finite-difference update with a simple explicit time
+   step may be cheaper still (one value a cell instead of seven); step 1 benchmarks both.
 
 Boiling starts on its own when the wall superheat is high enough; no nucleation is scripted (Li,
 Yu & Wen 2020 explain why).
