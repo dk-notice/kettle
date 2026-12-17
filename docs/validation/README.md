@@ -9,5 +9,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | Page | Step | What it checks |
 |---|---|---|
 | [One-phase flow](one-phase-flow.md) | 2a | Viscosity (Taylor-Green decay) and forced velocity profile (Kolmogorov flow) with the cascaded collision |
+| [Equation of state](equation-of-state.md) | 2b | Peng-Robinson coexistence curve from the Maxwell construction, against the papers' values at 0.86 Tc and the mean-field critical exponent |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).
