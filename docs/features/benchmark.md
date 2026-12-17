@@ -24,7 +24,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
 ## How to use it
 
 - **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port
-  8000 by default) and open <http://127.0.0.1:8000/>. Tick kernels and grid sizes (every kernel and
+  8000 by default) and open <http://127.0.0.1:8000/web/benchmark.html> (or follow the link on the app page). Tick kernels and grid sizes (every kernel and
   32³, 64³, 128³ are ticked at first), then press Run. Stop ends the run after the current row.
 - **Headless:** `deno run --allow-read web/benchmark-headless.js [size ...]` prints the same rows
   using Deno's WebGPU, for every kernel the GPU can run. With no sizes it runs every size from 16 to 256: 256³
@@ -52,7 +52,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
 ## Files
 
 - `src/commands/gpu.js`, `src/commands/benchmark.js`, `src/commands/real_speed.js`: the commands
-- `web/index.html`, `web/benchmark-page.js`: the page
+- `web/benchmark.html`, `web/benchmark-page.js`: the page
 - `web/benchmark-headless.js`: the headless runner
 - `web/serve.js`: the local server
 - Tests: `tests/benchmark_test.js`, `tests/real_speed_test.js`, `tests/serve_test.js`

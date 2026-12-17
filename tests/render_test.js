@@ -1,0 +1,252 @@
+// The renderer (src/render/) and the commands that drive it, headless: pictures are drawn into an
+// off-screen float texture and read back, and the debug views' numbers are compared with geometry
+// worked out on the CPU.
+
+import { DROPLET_STRETCH, endDroplet, startDroplet, stepDroplet } from "../src/commands/droplet.js";
+import { openGpu } from "../src/commands/gpu.js";
+import { createView, drawView, endView, orbitView, setViewMode } from "../src/commands/view.js";
+import {
+  cameraFor,
+  cameraFrame,
+  MAX_ELEVATION,
+  orbit,
+  rayThrough,
+  zoom,
+} from "../src/render/camera.js";
+import { createSurfaceRenderer, depthRange } from "../src/render/surface.js";
+import { readBytes, readFloats } from "../src/sim/readback.js";
+
+/**
+ * Draw into an off-screen float picture and read it back.
+ * @param {GPUDevice} device @param {number} width @param {number} height
+ * @param {(target: GPUTextureView) => void} draw
+ * @returns {Promise<(col: number, row: number) => Float32Array>} a pixel's red, green, blue and
+ *   alpha; row 0 is the top
+ */
+async function picture(device, width, height, draw) {
+  const texture = device.createTexture({
+    size: [width, height],
+    format: "rgba32float",
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+  });
+  draw(texture.createView());
+  // WebGPU copies texture rows 256 bytes apart at least.
+  const bytesPerRow = Math.ceil(width * 16 / 256) * 256;
+  const buffer = device.createBuffer({
+    size: bytesPerRow * height,
+    usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
+  });
+  const encoder = device.createCommandEncoder();
+  encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow }, [width, height]);
+  device.queue.submit([encoder.finish()]);
+  const floats = new Float32Array(await readBytes(device, buffer));
+  buffer.destroy();
+  texture.destroy();
+  return (col, row) => floats.subarray(row * bytesPerRow / 4 + 4 * col).subarray(0, 4);
+}
+
+Deno.test("the orbit camera keeps its distance, looks at its target, and stops short of the poles and the zoom limits", () => {
+  const start = cameraFor({ nx: 40, ny: 50, nz: 60 });
+  let camera = start;
+  for (const [dAzimuth, dElevation] of [[1.3, 0.4], [-4, -0.9], [0.2, 5], [7, -9]]) {
+    camera = orbit(camera, dAzimuth, dElevation);
+    const { eye, forward, right, up } = cameraFrame(camera);
+    const toTarget = camera.target.map((t, k) => t - eye[k]);
+    const distance = Math.hypot(...toTarget);
+    if (Math.abs(distance - start.distance) > 1e-9) {
+      throw new Error(`orbiting changed the distance from ${start.distance} to ${distance}`);
+    }
+    const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) =>
+      a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    if (Math.abs(dot(forward, toTarget) / distance - 1) > 1e-9) {
+      throw new Error("the camera no longer looks at its target");
+    }
+    for (
+      const [name, value] of [
+        ["right·forward", dot(right, forward)],
+        ["up·forward", dot(up, forward)],
+        ["right·up", dot(right, up)],
+        ["|right| - 1", Math.hypot(...right) - 1],
+        ["|up| - 1", Math.hypot(...up) - 1],
+      ]
+    ) {
+      if (Math.abs(/** @type {number} */ (value)) > 1e-9) {
+        throw new Error(`the camera's axes are not square: ${name} = ${value}`);
+      }
+    }
+    if (up[2] <= 0) throw new Error("the camera rolled over: z is no longer up in the picture");
+    if (Math.abs(camera.elevation) > MAX_ELEVATION) {
+      throw new Error(`elevation ${camera.elevation} is past the limit`);
+    }
+  }
+  if (zoom(start, 1e-6, 10, 500).distance !== 10 || zoom(start, 1e6, 10, 500).distance !== 500) {
+    throw new Error("zoom went past its limits");
+  }
+  if (!(zoom(start, 0.5, 10, 500).distance < start.distance)) {
+    throw new Error("a zoom factor below 1 should move the camera closer");
+  }
+});
+
+Deno.test("a sphere of density is drawn where geometry puts it: its outline, its depth and its surface direction", async () => {
+  // The reference is exact geometry: a ray meets a sphere of radius R at distance
+  // -b - sqrt(b² - |o - c|² + R²), with b = (o - c)·d, and the surface there faces along the
+  // radius. The field is a tanh profile 5 cells wide (the simulation's interface is about 4), so
+  // the half-density surface sampled on the grid lies within a small fraction of a cell of R.
+  const { device } = await openGpu();
+  const n = 48, R = 14, centre = n / 2, inside = 6.5, outside = 0.38;
+  const dims = { nx: n, ny: n, nz: n };
+  const field = new Float32Array(4 * n ** 3);
+  for (let z = 0; z < n; z++) {
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        // Cell x's value sits at x + 0.5.
+        const r = Math.hypot(x + 0.5 - centre, y + 0.5 - centre, z + 0.5 - centre);
+        field[4 * (x + n * (y + n * z)) + 3] = 0.5 * (inside + outside) -
+          0.5 * (inside - outside) * Math.tanh(2 * (r - R) / 5);
+      }
+    }
+  }
+  const density = device.createBuffer({
+    size: field.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(density, 0, field);
+  const renderer = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 0.5 * (inside + outside),
+    format: "rgba32float",
+  });
+  // Off every axis, so no error hides behind a symmetry.
+  const camera = orbit(cameraFor(dims), 0.7, 0.3);
+  const size = 64;
+  const depth = await picture(device, size, size, (t) => renderer.draw(t, camera, "depth", 1));
+  const normals = await picture(device, size, size, (t) => renderer.draw(t, camera, "normals", 1));
+  renderer.destroy();
+  density.destroy();
+  device.destroy();
+
+  const { near, far } = depthRange(camera, dims);
+  let onSphere = 0, offSphere = 0, worstDepth = 0, worstNormal = 1;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin, direction: d } = rayThrough(
+        camera,
+        (col + 0.5) / size * 2 - 1,
+        1 - (row + 0.5) / size * 2,
+        1,
+      );
+      const o = origin.map((v) => v - centre);
+      const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      const o2 = o[0] ** 2 + o[1] ** 2 + o[2] ** 2;
+      // How far the ray passes from the sphere's centre.
+      const miss = Math.sqrt(Math.max(0, o2 - b * b));
+      const hit = depth(col, row)[3] === 1;
+      if (hit !== (normals(col, row)[3] === 1)) {
+        throw new Error(`pixel ${col},${row}: the two views disagree on whether it is surface`);
+      }
+      // Within a cell of the outline either answer is right.
+      if (miss > R + 1) {
+        if (hit) throw new Error(`pixel ${col},${row}: surface drawn ${miss - R} cells outside`);
+        offSphere++;
+      } else if (miss < R - 1) {
+        if (!hit) throw new Error(`pixel ${col},${row}: no surface ${R - miss} cells inside`);
+        onSphere++;
+        const t = -b - Math.sqrt(b * b - o2 + R * R);
+        const drawn = near + (1 - depth(col, row)[0]) * (far - near);
+        worstDepth = Math.max(worstDepth, Math.abs(drawn - t));
+        const [r, g, bl] = normals(col, row);
+        const along = [0, 1, 2].reduce(
+          (s, k) => s + (2 * [r, g, bl][k] - 1) * (o[k] + t * d[k]) / R,
+          0,
+        );
+        worstNormal = Math.min(worstNormal, along);
+      }
+    }
+  }
+  if (onSphere < 150 || offSphere < 1000) {
+    throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
+  }
+  if (worstDepth > 0.1) throw new Error(`depth off by ${worstDepth} cells, expected under 0.1`);
+  // 0.999: within 2.6 degrees of the radius.
+  if (worstNormal < 0.999) {
+    throw new Error(`a surface direction has cosine ${worstNormal} with the radius, expected 1`);
+  }
+});
+
+Deno.test("the droplet scene starts stretched, pulls itself round, and is drawn where the simulated field has its surface", async () => {
+  // Takes a few seconds: 4,000 steps of the 96³ box, enough for the blob's one damped swing
+  // (period about 2,200 steps and decay time about 1,000 at viscosity 0.1, by Rayleigh's and
+  // Lamb's formulas for a drop's lowest mode).
+  const gpu = await openGpu();
+  const scene = await startDroplet(gpu);
+  const view = await createView(scene, "rgba32float");
+  // From the side: x across the picture, z up, looking along y.
+  orbitView(view, -Math.PI / 2 - view.camera.azimuth, -view.camera.elevation);
+  setViewMode(view, "depth");
+  // An odd size, so the middle pixel's ray runs through the box's centre.
+  const size = 97, middle = 48;
+  const look = () => picture(gpu.device, size, size, (t) => drawView(view, t, size, size));
+  /** @param {(col: number, row: number) => Float32Array} pixels @returns {number} */
+  const widthOverHeight = (pixels) => {
+    let across = 0, upward = 0;
+    for (let k = 0; k < size; k++) {
+      across += pixels(k, middle)[3];
+      upward += pixels(middle, k)[3];
+    }
+    return across / upward;
+  };
+
+  const atStart = widthOverHeight(await look());
+  stepDroplet(scene, 4000);
+  const settled = await look();
+  const flow = await readFloats(gpu.device, scene.density);
+  const { camera } = view;
+  const dims = scene.lattice.dims;
+  endView(view);
+  endDroplet(scene);
+  gpu.device.destroy();
+
+  // The ellipsoid is stretch^1.5 times longer than wide; the picture should show most of that.
+  if (!(atStart > 0.8 * DROPLET_STRETCH ** 1.5)) {
+    throw new Error(`at the start the blob is drawn ${atStart} times wider than tall`);
+  }
+  const ratio = widthOverHeight(settled);
+  if (!(Math.abs(ratio - 1) < 0.1)) {
+    throw new Error(
+      `after settling the droplet is drawn ${ratio} times wider than tall, not round`,
+    );
+  }
+
+  // The surface in the field itself, along the middle pixel's ray: the box's centre line lies
+  // between four columns of cells, so average them, then find the crossing along y.
+  const c = dims.nx / 2;
+  const rhoAt = (/** @type {number} */ y) => {
+    let sum = 0;
+    for (const x of [c - 1, c]) {
+      for (const z of [c - 1, c]) sum += flow[4 * (x + dims.nx * (y + dims.ny * z)) + 3];
+    }
+    return sum / 4;
+  };
+  let surfaceY = NaN;
+  for (let y = 0; y < c; y++) {
+    const a = rhoAt(y), b = rhoAt(y + 1);
+    if (a < scene.surfaceDensity && b >= scene.surfaceDensity) {
+      // Cell y's value sits at y + 0.5.
+      surfaceY = y + 0.5 + (scene.surfaceDensity - a) / (b - a);
+      break;
+    }
+  }
+  if (!Number.isFinite(surfaceY)) {
+    throw new Error("the simulated field has no surface: it blew up or evaporated");
+  }
+  const { near, far } = depthRange(camera, dims);
+  const drawn = near + (1 - settled(middle, middle)[0]) * (far - near);
+  // The camera sits `distance` before the centre, on the y axis.
+  const expected = camera.distance - (c - surfaceY);
+  if (!(Math.abs(drawn - expected) < 0.05)) {
+    throw new Error(
+      `the surface is drawn ${drawn} cells from the camera; the field has it at ${expected}`,
+    );
+  }
+});

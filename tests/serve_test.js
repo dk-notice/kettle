@@ -10,7 +10,10 @@ Deno.test("the server sends the page, its scripts and the shaders", async () => 
   for (
     const [path, type] of [
       ["/web/", "text/html"],
+      ["/web/benchmark.html", "text/html"],
       ["/web/benchmark-page.js", "text/javascript"],
+      ["/web/app-page.js", "text/javascript"],
+      ["/src/render/surface.wgsl", "text/plain"],
       ["/src/sim/collide_stream.wgsl", "text/plain"],
     ]
   ) {

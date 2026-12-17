@@ -1,0 +1,97 @@
+// Creates and runs the surface renderer (surface.wgsl): one full-picture triangle whose fragment
+// shader raymarches a density field the simulation wrote. It reads that buffer and never writes it.
+
+import { cameraFrame } from "./camera.js";
+
+/**
+ * What the renderer draws: the lit surface, or one of the debug views. "normals" colors each
+ * point by the surface's direction (red, green, blue for x, y, z, as 0.5 + 0.5 n); "depth" by its
+ * distance from the camera (white nearest; depthRange gives the scale).
+ * @typedef {"shaded" | "normals" | "depth"} ViewMode
+ */
+
+/** @type {ReadonlyArray<ViewMode>} */
+export const VIEW_MODES = ["shaded", "normals", "depth"];
+
+/**
+ * The distances the depth view shows as white and as black: the nearest and farthest the grid
+ * can be from this camera.
+ * @param {import("./camera.js").Camera} camera
+ * @param {import("../sim/collide_stream.js").Dims} dims
+ * @returns {{ near: number, far: number }}
+ */
+export function depthRange(camera, { nx, ny, nz }) {
+  const reach = 0.5 * Math.hypot(nx, ny, nz);
+  return { near: Math.max(0, camera.distance - reach), far: camera.distance + reach };
+}
+
+/**
+ * A renderer for one density field.
+ * @param {GPUDevice} device
+ * @param {object} scene
+ * @param {import("../sim/collide_stream.js").Dims} scene.dims
+ * @param {GPUBuffer} scene.density vec4f a cell with the density in w (the simulation's flow
+ *   field), cell (x, y, z) at x + nx (y + ny z)
+ * @param {number} scene.threshold the density drawn as the surface
+ * @param {GPUTextureFormat} scene.format the format of the pictures drawn into
+ */
+export async function createSurfaceRenderer(device, { dims, density, threshold, format }) {
+  const code = await (await fetch(new URL("surface.wgsl", import.meta.url))).text();
+  const module = device.createShaderModule({ code });
+  const pipeline = await device.createRenderPipelineAsync({
+    layout: "auto",
+    vertex: { module, entryPoint: "vertex" },
+    fragment: { module, entryPoint: "fragment", targets: [{ format }] },
+  });
+  const uniforms = device.createBuffer({
+    size: 96,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const bindGroup = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: uniforms } },
+      { binding: 1, resource: { buffer: density } },
+    ],
+  });
+
+  return {
+    /**
+     * Draw the field as it is now into a picture, and submit.
+     * @param {GPUTextureView} target
+     * @param {import("./camera.js").Camera} camera
+     * @param {ViewMode} mode
+     * @param {number} aspect the picture's width over its height
+     */
+    draw(target, camera, mode, aspect) {
+      const { eye, forward, right, up } = cameraFrame(camera);
+      const { near, far } = depthRange(camera, dims);
+      // The layout of `View` in surface.wgsl.
+      const data = new ArrayBuffer(96);
+      const floats = new Float32Array(data);
+      floats.set([...eye, Math.tan(camera.fov / 2)], 0);
+      floats.set([...right, aspect], 4);
+      floats.set([...up, threshold], 8);
+      floats.set(forward, 12);
+      new Uint32Array(data)[15] = VIEW_MODES.indexOf(mode);
+      floats.set([dims.nx, dims.ny, dims.nz, near, far], 16);
+      device.queue.writeBuffer(uniforms, 0, data);
+
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: target, loadOp: "clear", storeOp: "store" }],
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.draw(3);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+    },
+
+    destroy() {
+      uniforms.destroy();
+    },
+  };
+}
+
+/** @typedef {Awaited<ReturnType<typeof createSurfaceRenderer>>} SurfaceRenderer */

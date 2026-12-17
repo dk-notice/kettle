@@ -1,0 +1,78 @@
+// Looking at a scene: the camera a user turns and zooms, the choice of view, and drawing.
+
+import { cameraFor, orbit, zoom } from "../render/camera.js";
+import { createSurfaceRenderer, VIEW_MODES } from "../render/surface.js";
+
+export { VIEW_MODES };
+
+/**
+ * @typedef {object} View
+ * @property {import("../render/camera.js").Camera} camera
+ * @property {import("../render/surface.js").ViewMode} mode
+ * @property {import("../render/surface.js").SurfaceRenderer} renderer
+ * @property {number} size the grid's diagonal in cells, which bounds the zoom
+ */
+
+/**
+ * A view of a scene, with the camera showing the whole grid.
+ * @param {import("./droplet.js").DropletScene} scene
+ * @param {GPUTextureFormat} format the format of the pictures it will draw into
+ * @returns {Promise<View>}
+ */
+export async function createView(scene, format) {
+  const dims = scene.lattice.dims;
+  const renderer = await createSurfaceRenderer(scene.device, {
+    dims,
+    density: scene.density,
+    threshold: scene.surfaceDensity,
+    format,
+  });
+  return {
+    camera: cameraFor(dims),
+    mode: "shaded",
+    renderer,
+    size: Math.hypot(dims.nx, dims.ny, dims.nz),
+  };
+}
+
+/**
+ * Turn the camera round the scene.
+ * @param {View} view @param {number} dAzimuth @param {number} dElevation radians
+ */
+export function orbitView(view, dAzimuth, dElevation) {
+  view.camera = orbit(view.camera, dAzimuth, dElevation);
+}
+
+/**
+ * Move the camera towards the scene (factor below 1) or away, between a quarter of the grid's
+ * diagonal and four times it.
+ * @param {View} view @param {number} factor
+ */
+export function zoomView(view, factor) {
+  view.camera = zoom(view.camera, factor, 0.25 * view.size, 4 * view.size);
+}
+
+/**
+ * Choose what is drawn: the lit surface or a debug view.
+ * @param {View} view @param {string} mode one of VIEW_MODES
+ */
+export function setViewMode(view, mode) {
+  const known = VIEW_MODES.find((m) => m === mode);
+  if (!known) throw new Error(`no view called "${mode}"`);
+  view.mode = known;
+}
+
+/**
+ * Draw the scene as it is now.
+ * @param {View} view
+ * @param {GPUTextureView} target a picture of the view's format
+ * @param {number} width @param {number} height the picture's size in pixels
+ */
+export function drawView(view, target, width, height) {
+  view.renderer.draw(target, view.camera, view.mode, width / height);
+}
+
+/** @param {View} view */
+export function endView(view) {
+  view.renderer.destroy();
+}
