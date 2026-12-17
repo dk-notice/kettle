@@ -6,7 +6,8 @@
 //
 // The setup is Fei et al. 2020's (Phys. Fluids 32, 103312, Sec. III A): a 160³ periodic box at
 // 0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2, starting radii up to 48, the radius read
-// where the density crosses the mean of the two phases. Droplets that start below a radius of
+// where the density crosses the mean of the two phases' (here: of the centre's and the far
+// corner's). Droplets that start below a radius of
 // about 30 evaporate in that box (the vapor round a curved surface is denser, and a small droplet
 // hasn't the mass to supply it), so the smaller ones sit in a 96³ box. They publish a surface tension of 0.066
 // and a largest spurious current of 1.8×10⁻³. Sigma is this project's own (SIGMA,
@@ -73,7 +74,7 @@ const START_WIDTH = 5;
  * viscosity sweep. */
 const BOX = 160;
 const SMALL_BOX = 96;
-/** Settled radii from about 17 to 45: the plan's 15-40 and Fei's starting 24-48. */
+/** Settled radii from about 17 to 47: the plan's 15-40 and Fei's starting 24-48. */
 const SERIES = [
   { box: SMALL_BOX, r0: 20 },
   { box: SMALL_BOX, r0: 24 },
@@ -84,8 +85,10 @@ const SERIES = [
   { box: BOX, r0: 48 },
 ];
 const FEI_SERIES = [SERIES[0], SERIES[3], SERIES[6]];
-/** Steps to a settled droplet: the large box's droplets ring for longer. */
-/** @type {Record<number, number>} */
+/**
+ * Steps to a settled droplet, by box: the large box's droplets ring for longer.
+ * @type {Record<number, number>}
+ */
 const STEPS = { [SMALL_BOX]: 16000, [BOX]: 20000 };
 /** The last stretch, over which a marked droplet's pressure jump must have stopped changing. */
 const SETTLE_STEPS = 2000;
@@ -156,7 +159,7 @@ function measure(flow, L) {
       }
     }
   }
-  // A NaN anywhere reaches the mass (Math.max would drop one from the speed).
+  // A run that blew up: a NaN anywhere reaches the mass.
   if (!Number.isFinite(mass)) return null;
   const rhoIn = inSum / inCount, rhoOut = outSum / outCount;
   return {
@@ -265,15 +268,9 @@ function fitLine(points) {
 
 /**
  * The Laplace law over a series of settled droplets, dp = 2 gamma / R, fitted three ways.
- * @param {Run[]} runs
+ * @param {Droplet[]} droplets
  */
-function laplace(runs) {
-  const droplets = runs.map((r) => {
-    if (!r.end) {
-      throw new Error(`the droplet started at R = ${r.r0}, sigma ${r.sigma} evaporated or blew up`);
-    }
-    return r.end;
-  });
+function laplace(droplets) {
   // The plain line, dp against 1/R with an intercept: its R² is the pass mark.
   const fit = fitLine(droplets.map((d) => [1 / d.radius, d.dp]));
   // A line through the origin, as a published "slope of the fitting line" is read.
@@ -369,15 +366,32 @@ Deno.test("static droplet: the Laplace law, the spurious currents, the droplet's
   }
   device.destroy();
 
-  const law = laplace(ours), feiLaw = laplace(feis);
-  // This project's sigma on the same three droplets as Fei's, for a like-for-like comparison.
-  const sameThree = laplace(
-    ours.filter((r) => FEI_SERIES.some((f) => f === SERIES[ours.indexOf(r)])),
+  // A droplet lost from a fitted series leaves nothing to report: say so on the page, so it
+  // doesn't keep an earlier run's numbers, and fail.
+  const lost = [...ours, ...feis].filter((r) => !r.end).map((r) =>
+    `the droplet started at R = ${r.r0} in the ${r.box}³ box, σ = ${r.sigma}`
   );
+  if (lost.length > 0) {
+    await writeReport(
+      "static-droplet",
+      `# Static droplet: surface tension, spurious currents, mass
+
+**The last run of \`tests/validation/static_droplet_test.js\` failed before it had results:**
+${lost.join("; ")} evaporated or blew up.
+`,
+      {},
+    );
+    throw new Error(`${lost.join("; ")} evaporated or blew up`);
+  }
   const droplets = ours.map((r) => /** @type {Droplet} */ (r.end));
+  const feiDroplets = feis.map((r) => /** @type {Droplet} */ (r.end));
+  const law = laplace(droplets), feiLaw = laplace(feiDroplets);
+  // This project's sigma on the same three droplets as Fei's, for a like-for-like comparison.
+  const sameThree = laplace(FEI_SERIES.map((size) => droplets[SERIES.indexOf(size)]));
   const worstCurrent = Math.max(...droplets.map((d) => d.maxSpeed));
   const worstRound = Math.max(...droplets.map((d) => d.roundness));
-  const worstChange = Math.max(...ours.map((r) => r.change));
+  // Fei's series carries no other mark, but its numbers are reported, so it must have settled too.
+  const worstChange = Math.max(...[...ours, ...feis].map((r) => r.change));
   const drift = long.end ? long.mass.at(-1)?.[1] ?? NaN : NaN;
   // The drift once the droplet has settled: a line through the second half of the run.
   const lateRate = long.end
@@ -616,7 +630,7 @@ this rate would change the mass by about ${(100 * Math.abs(lateRate) * 1e6).toFi
   // The lines run past the last droplet, so the legend (top right) covers no point.
   const span = [
     0,
-    1.4 * Math.max(...inverse, ...feis.map((r) => 1 / /** @type {Droplet} */ (r.end).radius)),
+    1.4 * Math.max(...inverse, ...feiDroplets.map((d) => 1 / d.radius)),
   ];
   await writeReport("static-droplet", md, {
     "static-droplet-laplace": {
@@ -640,10 +654,7 @@ this rate would change the mass by about ${(100 * Math.abs(lateRate) * 1e6).toFi
         {
           name: `simulated, σ = ${FEI_SIGMA}`,
           style: "dots",
-          points: feis.map((r) => {
-            const d = /** @type {Droplet} */ (r.end);
-            return [1 / d.radius, d.dp];
-          }),
+          points: feiDroplets.map((d) => [1 / d.radius, d.dp]),
         },
         {
           name: `Fei et al. 2020, γ = ${FEI_TENSION}`,

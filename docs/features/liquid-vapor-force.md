@@ -141,7 +141,8 @@ does): a sharp step can be unstable.
 - **Pass marks, proposed for the engineer to approve:** at 0.86 Tc, liquid within 2% and vapor
   within 5% of Maxwell (`research/validation.md`). Other temperatures carry no mark.
 - **Droplet pass marks** (step 3b; proposed, for the engineer): Laplace R² above 0.99; spurious
-  currents below 2×10⁻³ at viscosity 0.1; round within one cell.
+  currents below 2×10⁻³ at viscosity 0.1; round within one cell; settled (the pressure jump
+  changes by less than 1×10⁻³ over the last 2,000 steps).
   - **"Intercept near zero" is checked as a length** (recommended, owner OK'd, 2026-12-17): the
     surface of tension within 3 cells of the mid-density radius. A plain line through Δp against
     1/R has an intercept of 12% of the smallest pressure jump, which is what a 2-cell offset

@@ -81,7 +81,9 @@ The full log is `build/test.log`.
     3 cells of the mid-density radius (the plan's "intercept near zero"; owner OK'd,
     2026-12-17); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
     round within one cell; the total mass moves by less than 2×10⁻⁴ over 100,000 steps (in place
-    of a first 1×10⁻⁶, which float32 can't hold; owner OK'd, 2026-12-17). Reported without a
+    of a first 1×10⁻⁶, which float32 can't hold; owner OK'd, 2026-12-17); and every fitted
+    droplet has settled (its pressure jump changes by less than 1×10⁻³ over the last 2,000
+    steps). Reported without a
     mark: the surface tension beside Fei's, at their σ too; the vapor density round each droplet
     beside the thermodynamic (Kelvin) value; spurious currents at viscosities down to 0.005.
     Not checked: other temperatures, walls (step 5), moving interfaces (step 6), a viscosity
