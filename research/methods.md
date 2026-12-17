@@ -56,7 +56,7 @@ smaller scale (see step 1, "The real-speed budget", in `docs/plan.md`).
 
 Two ways, both validated:
 
-1. **Hybrid finite-difference energy equation** (Li et al. 2015, Eqs. 13–14):
+1. **Hybrid finite-difference energy equation** (Li et al. 2015, Eq. 16):
    ∂T/∂t = −u·∇T + (1/ρcv)·∇·(λ∇T) − (T/ρcv)·(∂p/∂T)ρ·∇·u. The last term is where latent heat
    comes from. Fei/Gabbana use isotropic stencils and fourth-order Runge-Kutta in time.
 2. **Thermal lattice Boltzmann on D3Q7 with a source term** (Li, Yu & Luo 2022): shown to match

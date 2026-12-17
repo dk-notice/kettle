@@ -1,6 +1,6 @@
 // D3Q19 BGK collide-and-stream on a periodic grid, in two streaming schemes, with or without the
 // pseudopotential force. collide_stream.js writes in front of this file: `Pop` (the stored type,
-// f32 or f16), WORKGROUP, and the per-direction functions from unrolled.js (gather_two_buffer,
+// f32 or f16), WORKGROUP, the Cell helpers from cell.wgsl, and the per-direction functions from unrolled.js (gather_two_buffer,
 // store_two_buffer, load_esoteric, store_esoteric, moments, relax, interaction).
 //
 // Populations are stored direction by direction: index i * cells + n, n = x + nx * (y + ny * z),
@@ -36,38 +36,6 @@ struct Params {
 // which half of Esoteric Pull's in-place pattern this step uses.
 override FORCED: bool = false;
 override EVEN: bool = true;
-
-// A cell and the coordinates of its neighbours one step either way, wrapped round the grid.
-struct Cell {
-  n: u32,
-  x: u32,
-  y: u32,
-  z: u32,
-  xp: u32,
-  xm: u32,
-  yp: u32,
-  ym: u32,
-  zp: u32,
-  zm: u32,
-}
-
-fn index(x: u32, y: u32, z: u32) -> u32 {
-  return x + params.nx * (y + params.ny * z);
-}
-
-// Dispatches are two-dimensional, as one dimension holds at most 65535 workgroups.
-fn cell_at(gid: vec3u, groups: vec3u) -> Cell {
-  let n = gid.x + gid.y * groups.x * WORKGROUP;
-  let x = n % params.nx;
-  let y = (n / params.nx) % params.ny;
-  let z = n / (params.nx * params.ny);
-  return Cell(
-    n, x, y, z,
-    select(x + 1u, 0u, x + 1u == params.nx), select(x - 1u, params.nx - 1u, x == 0u),
-    select(y + 1u, 0u, y + 1u == params.ny), select(y - 1u, params.ny - 1u, y == 0u),
-    select(z + 1u, 0u, z + 1u == params.nz), select(z - 1u, params.nz - 1u, z == 0u),
-  );
-}
 
 // Stand-in pseudopotential (Shan & Chen 1993), as src/physics/pseudopotential.js: step 2 brings
 // the Peng-Robinson one.

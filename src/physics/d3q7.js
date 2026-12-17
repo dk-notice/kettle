@@ -19,6 +19,9 @@ export const C7 = [
 /** Weights. @type {ReadonlyArray<number>} */
 export const W7 = C7.map((_, i) => (i === 0 ? 1 / 4 : 1 / 8));
 
+/** The direction opposite each direction. @type {ReadonlyArray<number>} */
+export const OPPOSITE7 = C7.map((_, i) => (i === 0 ? 0 : i % 2 === 1 ? i + 1 : i - 1));
+
 /** Sound speed squared of this set. */
 export const CS2_7 = 1 / 4;
 

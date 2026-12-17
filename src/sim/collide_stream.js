@@ -46,10 +46,10 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  * @returns {Promise<string>}
  */
 async function shaderSource(precision) {
-  const body = await (await fetch(new URL("./collide_stream.wgsl", import.meta.url))).text();
   const prelude = [
     precision === "f16" ? "enable f16;\nalias Pop = f16;" : "alias Pop = f32;",
     `const WORKGROUP: u32 = ${WORKGROUP}u;`,
+    await wgsl("cell.wgsl"),
     gatherTwoBuffer(C, "src"),
     storeTwoBuffer(C, "dst"),
     esotericPull(C, "lattice"),
@@ -57,7 +57,12 @@ async function shaderSource(precision) {
     relaxFlow(C, W),
     interaction(C, W),
   ].join("\n\n");
-  return prelude + "\n\n" + body;
+  return prelude + "\n\n" + await wgsl("collide_stream.wgsl");
+}
+
+/** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
+async function wgsl(file) {
+  return await (await fetch(new URL(file, import.meta.url))).text();
 }
 
 /**
