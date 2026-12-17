@@ -6,7 +6,7 @@ import { handle } from "../web/serve.js";
 /** @param {string} path @returns {Promise<Response>} */
 const get = (path) => handle(new Request(`http://127.0.0.1:8000${path}`));
 
-Deno.test("the server sends the page, its scripts and the shaders", async () => {
+Deno.test("the server sends the page, its scripts, the shaders and the studio photograph", async () => {
   for (
     const [path, type] of [
       ["/web/", "text/html"],
@@ -15,6 +15,7 @@ Deno.test("the server sends the page, its scripts and the shaders", async () => 
       ["/web/app-page.js", "text/javascript"],
       ["/src/render/surface.wgsl", "text/plain"],
       ["/src/sim/collide_stream.wgsl", "text/plain"],
+      ["/src/render/studio_small_09.rgba16f", "application/octet-stream"],
     ]
   ) {
     const response = await get(path);

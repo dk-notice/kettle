@@ -53,12 +53,15 @@ The full log is `build/test.log`.
 - **Renderer and droplet scene** (`tests/render_test.js`): pictures are drawn off-screen into a
   float texture and read back. A sphere of density is drawn where exact geometry puts it: the
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
-  radius. The droplet scene, through its commands, is drawn stretched at the start and round
+  radius. Light bends into the sphere as Snell's law says: the thickness view's path through
+  it is within 0.2 cells of the exact one, and the glass view draws colors on one flat
+  backdrop. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). The
-  orbit camera keeps its distance and aim and stops at its limits. Not checked: the shaded
-  view's look, the page's controls and frame loop (both by hand in the browser, step 4a), or
+  orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
+  shaded views' looks (the mirrored share, the tint, the studio's light and the tone mapping
+  are judged by eye), the page's controls and frame loop (both by hand in the browser, step 4a), or
   Chrome's shader compiler beyond that hand check.
-- **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
+- **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
   directly; doesn't open a socket.
@@ -112,3 +115,4 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
 - `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
+- `the server sends the page, its scripts and the shaders` -> `the server sends the page, its scripts, the shaders and the studio photograph`: now covers the photograph too (2026-12-17)

@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 4a done; step 4b is next.
+**Status:** steps 0 to 4b done; step 5 is next.
 
 # Part 1 — a boiling kettle
 
@@ -27,18 +27,6 @@ reviewing the physics to approve. Until then, steps are built and tested with th
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 4b — Renderer v1: glass and studio
-
-Step 4a built the surface, its normal from the density gradient, the orbit camera and the app
-page ([renderer.md](features/renderer.md), [app.md](features/app.md)).
-
-- Schlick Fresnel, refraction, Beer-Lambert absorption, a studio environment drawn in code.
-- The look is judged by eye, with the owner: expect a round or two.
-- Open, asked on 2026-12-17 and not answered: whether Claude may read the studio and lighting
-  code of the owner's Foldscape and Lepine projects to match their style (`state.md`, "Owner's
-  direction"), or designs a neutral studio from scratch.
-- The owner sees: a glass-like droplet in the studio, in the browser.
-
 ### 5 — Walls, gravity, contact angle, hysteresis
 
 - Bounce-back walls; gravity as buoyancy, −(ρ − ρ̄)g, as the boiling papers apply it. The
@@ -53,6 +41,9 @@ page ([renderer.md](features/renderer.md), [app.md](features/app.md)).
   in Yang et al. 2020): a droplet under a sideways force stays pinned below the force Furmidge's
   relation gives and slides above it.
 - The glass column and metal block drawn; droplets clinging to the glass.
+- With the column on screen, compare studio photographs by eye with the owner: the one in use
+  against "Monochrome Studio 02" (Poly Haven, CC0), whose tall strip lights may suit a tall
+  cylinder ([renderer.md](features/renderer.md), "Decisions").
 
 ### 6 — Bubble rise
 

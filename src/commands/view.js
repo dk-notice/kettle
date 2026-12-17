@@ -29,7 +29,7 @@ export async function createView(scene, format) {
   });
   return {
     camera: cameraFor(dims),
-    mode: "shaded",
+    mode: "glass",
     renderer,
     size: Math.hypot(dims.nx, dims.ny, dims.nz),
   };
@@ -53,7 +53,7 @@ export function zoomView(view, factor) {
 }
 
 /**
- * Choose what is drawn: the lit surface or a debug view.
+ * Choose what is drawn: the liquid as glass in the studio, or a debug view.
  * @param {View} view @param {string} mode one of VIEW_MODES
  */
 export function setViewMode(view, mode) {

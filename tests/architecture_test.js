@@ -1,5 +1,5 @@
 // Enforces the layer table in CLAUDE.md ("Architecture (fixed)"): which folder may import which,
-// and no imports from outside the repository (the project has no third-party dependencies).
+// and no imports from outside the repository (the project uses no libraries).
 // A failure means a change is in the wrong place, not that this test is wrong.
 
 /** Each layer and the layers it may import from (itself included).

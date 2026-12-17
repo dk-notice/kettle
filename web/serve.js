@@ -15,6 +15,8 @@ const TYPES = {
   ".wgsl": "text/plain; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  // The studio photograph as plain 16-bit floats (src/render/, ASSETS.md).
+  ".rgba16f": "application/octet-stream",
 };
 
 /**
