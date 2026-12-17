@@ -20,6 +20,16 @@ On a flat slab of liquid in its vapor, at 0.86 Tc with σ = 0.111:
 From 0.65 to 0.95 Tc the liquid stays within 0.02% and the vapor within 2.7%
 ([flat-slab report page](../validation/flat-slab.md)).
 
+Around a droplet at rest at 0.86 Tc
+([static-droplet report page](../validation/static-droplet.md)):
+
+- **Surface tension 0.068** in the limit of a flat surface. The pressure jump follows the
+  Laplace law, Δp = 2γ/(R + δ), with the surface the tension acts on δ = 2.0 cells outside the
+  mid-density radius. A line through the origin gives 0.063; Fei et al. 2020 publish 0.066.
+- **Spurious currents** (flow round a droplet that should be still) up to 1.6×10⁻³ at viscosity
+  0.1; Fei et al. 2020 report 1.8×10⁻³.
+- **Round** within 0.11 cells, for settled radii from 17 to 47.
+
 ## How to use it
 
 The force is the `phase` option of the collide-and-stream kernels
@@ -72,20 +82,32 @@ does): a sharp step can be unstable.
 - `src/sim/collide_stream.wgsl`, `src/sim/unrolled.js`: the GPU kernel
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js` (GPU against CPU, conservation);
-  `tests/validation/flat_slab_test.js` (the densities against Maxwell)
+  `tests/validation/flat_slab_test.js` (the densities against Maxwell);
+  `tests/validation/static_droplet_test.js` (a droplet at rest)
 
 ## Known limits
 
 - **σ = 0.111 is for the papers' fluid at viscosity 0.1.** Another fluid (other a, b or acentric
   factor) needs σ tuned again on the flat slab; Li, Luo & Li 2013 change it with a.
 - **One temperature for the whole grid.** A temperature per cell comes with heat, in step 7.
-- **Flat interfaces only so far.** Surface tension, the Laplace law, spurious currents around a
-  droplet and long-run mass drift are step 3b. In one trial run during step 3a a slab's total
-  mass moved by 3×10⁻⁵ of itself over 40,000 steps; step 3b measures this properly.
+- **Small droplets evaporate.** The vapor round a droplet is far denser than over a flat
+  surface: 0.413 at radius 47 and 0.473 at radius 17, against 0.380 flat, where thermodynamics
+  (equal chemical potential, the Kelvin effect) gives 0.385 and 0.392. σ is tuned on a flat
+  interface; on a curved one the densities follow the method's mechanical balance. In a 160³
+  box a droplet started at radius 26 or less evaporated completely. Expect the same of small
+  bubbles; step 6 checks the sizes it uses.
+- **Mass drifts in float32.** Round a droplet the total mass grew by 5.6×10⁻⁵ of itself over
+  100,000 steps (a 96³ box, settled radius 17), about 6×10⁻¹⁰ a step once settled. Uniform
+  fluid at rest holds its mass exactly, and so does the CPU copy on a settled slab (float64
+  arithmetic, float32 storage): the cause is rounding inside the GPU collision's float32
+  arithmetic where there is an interface. Two rearrangements of that arithmetic were tried in
+  step 3b and neither removed it (`docs/ideas.md`).
+- **Spurious currents grow fast below viscosity 0.1:** 1.9×10⁻³ at 0.05, 8×10⁻³ at 0.02,
+  4×10⁻² at 0.005, round a still droplet of radius 17.
 - **σ acts in the cascaded collision only.** With BGK the force runs without the consistency
   term: BGK is kept for speed comparisons, not for two-phase runs.
-- **Tested at viscosity 0.1** with Fei et al. 2020's rates. Lower viscosities with an interface
-  are step 6's measurement.
+- **Tested at viscosity 0.1** with Fei et al. 2020's rates, and one viscosity for both phases.
+  Lower viscosities with a moving interface are step 6's measurement.
 - **Below about 0.75 Tc** the interface is under 3 cells wide and leftover velocities grow (10⁻³
   at 0.65 Tc, against 4×10⁻⁶ at 0.86 Tc); nothing below 0.65 Tc was tried.
 - ψ is set to zero where p_EOS exceeds ρ/3 (liquid squeezed past about ρ = 9), where no real ψ
@@ -102,8 +124,9 @@ does): a sharp step can be unstable.
   it puts the vapor within 0.2% of Maxwell; 0.102 leaves it 5.2% thin there and 20% thin at
   0.75 Tc. The mechanical stability condition of Li, Luo & Li 2013, which the flat-slab suite
   evaluates for this fluid, predicts the same (−4.6% at 0.102, +0.4% at 0.111), so the
-  difference is not a fault in this code. The paper doesn't say how its value was tuned. Step 3b's surface tension
-  may differ a little from Fei's 0.066 because of it.
+  difference is not a fault in this code. The paper doesn't say how its value was tuned. On
+  three droplets the surface tension read through the origin is 0.0635 at 0.102 and 0.0620 at
+  0.111: 3.8% and 6.1% below Fei's 0.066 (step 3b).
 - **The consistency term without a separate surface-tension knob** (recommended, owner OK'd,
   2026-12-17): this is Fei et al. 2020's scheme as published. Li & Luo 2013's surface-tension
   tuning is noted under step 6 in `docs/plan.md`.
@@ -117,3 +140,18 @@ does): a sharp step can be unstable.
   the same as with the stand-in.
 - **Pass marks, proposed for the engineer to approve:** at 0.86 Tc, liquid within 2% and vapor
   within 5% of Maxwell (`research/validation.md`). Other temperatures carry no mark.
+- **Droplet pass marks** (step 3b; proposed, for the engineer): Laplace R² above 0.99; spurious
+  currents below 2×10⁻³ at viscosity 0.1; round within one cell.
+  - **"Intercept near zero" is checked as a length** (recommended, owner OK'd, 2026-12-17): the
+    surface of tension within 3 cells of the mid-density radius. A plain line through Δp against
+    1/R has an intercept of 12% of the smallest pressure jump, which is what a 2-cell offset
+    inside a 4-cell interface looks like on that plot.
+  - **Mass within 2×10⁻⁴ over 100,000 steps** (recommended, owner OK'd, 2026-12-17), in place
+    of the plan's first 1×10⁻⁶, a guess made before any measurement. The mark guards against
+    the drift growing; it does not say the drift is acceptable, which is the engineer's call.
+- **Droplets in two boxes** (step 3b): Fei et al. 2020's 160³ for starting radii 30 to 48, and
+  96³ for 20 to 28, which evaporate in the large box. The plan's radii 15–40 and Fei's 24–48
+  are both covered by settled radii 17 to 47 (recommended, owner OK'd, 2026-12-17).
+- **Lower viscosities reported as a sweep, without a mark** (recommended, owner OK'd,
+  2026-12-17): the plan asked for the currents at "the operating viscosity", which step 6
+  chooses.

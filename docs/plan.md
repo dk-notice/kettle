@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 3a done; step 3b is next.
+**Status:** steps 0 to 3b done; step 4 is next.
 
 # Part 1 — a boiling kettle
 
@@ -26,23 +26,6 @@ Pass marks marked *proposed* come from `research/validation.md` and are for the 
 reviewing the physics to approve. Until then, steps are built and tested with the proposed marks,
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
-
-### 3b — A static droplet
-
-- Step 3 was split in two (recommended, owner OK'd, 2026-12-17); 3a built the force
-  (`docs/features/liquid-vapor-force.md`), with σ = 0.111 where Fei et al. 2020 use 0.102, so
-  the surface tension may differ a little from theirs.
-- Tests, on step 3a's force: Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near
-  zero; gives the surface tension, which Fei et al. 2020 publish as 0.066); mass drift
-  (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps; a trial slab in step 3a moved by 3×10⁻⁵ in
-  40,000 steps, so expect this one to need work or a finding for the engineer); the droplet
-  round within one cell.
-- Spurious currents in two tiers: at the published settings (ν = 0.1), *proposed* max |u| <
-  2×10⁻³ at 0.86 Tc, against the 1.8×10⁻³ Fei et al. 2020 report with this collision
-  (recommended, owner OK'd, 2026-12-17; the mark was 1×10⁻³, from the 7×10⁻⁴ Li, Yu & Luo 2022
-  report with MRT, which the report page also shows); at the operating viscosity, a mark the
-  reviewing engineer sets once the first numbers are in (Gemini suggested 3–5×10⁻³).
-- The owner sees: the validation report.
 
 ### 4 — Renderer v1
 
@@ -84,6 +67,11 @@ the thermal coupling.
   Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
 - **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
   can be stable where a moving interface isn't.
+- From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
+  a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
+  spurious-current mark from the reviewing engineer; and the vapor round a small droplet is far
+  denser than thermodynamics predicts, so check that the bubbles used here (16–20 cells across)
+  hold their size.
 
 ### 7 — Heat and phase change
 
@@ -112,6 +100,13 @@ the thermal coupling.
   scaling and the Fritz correlation.
 - The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
   note on screen.
+- Owner asked (2026-12-17), not yet agreed: a record mode that renders the simulation to a video
+  that plays at real speed, beside the live app in slow motion (at 5% of real speed, a
+  30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
+  step or the "RTX 4090 and quality" batch; how the file is written without a library (Chrome's
+  built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
+  be checked, not yet looked up); and whether it settles the open real-speed question in
+  `state.md`.
 - The owner sees: the kettle. Tag `v1.0`.
 
 # Part 2 — improving a working version

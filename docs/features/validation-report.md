@@ -8,12 +8,14 @@ Markdown pages with charts in [docs/validation/](../validation/README.md). Each 
 settings, the measured numbers against theory, the pass marks and whether each passed.
 
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
-flow, the equation of state, and the flat slab.
+flow, the equation of state, the flat slab and the static droplet.
 
 ## How to use it
 
 - `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. All three take about 11 seconds on the M4 Max.
+  validation/one_phase_flow` runs one. All four take about six and a half minutes on the M4 Max,
+  nearly all of it the static droplet's (its 160³ boxes run at 2 ms a step); the other three take
+  about 11 seconds.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows
   what failed.
 - The report is committed with the step that changed the physics; its numbers also go in that
@@ -39,6 +41,7 @@ flow, the equation of state, and the flat slab.
 - `tests/validation/one_phase_flow_test.js`: Taylor-Green and Kolmogorov flow
 - `tests/validation/equation_of_state_test.js`: the coexistence curve
 - `tests/validation/flat_slab_test.js`: a slab of liquid in its vapor against that curve
+- `tests/validation/static_droplet_test.js`: a droplet at rest in its vapor
 - `docs/validation/`: the report (written by the suites)
 
 ## Known limits

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Largest spurious current around a still droplet</text>
+<line x1="72.0" x2="72.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="72.0" y="360" text-anchor="middle">0.001</text>
+<line x1="127.0" x2="127.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="127.0" y="360" text-anchor="middle">0.002</text>
+<line x1="199.7" x2="199.7" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="199.7" y="360" text-anchor="middle">0.005</text>
+<line x1="254.7" x2="254.7" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="254.7" y="360" text-anchor="middle">0.01</text>
+<line x1="309.7" x2="309.7" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="309.7" y="360" text-anchor="middle">0.02</text>
+<line x1="382.3" x2="382.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="382.3" y="360" text-anchor="middle">0.05</text>
+<line x1="437.3" x2="437.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="437.3" y="360" text-anchor="middle">0.1</text>
+<line x1="492.3" x2="492.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="492.3" y="360" text-anchor="middle">0.2</text>
+<line x1="565.0" x2="565.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="565.0" y="360" text-anchor="middle">0.5</text>
+<line x1="620.0" x2="620.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="620.0" y="360" text-anchor="middle">1</text>
+<line x1="72" x2="620" y1="344.0" y2="344.0" stroke="#e4e4e4"/>
+<text x="66" y="348.0" text-anchor="end">1e-4</text>
+<line x1="72" x2="620" y1="313.1" y2="313.1" stroke="#e4e4e4"/>
+<text x="66" y="317.1" text-anchor="end">2e-4</text>
+<line x1="72" x2="620" y1="272.2" y2="272.2" stroke="#e4e4e4"/>
+<text x="66" y="276.2" text-anchor="end">5e-4</text>
+<line x1="72" x2="620" y1="241.3" y2="241.3" stroke="#e4e4e4"/>
+<text x="66" y="245.3" text-anchor="end">0.001</text>
+<line x1="72" x2="620" y1="210.4" y2="210.4" stroke="#e4e4e4"/>
+<text x="66" y="214.4" text-anchor="end">0.002</text>
+<line x1="72" x2="620" y1="169.6" y2="169.6" stroke="#e4e4e4"/>
+<text x="66" y="173.6" text-anchor="end">0.005</text>
+<line x1="72" x2="620" y1="138.7" y2="138.7" stroke="#e4e4e4"/>
+<text x="66" y="142.7" text-anchor="end">0.01</text>
+<line x1="72" x2="620" y1="107.8" y2="107.8" stroke="#e4e4e4"/>
+<text x="66" y="111.8" text-anchor="end">0.02</text>
+<line x1="72" x2="620" y1="66.9" y2="66.9" stroke="#e4e4e4"/>
+<text x="66" y="70.9" text-anchor="end">0.05</text>
+<line x1="72" x2="620" y1="36.0" y2="36.0" stroke="#e4e4e4"/>
+<text x="66" y="40.0" text-anchor="end">0.1</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">viscosity ν</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">max |u|</text>
+<circle cx="437.3" cy="235.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="382.3" cy="212.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="309.7" cy="147.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="254.7" cy="110.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="199.7" cy="76.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="52">simulated</text>
+<circle cx="437.3" cy="215.1" r="3.5" fill="#d1661f"/>
+<circle cx="440" cy="66" r="3.5" fill="#d1661f"/>
+<text x="458" y="70">Fei et al. 2020 at ν = 0.1</text>
+</svg>

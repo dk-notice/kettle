@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Change of the total mass</text>
+<line x1="96.9" x2="96.9" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="96.9" y="360" text-anchor="middle">0</text>
+<line x1="196.5" x2="196.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="196.5" y="360" text-anchor="middle">2e+4</text>
+<line x1="296.2" x2="296.2" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="296.2" y="360" text-anchor="middle">4e+4</text>
+<line x1="395.8" x2="395.8" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="395.8" y="360" text-anchor="middle">6e+4</text>
+<line x1="495.5" x2="495.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="495.5" y="360" text-anchor="middle">8e+4</text>
+<line x1="595.1" x2="595.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="595.1" y="360" text-anchor="middle">1e+5</text>
+<line x1="72" x2="620" y1="330.0" y2="330.0" stroke="#e4e4e4"/>
+<text x="66" y="334.0" text-anchor="end">0</text>
+<line x1="72" x2="620" y1="229.8" y2="229.8" stroke="#e4e4e4"/>
+<text x="66" y="233.8" text-anchor="end">2e-5</text>
+<line x1="72" x2="620" y1="129.6" y2="129.6" stroke="#e4e4e4"/>
+<text x="66" y="133.6" text-anchor="end">4e-5</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">steps</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">mass / starting mass − 1</text>
+<path d="M96.9 330.0 L121.8 324.7 L146.7 309.1 L171.6 296.6 L196.5 286.9 L221.5 276.9 L246.4 257.4 L271.3 244.5 L296.2 229.2 L321.1 217.4 L346.0 202.6 L370.9 183.4 L395.8 165.2 L420.7 150.3 L445.6 136.8 L470.5 124.7 L495.5 107.6 L520.4 99.0 L545.3 86.3 L570.2 67.2 L595.1 50.0" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="48" y2="48" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="52">simulated</text>
+</svg>

@@ -57,7 +57,8 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about 11 seconds on the M4 Max.
+- **Physics validation:** `scripts/test.sh validation`, about six and a half minutes on the M4 Max
+  (the static droplet takes six of them).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -72,8 +73,19 @@ The full log is `build/test.log`.
     densities at 0.86 Tc: liquid within 2%, vapor within 5% (*proposed*), and no longer changing.
     Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
     densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
-    condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces, surface
-    tension, mass drift (step 3b), lower viscosities (step 6), a temperature that varies (step 7).
+    condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces (the
+    static droplet's), lower viscosities (step 6), a temperature that varies (step 7).
+  - **Static droplet** (`tests/validation/static_droplet_test.js`): droplets at rest at 0.86 Tc,
+    settled radii 17 to 47, in Fei et al. 2020's setup. All *proposed*: the Laplace fit of the
+    pressure jump against 1/R has R² above 0.99, and the surface the tension acts on lies within
+    3 cells of the mid-density radius (the plan's "intercept near zero"; owner OK'd,
+    2026-12-17); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
+    round within one cell; the total mass moves by less than 2×10⁻⁴ over 100,000 steps (in place
+    of a first 1×10⁻⁶, which float32 can't hold; owner OK'd, 2026-12-17). Reported without a
+    mark: the surface tension beside Fei's, at their σ too; the vapor density round each droplet
+    beside the thermodynamic (Kelvin) value; spurious currents at viscosities down to 0.005.
+    Not checked: other temperatures, walls (step 5), moving interfaces (step 6), a viscosity
+    that differs between the phases.
 
 
 ## Removed with the owner's OK
