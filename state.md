@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 2a done)
+Updated: 2026-12-17 (step 2b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,12 +25,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a, 1b and 2a are done; **step 2b next**: the Peng-Robinson
-  equation of state and the Maxwell construction on the CPU (`docs/plan.md`). Start it with
-  `/next-step`. It is small: a `/light-step`-sized session would do, but it is a planned step.
-- Step 2a: the cascaded collision is the simulation's collision. It runs at BGK's speed in Chrome
-  and gives the set viscosity within 0.1% down to ν = 0.002 on smooth flows. The first validation
-  report is in `docs/validation/`.
+- Part 1 (a boiling kettle). Steps 1a, 1b, 2a and 2b are done; **step 3 next**: a static
+  droplet, with the pseudopotential force built from the Peng-Robinson equation of state
+  (`docs/plan.md`). Start it with `/next-step`.
+- Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
+- Step 2b: Peng-Robinson and the Maxwell construction on the CPU match the papers at 0.86 Tc
+  (ρl 6.499, ρv 0.3796, p_sat 0.01849); the coexistence curve is in the validation report
+  (`docs/features/equation-of-state.md`). Step 3's flat-slab test compares against it.
 - Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
   what to aim for is an open question below.
 - Waiting on the owner: the benchmark page run by hand on the RTX 4090 machine in Chrome.
@@ -107,7 +108,7 @@ projects (Lepine, Foldscape). Physics at real speed.
   128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
   would gain a few times, not the ~20 needed.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
-  step 2a's in `docs/testing.md`) and a read of the first report, `docs/validation/`.
+  steps 2a and 2b's in `docs/testing.md`) and a read of the report, `docs/validation/`.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

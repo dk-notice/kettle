@@ -17,6 +17,7 @@ in `docs/plan.md`.
 | 1a | Local server and benchmark page; D3Q19 collide-and-stream kernels (two-buffer, Esoteric Pull) checked against a CPU copy, timed headless and in Chrome |
 | 1b | Unrolled kernels; pseudopotential force pass, 16-bit storage, temperature as D3Q7 and as finite difference, each checked against a CPU copy; the real-speed table. Chose Esoteric Pull and the finite-difference temperature |
 | 2a | Cascaded collision (Fei 2018) with its consistent forcing and an external force field, checked against a CPU copy and timed at BGK's speed; the first validation suite (Taylor-Green, Kolmogorov flow) and the validation report |
+| 2b | Peng-Robinson equation of state and Maxwell construction on the CPU, checked against the papers' values at 0.86 Tc; the coexistence curve in the validation report |
 
 ## Batch-end checks
 

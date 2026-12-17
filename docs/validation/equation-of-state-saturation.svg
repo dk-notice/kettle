@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Saturation pressure against temperature</text>
+<line x1="96.9" x2="96.9" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="96.9" y="360" text-anchor="middle">0.5</text>
+<line x1="196.7" x2="196.7" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="196.7" y="360" text-anchor="middle">0.6</text>
+<line x1="296.6" x2="296.6" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="296.6" y="360" text-anchor="middle">0.7</text>
+<line x1="396.4" x2="396.4" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="396.4" y="360" text-anchor="middle">0.8</text>
+<line x1="496.3" x2="496.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="496.3" y="360" text-anchor="middle">0.9</text>
+<line x1="596.1" x2="596.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="596.1" y="360" text-anchor="middle">1</text>
+<line x1="72" x2="620" y1="344.0" y2="344.0" stroke="#e4e4e4"/>
+<text x="66" y="348.0" text-anchor="end">1e-4</text>
+<line x1="72" x2="620" y1="325.5" y2="325.5" stroke="#e4e4e4"/>
+<text x="66" y="329.5" text-anchor="end">2e-4</text>
+<line x1="72" x2="620" y1="300.9" y2="300.9" stroke="#e4e4e4"/>
+<text x="66" y="304.9" text-anchor="end">5e-4</text>
+<line x1="72" x2="620" y1="282.4" y2="282.4" stroke="#e4e4e4"/>
+<text x="66" y="286.4" text-anchor="end">0.001</text>
+<line x1="72" x2="620" y1="263.9" y2="263.9" stroke="#e4e4e4"/>
+<text x="66" y="267.9" text-anchor="end">0.002</text>
+<line x1="72" x2="620" y1="239.3" y2="239.3" stroke="#e4e4e4"/>
+<text x="66" y="243.3" text-anchor="end">0.005</text>
+<line x1="72" x2="620" y1="220.8" y2="220.8" stroke="#e4e4e4"/>
+<text x="66" y="224.8" text-anchor="end">0.01</text>
+<line x1="72" x2="620" y1="202.3" y2="202.3" stroke="#e4e4e4"/>
+<text x="66" y="206.3" text-anchor="end">0.02</text>
+<line x1="72" x2="620" y1="177.7" y2="177.7" stroke="#e4e4e4"/>
+<text x="66" y="181.7" text-anchor="end">0.05</text>
+<line x1="72" x2="620" y1="159.2" y2="159.2" stroke="#e4e4e4"/>
+<text x="66" y="163.2" text-anchor="end">0.1</text>
+<line x1="72" x2="620" y1="140.7" y2="140.7" stroke="#e4e4e4"/>
+<text x="66" y="144.7" text-anchor="end">0.2</text>
+<line x1="72" x2="620" y1="116.1" y2="116.1" stroke="#e4e4e4"/>
+<text x="66" y="120.1" text-anchor="end">0.5</text>
+<line x1="72" x2="620" y1="97.6" y2="97.6" stroke="#e4e4e4"/>
+<text x="66" y="101.6" text-anchor="end">1</text>
+<line x1="72" x2="620" y1="79.1" y2="79.1" stroke="#e4e4e4"/>
+<text x="66" y="83.1" text-anchor="end">2</text>
+<line x1="72" x2="620" y1="54.5" y2="54.5" stroke="#e4e4e4"/>
+<text x="66" y="58.5" text-anchor="end">5</text>
+<line x1="72" x2="620" y1="36.0" y2="36.0" stroke="#e4e4e4"/>
+<text x="66" y="40.0" text-anchor="end">10</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">T / Tc</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">p_sat / pc</text>
+<path d="M96.9 300.5 L101.9 296.1 L106.9 291.8 L111.9 287.6 L116.9 283.5 L121.9 279.5 L126.9 275.6 L131.9 271.8 L136.8 268.1 L141.8 264.4 L146.8 260.8 L151.8 257.3 L156.8 253.9 L161.8 250.5 L166.8 247.2 L171.8 244.0 L176.8 240.8 L181.8 237.7 L186.8 234.7 L191.8 231.7 L196.7 228.8 L201.7 225.9 L206.7 223.1 L211.7 220.4 L216.7 217.7 L221.7 215.0 L226.7 212.4 L231.7 209.9 L236.7 207.3 L241.7 204.9 L246.7 202.5 L251.7 200.1 L256.6 197.8 L261.6 195.5 L266.6 193.2 L271.6 191.0 L276.6 188.8 L281.6 186.7 L286.6 184.6 L291.6 182.5 L296.6 180.5 L301.6 178.5 L306.6 176.5 L311.6 174.5 L316.5 172.6 L321.5 170.7 L326.5 168.9 L331.5 167.1 L336.5 165.3 L341.5 163.5 L346.5 161.8 L351.5 160.0 L356.5 158.3 L361.5 156.7 L366.5 155.0 L371.5 153.4 L376.4 151.8 L381.4 150.2 L386.4 148.7 L391.4 147.1 L396.4 145.6 L401.4 144.1 L406.4 142.7 L411.4 141.2 L416.4 139.8 L421.4 138.3 L426.4 136.9 L431.4 135.6 L436.4 134.2 L441.3 132.9 L446.3 131.5 L451.3 130.2 L456.3 128.9 L461.3 127.6 L466.3 126.3 L471.3 125.1 L476.3 123.8 L481.3 122.6 L486.3 121.4 L491.3 120.2 L496.3 119.0 L501.2 117.8 L506.2 116.7 L511.2 115.5 L516.2 114.4 L521.2 113.3 L526.2 112.1 L531.2 111.0 L536.2 109.9 L541.2 108.9 L546.2 107.8 L551.2 106.7 L556.2 105.7 L561.1 104.6 L566.1 103.6 L571.1 102.6 L576.1 101.6 L581.1 100.6 L586.1 99.6 L591.1 98.6 L595.1 97.8" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="48" y2="48" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="52">Maxwell construction</text>
+<circle cx="456.3" cy="128.9" r="3.5" fill="#d1661f"/>
+<circle cx="440" cy="66" r="3.5" fill="#d1661f"/>
+<text x="458" y="70">published at 0.86 Tc</text>
+</svg>

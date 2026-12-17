@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 2a done; step 2b is next.
+**Status:** steps 0 to 2b done; step 3 is next.
 
 # Part 1 — a boiling kettle
 
@@ -27,20 +27,12 @@ reviewing the physics to approve. Until then, steps are built and tested with th
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 2b — Equation of state
-
-Step 2 was split in two (recommended, owner OK'd, 2026-12-16): the collision and its checks
-(2a, done), then this.
-
-- Peng-Robinson equation of state and the Maxwell construction on the CPU, over a range of T/Tc,
-  checked against published values (ρl ≈ 6.5, ρv ≈ 0.38, p_sat ≈ 0.0185 at 0.86 Tc with a = 2/49,
-  b = 2/21, ω = 0.344). The coexistence curve joins the validation report.
-
 ### 3 — A static droplet
 
 - Pseudopotential force with thermodynamic-consistency forcing and surface-tension tuning (Li,
   Luo & Li 2013; Li & Luo 2013; in the cascaded form of Fei 2018 and Gabbana et al. 2025), its ψ
-  from the Peng-Robinson equation of state in place of step 1b's stand-in.
+  from the Peng-Robinson equation of state (step 2b, `src/physics/peng_robinson.js`) in place of
+  step 1b's stand-in.
 - Tests: flat-slab coexistence densities against Maxwell (*proposed:* liquid within 2%, vapor
   within 5%); Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near zero; gives the
   surface tension); mass drift (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps); the droplet round

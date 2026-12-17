@@ -22,4 +22,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [temperature.md](temperature.md) | The temperature update, as a finite-difference field or a D3Q7 lattice, and its CPU copy |
 | [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |
 | [real-speed.md](real-speed.md) | The real-speed table: how close a full step comes to real speed, per grid and cell size |
+| [equation-of-state.md](equation-of-state.md) | The Peng-Robinson equation of state and the Maxwell construction: coexisting liquid and vapor densities, on the CPU |
 | [validation-report.md](validation-report.md) | The physics validation suites and the report they write for the reviewing engineer |

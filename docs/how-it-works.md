@@ -29,7 +29,7 @@ what it describes.
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here
-  Peng-Robinson.
+  Peng-Robinson ([equation-of-state.md](features/equation-of-state.md)).
 - **Maxwell construction:** the liquid and vapor densities the equation of state predicts at a
   given temperature; the reference for the coexistence test.
 - **T/Tc:** temperature as a fraction of the critical temperature.
@@ -48,7 +48,7 @@ what it describes.
 
 | Folder | Holds |
 |---|---|
-| `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion; the equation of state from step 2b |
+| `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
 | `src/render/` | The raymarching renderer (from step 4) |
