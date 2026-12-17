@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 4a done)
+Updated: 2026-12-17 (step 4b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,14 +25,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 4a are done; **step 4b next**: the glass look and the
-  studio for the droplet (`docs/plan.md`). Start it with `/next-step`. Its proposal must ask
-  again whether Claude may read the studio code of the owner's Foldscape and Lepine projects
-  (asked 2026-12-17, not answered).
-- Step 4a: the app page shows the simulated droplet live, plainly shaded, with an orbit camera
-  and normals and depth debug views; the benchmark has its own page
-  (`docs/features/renderer.md`, `app.md`). Still to check by hand: the app in Chrome on the RTX
-  4090 machine.
+- Part 1 (a boiling kettle). Steps 1a to 4b are done; **step 5 next**: walls, gravity, contact
+  angle and hysteresis, with the glass column and metal block drawn (`docs/plan.md`). Start it
+  with `/next-step`.
+- Steps 4a and 4b: the app page shows the simulated droplet live as clear glass lit by a studio
+  photograph, with an orbit camera and shaded, normals, depth and thickness debug views; the
+  benchmark has its own page (`docs/features/renderer.md`, `app.md`). Still to check by hand:
+  the app in Chrome on the RTX 4090 machine, where the glass shader's nested loops have never
+  been compiled (watch the load time and the console).
+- The studio photograph is "Studio Small 09", as in the owner's Lepine and Antikythera (owner,
+  2026-12-17). Step 5 compares it by eye with "Monochrome Studio 02" on the glass column
+  (`docs/plan.md`). Whether a column of clear boiling liquid needs a lighter backdrop than the
+  flat dark gray is to be judged at step 8, with bubbles on screen.
+- Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
+  (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
 - Step 2b: Peng-Robinson and the Maxwell construction on the CPU match the papers at 0.86 Tc
   (ρl 6.499, ρv 0.3796, p_sat 0.01849); the coexistence curve is in the validation report
@@ -112,6 +118,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   160³ boxes); run it in the background.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
+- The studio photograph is loaded as plain floats the project converted itself
+  (`scripts/convert-studio.swift`); the page decodes no image format (`CLAUDE.md`, "Exposure").
+  Another photograph is converted the same way and listed in `ASSETS.md`.
 - The renderer reads the simulation's flow field and never writes it; its debug views carry
   numbers the tests read back (`tests/render_test.js`), so a change to their encoding changes
   the tests too.
@@ -165,6 +174,13 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 Changes to how we work that aren't specific to this project, to copy back into
 `dk-notice/claude-project-template`. Delete a line once it's been copied.
+
+- At setup, the exposure checklist's "all no" answer was written as a ban ("no files or data
+  from other people") and tagged "owner", and "no libraries" grew into "no third-party code".
+  The owner meant neither (owner, 2026-12-17). The template's setup step should record the
+  exposure answer as a description of the project ("nothing so far; adding any is the owner's
+  call"), tag it "recommended, owner OK'd" unless the owner chose it, and keep the owner's own
+  words for a dependency rule.
 
 ## Where things are
 

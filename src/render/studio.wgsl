@@ -34,7 +34,8 @@ fn studio(d: vec3f) -> vec3f {
 }
 
 // The Khronos PBR Neutral tone mapper, as Lepine and Antikythera use it: colors below about 0.76
-// pass unchanged, brighter ones roll off towards white.
+// pass nearly unchanged, brighter ones roll off towards white. Ported from the Khronos Group's
+// reference code (Apache 2.0 licence):
 // https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral
 fn pbr_neutral(input: vec3f) -> vec3f {
   let start_compression = 0.8 - 0.04;

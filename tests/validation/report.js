@@ -1,6 +1,6 @@
 // Writing the validation report: Markdown pages with SVG charts in docs/validation/, so an
 // engineer can read the results on GitHub without running anything. The charts are drawn here,
-// with no library (CLAUDE.md, "No third-party dependencies").
+// with no library (CLAUDE.md, "No libraries").
 
 const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
 

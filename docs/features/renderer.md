@@ -68,9 +68,9 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - **The photograph is stored as plain numbers:** 1024 × 512 pixels of 16-bit floats (4.2 MB),
   written once by `scripts/convert-studio.swift`, which reads the original Radiance `.hdr` with
   macOS's own image reader and averages each four pixels into one. Its brightest value is 524,
-  against walls well under 1.
+  against a white backdrop near 1 and walls well under it.
 - **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
-  Khronos PBR Neutral tone mapper (colors below about 0.76 unchanged, brighter ones rolled off
+  Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled off
   towards white) and encoded as sRGB.
 
 ## Files
@@ -89,7 +89,8 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
   not shown: a droplet that drifted across a face would appear in two pieces.
 - With the camera inside the liquid, the picture shows the box's face as the surface, not the
   liquid's inside.
-- The glass and shaded views' looks are checked by eye only; the tests read the debug views.
+- The glass and shaded views' looks are checked by eye only; the tests read the debug views,
+  and of the glass view only that it draws colors on one flat backdrop.
 - In the glass view a ray that has left the liquid is not followed further: it takes the
   studio's light even if more liquid lies in its way, so a second droplet behind the first would
   not show through it, and the box's outline is not seen through the liquid.
@@ -119,7 +120,8 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - **Water's refractive index, 1.33, and a faint blue-green tint** (recommended, owner OK'd,
   2026-12-17, step 4b): looks, since the model fluid has neither.
 - **Drawing the glass view takes 1.8 ms** for 1954 × 1222 pixels of the 96³ droplet scene on the
-  M4 Max, against 1.2 ms for the shaded view (Deno, GPU work awaited, step 4b).
+  M4 Max, against 1.2 ms for the shaded view in the same run (Deno, GPU work awaited, step 4b;
+  step 4a's run, below, measured the shaded view at 1.5 ms).
 
 - **The density is read from the simulation's buffer, not copied to a 3D texture** (step 4a). A
   texture would give hardware interpolation, but drawing 1954 × 1222 pixels of the 96³ droplet
