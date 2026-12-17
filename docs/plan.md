@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** step 0 (project set up) done; step 1 is next.
+**Status:** step 0 (project set up) done; step 1a in progress.
 
 # Part 1 — a boiling kettle
 
@@ -28,8 +28,14 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
 ### 1 — Skeleton and benchmark
 
-- The page served locally (`Deno.serve` on 127.0.0.1), the first commands, buffer read-back
-  helpers for tests.
+Split in two (recommended, owner OK'd, 2026-12-16): **1a** the page served locally
+(`Deno.serve` on 127.0.0.1), the first commands, buffer read-back helpers for tests, and the two
+D3Q19 collide-and-stream kernels, each checked against a CPU copy and timed headless and in the
+browser; **1b** the rest below (force pass, temperature updates, 16-bit storage, the RTX 4090 run,
+the budget table). The benchmark kernels use BGK collision: at these sizes the cost is memory
+traffic, not arithmetic, so step 2 re-times the cascaded kernel to confirm the numbers carry over.
+Many steps go into one GPU submission, timed with GPU timestamps where the browser has them.
+
 - Benchmark kernels: D3Q19 collide-and-stream with two buffers and with Esoteric Pull (one buffer,
   Lehmann 2022); the pseudopotential force pass; the temperature update both as a D3Q7 lattice and
   as a single-field finite-difference update (one value a cell instead of seven), to choose
