@@ -50,19 +50,20 @@ JAX-LaB reports density ratios up to ~5×10⁵ for PR in isothermal tests, so hi
 | Fei 2020 via Gabbana 2025 (read) | 3D, cascaded | PR as above; buoyancy −(ρ − ρ̄)g; bottom wall fixed T; top constant pressure; periodic sides; starts half liquid; up to 1024³ |
 
 These grids (200×200×280 and larger) are far beyond real time; this project must work at a
-smaller scale (see step 1, "The real-speed budget", in `docs/plan.md`).
+smaller scale (see `docs/features/real-speed.md`).
 
 ## Temperature and phase change
 
 Two ways, both validated:
 
-1. **Hybrid finite-difference energy equation** (Li et al. 2015, Eqs. 13–14):
+1. **Hybrid finite-difference energy equation** (Li et al. 2015, Eq. 16):
    ∂T/∂t = −u·∇T + (1/ρcv)·∇·(λ∇T) − (T/ρcv)·(∂p/∂T)ρ·∇·u. The last term is where latent heat
    comes from. Fei/Gabbana use isotropic stencils and fourth-order Runge-Kutta in time.
 2. **Thermal lattice Boltzmann on D3Q7 with a source term** (Li, Yu & Luo 2022): shown to match
    the finite-difference result on the D² law and cheaper than the finite-difference form with
    fourth-order Runge-Kutta. A single-field finite-difference update with a simple explicit time
-   step may be cheaper still (one value a cell instead of seven); step 1 benchmarks both.
+   step may be cheaper still (one value a cell instead of seven); step 1b benchmarked both and
+   chose it (`docs/features/temperature.md`).
 
 Boiling starts on its own when the wall superheat is high enough; no nucleation is scripted (Li,
 Yu & Wen 2020 explain why).

@@ -2,14 +2,16 @@
 // (src/reference/collide_stream.js), and the conservation laws a streaming mistake would break.
 
 import { C, equilibrium, Q } from "../src/physics/d3q19.js";
-import { collideAndStream } from "../src/reference/collide_stream.js";
+import { collideAndStream, flowOf } from "../src/reference/collide_stream.js";
 import { createCollideStream, SCHEMES } from "../src/sim/collide_stream.js";
+import { readFloats } from "../src/sim/readback.js";
 
-/** @returns {Promise<GPUDevice>} */
+/** @returns {Promise<GPUDevice>} with 16-bit storage when the GPU has it */
 async function openDevice() {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("no WebGPU adapter");
-  return await adapter.requestDevice();
+  const f16 = adapter.features.has("shader-f16");
+  return await adapter.requestDevice({ requiredFeatures: f16 ? ["shader-f16"] : [] });
 }
 
 /**
@@ -88,44 +90,79 @@ async function run(device, lattice, count) {
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
 const DIMS = { nx: 7, ny: 5, nz: 4 };
 const OMEGA = 1.3;
+// A moderate attraction: enough force to matter on the lumpy start, not enough to separate phases.
+const G = -1.0;
 // docs/plan.md, Part 1: the GPU may fuse operations and its maths differs from the CPU's, so the
 // match is to about 1e-5 relative per step. After ten steps the differences are still near 1e-7.
 const TOLERANCE = 1e-5;
+// 16-bit storage rounds every stored value to 11 significant bits (about 5e-4 relative); after
+// ten steps it stays well under 3e-3, while a population sent the wrong way is off by about 1e-2.
+const TOLERANCE_F16 = 3e-3;
+
+/** @type {Array<{ g?: number, precision?: "f32" | "f16", name: string }>} */
+const VARIANTS = [
+  { name: "" },
+  { g: G, name: " with the force" },
+  { g: G, precision: "f16", name: " with the force in 16-bit storage" },
+];
 
 for (const scheme of SCHEMES) {
-  Deno.test(`the ${scheme} kernel matches the CPU copy after an odd and an even number of steps`, async () => {
-    const device = await openDevice();
-    const start = lumpyStart(DIMS);
-    const lattice = await createCollideStream(device, DIMS, scheme, OMEGA);
-    lattice.upload(start);
-    let cpu = start;
-    for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, OMEGA);
-    expectClose(await run(device, lattice, 9), cpu, TOLERANCE, `${scheme}, 9 steps`);
-    cpu = collideAndStream(cpu, DIMS, OMEGA);
-    expectClose(await run(device, lattice, 1), cpu, TOLERANCE, `${scheme}, 10 steps`);
-    lattice.destroy();
-    device.destroy();
-  });
+  for (const { g, precision, name } of VARIANTS) {
+    Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
+      const device = await openDevice();
+      if (precision === "f16" && !device.features.has("shader-f16")) {
+        device.destroy();
+        throw new Error("this GPU has no shader-f16, which the 16-bit benchmark rows need");
+      }
+      const tolerance = precision === "f16" ? TOLERANCE_F16 : TOLERANCE;
+      const start = lumpyStart(DIMS);
+      const lattice = await createCollideStream(device, DIMS, scheme, {
+        omega: OMEGA,
+        g,
+        precision,
+      });
+      lattice.upload(start);
+      let cpu = start;
+      for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, OMEGA, g);
+      expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name}, 9 steps`);
+      // The flow field holds the velocity and density of the last step's collision.
+      const lastFlow = flowOf(cpu, DIMS, g);
+      cpu = collideAndStream(cpu, DIMS, OMEGA, g);
+      expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name}, 10 steps`);
+      if (g !== undefined) {
+        if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
+        const flow = await readFloats(device, lattice.flow);
+        expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);
+      }
+      lattice.destroy();
+      device.destroy();
+    });
+  }
 }
 
-Deno.test("both kernels conserve mass and momentum over many steps on a larger grid", async () => {
-  // Periodic BGK conserves both exactly; float32 rounding drifts them only slightly. A population
-  // lost, doubled or overwritten by a race in the in-place scheme changes them far more.
+Deno.test("both kernels conserve mass and momentum over many steps on a larger grid, with and without the force", async () => {
+  // Periodic BGK conserves both exactly, and the pseudopotential force sums to zero over a
+  // periodic grid; float32 rounding drifts them only slightly. A population lost, doubled or
+  // overwritten by a race in the in-place scheme changes them far more.
   const dims = { nx: 24, ny: 20, nz: 16 };
   const cells = dims.nx * dims.ny * dims.nz;
   const device = await openDevice();
   const start = lumpyStart(dims);
   const before = totals(start, cells);
   for (const scheme of SCHEMES) {
-    const lattice = await createCollideStream(device, dims, scheme, OMEGA);
-    lattice.upload(start);
-    const after = totals(await run(device, lattice, 501), cells);
-    // Relative to the total mass: the momentum totals are small and would make a ratio of noise.
-    const drift = Math.max(...after.map((v, k) => Math.abs(v - before[k]))) / before[0];
-    if (!(drift < 1e-5)) {
-      throw new Error(`${scheme}: mass or momentum drifted by ${drift} of the mass in 501 steps`);
+    for (const g of [undefined, G]) {
+      const lattice = await createCollideStream(device, dims, scheme, { omega: OMEGA, g });
+      lattice.upload(start);
+      const after = totals(await run(device, lattice, 501), cells);
+      // Relative to the total mass: the momentum totals are small and would make a ratio of noise.
+      const drift = Math.max(...after.map((v, k) => Math.abs(v - before[k]))) / before[0];
+      if (!(drift < 1e-5)) {
+        throw new Error(
+          `${scheme}, G ${g}: mass or momentum drifted by ${drift} of the mass in 501 steps`,
+        );
+      }
+      lattice.destroy();
     }
-    lattice.destroy();
   }
   device.destroy();
 });

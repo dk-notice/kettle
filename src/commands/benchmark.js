@@ -1,14 +1,102 @@
-// Measuring how fast the collide-and-stream kernels run: the benchmark page and the headless
-// benchmark both call these.
+// Measuring how fast the simulation's kernels run: the benchmark page and the headless benchmark
+// both call these.
 
 import { Q } from "../physics/d3q19.js";
-import { createCollideStream, SCHEMES } from "../sim/collide_stream.js";
+import { Q7 } from "../physics/d3q7.js";
+import { createCollideStream } from "../sim/collide_stream.js";
 import { readBytes } from "../sim/readback.js";
+import { createTemperature } from "../sim/temperature.js";
 
-export { SCHEMES };
+/**
+ * Something the benchmark can step: a collide-and-stream lattice or a temperature field.
+ * @typedef {object} Steppable
+ * @property {number} cells
+ * @property {number} bytes GPU memory it takes
+ * @property {() => void} fillRest
+ * @property {(pass: GPUComputePassEncoder, count: number) => void} encode
+ * @property {() => void} destroy
+ */
 
-/** A streaming scheme, re-exported so the page needn't reach into src/sim/.
- * @typedef {import("../sim/collide_stream.js").Scheme} Scheme */
+/**
+ * A kernel the benchmark times.
+ * @typedef {object} Kernel
+ * @property {string} name what the page and the table call it
+ * @property {"flow" | "temperature"} part which half of a full step it is
+ * @property {number} largestBufferPerCell bytes per cell of its largest buffer, to check the
+ *   GPU's buffer limit before creating it
+ * @property {boolean} [f16] needs 16-bit storage ("shader-f16")
+ * @property {(device: GPUDevice, dims: { nx: number, ny: number, nz: number }) =>
+ *   Promise<Steppable>} create
+ */
+
+/** Any stable relaxation rate will do: speed doesn't depend on it. */
+const OMEGA = 1.0;
+/** Interaction strength for the force rows; fluid at rest feels no force, but pays for it. */
+const G = -1.0;
+/** Thermal diffusivity for the temperature rows; speed doesn't depend on it. */
+const KAPPA = 0.1;
+
+/**
+ * The collide-and-stream rows of one streaming scheme: as in step 1a, with the force pass, and with
+ * the force pass in 16-bit storage.
+ * @param {import("../sim/collide_stream.js").Scheme} scheme
+ * @returns {Kernel[]}
+ */
+function flowKernels(scheme) {
+  return [
+    {
+      name: scheme,
+      part: "flow",
+      largestBufferPerCell: Q * 4,
+      create: (device, dims) => createCollideStream(device, dims, scheme, { omega: OMEGA }),
+    },
+    {
+      name: `${scheme} + force`,
+      part: "flow",
+      largestBufferPerCell: Q * 4,
+      create: (device, dims) => createCollideStream(device, dims, scheme, { omega: OMEGA, g: G }),
+    },
+    {
+      name: `${scheme} + force, 16-bit`,
+      part: "flow",
+      largestBufferPerCell: Q * 2,
+      f16: true,
+      create: (device, dims) =>
+        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, precision: "f16" }),
+    },
+  ];
+}
+
+/** Every kernel the benchmark offers, in the page's order. @type {ReadonlyArray<Kernel>} */
+export const KERNELS = [
+  ...flowKernels("two-buffer"),
+  ...flowKernels("esoteric-pull"),
+  {
+    name: "temperature, D3Q7",
+    part: "temperature",
+    largestBufferPerCell: Q7 * 4,
+    create: (device, dims) => createTemperature(device, dims, "d3q7", { kappa: KAPPA }),
+  },
+  {
+    name: "temperature, finite difference",
+    part: "temperature",
+    // Its own flow field at rest, vec4f per cell.
+    largestBufferPerCell: 16,
+    create: (device, dims) =>
+      createTemperature(device, dims, "finite-difference", { kappa: KAPPA }),
+  },
+];
+
+/**
+ * The kernel of that name.
+ * @param {string} name
+ * @returns {Kernel}
+ */
+export function kernelNamed(name) {
+  const kernel = KERNELS.find((k) => k.name === name);
+  if (!kernel) throw new Error(`no kernel named "${name}"`);
+  return kernel;
+}
 
 /** Cube edge lengths the benchmark offers: small grids show the cost of each dispatch, large ones
  * the memory bandwidth. */
@@ -26,9 +114,6 @@ const WARMUP = 20;
 const TARGET_UPDATES = 2e9;
 const MIN_STEPS = 100;
 const MAX_STEPS = 20000;
-/** Any stable relaxation rate will do: speed doesn't depend on it. */
-const OMEGA = 1.0;
-
 /**
  * How many steps to time on a grid: enough for about a second of work, within limits.
  * @param {number} cells
@@ -41,10 +126,10 @@ export function stepsFor(cells) {
 
 /**
  * @typedef {object} BenchmarkRow
- * @property {import("../sim/collide_stream.js").Scheme} scheme
+ * @property {string} kernel the kernel's name
  * @property {number} size cube edge, in cells
  * @property {number} cells
- * @property {number} megabytes GPU memory the populations take
+ * @property {number} megabytes GPU memory the kernel's fields take
  * @property {number} steps steps timed
  * @property {number | null} gpuSeconds time the GPU spent, from its timestamps; null without them
  * @property {number} wallSeconds time from the first submission to the GPU finishing
@@ -53,16 +138,18 @@ export function stepsFor(cells) {
  */
 
 /**
- * Time one scheme on one cube of fluid at rest.
+ * Time one kernel on one cube of fluid at rest.
  * @param {import("./gpu.js").Gpu} gpu from openGpu()
- * @param {{ scheme: import("../sim/collide_stream.js").Scheme, size: number, steps?: number }} options
+ * @param {{ kernel: string, size: number, steps?: number }} options
  * @returns {Promise<BenchmarkRow>}
  */
-export async function runBenchmark({ device, timestamps }, { scheme, size, steps }) {
+export async function runBenchmark({ device, timestamps, f16 }, { kernel, size, steps }) {
+  const k = kernelNamed(kernel);
+  if (k.f16 && !f16) throw new Error(`${kernel}: this GPU can't store 16-bit floats.`);
   const cells = size ** 3;
   // WebGPU reports an oversized buffer as a validation error, not an exception: the run would go
   // on and time nothing. Check the limits first, and catch anything else in error scopes.
-  const perBuffer = cells * Q * 4;
+  const perBuffer = cells * k.largestBufferPerCell;
   const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize);
   if (perBuffer > limit) {
     throw new Error(
@@ -77,7 +164,7 @@ export async function runBenchmark({ device, timestamps }, { scheme, size, steps
   /** @type {unknown} */
   let thrown;
   try {
-    row = await timeRun(device, timestamps, scheme, size, steps);
+    row = await timeRun(device, timestamps, k, size, steps);
   } catch (e) {
     thrown = e;
   }
@@ -85,7 +172,7 @@ export async function runBenchmark({ device, timestamps }, { scheme, size, steps
   const outOfMemory = await device.popErrorScope();
   const invalid = await device.popErrorScope();
   const refused = outOfMemory ?? invalid;
-  if (refused) throw new Error(`${scheme} ${size}³: the GPU refused the run: ${refused.message}`);
+  if (refused) throw new Error(`${kernel} ${size}³: the GPU refused the run: ${refused.message}`);
   if (thrown !== undefined || !row) throw thrown;
   return row;
 }
@@ -94,14 +181,14 @@ export async function runBenchmark({ device, timestamps }, { scheme, size, steps
  * The timed part of runBenchmark, inside its error scopes.
  * @param {GPUDevice} device
  * @param {boolean} timestamps
- * @param {import("../sim/collide_stream.js").Scheme} scheme
+ * @param {Kernel} kernel
  * @param {number} size
  * @param {number | undefined} steps
  * @returns {Promise<BenchmarkRow>}
  */
-async function timeRun(device, timestamps, scheme, size, steps) {
+async function timeRun(device, timestamps, kernel, size, steps) {
   const dims = { nx: size, ny: size, nz: size };
-  const lattice = await createCollideStream(device, dims, scheme, OMEGA);
+  const lattice = await kernel.create(device, dims);
   const cells = lattice.cells;
   const total = Math.min(steps ?? stepsFor(cells), MAX_STEPS);
   /** @type {GPUQuerySet | null} */
@@ -122,7 +209,7 @@ async function timeRun(device, timestamps, scheme, size, steps) {
     const gpuSeconds = querySet ? await passSeconds(device, querySet, passes) : null;
     const seconds = gpuSeconds ?? wallSeconds;
     return {
-      scheme,
+      kernel: kernel.name,
       size,
       cells,
       megabytes: lattice.bytes / 1e6,
@@ -139,22 +226,32 @@ async function timeRun(device, timestamps, scheme, size, steps) {
 }
 
 /**
- * Time every scheme on every size, smallest first, reporting each row as it finishes.
+ * The kernels this GPU can run.
  * @param {import("./gpu.js").Gpu} gpu
- * @param {{ schemes?: ReadonlyArray<import("../sim/collide_stream.js").Scheme>,
+ * @returns {Kernel[]}
+ */
+export function kernelsFor(gpu) {
+  return KERNELS.filter((k) => !k.f16 || gpu.f16);
+}
+
+/**
+ * Time every kernel on every size, smallest first, reporting each row as it finishes.
+ * @param {import("./gpu.js").Gpu} gpu
+ * @param {{ kernels?: ReadonlyArray<string>,
  *   sizes?: ReadonlyArray<number>, onRow?: (row: BenchmarkRow) => void,
- *   steps?: number, signal?: AbortSignal }} [options] `steps` overrides stepsFor(); `signal`
- *   stops the suite between rows
+ *   steps?: number, signal?: AbortSignal }} [options] kernels by name, every one this GPU can
+ *   run unless given; `steps` overrides stepsFor(); `signal` stops the suite between rows
  * @returns {Promise<BenchmarkRow[]>}
  */
 export async function runBenchmarkSuite(gpu, options = {}) {
-  const { schemes = SCHEMES, sizes = SIZES, steps, onRow, signal } = options;
+  const { sizes = SIZES, steps, onRow, signal } = options;
+  const kernels = options.kernels ?? kernelsFor(gpu).map((k) => k.name);
   /** @type {BenchmarkRow[]} */
   const rows = [];
   for (const size of sizes) {
-    for (const scheme of schemes) {
+    for (const kernel of kernels) {
       if (signal?.aborted) return rows;
-      const row = await runBenchmark(gpu, { scheme, size, steps });
+      const row = await runBenchmark(gpu, { kernel, size, steps });
       rows.push(row);
       onRow?.(row);
     }
@@ -165,7 +262,7 @@ export async function runBenchmarkSuite(gpu, options = {}) {
 /**
  * Encode and submit `count` steps in one compute pass, timed into querySet[first, first + 1].
  * @param {GPUDevice} device
- * @param {import("../sim/collide_stream.js").CollideStream} lattice
+ * @param {Steppable} lattice
  * @param {number} count
  * @param {GPUQuerySet | null} querySet
  * @param {number} first

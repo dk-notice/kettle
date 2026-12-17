@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 and 1a done; step 1b is next.
+**Status:** steps 0, 1a and 1b done; step 2 is next.
 
 # Part 1 — a boiling kettle
 
@@ -26,42 +26,6 @@ Pass marks marked *proposed* come from `research/validation.md` and are for the 
 reviewing the physics to approve before the step is built. Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 1b — The rest of the benchmark
-
-Step 1a built the page, the server, the commands and the two collide-and-stream kernels
-(`docs/features/collide-and-stream.md`, `docs/features/benchmark.md`). Left for 1b:
-
-- Benchmark kernels: the pseudopotential force pass; the temperature update both as a D3Q7
-  lattice and as a single-field finite-difference update (one value a cell instead of seven), to
-  choose between them for step 7. 16-bit storage (`pack2x16float`) is measured for speed only: it
-  cannot meet the mass-conservation mark, so it isn't a candidate for the physics.
-- Choose two-buffer or Esoteric Pull. In 1a, Esoteric Pull was the slower in Chrome (about 2,300
-  against 3,000 MLUPS at 128³) though it halves memory: try specializing its even and odd steps
-  (two pipelines instead of a branch) and unrolling the direction loops before choosing.
-- The budget comes from the browser's numbers: Chrome ran the same kernels about twice as fast as
-  Deno's WebGPU in 1a. Run the page on the RTX 4090 machine by hand (Chrome; Safari
-  is not a target, owner, 2026-12-16). The owner's own Chrome run on the M4 Max repeated 1a's
-  numbers within about 2%.
-- **The real-speed budget.** Real speed means one second on screen is one second of physics. A
-  step covers dt = √(g_lattice·dx / 9.81 m/s²), so it needs 1/dt steps per real second. Two limits
-  set lattice gravity:
-  - **Hydrostatic pressure:** the weight of the fluid raises the pressure with depth. It must stay
-    well below the vapor pressure (0.0185 in lattice units at 0.86 Tc), or vapor is squeezed back
-    to liquid at depth. In an 80-cell column of liquid, lattice gravity 4×10⁻⁴ gives about 11 times
-    the vapor pressure (unusable); 3×10⁻⁵, the value the papers use, gives about 0.8 times. So
-    lattice gravity stays near 2–4×10⁻⁵.
-  - **Bubble size:** departure diameter ≈ 0.253·g^-0.5 cells (Li, Yu & Luo 2022), about 46 cells
-    at 3×10⁻⁵.
-  At 3×10⁻⁵, real speed needs about 18,000 steps a second with 1 mm cells (bubbles about 4.6 cm)
-  and 12,800 with 2 mm cells (about 9 cm): some 8–12 billion cell updates a second on a small grid,
-  roughly ten times what the M4 Max is expected to manage. **Expect roughly 0.1–0.3× real speed on
-  this hardware** (an estimate, to be measured). Lowering the surface tension (Li & Luo 2013)
-  shrinks bubbles but doesn't ease the pressure limit. The step produces the measured table: grid
-  and cell size against the fraction of real speed, bubble size and liquid viscosity.
-- The owner sees: a benchmark page (also run by hand on the RTX 4090 machine) and the budget table.
-- Not decided yet: the grid, cell size and gravity (from the measurements, with the owner), and
-  whether real speed stays the aim (`state.md`, open questions).
-
 ### 2 — Equation of state and one-phase flow
 
 - Peng-Robinson equation of state and the Maxwell construction on the CPU, over a range of T/Tc,
@@ -71,7 +35,9 @@ Step 1a built the page, the server, the commands and the two collide-and-stream 
   (Fei, Luo & Li 2018), the model of Fei's 3D pool boiling and its GPU port. Chosen over MRT
   because real speed needs a liquid viscosity 10–50 times lower than the published runs use
   (ν ≈ 0.002–0.008 against 0.1), where central-moment models are more stable; JAX-LaB implements
-  the same model, for cross-checking numbers.
+  the same model, for cross-checking numbers. Written out direction by direction like step 1b's
+  kernels (`src/sim/unrolled.js`), and timed on the benchmark page against BGK: step 1b's
+  real-speed table assumes it costs about the same.
 - Checked on problems with exact answers: Taylor-Green vortex decay (the viscosity) and
   force-driven Poiseuille flow between plates (the forcing). *Proposed:* viscosity and velocity
   profile within 1%.
@@ -80,7 +46,8 @@ Step 1a built the page, the server, the commands and the two collide-and-stream 
 ### 3 — A static droplet
 
 - Pseudopotential force with thermodynamic-consistency forcing and surface-tension tuning (Li,
-  Luo & Li 2013; Li & Luo 2013; in the cascaded form of Fei 2018 and Gabbana et al. 2025).
+  Luo & Li 2013; Li & Luo 2013; in the cascaded form of Fei 2018 and Gabbana et al. 2025), its ψ
+  from the Peng-Robinson equation of state in place of step 1b's stand-in.
 - Tests: flat-slab coexistence densities against Maxwell (*proposed:* liquid within 2%, vapor
   within 5%); Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near zero; gives the
   surface tension); mass drift (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps); the droplet round
@@ -127,8 +94,10 @@ the thermal coupling.
 
 ### 7 — Heat and phase change
 
-- The temperature update chosen in step 1 (D3Q7 lattice with a source term, Li, Yu & Luo 2022, or
-  a single-field finite-difference update): conduction through a slab against the exact solution
+- The temperature update chosen in step 1b, a single-field finite-difference update
+  (`docs/features/temperature.md`), with its latent-heat term; whether explicit Euler is enough or
+  it needs Runge-Kutta, as Li et al. 2015 use. If neither passes, the D3Q7 lattice with a source
+  term (Li, Yu & Luo 2022) is the fallback. Conduction through a slab against the exact solution
   (*proposed:* within 1%).
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.

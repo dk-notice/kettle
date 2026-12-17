@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (step 1a done)
+Updated: 2026-12-16 (step 1b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,12 +25,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Step 1 was split in two (recommended, owner OK'd, 2026-12-16):
-  1a (page, server, commands, the two collide-and-stream kernels) is done; **1b next**: the force
-  pass, temperature updates, 16-bit storage, choosing a streaming scheme, the real-speed table
-  (`docs/plan.md`). Start it with `/next-step`.
-- Speed so far, Chrome on the M4 Max: about 3,000 MLUPS (two-buffer) and 2,300 (Esoteric Pull) on
-  128³–256³; Deno's WebGPU about half that. The budget estimate in `docs/plan.md` assumed less.
+- Part 1 (a boiling kettle). Steps 1a and 1b (the benchmark) are done; **step 2 next**: the
+  equation of state and the cascaded collision (`docs/plan.md`). Start it with `/next-step`.
+- Step 1b measured real speed: a full step reaches about 5% of real speed at 128³ (2.8 bubbles
+  across) and 1.4% at 192³ in Chrome on the M4 Max (`docs/features/real-speed.md`). The plan had
+  estimated 10–30%. What to aim for instead is an open question below.
+- Waiting on the owner: the benchmark page run by hand on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, needed by step 5.
 
@@ -56,6 +56,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   Peng-Robinson and consistent forcing, geometric contact angle with a hysteresis window; the
   temperature as a D3Q7 lattice or a finite-difference field, chosen by step 1's benchmark
   (recommended, owner OK'd, 2026-12-16; cascaded in place of MRT after Gemini's review).
+- From step 1b's measurements: Esoteric Pull streaming and the finite-difference temperature
+  (recommended, 2026-12-16, not yet confirmed by the owner; reasons on
+  `docs/features/collide-and-stream.md` and `temperature.md`).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
@@ -69,7 +72,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 - The D3Q19 direction order (opposite pairs, `src/physics/d3q19.js`) is what Esoteric Pull relies
   on: `tests/collide_stream_test.js`.
 - The server serves only `web/` and `src/` on 127.0.0.1: `tests/serve_test.js`.
-- Speed numbers for decisions come from the browser, not Deno (about 2× apart on the same GPU).
+- Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
+  percent on the M4 Max, but was 2× slower before the code was unrolled).
+- Code over the lattice directions is generated, written out direction by direction
+  (`src/sim/unrolled.js`): loops ran at half the speed. Step 2's cascaded collision too.
 
 ### Owner decided: ask before changing
 
@@ -88,9 +94,9 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 ## Open questions
 
-- Real speed: the revised estimate is roughly 0.1–0.3× real speed on the M4 Max (`docs/plan.md`,
-  step 1b); 1a's measured ~3,000 MLUPS suggests the upper end. Whether real speed stays the aim, and the grid, cell size and gravity, are decided with
-  the owner after step 1 measures it.
+- Real speed: measured at a few percent of real speed on the M4 Max for a grid big enough to boil
+  in (`docs/features/real-speed.md`). Whether real speed stays the aim (or the app runs in slow
+  motion and says how slow), and the grid, cell size and gravity: the owner decides from the table.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
   ideally before step 2.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
@@ -98,9 +104,10 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 ## Known limits
 
-- The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and more viscous
-  than water. Bubbles are centimetres across, set by the lattice gravity the hydrostatic limit
-  allows (`docs/plan.md`, step 1).
+- The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and thousands of
+  times more viscous than boiling water at the papers' lattice viscosity (about 1,800 mm²/s with
+  1 mm cells, like glycerine). Bubbles are 4.6–9.2 cm across (1–2 mm cells), set by the lattice gravity the
+  hydrostatic limit allows (`docs/features/real-speed.md`).
 
 ## Workflow changes to upstream
 

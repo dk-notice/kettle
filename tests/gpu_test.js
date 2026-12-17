@@ -7,7 +7,7 @@ Deno.test("a WebGPU device is available headless, with room for a simulation gri
     requiredLimits: { maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize },
   });
   // 256 MiB holds one D3Q19 float32 lattice of about 3.5 million cells: the smallest grid the
-  // real-speed budget (docs/plan.md, step 1) considers.
+  // real-speed table (docs/features/real-speed.md) considers.
   const needed = 256 * 1024 * 1024;
   if (device.limits.maxStorageBufferBindingSize < needed) {
     throw new Error(

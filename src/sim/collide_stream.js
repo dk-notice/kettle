@@ -1,42 +1,79 @@
 // Creates and dispatches the D3Q19 collide-and-stream kernels (collide_stream.wgsl) in either
-// streaming scheme, and converts between their memory layouts and plain post-stream populations
-// (the form src/reference/collide_stream.js uses), so tests can compare the two.
+// streaming scheme, with or without the pseudopotential force, stored in 32 or 16 bits. Converts
+// between their memory layouts and plain post-stream populations (the form
+// src/reference/collide_stream.js uses), so tests can compare the two.
 
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
-import { readFloats } from "./readback.js";
+import { readBytes } from "./readback.js";
+import {
+  esotericPull,
+  gatherTwoBuffer,
+  interaction,
+  moments,
+  relaxFlow,
+  storeTwoBuffer,
+} from "./unrolled.js";
 
 /** The two streaming schemes. @typedef {"two-buffer" | "esoteric-pull"} Scheme */
 
 /** @type {ReadonlyArray<Scheme>} */
 export const SCHEMES = ["two-buffer", "esoteric-pull"];
 
-const WORKGROUP = 64;
+/**
+ * How populations are stored. 16-bit storage (WebGPU's optional "shader-f16") halves the memory
+ * traffic, but can't hold mass to the precision the physics needs: it is measured for speed only.
+ * @typedef {"f32" | "f16"} Precision
+ */
+
+export const WORKGROUP = 64;
 /** WebGPU's limit on workgroups along one dispatch dimension. */
 const MAX_GROUPS_PER_DIMENSION = 65535;
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
 /**
- * The WGSL source with the velocity set from src/physics/d3q19.js written in front of it, so the
- * GPU and the CPU reference share one definition.
+ * @typedef {object} CollideStreamOptions
+ * @property {number} omega BGK relaxation rate, 1/tau
+ * @property {number} [g] interaction strength G; leave out for no force (and no density pass)
+ * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
+ */
+
+/**
+ * The WGSL source: the stored type and the per-direction functions written in front of the
+ * kernels, generated from the velocity set in src/physics/d3q19.js so the GPU and the CPU
+ * reference share one definition.
+ * @param {Precision} precision
  * @returns {Promise<string>}
  */
-async function shaderSource() {
-  const body = await (await fetch(new URL("./collide_stream.wgsl", import.meta.url))).text();
-  /** @param {string} name @param {string} type @param {ReadonlyArray<number | string>} values */
-  const table = (name, type, values) =>
-    `var<private> ${name}: array<${type}, ${Q}> = array<${type}, ${Q}>(${values.join(", ")});`;
-  const floats = W.map((w) => w.toPrecision(9));
+async function shaderSource(precision) {
   const prelude = [
-    `const Q: u32 = ${Q}u;`,
+    precision === "f16" ? "enable f16;\nalias Pop = f16;" : "alias Pop = f32;",
     `const WORKGROUP: u32 = ${WORKGROUP}u;`,
-    table("CX", "i32", C.map((c) => c[0])),
-    table("CY", "i32", C.map((c) => c[1])),
-    table("CZ", "i32", C.map((c) => c[2])),
-    table("W", "f32", floats),
-    table("OPP", "u32", OPPOSITE.map((o) => `${o}u`)),
-  ].join("\n");
-  return prelude + "\n\n" + body;
+    await wgsl("cell.wgsl"),
+    gatherTwoBuffer(C, "src"),
+    storeTwoBuffer(C, "dst"),
+    esotericPull(C, "lattice"),
+    moments(C),
+    relaxFlow(C, W),
+    interaction(C, W),
+  ].join("\n\n");
+  return prelude + "\n\n" + await wgsl("collide_stream.wgsl");
+}
+
+/** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
+async function wgsl(file) {
+  return await (await fetch(new URL(file, import.meta.url))).text();
+}
+
+/**
+ * Workgroups to dispatch for every cell, in two dimensions.
+ * @param {number} cells
+ * @returns {[number, number]}
+ */
+export function dispatchSize(cells) {
+  const groups = Math.ceil(cells / WORKGROUP);
+  const x = Math.min(groups, MAX_GROUPS_PER_DIMENSION);
+  return [x, Math.ceil(groups / x)];
 }
 
 /**
@@ -53,16 +90,16 @@ function neighbour({ nx, ny, nz }, n, i) {
 
 /**
  * Where, in the scheme's current buffer, the post-stream population i of cell n is kept after
- * `steps` steps. This mirrors the reads at the top of each kernel.
+ * `steps` steps. This mirrors the loads at the top of each kernel.
  * @param {Scheme} scheme @param {Dims} dims @param {number} steps
  * @param {number} n @param {number} i
- * @returns {number} index into the buffer's float32 values
+ * @returns {number} index into the buffer's values
  */
 function memoryIndex(scheme, dims, steps, n, i) {
   const cells = dims.nx * dims.ny * dims.nz;
   // Two buffers: the population arriving from direction i sits in the sender's own slot i.
   if (scheme === "two-buffer") return i * cells + neighbour(dims, n, OPPOSITE[i]);
-  // Esoteric Pull: see the kernel. Odd directions start a pair; even ones (but 0) end it.
+  // Esoteric Pull: see unrolled.js. Odd directions start a pair; even ones (but 0) end it.
   if (i === 0) return n;
   const even = steps % 2 === 0;
   if (i % 2 === 1) return (even ? i + 1 : i) * cells + n;
@@ -70,69 +107,118 @@ function memoryIndex(scheme, dims, steps, n, i) {
   return (even ? first : i) * cells + neighbour(dims, n, first);
 }
 
+/** @param {number} bytes @returns {number} rounded up to WebGPU's 4-byte copy alignment */
+const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
+
 /**
- * A D3Q19 lattice on the GPU, stepped by one of the two collide-and-stream kernels.
+ * A D3Q19 lattice on the GPU, stepped by one of the collide-and-stream kernels.
  * @param {GPUDevice} device
  * @param {Dims} dims grid size; edges wrap round (periodic)
  * @param {Scheme} scheme
- * @param {number} omega BGK relaxation rate, 1/tau
+ * @param {CollideStreamOptions} options
  */
-export async function createCollideStream(device, dims, scheme, omega) {
+export async function createCollideStream(device, dims, scheme, options) {
+  const { omega, g, precision = "f32" } = options;
+  const forced = g !== undefined;
   const cells = dims.nx * dims.ny * dims.nz;
-  const bytes = cells * Q * 4;
+  const popBytes = precision === "f16" ? 2 : 4;
+  const latticeBytes = aligned(cells * Q * popBytes);
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
+  /** @param {number} size */
+  const storage = (size) => device.createBuffer({ size, usage });
   const lattices = scheme === "two-buffer"
-    ? [device.createBuffer({ size: bytes, usage }), device.createBuffer({ size: bytes, usage })]
-    : [device.createBuffer({ size: bytes, usage })];
+    ? [storage(latticeBytes), storage(latticeBytes)]
+    : [storage(latticeBytes)];
+  // Without the force the kernels still declare psi and flow, so they get a token buffer each.
+  const psi = storage(forced ? cells * 4 : 4);
+  const flow = storage(forced ? cells * 16 : 16);
 
-  // One uniform buffer per step parity, so a long run is encoded without rewriting uniforms.
-  const params = [0, 1].map((parity) => {
-    const buffer = device.createBuffer({
-      size: 32,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  const params = device.createBuffer({
+    size: 32,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const data = new ArrayBuffer(32);
+  new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
+  new Float32Array(data, 16, 2).set([omega, g ?? 0]);
+  device.queue.writeBuffer(params, 0, data);
+
+  const module = device.createShaderModule({ code: await shaderSource(precision) });
+  const esoteric = scheme === "esoteric-pull";
+  const entry = esoteric ? "esoteric_pull" : "two_buffer";
+  // Esoteric Pull has a pipeline per step parity; two buffers differ only in their bind groups.
+  const parities = esoteric ? [0, 1] : [0];
+  /** @param {string} entryPoint @param {number} parity */
+  const pipeline = (entryPoint, parity) =>
+    device.createComputePipelineAsync({
+      layout: "auto",
+      compute: { module, entryPoint, constants: { FORCED: forced ? 1 : 0, EVEN: 1 - parity } },
     });
-    const data = new ArrayBuffer(32);
-    new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, parity]);
-    new Float32Array(data, 16, 1)[0] = omega;
-    device.queue.writeBuffer(buffer, 0, data);
-    return buffer;
-  });
+  const collidePipelines = await Promise.all(parities.map((p) => pipeline(entry, p)));
+  const densityPipelines = forced
+    ? await Promise.all(parities.map((p) => pipeline(`${entry}_density`, p)))
+    : [];
 
-  const module = device.createShaderModule({ code: await shaderSource() });
-  const pipeline = await device.createComputePipelineAsync({
-    layout: "auto",
-    compute: { module, entryPoint: scheme === "two-buffer" ? "two_buffer" : "esoteric_pull" },
-  });
-  const layout = pipeline.getBindGroupLayout(0);
-  /** @param {number} parity @param {GPUBindGroupEntry[]} entries */
-  const bindGroup = (parity, entries) =>
+  /** @param {GPUComputePipeline} pipe @param {Array<[number, GPUBuffer]>} entries */
+  const bindGroup = (pipe, entries) =>
     device.createBindGroup({
-      layout,
-      entries: [{ binding: 0, resource: { buffer: params[parity] } }, ...entries],
+      layout: pipe.getBindGroupLayout(0),
+      entries: [[0, params], ...entries].map(([binding, buffer]) => ({
+        binding: /** @type {number} */ (binding),
+        resource: { buffer: /** @type {GPUBuffer} */ (buffer) },
+      })),
     });
-  const bindGroups = scheme === "two-buffer"
-    ? [0, 1].map((p) =>
-      bindGroup(p, [
-        { binding: 1, resource: { buffer: lattices[p] } },
-        { binding: 2, resource: { buffer: lattices[1 - p] } },
-      ])
-    )
-    : [0, 1].map((p) => bindGroup(p, [{ binding: 3, resource: { buffer: lattices[0] } }]));
+  /** Per step parity: the pipelines and bind groups of one step, in dispatch order. */
+  const stepPasses = [0, 1].map((parity) => {
+    const pick = (/** @type {GPUComputePipeline[]} */ pipes) => pipes[esoteric ? parity : 0];
+    /** @type {Array<[GPUComputePipeline, GPUBindGroup]>} */
+    const passes = [];
+    if (forced) {
+      const pipe = pick(densityPipelines);
+      passes.push([
+        pipe,
+        bindGroup(
+          pipe,
+          esoteric ? [[3, lattices[0]], [5, psi]] : [[1, lattices[parity]], [5, psi]],
+        ),
+      ]);
+    }
+    const pipe = pick(collidePipelines);
+    passes.push([
+      pipe,
+      bindGroup(
+        pipe,
+        esoteric
+          ? [[3, lattices[0]], [4, psi], [6, flow]]
+          : [[1, lattices[parity]], [2, lattices[1 - parity]], [4, psi], [6, flow]],
+      ),
+    ]);
+    return passes;
+  });
 
-  const groups = Math.ceil(cells / WORKGROUP);
-  const groupsX = Math.min(groups, MAX_GROUPS_PER_DIMENSION);
-  const groupsY = Math.ceil(groups / groupsX);
+  const [groupsX, groupsY] = dispatchSize(cells);
 
   let steps = 0;
   /** The buffer that holds the current state. */
-  const current = () => lattices[scheme === "two-buffer" ? steps % 2 : 0];
+  const current = () => lattices[esoteric ? 0 : steps % 2];
+
+  /** @param {Float32Array} values @returns {ArrayBuffer} in the stored precision, padded */
+  const encodeValues = (values) => {
+    const out = new ArrayBuffer(aligned(values.length * popBytes));
+    (precision === "f16" ? new Float16Array(out) : new Float32Array(out)).set(values);
+    return out;
+  };
 
   return {
     dims,
     scheme,
+    precision,
+    forced,
     cells,
-    /** Bytes of GPU memory the populations take. */
-    bytes: bytes * lattices.length,
+    /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
+    bytes: latticeBytes * lattices.length + (forced ? psi.size + flow.size : 0),
+    /** The flow field, vec4f(u, rho) per cell, written by each forced step, for the temperature
+     * update to read; null without the force, which writes none. */
+    flow: forced ? flow : null,
     /** Steps encoded so far. */
     get steps() {
       return steps;
@@ -145,10 +231,12 @@ export async function createCollideStream(device, dims, scheme, omega) {
      * @param {GPUComputePassEncoder} pass @param {number} count
      */
     encode(pass, count) {
-      pass.setPipeline(pipeline);
       for (let k = 0; k < count; k++) {
-        pass.setBindGroup(0, bindGroups[steps % 2]);
-        pass.dispatchWorkgroups(groupsX, groupsY);
+        for (const [pipe, group] of stepPasses[steps % 2]) {
+          pass.setPipeline(pipe);
+          pass.setBindGroup(0, group);
+          pass.dispatchWorkgroups(groupsX, groupsY);
+        }
         steps++;
       }
     },
@@ -165,18 +253,25 @@ export async function createCollideStream(device, dims, scheme, omega) {
           memory[memoryIndex(scheme, dims, 0, n, i)] = f[i * cells + n];
         }
       }
-      device.queue.writeBuffer(current(), 0, memory);
+      device.queue.writeBuffer(current(), 0, encodeValues(memory));
     },
 
     /** Start again from fluid at rest with density 1 everywhere; quick on any grid size. */
     fillRest() {
       steps = 0;
       // At rest each population equals its weight, and a direction and its reverse share a
-      // weight, so every layout is the same: slot i holds W[i] in every cell.
+      // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction
+      // at a time where the 4-byte copy alignment allows, so a big grid needs no big CPU array.
       const row = new Float32Array(cells);
-      for (let i = 0; i < Q; i++) {
-        row.fill(W[i]);
-        device.queue.writeBuffer(current(), i * cells * 4, row);
+      if ((cells * popBytes) % 4 === 0) {
+        for (let i = 0; i < Q; i++) {
+          row.fill(W[i]);
+          device.queue.writeBuffer(current(), i * cells * popBytes, encodeValues(row));
+        }
+      } else {
+        const all = new Float32Array(cells * Q);
+        for (let i = 0; i < Q; i++) all.fill(W[i], i * cells, (i + 1) * cells);
+        device.queue.writeBuffer(current(), 0, encodeValues(all));
       }
     },
 
@@ -186,7 +281,8 @@ export async function createCollideStream(device, dims, scheme, omega) {
      * @returns {Promise<Float32Array>}
      */
     async read() {
-      const memory = await readFloats(device, current());
+      const bytes = await readBytes(device, current());
+      const memory = precision === "f16" ? new Float16Array(bytes) : new Float32Array(bytes);
       const f = new Float32Array(cells * Q);
       for (let i = 0; i < Q; i++) {
         for (let n = 0; n < cells; n++) {
@@ -197,7 +293,7 @@ export async function createCollideStream(device, dims, scheme, omega) {
     },
 
     destroy() {
-      for (const buffer of [...lattices, ...params]) buffer.destroy();
+      for (const buffer of [...lattices, psi, flow, params]) buffer.destroy();
     },
   };
 }
