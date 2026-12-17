@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__visualize",
+      "mcp__easel",
+      "mcp__mcp-registry",
+      "mcp__scheduled-tasks"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/guard.py\"; [ -f \"$f\" ] || { echo \"scripts/guard.py is missing: command not checked\" >&2; exit 1; }; python3 \"$f\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/scripts/session-start.py\"; [ -f \"$f\" ] && python3 \"$f\" || echo \"scripts/session-start.py didn't run: do the GitHub check by hand.\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
