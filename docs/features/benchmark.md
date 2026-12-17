@@ -1,0 +1,57 @@
+# Benchmark
+
+## What it does
+
+Times the collide-and-stream kernels ([collide-and-stream.md](collide-and-stream.md)) on cubes of
+fluid at rest, from 16³ to 256³ cells. For each kernel and grid it reports:
+
+- the memory used;
+- the steps timed and the GPU time they took;
+- steps per second;
+- MLUPS (million lattice cell updates a second).
+
+Small grids show what each dispatch costs; large ones show memory bandwidth. Step 1b adds the other
+kernels and turns the numbers into the real-speed table.
+
+## How to use it
+
+- **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read web/serve.js` and open
+  <http://127.0.0.1:8000/>. Tick kernels and grid sizes, then press Run. Stop ends the run after the
+  current row.
+- **Headless:** `deno run --allow-read web/benchmark-headless.js [size ...]` prints the same rows
+  using Deno's WebGPU.
+
+## How it works
+
+- Each row creates the lattice, fills it with fluid at rest, runs 20 untimed warm-up steps, then
+  times a number of steps chosen for about 2×10⁹ cell updates (at least 100 steps, at most 20,000).
+- Steps go to the GPU in passes of 500. The GPU stamps the start and end of each pass ("timestamp
+  query"), and the GPU time is the sum of the passes. Without timestamps the page falls back to
+  the clock and marks the time "clock".
+- The page and the headless runner call the same commands, `openGpu` (`src/commands/gpu.js`) and
+  `runBenchmarkSuite` (`src/commands/benchmark.js`).
+- The server (`web/serve.js`) listens on 127.0.0.1 only. It serves the files under `web/` and
+  `src/` and refuses everything else, including encoded `..` paths.
+
+## Files
+
+- `src/commands/gpu.js`, `src/commands/benchmark.js`: the commands
+- `web/index.html`, `web/benchmark-page.js`: the page
+- `web/benchmark-headless.js`: the headless runner
+- `web/serve.js`: the local server
+- Tests: `tests/benchmark_test.js`, `tests/serve_test.js`
+
+## Known limits
+
+- Fluid at rest does the same work per cell as moving fluid. Cache effects do show, though: grids
+  up to 64³ fit in the M4 Max's on-chip cache and run faster than memory bandwidth allows.
+- Chrome and Deno give different numbers on the same GPU (Chrome about twice as fast in step 1a).
+  The budget should be taken from the browser, where the app runs.
+- Timings were not checked on the Windows RTX 4090 machine or in Safari yet (step 1b).
+
+## Decisions
+
+- **GPU timestamps, summed per pass.** In Chrome, GPU time matched the wall clock to within a
+  millisecond, so per-dispatch overhead is included, not hidden. (Step 1a.)
+- **The server serves `web/` and `src/` only, on 127.0.0.1** (`CLAUDE.md`, "Exposure";
+  recommended, owner OK'd, 2026-12-16).
