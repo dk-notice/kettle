@@ -47,7 +47,8 @@ The full log is `build/test.log`.
 - **Equation of state** (`tests/equation_of_state_test.js`): Peng-Robinson's critical point is
   where the pressure curve turns flat, at the published Tc and pc. The Maxwell construction gives
   the papers' liquid and vapor densities and saturation pressure at 0.86 Tc, with equal pressure
-  and chemical potential, for each a the papers use (a only scales Tc). Not checked: that the
+  and chemical potential, for each a the papers use (a only scales Tc). It still finds true
+  coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. Not checked: that the
   simulation reaches these densities (step 3).
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests

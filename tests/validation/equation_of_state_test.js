@@ -1,6 +1,7 @@
-// The Peng-Robinson coexistence curve from the Maxwell construction (docs/plan.md, step 2b), on the
-// CPU: the densities step 3's simulated liquid and vapor must reach. Writes
-// docs/validation/equation-of-state.md for the engineer reviewing the physics.
+// The Peng-Robinson coexistence curve from the Maxwell construction (step 2b,
+// docs/features/equation-of-state.md), on the CPU: the densities step 3's simulated liquid and
+// vapor must reach. Writes docs/validation/equation-of-state.md for the engineer reviewing the
+// physics.
 //
 // - At 0.86 Tc, against the values the boiling papers publish for their model fluid (Li, Yu & Luo
 //   2022, arXiv 2201.06039; research/validation.md): rhoL ≈ 6.5, rhoV ≈ 0.38, p_sat ≈ 0.0185.

@@ -45,10 +45,13 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
   equal-area rule on the p-v loop. The code scans dp/dρ to bracket the loop's two turning points
   (the spinodals). At a trial pressure, it bisects for the vapor density below the first turning
   point and the liquid density above the second. Then it bisects on the pressure until the two
-  chemical potentials agree. It takes under 2 ms per temperature, and no starting guess is
-  needed.
+  chemical potentials agree. Far below Tc, where the liquid's turning point has negative pressure,
+  it first steps the pressure down a decade at a time until it brackets the answer. It takes
+  about 0.5 ms per temperature, and no starting guess is needed. A bisection whose two ends
+  don't bracket a root throws an error.
 - With b fixed, a only scales Tc and pc. So the densities at a given T/Tc are the same for every
-  a the papers use (1/49, 2/49, 3/49); a sets the interface width once the simulation runs.
+  a the papers use (1/49, 2/49, 3/49). The papers choose a for the interface width it gives in
+  the simulation (`research/methods.md`), which step 3 will show.
 
 ## Files
 
@@ -59,8 +62,11 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
 
 ## Known limits
 
-- **Valid range:** 0 < T < Tc. At or above Tc, `coexistence` throws an error. Checked from 0.4 to
-  0.999 Tc. At 0.4 Tc the vapor density is 1.4×10⁻⁵: no simulation could hold that ratio.
+- **Valid range:** 0.1 Tc to within about 10⁻⁷ of Tc. Outside it, `coexistence` throws an
+  error rather than return a wrong answer: at or above Tc; so near Tc that the scan can't find the
+  unstable region; or below about 0.07 Tc, where the saturation pressure falls under 10⁻³⁰⁰. The
+  tests cover 0.15 to 0.3 Tc and 0.5 to 0.999 Tc. Below about 0.5 Tc the density ratio is beyond
+  anything a simulation could hold (10⁴ at 0.5 Tc, 10¹⁰ at 0.25 Tc).
 - **Near Tc** the gap ρl − ρv closes as (1 − T/Tc)^½, as with any cubic equation of state. A
   real fluid's exponent is about 0.33. This matters only very close to Tc, far from the 0.86 Tc
   the kettle boils at.
@@ -72,11 +78,12 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
 
 - **Exact critical constants, not the papers' rounded ones** (step 2b): the papers work pc out
   from Peng-Robinson's constant rounded to 0.0778, which gives 0.05957. The exact constant gives
-  0.059565, a 0.01% difference. The tests allow for it.
+  0.059565, under 0.01% apart. The tests allow for it.
 - **Bisection over Newton's method** for the Maxwell construction (step 2b): it needs no starting
   guess and can't wander off the loop near Tc or at low T, where the vapor density is tiny. It
   runs once per temperature, so its speed doesn't matter.
 - **Pass marks, proposed for the engineer to approve:** the 0.86 Tc values match the papers to
-  the digits they publish, about 1% (recommended, owner OK'd, 2026-12-17). The fitted exponent
+  the digits they publish: half the last digit, which is 0.8% for ρl, 1.3% for ρv and 0.3% for
+  p_sat (recommended, owner OK'd, 2026-12-17). The fitted exponent
   near Tc is within 0.02 of the mean-field 0.5; this mark was added while building the step, as
   a check near Tc where the construction is hardest (step 2b).
