@@ -33,11 +33,12 @@ contact angle, 3D, GPU). Fei's own 3D boiling code (OpenACC, multi-GPU) is not p
 
 ## Equation of state parameters
 
-Peng-Robinson with b = 2/21, ω = 0.344, R = 1 in every paper found. **a differs:** 2/49 in Li, Yu
-& Luo 2022 and Fei/Gabbana (giving Tc = 0.07292, pc = 0.05957); 3/49 is reported for Li et al.
-2015 by one search and 2/49 by another. To check in the PDF. All give ρl ≈ 6.5, ρv ≈ 0.38 at
-T = 0.86 Tc (ratio ≈ 17). JAX-LaB reports density ratios up to ~5×10⁵ for PR in isothermal tests,
-so higher ratios are possible at lower T/Tc, at a cost in stability.
+Peng-Robinson with b = 2/21, ω = 0.344, R = 1 in every paper found. **a is chosen per paper** to
+set the interface thickness (Li 2015 cites the link between a and thickness): 3/49 in Li et al.
+2015 (with ε = 1.2), 2/49 in Li, Yu & Luo 2022's boiling runs and Fei/Gabbana (Tc = 0.07292,
+pc = 0.05957), 1/49 in one test of Li, Yu & Luo 2022 (all checked in the PDFs). Since a scales Tc,
+the densities at a given T/Tc are the same for each: ρl ≈ 6.5, ρv ≈ 0.38 at 0.86 Tc (ratio ≈ 17).
+JAX-LaB reports density ratios up to ~5×10⁵ for PR in isothermal tests, so higher ratios are possible at lower T/Tc, at a cost in stability.
 
 ## Published run settings
 
@@ -86,11 +87,11 @@ Yu & Wen 2020 explain why).
   110018 (2021), arXiv 1909.12390 (read): Peng-Robinson with mixing rules; the force split between
   components by factors set so fugacities match. Flat-interface VLE for propane/n-pentane within
   4% of a flash calculation in composition, 2.1% in density. 2D, single relaxation time,
-  **isothermal**. Follow-up: Soomro et al., PRE 107, 015304 (2023).
+  **isothermal**. Follow-up: Soomro & Ayala,, PRE 107, 015304 (2023).
 - **Nobody found** has run a pseudopotential binary mixture with an energy equation (boiling or
   distillation of a mixture). Step 5 is new work; see the fallback in `build-order.md`.
 
 ## Broad review
 
-Hosseini, Dorschner & Karlin, "Lattice Boltzmann for non-ideal fluids: fundamentals and
+Hosseini & Karlin, "Lattice Boltzmann for non-ideal fluids: fundamentals and
 practice", Physics Reports (2023), arXiv 2301.02011.

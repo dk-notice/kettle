@@ -72,7 +72,7 @@ lets results be compared with theirs directly.
 
 - **VLE check:** a flat interface in the mixture; bulk compositions after convergence compared
   with a flash calculation using the same equation of state (Peng-Robinson, van der Waals mixing
-  rules), solved with Rachford-Rice. Soomro et al., PRE 2023 (arXiv 2212.10680, read): errors
+  rules), solved with Rachford-Rice. Soomro & Ayala,, PRE 2023 (arXiv 2212.10680, read): errors
   below 0.01% for propane/n-pentane, about 1% near the edges of the phase envelope. They warn
   that the usual multicomponent pseudopotential models are not thermodynamically consistent
   (phases end up with unequal fugacity): the test must catch this. Report relative volatility
