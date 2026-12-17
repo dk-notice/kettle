@@ -6,6 +6,9 @@ import { readBytes } from "../sim/readback.js";
 
 export { SCHEMES };
 
+/** A streaming scheme, re-exported so the page needn't reach into src/sim/.
+ * @typedef {import("../sim/collide_stream.js").Scheme} Scheme */
+
 /** Cube edge lengths the benchmark offers: small grids show the cost of each dispatch, large ones
  * the memory bandwidth. */
 export const SIZES = [16, 32, 64, 128, 192, 256];

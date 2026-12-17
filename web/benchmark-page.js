@@ -87,7 +87,7 @@ async function main() {
     status("Stopping after this row…");
   };
   run.onclick = async () => {
-    const schemes = /** @type {import("../src/sim/collide_stream.js").Scheme[]} */ (
+    const schemes = /** @type {import("../src/commands/benchmark.js").Scheme[]} */ (
       checkedValues(byId("schemes"))
     );
     const sizes = checkedValues(byId("sizes")).map(Number);
