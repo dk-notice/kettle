@@ -97,6 +97,10 @@ projects (Lepine, Foldscape). Physics at real speed.
 - Real speed: measured at a few percent of real speed on the M4 Max for a grid big enough to boil
   in (`docs/features/real-speed.md`). Whether real speed stays the aim (or the app runs in slow
   motion and says how slow), and the grid, cell size and gravity: the owner decides from the table.
+  Recommended (2026-12-16): slow motion with the fraction of real speed on screen (about 5% at
+  128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
+  would gain a few times, not the ~20 needed.
+- Owner to confirm step 1b's two choices: Esoteric Pull and the finite-difference temperature.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
   ideally before step 2.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
