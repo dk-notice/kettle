@@ -1,5 +1,5 @@
-// Converting between lattice units and the real world, for the real-speed budget (docs/plan.md,
-// step 1b; docs/features/real-speed.md).
+// Converting between lattice units and the real world, for the real-speed table
+// (docs/features/real-speed.md).
 //
 // Lattice gravity is fixed by the physics (the hydrostatic limit, near 2-4e-5), so choosing the
 // cell size dx in metres fixes the time step: g_lattice = g dt² / dx, so dt = sqrt(g_lattice dx / g).

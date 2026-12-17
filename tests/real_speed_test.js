@@ -7,7 +7,7 @@ function near(got, want, rel, what) {
   if (!(Math.abs(got - want) <= rel * want)) throw new Error(`${what}: ${got}, expected ${want}`);
 }
 
-Deno.test("the real-speed table reproduces the plan's worked example and adds flow and temperature times", () => {
+Deno.test("the real-speed table gives the published budget at lattice gravity 3e-5 and adds flow and temperature times", () => {
   /** @param {string} kernel @param {number} stepsPerSecond */
   const row = (kernel, stepsPerSecond) => ({
     kernel,
@@ -29,7 +29,7 @@ Deno.test("the real-speed table reproduces the plan's worked example and adds fl
   }
   const [mm1, mm2] = table;
   near(mm1.stepsPerSecond, 2000, 1e-9, "full steps a second");
-  // docs/plan.md, step 1b: at 3e-5, real speed needs about 18,000 steps a second with 1 mm cells
+  // docs/features/real-speed.md: at 3e-5, real speed needs about 18,000 steps a second with 1 mm cells
   // and 12,800 with 2 mm cells; bubbles depart at about 46 cells (Li, Yu & Luo 2022).
   near(mm1.stepsNeeded, 18000, 0.01, "steps needed, 1 mm");
   near(mm2.stepsNeeded, 12800, 0.01, "steps needed, 2 mm");

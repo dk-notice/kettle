@@ -54,9 +54,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   (recommended, owner OK'd, 2026-12-16).
 - Method: D3Q19 cascaded lattice Boltzmann (Fei, Luo & Li 2018), pseudopotential with
   Peng-Robinson and consistent forcing, geometric contact angle with a hysteresis window; the
-  temperature as a finite-difference field (recommended, owner OK'd, 2026-12-16; cascaded in
-  place of MRT after Gemini's review). Esoteric Pull streaming and the finite-difference
-  temperature were chosen from step 1b's measurements (recommended, step 1b; reasons on
+  temperature as a D3Q7 lattice or a finite-difference field, chosen by step 1's benchmark
+  (recommended, owner OK'd, 2026-12-16; cascaded in place of MRT after Gemini's review).
+- From step 1b's measurements: Esoteric Pull streaming and the finite-difference temperature
+  (recommended, 2026-12-16, not yet confirmed by the owner; reasons on
   `docs/features/collide-and-stream.md` and `temperature.md`).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
@@ -105,7 +106,7 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 - The fluid is a model fluid: liquid about 17 times denser than vapor at 0.86 Tc, and thousands of
   times more viscous than boiling water at the papers' lattice viscosity (about 1,800 mm²/s with
-  1 mm cells, like glycerine). Bubbles are 5–10 cm across, set by the lattice gravity the
+  1 mm cells, like glycerine). Bubbles are 4.6–9.2 cm across (1–2 mm cells), set by the lattice gravity the
   hydrostatic limit allows (`docs/features/real-speed.md`).
 
 ## Workflow changes to upstream

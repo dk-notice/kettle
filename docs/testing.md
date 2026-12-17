@@ -30,11 +30,13 @@ The full log is `build/test.log`.
   and 1b. Not checked: speed, grids larger than 24×20×16, or that the force separates phases
   (its ψ is a stand-in until step 2).
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
-  carried by a moving flow field. Not checked: accuracy against the heat equation (step 7).
+  carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
+  equation (step 7), or a temperature update reading the flow field a collide-and-stream kernel
+  wrote (the two are only run together on the benchmark page, at rest).
 - **Benchmark** (`tests/benchmark_test.js`): a run through the command gives a speed for every kernel
   and grid, uses GPU time when the GPU has timestamps, and stops when asked. Not checked: that the
   numbers are right (compared once with the wall clock, step 1a).
-- **Real speed** (`tests/real_speed_test.js`): the table reproduces the plan's worked example
+- **Real speed** (`tests/real_speed_test.js`): the table gives the budget worked out before step 1b
   (about 18,000 and 12,800 steps a second for real speed with 1 and 2 mm cells, 46-cell bubbles at
   lattice gravity 3×10⁻⁵) and adds flow and temperature times per step. Not checked: the page's
   drawing of it (checked by hand in step 1b).
@@ -58,3 +60,6 @@ Tests removed, and files given a new skip or expected-failure marker, with the o
 
 Tests renamed, so `scripts/check-tests.py` doesn't count the old name as removed. No OK needed.
 One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2026-12-10)".
+
+- `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
+- `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)

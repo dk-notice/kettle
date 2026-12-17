@@ -10,7 +10,8 @@ import {
 
 /** Cell sizes the table shows, in metres. */
 export const CELL_SIZES = [0.001, 0.002];
-/** The lattice gravity the papers use, inside the hydrostatic limit (docs/plan.md, step 1b). */
+/** The lattice gravity the papers use, inside the hydrostatic limit
+ * (docs/features/real-speed.md). */
 export const DEFAULT_GRAVITY = 3e-5;
 /** Liquid viscosity in lattice units that Li, Yu & Luo 2022 ran at (tau = 0.8). The lowest stable
  * value is measured in step 6. */

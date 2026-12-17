@@ -26,7 +26,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
   8000 by default) and open <http://127.0.0.1:8000/>. Tick kernels and grid sizes (every kernel and
   32³, 64³, 128³ are ticked at first), then press Run. Stop ends the run after the current row.
 - **Headless:** `deno run --allow-read web/benchmark-headless.js [size ...]` prints the same rows
-  using Deno's WebGPU, for every kernel. With no sizes it runs every size from 16 to 256: 256³
+  using Deno's WebGPU, for every kernel the GPU can run. With no sizes it runs every size from 16 to 256: 256³
   takes 2.9 GB of GPU memory for the two-buffer kernel with the force.
 - A grid too big for one GPU buffer stops the run with a message saying how much it needs.
 
