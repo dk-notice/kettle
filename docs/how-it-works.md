@@ -45,7 +45,9 @@ what it describes.
 - **Raymarching:** drawing by stepping along each pixel's line of sight through the density field
   until it crosses the surface ([renderer.md](features/renderer.md)).
 - **Debug view:** a picture of one of the renderer's own quantities (the surface's direction, its
-  distance) in place of the lit surface.
+  distance, the light's path inside the liquid) in place of the glass look.
+- **Studio:** the light arriving at the liquid from every direction, taken from a photograph of
+  a real photo studio ([renderer.md](features/renderer.md)).
 - **Scene:** a simulation set up to be looked at: its lattice, its starting state and the density
   the renderer reads ([app.md](features/app.md)).
 - **Command:** a function in `src/commands/` for one thing a user can do. The page and the tests
@@ -58,7 +60,7 @@ what it describes.
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
-| `src/render/` | The surface renderer and the orbit camera |
+| `src/render/` | The surface renderer, the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites, which write `docs/validation/` |

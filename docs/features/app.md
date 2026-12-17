@@ -17,7 +17,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
 - **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
   pictures.
-- **View** switches between the lit surface and the debug views ([renderer.md](renderer.md)).
+- **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
 - The line beside the controls shows the step count and the steps run each second.
 
 The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md)).
@@ -62,6 +62,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   which the view doesn't turn.
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
+- Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
 - With no gravity there is no real-time scale, so the page shows steps a second, not a fraction
   of real speed.
 - The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps

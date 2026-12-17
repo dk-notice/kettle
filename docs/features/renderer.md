@@ -5,14 +5,20 @@
 Draws the liquid's surface straight from the simulated density field. Nothing is modelled or
 drawn by hand: where the picture shows a surface, the field has one.
 
-Three views:
+Five views:
 
-- **shaded:** the surface lit from one side on a plain backdrop, with the simulated box in outline.
+- **glass:** the liquid as a clear, faintly tinted glass in a photo studio. Its surface mirrors
+  the studio's lights, and the room shows through it, bent and upside down as through a lens. The
+  backdrop is a flat dark gray, with the simulated box in outline.
+- **shaded:** the surface lit from one side on a plain light backdrop.
 - **normals:** each point colored by the direction the surface faces (red, green, blue for x, y,
   z).
 - **depth:** each point shaded by its distance from the camera, white nearest.
+- **thickness:** each point shaded by how far its ray runs inside the liquid, white being the
+  box's diagonal.
 
-The glass look (refraction, reflection, absorption) and the studio are step 4b.
+The last four are debug views. The liquid's glass look is a look only: the model fluid has no
+refractive index or color of its own, so the page borrows water's index and a faint tint.
 
 ## How to use it
 
@@ -40,11 +46,39 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
   as a read-only storage buffer. The renderer copies nothing and writes nothing to it.
 - **The debug views carry numbers.** Alpha is 1 on the surface and 0 off it; normals are stored
   as 0.5 + 0.5 n; depth runs linearly from white at the nearest the box can be to black at the
-  farthest (`depthRange`). Drawn into a float picture, a test reads them back exactly.
+  farthest (`depthRange`); thickness is the path's length over the box's diagonal. Drawn into a
+  float picture, a test reads them back exactly.
+
+### The glass view
+
+- **At the surface the light splits.** A share is mirrored, by Schlick's approximation to
+  Fresnel's equations: 2% head on for an index of 1.33, rising to all of it at a grazing angle.
+  The rest bends into the liquid by Snell's law.
+- **Inside, the ray is marched again** until the density falls back below the threshold, and the
+  light is tinted by the distance travelled (Beer-Lambert: what is left after L cells is
+  exp(−a L), with a = 0.011, 0.003 and 0.0018 a cell for red, green and blue).
+- **At the far surface it splits again:** part bends out into the studio, part is mirrored back
+  in. Past 49° to the surface's direction all of it is mirrored (total internal reflection).
+  Three stretches inside the liquid are followed; what is still inside after the third is taken
+  from the direction it is heading.
+- **The studio is a photograph** of a real photo studio in every direction at once: "Studio Small
+  09" by Sergej Majboroda (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that leaves the
+  liquid, or is mirrored off it, takes the photograph's light in its direction. The studio lights
+  the liquid but is not drawn behind it.
+- **The photograph is stored as plain numbers:** 1024 × 512 pixels of 16-bit floats (4.2 MB),
+  written once by `scripts/convert-studio.swift`, which reads the original Radiance `.hdr` with
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 524,
+  against walls well under 1.
+- **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
+  Khronos PBR Neutral tone mapper (colors below about 0.76 unchanged, brighter ones rolled off
+  towards white) and encoded as sRGB.
 
 ## Files
 
 - `src/render/surface.wgsl`, `src/render/surface.js`: the shader and the code that runs it
+- `src/render/studio.wgsl`: the studio's light and the tone mapping
+- `src/render/studio_small_09.rgba16f`, `scripts/convert-studio.swift`: the photograph and the
+  script that converted it
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
 - `tests/render_test.js`
@@ -55,13 +89,35 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
   not shown: a droplet that drifted across a face would appear in two pieces.
 - With the camera inside the liquid, the picture shows the box's face as the surface, not the
   liquid's inside.
-- The shaded view's look is checked by eye only; the tests read the debug views.
+- The glass and shaded views' looks are checked by eye only; the tests read the debug views.
+- In the glass view a ray that has left the liquid is not followed further: it takes the
+  studio's light even if more liquid lies in its way, so a second droplet behind the first would
+  not show through it, and the box's outline is not seen through the liquid.
+- The tint is set per cell, not per millimetre: a bigger grid gives a deeper color.
+- Seen very close, the studio's finest detail (the grid on its softboxes) shimmers: the
+  photograph is stored at half its size, and the picture has no antialiasing.
 - There is no CPU copy of the shader. It is checked against exact geometry (a sphere) and against
   the simulated field instead.
 - Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max. Not yet
   checked in Chrome on Windows.
 
 ## Decisions
+
+- **The studio is the photograph the owner's Lepine and Antikythera projects use** (owner,
+  2026-12-17, step 4b), with their flat dark gray backdrop (sRGB 30, 30, 32), exposure (1.15)
+  and tone mapper. A studio drawn in code was built first and looked clean but computer-made:
+  five tidy shapes where the photograph has a room. Other Poly Haven studios were looked at;
+  "Monochrome Studio 02", with tall strip lights, is the one to try on the glass column.
+- **The photograph is stored converted and at half size** (step 4b): the page reads plain floats
+  and decodes no image format, and 4.2 MB is a quarter of the full size's 16.8 MB. The surfaces
+  are curved and shrink the room, so the loss shows only very close up.
+- **The studio is turned 0.59 radians** (by eye, step 4b), so the opening view shows the room's
+  bright and dark halves through the droplet. Turned to face the white backdrop squarely, the
+  droplet looked like porcelain.
+- **Water's refractive index, 1.33, and a faint blue-green tint** (recommended, owner OK'd,
+  2026-12-17, step 4b): looks, since the model fluid has neither.
+- **Drawing the glass view takes 1.8 ms** for 1954 × 1222 pixels of the 96³ droplet scene on the
+  M4 Max, against 1.2 ms for the shaded view (Deno, GPU work awaited, step 4b).
 
 - **The density is read from the simulation's buffer, not copied to a 3D texture** (step 4a). A
   texture would give hardware interpolation, but drawing 1954 × 1222 pixels of the 96³ droplet

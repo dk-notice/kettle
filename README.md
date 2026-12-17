@@ -11,7 +11,8 @@ simulation stays stable and fast. Its liquid is about 17 times denser than its v
 about 1600), it is thicker than water, and its bubbles are centimetres across.
 
 **Status:** being built. The app page shows the first simulated fluid: a stretched droplet in its
-vapor that surface tension pulls round, drawn plainly (no glass look, gravity, walls or heat yet).
+vapor that surface tension pulls round, drawn as clear glass in a photo studio (no gravity, walls
+or heat yet).
 A benchmark page times the simulation's kernels on the GPU and shows how close they come to real
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).
@@ -58,6 +59,7 @@ is nothing to build: the browser loads the source files as they are.
 ## Credits and licence
 
 The physics follows published work by Q. Li, K. H. Luo, L. Fei and colleagues; full citations
-are in [research/README.md](research/README.md). Outside material: [ASSETS.md](ASSETS.md).
+are in [research/README.md](research/README.md). The liquid is lit by the studio photograph
+"Studio Small 09" by Sergej Majboroda (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
 
 MIT licence: see [LICENSE](LICENSE).
