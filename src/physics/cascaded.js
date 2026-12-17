@@ -98,15 +98,19 @@ export function centralEquilibrium(rho) {
 
 /**
  * The force in central-moment space (Fei 2018, Eq. A6): F on the first moments, and F_a c_s² on
- * each third moment, where a is the axis whose exponent is 1 (k̃120 and k̃102 take F_x).
+ * each third moment, where a is the axis whose exponent is 1 (k̃120 and k̃102 take F_x). With the
+ * pseudopotential force, eta on the three diagonal second moments (Fei et al. 2020, Eq. 14; eta is
+ * consistencyEta in pseudopotential.js).
  * @param {number} fx @param {number} fy @param {number} fz
+ * @param {number} [eta]
  * @returns {number[]}
  */
-export function centralForce(fx, fy, fz) {
+export function centralForce(fx, fy, fz, eta = 0) {
   const f = [fx, fy, fz];
   return MOMENTS.map((e) => {
     const order = e[0] + e[1] + e[2];
     if (order === 1) return f[e.indexOf(1)];
+    if (order === 2 && e.includes(2)) return eta;
     if (order === 3) return f[e.indexOf(1)] * CS2;
     return 0;
   });
@@ -121,11 +125,12 @@ export function centralForce(fx, fy, fz) {
  * @param {number} rho density
  * @param {readonly [number, number, number]} force
  * @param {Rates} rates
+ * @param {number} [eta] the pseudopotential force's consistency term, 0 unless given
  * @returns {number[]} post-collision central moments
  */
-export function collideCentral(k, rho, force, rates) {
+export function collideCentral(k, rho, force, rates, eta = 0) {
   const eq = centralEquilibrium(rho);
-  const src = centralForce(...force);
+  const src = centralForce(...force, eta);
   /** @param {number} j @param {number} s */
   const relax = (j, s) => (1 - s) * k[j] + s * eq[j] + (1 - s / 2) * src[j];
   const rate = [1, 1, 1, 1, ...Array(3).fill(rates.shear), 0, 0, 0, ...Array(6).fill(rates.third)]
@@ -133,7 +138,8 @@ export function collideCentral(k, rho, force, rates) {
   const post = k.map((_, j) => relax(j, rate[j]));
   // Diagonal second moments, k̃200, k̃020, k̃002 at 7, 8, 9: trace and deviatoric parts.
   const trace = k[7] + k[8] + k[9];
-  const tracePost = (1 - rates.bulk) * trace + rates.bulk * (eq[7] + eq[8] + eq[9]);
+  const tracePost = (1 - rates.bulk) * trace + rates.bulk * (eq[7] + eq[8] + eq[9]) +
+    (1 - rates.bulk / 2) * (src[7] + src[8] + src[9]);
   for (const j of [7, 8, 9]) {
     post[j] = tracePost / 3 + (1 - rates.shear) * (k[j] - trace / 3);
   }

@@ -2,6 +2,7 @@
 // (src/reference/collide_stream.js), and the conservation laws a streaming mistake would break.
 
 import { C, equilibrium, Q } from "../src/physics/d3q19.js";
+import { criticalPoint, PAPERS_FLUID } from "../src/physics/peng_robinson.js";
 import { collideAndStream, flowOf } from "../src/reference/collide_stream.js";
 import { createCollideStream, SCHEMES } from "../src/sim/collide_stream.js";
 import { readFloats } from "../src/sim/readback.js";
@@ -90,8 +91,14 @@ async function run(device, lattice, count) {
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
 const DIMS = { nx: 7, ny: 5, nz: 4 };
 const OMEGA = 1.3;
-// A moderate attraction: enough force to matter on the lumpy start, not enough to separate phases.
-const G = -1.0;
+// The papers' fluid at the temperature the kettle boils at, with a sigma that makes the
+// consistency term matter. Near density 1 the fluid is between its vapor and liquid densities, so
+// the force is strong on the lumpy start.
+const PHASE = {
+  fluid: PAPERS_FLUID,
+  temperature: 0.86 * criticalPoint(PAPERS_FLUID).Tc,
+  sigma: 0.102,
+};
 // docs/plan.md, Part 1: the GPU may fuse operations and its maths differs from the CPU's, so the
 // match is to about 1e-5 relative per step. After ten steps the differences are still near 1e-7.
 const TOLERANCE = 1e-5;
@@ -116,19 +123,24 @@ function externalForce(cells) {
 }
 
 /**
- * @type {Array<{ collision: "bgk" | "cascaded", g?: number, external?: boolean,
+ * @type {Array<{ collision: "bgk" | "cascaded", forced?: boolean, external?: boolean,
  *   precision?: "f32" | "f16", name: string }>}
  */
 const VARIANTS = [
   { collision: "bgk", name: ", BGK," },
-  { collision: "bgk", g: G, name: ", BGK, with the force" },
-  { collision: "bgk", g: G, precision: "f16", name: ", BGK, with the force in 16-bit storage" },
+  { collision: "bgk", forced: true, name: ", BGK, with the force" },
+  {
+    collision: "bgk",
+    forced: true,
+    precision: "f16",
+    name: ", BGK, with the force in 16-bit storage",
+  },
   { collision: "cascaded", name: ", cascaded," },
-  { collision: "cascaded", g: G, external: true, name: ", cascaded, with both forces" },
+  { collision: "cascaded", forced: true, external: true, name: ", cascaded, with both forces" },
 ];
 
 for (const scheme of SCHEMES) {
-  for (const { collision, g, external, precision, name } of VARIANTS) {
+  for (const { collision, forced, external, precision, name } of VARIANTS) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
       if (precision === "f16" && !device.features.has("shader-f16")) {
@@ -143,7 +155,7 @@ for (const scheme of SCHEMES) {
         omega: OMEGA,
         collision,
         rates: RATES,
-        g,
+        phase: forced ? PHASE : undefined,
         external: field?.map((v) => v / 2),
       };
       const lattice = await createCollideStream(device, DIMS, scheme, {
@@ -160,7 +172,7 @@ for (const scheme of SCHEMES) {
       const lastFlow = flowOf(cpu, DIMS, options);
       cpu = collideAndStream(cpu, DIMS, options);
       expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name} 10 steps`);
-      if (g !== undefined || external) {
+      if (forced || external) {
         if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
         const flow = await readFloats(device, lattice.flow);
         expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);
@@ -182,8 +194,8 @@ Deno.test("both kernels conserve mass and momentum over many steps on a larger g
   const before = totals(start, cells);
   for (const scheme of SCHEMES) {
     for (const collision of /** @type {const} */ (["bgk", "cascaded"])) {
-      for (const g of [undefined, G]) {
-        const options = { omega: OMEGA, collision, rates: RATES, g };
+      for (const phase of [undefined, PHASE]) {
+        const options = { omega: OMEGA, collision, rates: RATES, phase };
         const lattice = await createCollideStream(device, dims, scheme, options);
         lattice.upload(start);
         const after = totals(await run(device, lattice, 501), cells);
@@ -191,7 +203,9 @@ Deno.test("both kernels conserve mass and momentum over many steps on a larger g
         const drift = Math.max(...after.map((v, k) => Math.abs(v - before[k]))) / before[0];
         if (!(drift < 1e-5)) {
           throw new Error(
-            `${scheme}, ${collision}, G ${g}: mass or momentum drifted by ${drift} of the mass ` +
+            `${scheme}, ${collision}, force ${
+              phase ? "on" : "off"
+            }: mass or momentum drifted by ${drift} of the mass ` +
               "in 501 steps",
           );
         }

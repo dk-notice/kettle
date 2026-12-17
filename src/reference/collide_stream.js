@@ -17,7 +17,13 @@
 
 import { centralEquilibrium, collideCentral, MOMENTS, ratesFor } from "../physics/cascaded.js";
 import { C, equilibrium, Q } from "../physics/d3q19.js";
-import { guoSource, interactionWeight, psiStandIn } from "../physics/pseudopotential.js";
+import {
+  consistencyEta,
+  G,
+  guoSource,
+  interactionWeight,
+  psi as psiOf,
+} from "../physics/pseudopotential.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
@@ -25,7 +31,8 @@ import { guoSource, interactionWeight, psiStandIn } from "../physics/pseudopoten
  * What a step computes, as the GPU kernel's options (src/sim/collide_stream.js) set it.
  * @typedef {object} StepOptions
  * @property {number} omega shear relaxation rate, 1/tau
- * @property {number} [g] pseudopotential interaction strength G; 0 or absent for no force
+ * @property {import("../physics/pseudopotential.js").Phase} [phase] the fluid, temperature and
+ *   sigma of the pseudopotential force; absent for no force
  * @property {"bgk" | "cascaded"} [collision] "cascaded" unless given
  * @property {Partial<Omit<import("../physics/cascaded.js").Rates, "shear">>} [rates] the cascaded
  *   collision's other rates, 1 unless given
@@ -46,19 +53,23 @@ function shifted({ nx, ny, nz }, n, dx, dy, dz) {
 /**
  * Density and the total force on every cell, from post-stream populations: the pseudopotential
  * force F = -G psi(x) sum_i w_i psi(x + c_i) c_i (Shan & Chen 1993; Li et al. 2016 review, Eq. 75)
- * plus the external force.
+ * plus the external force; and the consistency term eta of the pseudopotential force (Fei et al.
+ * 2020, Eq. 15), which the cascaded collision adds.
  * @param {ArrayLike<number>} f @param {Dims} dims @param {StepOptions} options
- * @returns {{ rho: Float64Array, force: Float64Array }} force as [fx, fy, fz] per cell
+ * @returns {{ rho: Float64Array, force: Float64Array, eta: Float64Array }} force as
+ *   [fx, fy, fz] per cell
  */
-function densityAndForce(f, dims, { g = 0, external }) {
+function densityAndForce(f, dims, { phase, external, omega, rates }) {
   const cells = dims.nx * dims.ny * dims.nz;
   const rho = new Float64Array(cells);
   for (let i = 0; i < Q; i++) {
     for (let n = 0; n < cells; n++) rho[n] += f[i * cells + n];
   }
   const force = new Float64Array(3 * cells);
-  if (g !== 0) {
-    const psi = rho.map(psiStandIn);
+  const eta = new Float64Array(cells);
+  if (phase) {
+    const psi = rho.map((r) => psiOf(r, phase));
+    const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
         const [cx, cy, cz] = C[i];
@@ -67,7 +78,15 @@ function densityAndForce(f, dims, { g = 0, external }) {
         force[3 * n + 1] += p * cy;
         force[3 * n + 2] += p * cz;
       }
-      for (let k = 0; k < 3; k++) force[3 * n + k] *= -g * psi[n];
+      for (let k = 0; k < 3; k++) force[3 * n + k] *= -G * psi[n];
+      eta[n] = consistencyEta(
+        phase.sigma ?? 0,
+        force[3 * n],
+        force[3 * n + 1],
+        force[3 * n + 2],
+        psi[n],
+        bulk,
+      );
     }
   }
   if (external) {
@@ -75,7 +94,7 @@ function densityAndForce(f, dims, { g = 0, external }) {
       for (let k = 0; k < 3; k++) force[3 * n + k] += external[4 * n + k];
     }
   }
-  return { rho, force };
+  return { rho, force, eta };
 }
 
 /**
@@ -83,8 +102,7 @@ function densityAndForce(f, dims, { g = 0, external }) {
  * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26; Fei 2018, Eq. 9).
  * @param {ArrayLike<number>} f post-stream populations
  * @param {Dims} dims
- * @param {StepOptions | { omega?: number, g?: number, external?: ArrayLike<number> }} [options]
- *   the forces; none if absent
+ * @param {StepOptions | { external?: ArrayLike<number> }} [options] the forces; none if absent
  * @returns {Float32Array}
  */
 export function flowOf(f, dims, options = {}) {
@@ -150,11 +168,12 @@ function centralMatrix(ux, uy, uz) {
  * @param {number} rho @param {number} ux @param {number} uy @param {number} uz
  * @param {[number, number, number]} force
  * @param {import("../physics/cascaded.js").Rates} rates
+ * @param {number} eta the pseudopotential force's consistency term
  * @returns {number[]} post-collision populations
  */
-function collideCascaded(fCell, rho, ux, uy, uz, force, rates) {
+function collideCascaded(fCell, rho, ux, uy, uz, force, rates, eta) {
   const k = centralMatrix(ux, uy, uz).map((row) => row.reduce((s, v, i) => s + v * fCell[i], 0));
-  const post = collideCentral(k, rho, force, rates);
+  const post = collideCentral(k, rho, force, rates, eta);
   return solve(centralMatrix(ux, uy, uz), post);
 }
 
@@ -170,7 +189,8 @@ export function cascadedEquilibrium(rho, ux, uy, uz) {
 
 /**
  * One time step: collide every cell (BGK with Guo's forcing term, Li et al. 2016 review, Eq. 25;
- * or cascaded with Fei 2018's consistent forcing), then stream each population to the neighbour
+ * or cascaded with Fei 2018's consistent forcing and, for the pseudopotential force, Fei et al.
+ * 2020's consistency term; BGK has no such term), then stream each population to the neighbour
  * in its direction, wrapping round the grid's edges.
  * @param {Float32Array} f post-stream populations before the step
  * @param {Dims} dims grid size
@@ -182,14 +202,14 @@ export function collideAndStream(f, dims, options) {
   const rates = ratesFor(omega, options.rates);
   const cells = dims.nx * dims.ny * dims.nz;
   const flow = flowOf(f, dims, options);
-  const { force } = densityAndForce(f, dims, options);
+  const { force, eta } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
   for (let n = 0; n < cells; n++) {
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];
     const fx = force[3 * n], fy = force[3 * n + 1], fz = force[3 * n + 2];
     const fCell = Array.from({ length: Q }, (_, i) => f[i * cells + n]);
     const post = collision === "cascaded"
-      ? collideCascaded(fCell, rho, ux, uy, uz, [fx, fy, fz], rates)
+      ? collideCascaded(fCell, rho, ux, uy, uz, [fx, fy, fz], rates, eta[n])
       : fCell.map((fi, i) =>
         fi + omega * (equilibrium(i, rho, ux, uy, uz) - fi) +
         (1 - omega / 2) * guoSource(i, ux, uy, uz, fx, fy, fz)

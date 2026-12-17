@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 2b done; step 3 is next.
+**Status:** steps 0 to 2b done; step 3a is next.
 
 # Part 1 — a boiling kettle
 
@@ -27,19 +27,29 @@ reviewing the physics to approve. Until then, steps are built and tested with th
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 3 — A static droplet
+### 3a — The force and the flat slab
 
-- Pseudopotential force with thermodynamic-consistency forcing and surface-tension tuning (Li,
-  Luo & Li 2013; Li & Luo 2013; in the cascaded form of Fei 2018 and Gabbana et al. 2025), its ψ
-  from the Peng-Robinson equation of state (step 2b, `src/physics/peng_robinson.js`) in place of
-  step 1b's stand-in.
-- Tests: flat-slab coexistence densities against Maxwell (*proposed:* liquid within 2%, vapor
-  within 5%); Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near zero; gives the
-  surface tension); mass drift (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps); the droplet round
-  within one cell.
+Step 3 split in two (recommended, owner OK'd, 2026-12-17): the force first, checked where the
+answer is known exactly, then the droplet.
+
+- Pseudopotential force with thermodynamic-consistency forcing (Li, Luo & Li 2013, in the cascaded
+  form of Fei et al. 2020 and Gabbana et al. 2025: one tuning number, σ), its ψ from the
+  Peng-Robinson equation of state (step 2b, `src/physics/peng_robinson.js`) in place of step 1b's
+  stand-in. The temperature is one value for the whole grid until step 7.
+- Test: flat-slab coexistence densities against Maxwell at 0.86 Tc (*proposed:* liquid within 2%,
+  vapor within 5%); other temperatures reported without a mark, since σ is tuned at 0.86 Tc.
+- The owner sees: the validation report.
+
+### 3b — A static droplet
+
+- Tests, on step 3a's force: Laplace law over R = 15–40 (*proposed:* R² > 0.99, intercept near
+  zero; gives the surface tension, which Fei et al. 2020 publish as 0.066); mass drift
+  (*proposed:* < 1×10⁻⁶ relative over 10⁵ steps); the droplet round within one cell.
 - Spurious currents in two tiers: at the published settings (ν = 0.1), *proposed* max |u| <
-  1×10⁻³ at 0.86 Tc, reproducing the papers; at the operating viscosity, a mark the reviewing
-  engineer sets once the first numbers are in (Gemini suggested 3–5×10⁻³).
+  2×10⁻³ at 0.86 Tc, against the 1.8×10⁻³ Fei et al. 2020 report with this collision
+  (recommended, owner OK'd, 2026-12-17; the mark was 1×10⁻³, from the 7×10⁻⁴ Li, Yu & Luo 2022
+  report with MRT, which the report page also shows); at the operating viscosity, a mark the
+  reviewing engineer sets once the first numbers are in (Gemini suggested 3–5×10⁻³).
 - The owner sees: the validation report.
 
 ### 4 — Renderer v1
@@ -77,6 +87,9 @@ the thermal coupling.
   the report shows, for the engineer to judge.
 - Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
   published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
+- Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
+  than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
+  Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
 - **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
   can be stable where a moving interface isn't.
 

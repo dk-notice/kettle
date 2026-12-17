@@ -27,6 +27,13 @@ struct Params {
   omega_fourth: f32,
   // Factor on the external force field, so a test can vary it in time without rewriting it.
   external_scale: f32,
+  // The Peng-Robinson pressure at the grid's temperature (pressureConstants in
+  // src/physics/pseudopotential.js): p = rho rt / (1 - b rho) - a_alpha rho² / (1 + 2 b rho - b² rho²).
+  rt: f32,
+  a_alpha: f32,
+  b: f32,
+  // Tunes the coexisting densities towards the Maxwell construction (Fei et al. 2020, Eq. 15).
+  sigma: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -48,10 +55,13 @@ override EXTERNAL: bool = false;
 override ANY_FORCE: bool = FORCED || EXTERNAL;
 override EVEN: bool = true;
 
-// Stand-in pseudopotential (Shan & Chen 1993), as src/physics/pseudopotential.js: step 3 brings
-// the Peng-Robinson one.
+// The pseudopotential that gives the lattice the Peng-Robinson pressure, as psi in
+// src/physics/pseudopotential.js: sqrt(2 (p_EOS - rho cs²) / G) (Fei et al. 2020, Eq. 13).
 fn psi_of(rho: f32) -> f32 {
-  return 1.0 - exp(-rho);
+  let b_rho = params.b * rho;
+  let p = rho * params.rt / (1.0 - b_rho)
+    - params.a_alpha * rho * rho / (1.0 + 2.0 * b_rho - b_rho * b_rho);
+  return sqrt(max(0.0, 2.0 * (p - rho / 3.0) / params.g));
 }
 
 // Collide one cell's post-stream populations in place.
@@ -59,9 +69,14 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
   let m = moments(*f);
   let rho = m.x;
   var force = vec3f(0.0);
+  var eta = 0.0;
   if (FORCED) {
     // Li et al. 2016 review, Eq. 75.
-    force = -params.g * psi[c.n] * interaction(c);
+    let s = interaction(c);
+    force = -params.g * psi[c.n] * s;
+    // The consistency term (Fei et al. 2020, Eq. 15): 2 sigma |F|² / (psi² (1/s_b - 1/2)), where
+    // |F|² / psi² is G² |s|², so no division by a psi that may be zero. Cascaded only.
+    eta = 2.0 * params.sigma * params.g * params.g * dot(s, s) / (1.0 / params.omega_bulk - 0.5);
   }
   if (EXTERNAL) {
     force += params.external_scale * external_force[c.n].xyz;
@@ -70,7 +85,7 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
   if (ANY_FORCE) {
     flow[c.n] = vec4f(u, rho);
   }
-  relax(f, rho, u, force);
+  relax(f, rho, u, force, eta);
 }
 
 // Two buffers, pull: each cell gathers what its neighbours sent it last step from `src`, collides,
