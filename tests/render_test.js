@@ -13,7 +13,7 @@ import {
   rayThrough,
   zoom,
 } from "../src/render/camera.js";
-import { createSurfaceRenderer, depthRange } from "../src/render/surface.js";
+import { createSurfaceRenderer, depthRange, REFRACTIVE_INDEX } from "../src/render/surface.js";
 import { readBytes, readFloats } from "../src/sim/readback.js";
 
 /**
@@ -43,6 +43,48 @@ async function picture(device, width, height, draw) {
   buffer.destroy();
   texture.destroy();
   return (col, row) => floats.subarray(row * bytesPerRow / 4 + 4 * col).subarray(0, 4);
+}
+
+/**
+ * A renderer for a sphere of liquid density in a box of vapor: a tanh profile 5 cells wide (the
+ * simulation's interface is about 4), so the half-density surface sampled on the grid lies within
+ * a small fraction of a cell of the radius.
+ * @param {GPUDevice} device
+ * @param {number} n the box's edge in cells @param {number} R the sphere's radius in cells
+ */
+async function sphereRenderer(device, n, R) {
+  const centre = n / 2, inside = 6.5, outside = 0.38;
+  const dims = { nx: n, ny: n, nz: n };
+  const field = new Float32Array(4 * n ** 3);
+  for (let z = 0; z < n; z++) {
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        // Cell x's value sits at x + 0.5.
+        const r = Math.hypot(x + 0.5 - centre, y + 0.5 - centre, z + 0.5 - centre);
+        field[4 * (x + n * (y + n * z)) + 3] = 0.5 * (inside + outside) -
+          0.5 * (inside - outside) * Math.tanh(2 * (r - R) / 5);
+      }
+    }
+  }
+  const density = device.createBuffer({
+    size: field.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(density, 0, field);
+  const renderer = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 0.5 * (inside + outside),
+    format: "rgba32float",
+  });
+  return {
+    dims,
+    renderer,
+    end() {
+      renderer.destroy();
+      density.destroy();
+    },
+  };
 }
 
 Deno.test("the orbit camera keeps its distance, looks at its target, and stops short of the poles and the zoom limits", () => {
@@ -90,40 +132,16 @@ Deno.test("the orbit camera keeps its distance, looks at its target, and stops s
 Deno.test("a sphere of density is drawn where geometry puts it: its outline, its depth and its surface direction", async () => {
   // The reference is exact geometry: a ray meets a sphere of radius R at distance
   // -b - sqrt(b² - |o - c|² + R²), with b = (o - c)·d, and the surface there faces along the
-  // radius. The field is a tanh profile 5 cells wide (the simulation's interface is about 4), so
-  // the half-density surface sampled on the grid lies within a small fraction of a cell of R.
+  // radius.
   const { device } = await openGpu();
-  const n = 48, R = 14, centre = n / 2, inside = 6.5, outside = 0.38;
-  const dims = { nx: n, ny: n, nz: n };
-  const field = new Float32Array(4 * n ** 3);
-  for (let z = 0; z < n; z++) {
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) {
-        // Cell x's value sits at x + 0.5.
-        const r = Math.hypot(x + 0.5 - centre, y + 0.5 - centre, z + 0.5 - centre);
-        field[4 * (x + n * (y + n * z)) + 3] = 0.5 * (inside + outside) -
-          0.5 * (inside - outside) * Math.tanh(2 * (r - R) / 5);
-      }
-    }
-  }
-  const density = device.createBuffer({
-    size: field.byteLength,
-    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
-  });
-  device.queue.writeBuffer(density, 0, field);
-  const renderer = await createSurfaceRenderer(device, {
-    dims,
-    density,
-    threshold: 0.5 * (inside + outside),
-    format: "rgba32float",
-  });
+  const n = 48, R = 14, centre = n / 2;
+  const { dims, renderer, end } = await sphereRenderer(device, n, R);
   // Off every axis, so no error hides behind a symmetry.
   const camera = orbit(cameraFor(dims), 0.7, 0.3);
   const size = 64;
   const depth = await picture(device, size, size, (t) => renderer.draw(t, camera, "depth", 1));
   const normals = await picture(device, size, size, (t) => renderer.draw(t, camera, "normals", 1));
-  renderer.destroy();
-  density.destroy();
+  end();
   device.destroy();
 
   const { near, far } = depthRange(camera, dims);
@@ -171,6 +189,68 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   // 0.999: within 2.6 degrees of the radius.
   if (worstNormal < 0.999) {
     throw new Error(`a surface direction has cosine ${worstNormal} with the radius, expected 1`);
+  }
+});
+
+Deno.test("light bends into a sphere of liquid as Snell's law says, and the glass view draws it on the flat backdrop", async () => {
+  // The reference is exact: a ray meeting a sphere of radius R at angle i to the radius bends to
+  // angle r, with sin i = n sin r (Snell), and then runs 2 R cos r through the sphere.
+  const { device } = await openGpu();
+  const n = 48, R = 14, centre = n / 2;
+  const { dims, renderer, end } = await sphereRenderer(device, n, R);
+  const camera = orbit(cameraFor(dims), 0.7, 0.3);
+  const size = 64;
+  const thickness = await picture(
+    device,
+    size,
+    size,
+    (t) => renderer.draw(t, camera, "thickness", 1),
+  );
+  const glass = await picture(device, size, size, (t) => renderer.draw(t, camera, "glass", 1));
+  end();
+  device.destroy();
+
+  const diagonal = Math.hypot(n, n, n);
+  let onSphere = 0, worst = 0;
+  /** @type {Float32Array | null} */
+  let backdrop = null;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin, direction: d } = rayThrough(
+        camera,
+        (col + 0.5) / size * 2 - 1,
+        1 - (row + 0.5) / size * 2,
+        1,
+      );
+      const o = origin.map((v) => v - centre);
+      const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
+      const color = glass(col, row);
+      if (!color.every((v) => v >= 0 && v <= 1)) {
+        throw new Error(`pixel ${col},${row}: the glass view drew ${[...color]}, not a color`);
+      }
+      // The box's outline is drawn over the backdrop, so compare only rays that miss the box.
+      if (miss > 0.5 * diagonal) {
+        backdrop ??= color;
+        if (color.some((v, k) => v !== /** @type {Float32Array} */ (backdrop)[k])) {
+          throw new Error(`pixel ${col},${row}: the backdrop is not one flat color`);
+        }
+      }
+      // Near the outline the ray grazes the surface, where a small error in the surface's
+      // direction moves the path most: leave the outermost two cells out.
+      if (miss < R - 2) {
+        onSphere++;
+        const sinInside = miss / R / REFRACTIVE_INDEX;
+        const expected = 2 * R * Math.sqrt(1 - sinInside ** 2);
+        worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected));
+      }
+    }
+  }
+  if (onSphere < 100 || !backdrop) {
+    throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
+  }
+  if (worst > 0.25) {
+    throw new Error(`a path through the sphere is off by ${worst} cells, expected under 0.25`);
   }
 });
 

@@ -1,17 +1,27 @@
-// Creates and runs the surface renderer (surface.wgsl): one full-picture triangle whose fragment
-// shader raymarches a density field the simulation wrote. It reads that buffer and never writes it.
+// Creates and runs the surface renderer (surface.wgsl, with the studio's light from studio.wgsl):
+// one full-picture triangle whose fragment shader raymarches a density field the simulation wrote.
+// It reads that buffer and never writes it.
 
 import { cameraFrame } from "./camera.js";
 
 /**
- * What the renderer draws: the lit surface, or one of the debug views. "normals" colors each
- * point by the surface's direction (red, green, blue for x, y, z, as 0.5 + 0.5 n); "depth" by its
- * distance from the camera (white nearest; depthRange gives the scale).
- * @typedef {"shaded" | "normals" | "depth"} ViewMode
+ * What the renderer draws: the liquid as clear glass in the studio, or one of the debug views.
+ * "shaded" is the surface plainly lit; "normals" colors each point by the surface's direction
+ * (red, green, blue for x, y, z, as 0.5 + 0.5 n); "depth" by its distance from the camera (white
+ * nearest; depthRange gives the scale); "thickness" by how far the ray runs inside the liquid, as
+ * a share of the grid's diagonal.
+ * @typedef {"glass" | "shaded" | "normals" | "depth" | "thickness"} ViewMode
  */
 
+/** The order is the shader's: a mode's place here is its MODE_ number in surface.wgsl. */
 /** @type {ReadonlyArray<ViewMode>} */
-export const VIEW_MODES = ["shaded", "normals", "depth"];
+export const VIEW_MODES = ["glass", "shaded", "normals", "depth", "thickness"];
+
+/**
+ * The liquid's refractive index: water's. A look, not a property of the model fluid, which has
+ * none.
+ */
+export const REFRACTIVE_INDEX = 1.33;
 
 /**
  * The distances the depth view shows as white and as black: the nearest and farthest the grid
@@ -36,7 +46,9 @@ export function depthRange(camera, { nx, ny, nz }) {
  * @param {GPUTextureFormat} scene.format the format of the pictures drawn into
  */
 export async function createSurfaceRenderer(device, { dims, density, threshold, format }) {
-  const code = await (await fetch(new URL("surface.wgsl", import.meta.url))).text();
+  const wgsl = async (/** @type {string} */ file) =>
+    await (await fetch(new URL(file, import.meta.url))).text();
+  const code = await wgsl("studio.wgsl") + "\n\n" + await wgsl("surface.wgsl");
   const module = device.createShaderModule({ code });
   const pipeline = await device.createRenderPipelineAsync({
     layout: "auto",
@@ -74,7 +86,7 @@ export async function createSurfaceRenderer(device, { dims, density, threshold, 
       floats.set([...up, threshold], 8);
       floats.set(forward, 12);
       new Uint32Array(data)[15] = VIEW_MODES.indexOf(mode);
-      floats.set([dims.nx, dims.ny, dims.nz, near, far], 16);
+      floats.set([dims.nx, dims.ny, dims.nz, near, far, REFRACTIVE_INDEX], 16);
       device.queue.writeBuffer(uniforms, 0, data);
 
       const encoder = device.createCommandEncoder();
