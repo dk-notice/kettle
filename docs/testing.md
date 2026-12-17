@@ -72,3 +72,4 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
+- `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
