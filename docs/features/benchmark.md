@@ -4,8 +4,9 @@
 
 Times the simulation's kernels on cubes of fluid at rest, from 16³ to 256³ cells:
 
-- collide-and-stream, two-buffer and Esoteric Pull, each plain (BGK), with the pseudopotential
-  force, and with the force in 16-bit storage ([collide-and-stream.md](collide-and-stream.md));
+- collide-and-stream, two-buffer and Esoteric Pull, each with BGK plain, with the pseudopotential
+  force, and with the force in 16-bit storage, and with the cascaded collision and the force (the
+  simulation's own kernel) ([collide-and-stream.md](collide-and-stream.md));
 - the temperature update as a D3Q7 lattice and as a finite-difference field
   ([temperature.md](temperature.md)).
 

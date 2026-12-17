@@ -37,32 +37,47 @@ const G = -1.0;
 const KAPPA = 0.1;
 
 /**
- * The collide-and-stream rows of one streaming scheme: as in step 1a, with the force pass, and with
- * the force pass in 16-bit storage.
+ * The collide-and-stream rows of one streaming scheme: BGK as in step 1 (plain, with the
+ * pseudopotential force pass, and with the force in 16-bit storage), then the cascaded collision
+ * with the force, the simulation's own kernel.
  * @param {import("../sim/collide_stream.js").Scheme} scheme
  * @returns {Kernel[]}
  */
 function flowKernels(scheme) {
   return [
     {
-      name: scheme,
+      name: `${scheme}, BGK`,
       part: "flow",
       largestBufferPerCell: Q * 4,
-      create: (device, dims) => createCollideStream(device, dims, scheme, { omega: OMEGA }),
+      create: (device, dims) =>
+        createCollideStream(device, dims, scheme, { omega: OMEGA, collision: "bgk" }),
     },
     {
-      name: `${scheme} + force`,
+      name: `${scheme} + force, BGK`,
       part: "flow",
       largestBufferPerCell: Q * 4,
-      create: (device, dims) => createCollideStream(device, dims, scheme, { omega: OMEGA, g: G }),
+      create: (device, dims) =>
+        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, collision: "bgk" }),
     },
     {
-      name: `${scheme} + force, 16-bit`,
+      name: `${scheme} + force, BGK, 16-bit`,
       part: "flow",
       largestBufferPerCell: Q * 2,
       f16: true,
       create: (device, dims) =>
-        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, precision: "f16" }),
+        createCollideStream(device, dims, scheme, {
+          omega: OMEGA,
+          g: G,
+          collision: "bgk",
+          precision: "f16",
+        }),
+    },
+    {
+      name: `${scheme} + force, cascaded`,
+      part: "flow",
+      largestBufferPerCell: Q * 4,
+      create: (device, dims) =>
+        createCollideStream(device, dims, scheme, { omega: OMEGA, g: G, collision: "cascaded" }),
     },
   ];
 }

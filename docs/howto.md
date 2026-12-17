@@ -348,7 +348,8 @@ Nothing is removed without the owner's OK.
 
 - **Physics validation:** at the end of every step that changes the physics, and at each batch
   end, `scripts/test.sh validation`. Every suite must pass with the pass marks in
-  `docs/plan.md`; its report is regenerated and its numbers go in the merge commit's message.
+  `docs/plan.md`; its report (`docs/validation/`) is regenerated and committed, and its numbers
+  go in the merge commit's message.
 
 ## Project additions
 

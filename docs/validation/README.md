@@ -1,0 +1,13 @@
+# Physics validation report
+
+Results of the physics validation suites (`tests/validation/`), rewritten by
+`scripts/test.sh validation` at the end of every step that changes the physics. All values are in
+lattice units unless stated. Pass marks marked *proposed* await the reviewing engineer's approval:
+a step's marks are in its section of `docs/plan.md` while it is ahead, and in `docs/testing.md`,
+"Opt-in tests", once it is built (sources in `research/validation.md`).
+
+| Page | Step | What it checks |
+|---|---|---|
+| [One-phase flow](one-phase-flow.md) | 2a | Viscosity (Taylor-Green decay) and forced velocity profile (Kolmogorov flow) with the cascaded collision |
+
+How the report is made: [docs/features/validation-report.md](../features/validation-report.md).

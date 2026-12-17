@@ -8,9 +8,9 @@ import { DEFAULT_GRAVITY, realSpeedTable } from "../src/commands/real_speed.js";
 const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 const DEFAULT_SIZES = [32, 64, 128];
-/** The real-speed table's kernels at first: the fastest of each part in Chrome on the M4 Max
- * that can meet the physics (docs/features/real-speed.md). */
-const DEFAULT_FLOW = "esoteric-pull + force";
+/** The real-speed table's kernels at first: the ones the simulation uses
+ * (docs/features/real-speed.md). */
+const DEFAULT_FLOW = "esoteric-pull + force, cascaded";
 const DEFAULT_TEMPERATURE = "temperature, finite difference";
 
 /**

@@ -60,8 +60,8 @@ The conversions are in `src/physics/lattice_units.js`.
 ## Known limits
 
 - The table assumes cubes; the kettle's column will be taller than it is wide (step 8).
-- The kernels are cost stand-ins (BGK, the stand-in ψ, no latent-heat term). The finished step
-  adds the cascaded collision (step 2, expected to cost little: the cost is memory traffic) and
+- The kernels are partly cost stand-ins (the stand-in ψ, no latent-heat term). The cascaded
+  collision (step 2a) runs at BGK's speed, so it changes nothing here. Still to come:
   the latent-heat term (step 7, which reads the neighbours' velocities).
 - Lattice viscosity 0.1 is the papers' value; the lowest stable value is measured in step 6, and
   lowering it brings the viscosity down in proportion.

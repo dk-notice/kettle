@@ -12,8 +12,14 @@ what it describes.
 - **Distribution functions:** the 19 (or 7) numbers each cell holds, one per direction.
 - **Collision, streaming:** the two halves of a time step: relax a cell's numbers towards
   equilibrium, then move each to the neighbour in its direction.
-- **MRT, cascaded:** collision models that relax different moments of the distribution at
-  different rates; more stable than the simplest (BGK) at low viscosity.
+- **BGK, MRT, cascaded:** collision models. BGK relaxes all 19 numbers at one rate; MRT and
+  cascaded relax different moments of them at different rates, which is more stable at low
+  viscosity. The simulation uses cascaded; BGK stays for speed comparisons.
+- **Moments, central moments:** sums over a cell's 19 numbers weighted by powers of the lattice
+  velocities (density, momentum, stress and higher). Central moments use the velocities relative
+  to the fluid's own velocity; the cascaded collision relaxes these.
+- **Validation report:** the pages the physics validation suites write to `docs/validation/`, for
+  an engineer to check the physics ([validation-report.md](features/validation-report.md)).
 - **Pseudopotential:** the force between neighbouring cells that makes the fluid separate into
   liquid and vapor. It needs every cell's density first, so a step with it is two passes: a
   density pass, then collide-and-stream.
@@ -42,13 +48,13 @@ what it describes.
 
 | Folder | Holds |
 |---|---|
-| `src/physics/` | The D3Q19 and D3Q7 velocity sets, the pseudopotential and forcing term, lattice-unit conversion; the equation of state from step 2 |
+| `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion; the equation of state from step 2b |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
 | `src/render/` | The raymarching renderer (from step 4) |
 | `src/commands/` | The actions a user can take (open the GPU, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The page, its local server (`serve.js`) and the headless benchmark runner; the page and the runner call commands only |
-| `tests/` | Fast tests; `tests/validation/` holds the slow physics suites |
+| `tests/` | Fast tests; `tests/validation/` holds the slow physics suites, which write `docs/validation/` |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |
 | `scripts/` | The test wrapper and the workflow's guards and checks |
 

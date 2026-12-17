@@ -13,7 +13,7 @@ The full log is `build/test.log`.
 - **GPU against CPU:** each GPU kernel compared with its CPU copy (`src/reference/`) on a tiny grid.
 - **Physics validation** (`tests/validation/`): slow suites that compare the simulation with
   theory and published results, run at the end of each physics step; they write the report for
-  the engineer reviewing the physics (from step 2).
+  the engineer reviewing the physics, in `docs/validation/`.
 
 ## What each area's tests cover
 
@@ -22,13 +22,17 @@ The full log is `build/test.log`.
   what a layer does with what it imports (that the renderer never writes simulation buffers, say).
 - **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
   buffer. Checks the machine, not the code.
-- **Collide and stream** (`tests/collide_stream_test.js`): each scheme, plain, with the force, and
-  with the force in 16-bit storage, matches the CPU copy on an uneven 7×5×4 grid after an odd and
-  an even number of steps (both halves of Esoteric Pull's pattern); with the force, the flow field
-  matches too. Both schemes conserve mass and momentum over 501 steps, with and without the force.
-  Runs only in Deno's WebGPU: Chrome's shader compiler was checked by hand, once each in steps 1a
-  and 1b. Not checked: speed, grids larger than 24×20×16, or that the force separates phases
-  (its ψ is a stand-in until step 2).
+- **Collide and stream** (`tests/collide_stream_test.js`): each scheme matches the CPU copy on an
+  uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
+  pattern): BGK plain, with the force and with the force in 16-bit storage; cascaded plain and
+  with both forces (the pseudopotential and an external field at half scale), with its bulk,
+  third and fourth rates set apart from 1. With a force, the flow field matches too. The
+  cascaded CPU copy takes a different route from the GPU (central moments from their definition,
+  a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
+  them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
+  without the force. Runs only in Deno's WebGPU: Chrome's shader compiler was checked by hand,
+  once each in steps 1a, 1b and 2a. Not checked: speed, grids larger than 24×20×16, or that the
+  force separates phases (its ψ is a stand-in until step 3).
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
   equation (step 7), or a temperature update reading the flow field a collide-and-stream kernel
@@ -47,7 +51,12 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`. None yet (from step 2).
+- **Physics validation:** `scripts/test.sh validation`, about 6 seconds on the M4 Max.
+  - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
+    cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
+    profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
+    without a pass mark. Not checked: walls, two phases, or stability in sharp flows (steps 5, 3
+    and 6).
 
 
 ## Removed with the owner's OK
@@ -63,3 +72,4 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
+- `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)

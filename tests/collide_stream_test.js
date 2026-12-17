@@ -99,15 +99,36 @@ const TOLERANCE = 1e-5;
 // ten steps it stays well under 3e-3, while a population sent the wrong way is off by about 1e-2.
 const TOLERANCE_F16 = 3e-3;
 
-/** @type {Array<{ g?: number, precision?: "f32" | "f16", name: string }>} */
+// Rates other than 1 for the cascaded collision's bulk, third and fourth moments, so a rate read
+// from the wrong place or applied to the wrong moment shows.
+const RATES = { bulk: 1.2, third: 1.1, fourth: 0.9 };
+
+/**
+ * An external force that differs in every cell and component, [fx, fy, fz, unused] per cell.
+ * @param {number} cells @returns {Float32Array}
+ */
+function externalForce(cells) {
+  const e = new Float32Array(4 * cells);
+  for (let n = 0; n < cells; n++) {
+    for (let k = 0; k < 3; k++) e[4 * n + k] = 1e-3 * Math.sin(0.7 * n + 2.1 * k);
+  }
+  return e;
+}
+
+/**
+ * @type {Array<{ collision: "bgk" | "cascaded", g?: number, external?: boolean,
+ *   precision?: "f32" | "f16", name: string }>}
+ */
 const VARIANTS = [
-  { name: "" },
-  { g: G, name: " with the force" },
-  { g: G, precision: "f16", name: " with the force in 16-bit storage" },
+  { collision: "bgk", name: ", BGK," },
+  { collision: "bgk", g: G, name: ", BGK, with the force" },
+  { collision: "bgk", g: G, precision: "f16", name: ", BGK, with the force in 16-bit storage" },
+  { collision: "cascaded", name: ", cascaded," },
+  { collision: "cascaded", g: G, external: true, name: ", cascaded, with both forces" },
 ];
 
 for (const scheme of SCHEMES) {
-  for (const { g, precision, name } of VARIANTS) {
+  for (const { collision, g, external, precision, name } of VARIANTS) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
       if (precision === "f16" && !device.features.has("shader-f16")) {
@@ -116,20 +137,30 @@ for (const scheme of SCHEMES) {
       }
       const tolerance = precision === "f16" ? TOLERANCE_F16 : TOLERANCE;
       const start = lumpyStart(DIMS);
-      const lattice = await createCollideStream(device, DIMS, scheme, {
+      // The external force at half strength, so the scale is checked too.
+      const field = external ? externalForce(DIMS.nx * DIMS.ny * DIMS.nz) : undefined;
+      const options = {
         omega: OMEGA,
+        collision,
+        rates: RATES,
         g,
+        external: field?.map((v) => v / 2),
+      };
+      const lattice = await createCollideStream(device, DIMS, scheme, {
+        ...options,
+        external: field,
         precision,
       });
-      lattice.upload(start);
+      lattice.upload(start); // sets the scale back to 1
+      if (field) lattice.setExternalScale(0.5);
       let cpu = start;
-      for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, OMEGA, g);
-      expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name}, 9 steps`);
+      for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, options);
+      expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name} 9 steps`);
       // The flow field holds the velocity and density of the last step's collision.
-      const lastFlow = flowOf(cpu, DIMS, g);
-      cpu = collideAndStream(cpu, DIMS, OMEGA, g);
-      expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name}, 10 steps`);
-      if (g !== undefined) {
+      const lastFlow = flowOf(cpu, DIMS, options);
+      cpu = collideAndStream(cpu, DIMS, options);
+      expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name} 10 steps`);
+      if (g !== undefined || external) {
         if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
         const flow = await readFloats(device, lattice.flow);
         expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);
@@ -140,9 +171,9 @@ for (const scheme of SCHEMES) {
   }
 }
 
-Deno.test("both kernels conserve mass and momentum over many steps on a larger grid, with and without the force", async () => {
-  // Periodic BGK conserves both exactly, and the pseudopotential force sums to zero over a
-  // periodic grid; float32 rounding drifts them only slightly. A population lost, doubled or
+Deno.test("both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force", async () => {
+  // Both collisions conserve both exactly on a periodic grid, and the pseudopotential force sums
+  // to zero over it; float32 rounding drifts them only slightly. A population lost, doubled or
   // overwritten by a race in the in-place scheme changes them far more.
   const dims = { nx: 24, ny: 20, nz: 16 };
   const cells = dims.nx * dims.ny * dims.nz;
@@ -150,18 +181,22 @@ Deno.test("both kernels conserve mass and momentum over many steps on a larger g
   const start = lumpyStart(dims);
   const before = totals(start, cells);
   for (const scheme of SCHEMES) {
-    for (const g of [undefined, G]) {
-      const lattice = await createCollideStream(device, dims, scheme, { omega: OMEGA, g });
-      lattice.upload(start);
-      const after = totals(await run(device, lattice, 501), cells);
-      // Relative to the total mass: the momentum totals are small and would make a ratio of noise.
-      const drift = Math.max(...after.map((v, k) => Math.abs(v - before[k]))) / before[0];
-      if (!(drift < 1e-5)) {
-        throw new Error(
-          `${scheme}, G ${g}: mass or momentum drifted by ${drift} of the mass in 501 steps`,
-        );
+    for (const collision of /** @type {const} */ (["bgk", "cascaded"])) {
+      for (const g of [undefined, G]) {
+        const options = { omega: OMEGA, collision, rates: RATES, g };
+        const lattice = await createCollideStream(device, dims, scheme, options);
+        lattice.upload(start);
+        const after = totals(await run(device, lattice, 501), cells);
+        // Relative to the total mass: the momentum totals are small, a ratio of them is noise.
+        const drift = Math.max(...after.map((v, k) => Math.abs(v - before[k]))) / before[0];
+        if (!(drift < 1e-5)) {
+          throw new Error(
+            `${scheme}, ${collision}, G ${g}: mass or momentum drifted by ${drift} of the mass ` +
+              "in 501 steps",
+          );
+        }
+        lattice.destroy();
       }
-      lattice.destroy();
     }
   }
   device.destroy();

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (step 1b done)
+Updated: 2026-12-17 (step 2a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,11 +25,14 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a and 1b (the benchmark) are done; **step 2 next**: the
-  equation of state and the cascaded collision (`docs/plan.md`). Start it with `/next-step`.
-- Step 1b measured real speed: a full step reaches about 5% of real speed at 128³ (2.8 bubbles
-  across) and 1.4% at 192³ in Chrome on the M4 Max (`docs/features/real-speed.md`). The plan had
-  estimated 10–30%. What to aim for instead is an open question below.
+- Part 1 (a boiling kettle). Steps 1a, 1b and 2a are done; **step 2b next**: the Peng-Robinson
+  equation of state and the Maxwell construction on the CPU (`docs/plan.md`). Start it with
+  `/next-step`. It is small: a `/light-step`-sized session would do, but it is a planned step.
+- Step 2a: the cascaded collision is the simulation's collision. It runs at BGK's speed in Chrome
+  and gives the set viscosity within 0.1% down to ν = 0.002 on smooth flows. The first validation
+  report is in `docs/validation/`.
+- Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
+  what to aim for is an open question below.
 - Waiting on the owner: the benchmark page run by hand on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, needed by step 5.
@@ -57,8 +60,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   temperature as a D3Q7 lattice or a finite-difference field, chosen by step 1's benchmark
   (recommended, owner OK'd, 2026-12-16; cascaded in place of MRT after Gemini's review).
 - From step 1b's measurements: Esoteric Pull streaming and the finite-difference temperature
-  (recommended, 2026-12-16, not yet confirmed by the owner; reasons on
-  `docs/features/collide-and-stream.md` and `temperature.md`).
+  (recommended, owner OK'd, 2026-12-16; reasons on `docs/features/collide-and-stream.md` and
+  `temperature.md`).
+- Validation pass marks: steps are built and tested with the *proposed* marks, labelled proposed
+  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
@@ -75,7 +80,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - Code over the lattice directions is generated, written out direction by direction
-  (`src/sim/unrolled.js`): loops ran at half the speed. Step 2's cascaded collision too.
+  (`src/sim/unrolled.js`): loops ran at half the speed. The cascaded collision (step 2a) is
+  written the same way.
 
 ### Owner decided: ask before changing
 
@@ -100,9 +106,8 @@ projects (Lepine, Foldscape). Physics at real speed.
   Recommended (2026-12-16): slow motion with the fraction of real speed on screen (about 5% at
   128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
   would gain a few times, not the ~20 needed.
-- Owner to confirm step 1b's two choices: Esoteric Pull and the finite-difference temperature.
-- The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
-  ideally before step 2.
+- The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
+  step 2a's in `docs/testing.md`) and a read of the first report, `docs/validation/`.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 
