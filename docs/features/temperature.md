@@ -58,8 +58,7 @@ const t = await heat.read(); // finite difference: T per cell; D3Q7: post-stream
 
 ## Decisions
 
-- **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; not yet confirmed by the
-  owner). In Chrome on the M4 Max it ran at
+- **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the M4 Max it ran at
   20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full step
   (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback until
   step 7 has validated the finite-difference update.

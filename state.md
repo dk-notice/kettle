@@ -57,8 +57,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   temperature as a D3Q7 lattice or a finite-difference field, chosen by step 1's benchmark
   (recommended, owner OK'd, 2026-12-16; cascaded in place of MRT after Gemini's review).
 - From step 1b's measurements: Esoteric Pull streaming and the finite-difference temperature
-  (recommended, 2026-12-16, not yet confirmed by the owner; reasons on
-  `docs/features/collide-and-stream.md` and `temperature.md`).
+  (recommended, owner OK'd, 2026-12-16; reasons on `docs/features/collide-and-stream.md` and
+  `temperature.md`).
+- Validation pass marks: steps are built and tested with the *proposed* marks, labelled proposed
+  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
@@ -100,7 +102,6 @@ projects (Lepine, Foldscape). Physics at real speed.
   Recommended (2026-12-16): slow motion with the fraction of real speed on screen (about 5% at
   128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
   would gain a few times, not the ~20 needed.
-- Owner to confirm step 1b's two choices: Esoteric Pull and the finite-difference temperature.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
   ideally before step 2.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at

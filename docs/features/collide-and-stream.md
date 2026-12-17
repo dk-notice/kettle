@@ -89,7 +89,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 
 ## Decisions
 
-- **Esoteric Pull is the scheme** (recommended, step 1b, 2026-12-16; not yet confirmed by the owner). In Chrome on the M4 Max, with the force,
+- **Esoteric Pull is the scheme** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the M4 Max, with the force,
   it ran at 1,960–2,030 MLUPS on 128³–256³ against two-buffer's 1,790–1,910, and it uses half the
   memory. (In 1a, before the code was unrolled, it was the slower.) Two-buffer stays as the
   check on it.
