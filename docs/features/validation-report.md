@@ -30,8 +30,8 @@ viscosity from Taylor-Green vortex decay and the velocity profile of Kolmogorov 
   dependencies.
 - **Writing is fenced:** `scripts/test.sh` gives Deno permission to write to `docs/validation/`
   only, and only when it runs the validation suites. The fast suite can read but not write.
-- **Pass marks** come from `docs/plan.md`, each step's section; while they are *proposed*, the
-  report says so.
+- **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
+  listed in `docs/testing.md`, "Opt-in tests". While they are *proposed*, the report says so.
 
 ## Files
 

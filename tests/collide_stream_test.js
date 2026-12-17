@@ -151,8 +151,8 @@ for (const scheme of SCHEMES) {
         external: field,
         precision,
       });
+      lattice.upload(start); // sets the scale back to 1
       if (field) lattice.setExternalScale(0.5);
-      lattice.upload(start);
       let cpu = start;
       for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, options);
       expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name} 9 steps`);

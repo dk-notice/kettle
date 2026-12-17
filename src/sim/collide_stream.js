@@ -276,6 +276,7 @@ export async function createCollideStream(device, dims, scheme, options) {
 
     /**
      * Set the factor on the external force field, for the steps submitted after this call.
+     * upload() and fillRest() set it back to 1.
      * @param {number} scale
      */
     setExternalScale(scale) {
@@ -288,6 +289,7 @@ export async function createCollideStream(device, dims, scheme, options) {
      */
     upload(f) {
       steps = 0;
+      this.setExternalScale(1);
       const memory = new Float32Array(cells * Q);
       for (let i = 0; i < Q; i++) {
         for (let n = 0; n < cells; n++) {
@@ -300,6 +302,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     /** Start again from fluid at rest with density 1 everywhere; quick on any grid size. */
     fillRest() {
       steps = 0;
+      this.setExternalScale(1);
       // At rest each population equals its weight, and a direction and its reverse share a
       // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction
       // at a time where the 4-byte copy alignment allows, so a big grid needs no big CPU array.

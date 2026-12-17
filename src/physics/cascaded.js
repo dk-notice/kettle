@@ -185,9 +185,11 @@ export function populationsFromRaw() {
   return inverse(rawMomentMatrix()).map((row) => row.map((v) => Math.round(v * 64) / 64));
 }
 
-/** @param {number} n @param {number} k @returns {number} binomial coefficient */
+/** @param {number} n @param {number} k @returns {number} binomial coefficient C(n, k) */
 function choose(n, k) {
-  return k === 0 || k === n ? 1 : n; // exponents here are at most 2
+  let c = 1;
+  for (let i = 1; i <= k; i++) c = c * (n - k + i) / i;
+  return c;
 }
 
 /**

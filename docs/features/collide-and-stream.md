@@ -21,8 +21,8 @@ Either streams with one of two **collisions**:
 
 Each can add the **pseudopotential force** (the attraction between neighbouring cells that will
 separate liquid from vapor) and an **external force field** (a force per cell, given by the
-caller; the validation flows use it), and can store its numbers in **16 bits** instead of 32, for
-speed measurements only. Every variant matches a slow CPU copy: to 10⁻⁵ relative in 32 bits, to
+caller; the validation flows use it). With BGK it can store its numbers in **16 bits** instead
+of 32, for speed measurements only (tested and benchmarked with BGK alone). Every variant matches a slow CPU copy: to 10⁻⁵ relative in 32 bits, to
 3×10⁻³ in 16. The cascaded collision gives the set viscosity within 0.1% from ν = 0.1 down to
 0.002 ([validation report](../validation/one-phase-flow.md)).
 

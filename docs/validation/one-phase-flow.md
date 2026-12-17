@@ -8,7 +8,8 @@ tests.
 
 ## Summary
 
-Pass marks are *proposed* and await the reviewing engineer's approval (`docs/plan.md`, step 2a).
+Pass marks are *proposed* (step 2a) and await the reviewing engineer's approval; they are listed
+in `docs/testing.md`, "Opt-in tests".
 
 | Test | Viscosity | Measured | Pass mark (proposed) | Result |
 | --- | --- | --- | --- | --- |
@@ -29,11 +30,11 @@ times to settle.
 
 | Set ν | Steps | Measured ν | Error | Stable |
 | --- | --- | --- | --- | --- |
-| 0.1 | 507 | 0.100009 | +0.009% | yes |
-| 0.03 | 1720 | 0.0299977 | -0.008% | yes |
-| 0.01 | 5070 | 0.0100006 | +0.006% | yes |
-| 0.005 | 10360 | 0.00500126 | +0.025% | yes |
-| 0.002 | 25920 | 0.00200105 | +0.052% | yes |
+| 0.1 | 519 | 0.100009 | +0.009% | yes |
+| 0.03 | 1729 | 0.0299977 | -0.008% | yes |
+| 0.01 | 5188 | 0.0100006 | +0.006% | yes |
+| 0.005 | 10375 | 0.00500126 | +0.025% | yes |
+| 0.002 | 25938 | 0.00200105 | +0.052% | yes |
 
 ![Viscosity error against set viscosity](one-phase-viscosity.svg)
 

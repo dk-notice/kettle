@@ -9,7 +9,8 @@
 // - Kolmogorov flow: a steady flow driven by a sine-wave force, F_x = F0 sin(ky), whose exact
 //   answer u_x = F0 sin(ky) / (ν k²) needs both the force and the viscosity right.
 //
-// Pass marks are *proposed* (docs/plan.md, step 2a): within 1% at the published viscosity 0.1.
+// Pass marks are *proposed* (step 2a; listed in docs/testing.md until the engineer approves
+// them): within 1% at the published viscosity 0.1.
 // The lower viscosities, down to the range real speed needs, are reported without a pass mark.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
@@ -18,7 +19,7 @@ import { cascadedEquilibrium, flowOf } from "../../src/reference/collide_stream.
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { table, writeReport } from "./report.js";
 
-/** Proposed pass mark for the viscosity and the velocity profile (docs/plan.md, step 2a). */
+/** Proposed pass mark for the viscosity and the velocity profile (step 2a, docs/testing.md). */
 const PASS_MARK = 0.01;
 /** The published viscosity, where the pass marks apply. */
 const NU_PUBLISHED = 0.1;
@@ -93,7 +94,7 @@ function slope(x, y) {
  * e-fold of the decay, sample the amplitude, and fit the decay rate after the start-up transient.
  * @param {GPUDevice} device @param {number} nu
  * @returns {Promise<{ nu: number, measured: number, error: number, stable: boolean,
- *   samples: Array<[number, number]> }>}
+ *   samples: Array<[number, number]>, steps: number }>}
  */
 async function taylorGreen(device, nu) {
   const L = 64, u0 = 0.01;
@@ -154,7 +155,7 @@ async function taylorGreen(device, nu) {
   const fit = samples.filter(([t]) => t >= total / 5);
   const rate = -slope(fit.map((s) => s[0]), fit.map((s) => Math.log(s[1])));
   const measured = rate / K2;
-  return { nu, measured, error: (measured - nu) / nu, stable, samples };
+  return { nu, measured, error: (measured - nu) / nu, stable, samples, steps: total };
 }
 
 /**
@@ -202,7 +203,8 @@ async function kolmogorov(device, nu) {
 const percent = (v) => `${v >= 0 ? "+" : ""}${(100 * v).toFixed(3)}%`;
 
 Deno.test("one-phase flow: the cascaded collision gives the set viscosity and the exact forced profile", async () => {
-  // Slow on purpose (about half a minute): the lowest viscosity needs half a million steps.
+  // About 6 s on the M4 Max: Taylor-Green submits each step on its own (the force changes every
+  // step), up to 26,000 of them, and Kolmogorov flow at ν = 0.002 needs about 415,000 steps.
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("no WebGPU adapter");
   const device = await adapter.requestDevice();
@@ -230,7 +232,8 @@ tests.
 
 ## Summary
 
-Pass marks are *proposed* and await the reviewing engineer's approval (\`docs/plan.md\`, step 2a).
+Pass marks are *proposed* (step 2a) and await the reviewing engineer's approval; they are listed
+in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(["Test", "Viscosity", "Measured", "Pass mark (proposed)", "Result"], [
@@ -268,7 +271,7 @@ ${
       ["Set ν", "Steps", "Measured ν", "Error", "Stable"],
       tg.map((r) => [
         r.nu,
-        r.samples.at(-1)?.[0] ?? 0,
+        r.steps,
         r.stable ? r.measured.toPrecision(6) : "—",
         r.stable ? percent(r.error) : "—",
         r.stable ? "yes" : "**no**",

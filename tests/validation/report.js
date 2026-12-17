@@ -70,6 +70,10 @@ function tickLabel(v) {
  */
 export function svgChart({ title, xLabel, yLabel, series, logX = false, logY = false }) {
   const all = series.flatMap((s) => s.points);
+  // A log axis can't show zero or less; refuse rather than loop forever looking for its ticks.
+  if (all.some(([x, y]) => (logX && !(x > 0)) || (logY && !(y > 0)))) {
+    throw new Error(`chart "${title}": a log axis needs values above zero`);
+  }
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   /** @param {number[]} v @param {boolean} log @returns {[number, number]} */
   const range = (v, log) => {
