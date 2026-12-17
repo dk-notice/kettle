@@ -19,6 +19,7 @@ in `docs/plan.md`.
 | 2a | Cascaded collision (Fei 2018) with its consistent forcing and an external force field, checked against a CPU copy and timed at BGK's speed; the first validation suite (Taylor-Green, Kolmogorov flow) and the validation report |
 | 2b | Peng-Robinson equation of state and Maxwell construction on the CPU, checked against the papers' values at 0.86 Tc; the coexistence curve in the validation report |
 | 3a | The liquid-vapor force: the pseudopotential built from Peng-Robinson with the consistency term of Fei et al. 2020, on the GPU and in the CPU copy, in place of step 1b's stand-in; a flat slab settles at the Maxwell construction's densities (σ tuned to 0.111) |
+| 3b | The static-droplet validation suite on step 3a's force: the Laplace law and the surface tension, spurious currents down to viscosity 0.005, roundness and mass drift; no change to the simulation |
 
 ## Batch-end checks
 

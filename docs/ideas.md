@@ -11,6 +11,13 @@ worth keeping goes in the feature page's "Decisions".
 
 ## Working on the project
 
+- **Hold mass better in float32** (from step 3b, 2026-12-17): the total mass drifts by about
+  6×10⁻⁵ in 100,000 steps round a droplet, from rounding in the collision's float32 arithmetic
+  (`docs/features/liquid-vapor-force.md`, "Known limits"). Adding the collision's change to the
+  populations instead of rebuilding them cut a slab's drift 3 to 9 times in a trial; rounding at
+  random (dithering) would turn the steady drift into a much smaller random walk. Worth a step
+  only if a long kettle run shows the drift.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,

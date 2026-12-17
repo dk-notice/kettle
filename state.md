@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 3a done)
+Updated: 2026-12-17 (step 3b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,17 +25,24 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a, 1b, 2a, 2b and 3a are done; **step 3b next**: a static
-  droplet (Laplace law, spurious currents, mass drift, roundness) on step 3a's force
-  (`docs/plan.md`). Start it with `/next-step`.
+- Part 1 (a boiling kettle). Steps 1a to 3b are done; **step 4 next**: renderer v1, a
+  glass-like droplet in the studio (`docs/plan.md`). Start it with `/next-step`.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
 - Step 2b: Peng-Robinson and the Maxwell construction on the CPU match the papers at 0.86 Tc
   (ρl 6.499, ρv 0.3796, p_sat 0.01849); the coexistence curve is in the validation report
   (`docs/features/equation-of-state.md`).
 - Step 3a: the liquid-vapor force is the real one (Peng-Robinson ψ with the consistency term),
   and a flat slab settles at Maxwell's densities at 0.86 Tc (liquid −0.002%, vapor −0.19%) with
-  σ = 0.111, not Fei et al. 2020's 0.102 (`docs/features/liquid-vapor-force.md`). Still open for
-  3b: a trial slab's mass moved by 3×10⁻⁵ in 40,000 steps, against 3b's proposed 1×10⁻⁶ mark.
+  σ = 0.111, not Fei et al. 2020's 0.102 (`docs/features/liquid-vapor-force.md`).
+- Step 3b: a droplet at rest follows the Laplace law with surface tension 0.068 (Fei et al.
+  2020: 0.066), spurious currents of 1.6×10⁻³ at viscosity 0.1, round within 0.11 cells
+  (`docs/validation/static-droplet.md`). Three findings for later steps, on the same feature
+  page under "Known limits": mass drifts by 5.6×10⁻⁵ in 100,000 steps (float32 rounding in the
+  collision; a fix is parked in `docs/ideas.md`); small droplets evaporate, because the vapor
+  round a curved surface is far denser than thermodynamics predicts; spurious currents grow
+  fast below viscosity 0.1 (step 6 picks the viscosity).
+- Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
+  video (`docs/plan.md`).
 - Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
   what to aim for is an open question below.
 - Waiting on the owner: the benchmark page run by hand on the RTX 4090 machine in Chrome.
@@ -85,6 +92,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Two-phase runs use σ = 0.111 (`SIGMA`) and Fei et al. 2020's rates (s_b 0.8, s_3 = s_4 = 1.2),
   and start from a smooth profile near Maxwell's densities; a change to the force or the fluid
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).
+- A droplet or bubble needs enough mass for its box: in a 160³ box, droplets started at radius
+  26 or less evaporated completely (`docs/features/liquid-vapor-force.md`, "Known limits").
+- `scripts/test.sh validation` now takes about six and a half minutes (the static droplet's
+  160³ boxes); run it in the background.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - Code over the lattice directions is generated, written out direction by direction
@@ -113,9 +124,13 @@ projects (Lepine, Foldscape). Physics at real speed.
   motion and says how slow), and the grid, cell size and gravity: the owner decides from the table.
   Recommended (2026-12-16): slow motion with the fraction of real speed on screen (about 5% at
   128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
-  would gain a few times, not the ~20 needed.
+  would gain a few times, not the ~20 needed. The owner's video idea (step 8 in `docs/plan.md`)
+  bears on this.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
-  steps 2a, 2b and 3a's in `docs/testing.md`) and a read of the report, `docs/validation/`.
+  steps 2a to 3b's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
+  3b's page has three findings for them, and two marks set there with the owner's OK
+  (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
+  Laplace fit's surface of tension within 3 cells of the measured radius.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 
