@@ -42,7 +42,7 @@ export const Q = 19;
 /**
  * BGK equilibrium of direction i for density rho and velocity u, to second order in u.
  * The standard lattice BGK equilibrium with sound speed squared 1/3 (Qian, d'Humières &
- * Lallemand 1992).
+ * Lallemand 1992), written out in Li et al. 2016 (multiphase LB review), Eq. 9.
  * @param {number} i direction
  * @param {number} rho density
  * @param {number} ux @param {number} uy @param {number} uz velocity

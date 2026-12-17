@@ -48,6 +48,7 @@ export async function handle(request) {
   }
 }
 
+/** @returns {Response} */
 function notFound() {
   return new Response("not found", { status: 404 });
 }

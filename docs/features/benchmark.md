@@ -15,19 +15,22 @@ kernels and turns the numbers into the real-speed table.
 
 ## How to use it
 
-- **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read web/serve.js` and open
-  <http://127.0.0.1:8000/>. Tick kernels and grid sizes, then press Run. Stop ends the run after the
-  current row.
+- **In a browser:** run `deno run --allow-net=127.0.0.1 --allow-read web/serve.js [port]` (port
+  8000 by default) and open <http://127.0.0.1:8000/>. Tick kernels and grid sizes (both kernels and
+  32³, 64³, 128³ are ticked at first), then press Run. Stop ends the run after the current row.
 - **Headless:** `deno run --allow-read web/benchmark-headless.js [size ...]` prints the same rows
-  using Deno's WebGPU.
+  using Deno's WebGPU. With no sizes it runs every size from 16 to 256: 256³ takes 2.5 GB of GPU
+  memory for the two-buffer kernel.
+- A grid too big for one GPU buffer stops the run with a message saying how much it needs.
 
 ## How it works
 
 - Each row creates the lattice, fills it with fluid at rest, runs 20 untimed warm-up steps, then
   times a number of steps chosen for about 2×10⁹ cell updates (at least 100 steps, at most 20,000).
-- Steps go to the GPU in passes of 500. The GPU stamps the start and end of each pass ("timestamp
-  query"), and the GPU time is the sum of the passes. Without timestamps the page falls back to
-  the clock and marks the time "clock".
+- Steps go to the GPU in passes of at least 500 steps and at least 6×10⁷ cell updates, so each pass
+  lasts well over the 100 µs Chrome rounds timestamps to. The GPU stamps the start and end of each
+  pass ("timestamp query"), and the GPU time is the sum of the passes. Without timestamps the time
+  comes from the clock, marked "clock" on the page and "c" by the headless runner.
 - The page and the headless runner call the same commands, `openGpu` (`src/commands/gpu.js`) and
   `runBenchmarkSuite` (`src/commands/benchmark.js`).
 - The server (`web/serve.js`) listens on 127.0.0.1 only. It serves the files under `web/` and

@@ -64,6 +64,7 @@ function status(text, error = false) {
   el.className = error ? "error" : "";
 }
 
+/** @returns {Promise<void>} */
 async function main() {
   checkboxes(byId("schemes"), SCHEMES, () => true);
   checkboxes(byId("sizes"), SIZES, (s) => DEFAULT_SIZES.includes(Number(s)));

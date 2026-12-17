@@ -38,7 +38,7 @@ what it describes.
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
 | `src/render/` | The raymarching renderer (from step 4) |
 | `src/commands/` | The actions a user can take (open the GPU, run the benchmark), called by the page and the tests |
-| `web/` | The page, its local server (`serve.js`) and the headless benchmark runner; all call commands only |
+| `web/` | The page, its local server (`serve.js`) and the headless benchmark runner; the page and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |
 | `scripts/` | The test wrapper and the workflow's guards and checks |

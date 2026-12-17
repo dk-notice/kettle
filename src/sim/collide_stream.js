@@ -140,6 +140,8 @@ export async function createCollideStream(device, dims, scheme, omega) {
 
     /**
      * Encode `count` steps into a compute pass. They take effect when the pass is submitted.
+     * The step count advances now, so the pass must be submitted: read() and the next encode use
+     * the count to find Esoteric Pull's layout.
      * @param {GPUComputePassEncoder} pass @param {number} count
      */
     encode(pass, count) {

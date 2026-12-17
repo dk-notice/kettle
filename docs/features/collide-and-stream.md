@@ -11,7 +11,7 @@ step with different memory layouts:
   the memory.
 - **esoteric-pull:** streams in place in a single copy (Lehmann 2022), so it uses half the memory.
 
-Both give the same numbers as each other and as a slow CPU copy, to within float32 rounding.
+Each matches a slow CPU copy to within float32 rounding (tested to 10⁻⁵ relative).
 
 ## How to use it
 
@@ -25,7 +25,7 @@ const pass = encoder.beginComputePass();
 lattice.encode(pass, 500); // 500 steps, one dispatch each
 pass.end();
 device.queue.submit([encoder.finish()]);
-const f = await lattice.read(); // post-stream populations, f[i * cells + n]
+const f = await lattice.read(); // post-stream populations, f[i * lattice.cells + n]
 ```
 
 ## How it works

@@ -42,7 +42,7 @@ fn neighbour(x: i32, y: i32, z: i32, i: u32) -> u32 {
 }
 
 // Relax every population towards the standard BGK equilibrium (Qian, d'Humières & Lallemand
-// 1992), the same as src/reference/collide_stream.js.
+// 1992; Li et al. 2016 review, Eq. 9), the same as src/reference/collide_stream.js.
 fn collide(f: ptr<function, array<f32, 19>>) {
   var rho = 0.0;
   var j = vec3f(0.0);

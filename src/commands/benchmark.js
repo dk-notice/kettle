@@ -1,6 +1,7 @@
 // Measuring how fast the collide-and-stream kernels run: the benchmark page and the headless
 // benchmark both call these.
 
+import { Q } from "../physics/d3q19.js";
 import { createCollideStream, SCHEMES } from "../sim/collide_stream.js";
 import { readBytes } from "../sim/readback.js";
 
@@ -13,9 +14,12 @@ export { SCHEMES };
  * the memory bandwidth. */
 export const SIZES = [16, 32, 64, 128, 192, 256];
 
-/** Steps per compute pass and submission. Each pass is timed on its own, so the GPU's work is
- * measured without the gaps between submissions. */
+/** Fewest steps per compute pass and submission. Each pass is timed on its own, so the GPU's
+ * work is measured without the gaps between submissions. */
 const CHUNK = 500;
+/** Cell updates per pass at least, so a pass lasts well over Chrome's 100 µs timestamp rounding
+ * (about 20 ms at 3,000 MLUPS). On small grids this makes passes longer than CHUNK steps. */
+const PASS_UPDATES = 6e7;
 /** Steps before timing starts, so pipeline creation and first-touch costs aren't counted. */
 const WARMUP = 20;
 /** Aim for about this many cell updates per run: around a second on the M4 Max. */
@@ -55,39 +59,81 @@ export function stepsFor(cells) {
  * @returns {Promise<BenchmarkRow>}
  */
 export async function runBenchmark({ device, timestamps }, { scheme, size, steps }) {
+  const cells = size ** 3;
+  // WebGPU reports an oversized buffer as a validation error, not an exception: the run would go
+  // on and time nothing. Check the limits first, and catch anything else in error scopes.
+  const perBuffer = cells * Q * 4;
+  const limit = Math.min(device.limits.maxBufferSize, device.limits.maxStorageBufferBindingSize);
+  if (perBuffer > limit) {
+    throw new Error(
+      `${size}³ needs ${(perBuffer / 1e6).toFixed(0)} MB in one buffer; this GPU allows ` +
+        `${(limit / 1e6).toFixed(0)} MB.`,
+    );
+  }
+  device.pushErrorScope("validation");
+  device.pushErrorScope("out-of-memory");
+  /** @type {BenchmarkRow | undefined} */
+  let row;
+  /** @type {unknown} */
+  let thrown;
+  try {
+    row = await timeRun(device, timestamps, scheme, size, steps);
+  } catch (e) {
+    thrown = e;
+  }
+  // Always close both scopes, so a failed row leaves none open for the next.
+  const outOfMemory = await device.popErrorScope();
+  const invalid = await device.popErrorScope();
+  const refused = outOfMemory ?? invalid;
+  if (refused) throw new Error(`${scheme} ${size}³: the GPU refused the run: ${refused.message}`);
+  if (thrown !== undefined || !row) throw thrown;
+  return row;
+}
+
+/**
+ * The timed part of runBenchmark, inside its error scopes.
+ * @param {GPUDevice} device
+ * @param {boolean} timestamps
+ * @param {import("../sim/collide_stream.js").Scheme} scheme
+ * @param {number} size
+ * @param {number | undefined} steps
+ * @returns {Promise<BenchmarkRow>}
+ */
+async function timeRun(device, timestamps, scheme, size, steps) {
   const dims = { nx: size, ny: size, nz: size };
   const lattice = await createCollideStream(device, dims, scheme, OMEGA);
-  const total = steps ?? stepsFor(lattice.cells);
+  const cells = lattice.cells;
+  const total = Math.min(steps ?? stepsFor(cells), MAX_STEPS);
+  /** @type {GPUQuerySet | null} */
+  let querySet = null;
   try {
     lattice.fillRest();
     submitSteps(device, lattice, WARMUP, null, 0);
     await device.queue.onSubmittedWorkDone();
-    const passes = Math.ceil(total / CHUNK);
-    const querySet = timestamps
-      ? device.createQuerySet({ type: "timestamp", count: 2 * passes })
-      : null;
+    const perPass = Math.max(CHUNK, Math.ceil(PASS_UPDATES / cells));
+    const passes = Math.ceil(total / perPass);
+    querySet = timestamps ? device.createQuerySet({ type: "timestamp", count: 2 * passes }) : null;
     const started = performance.now();
     for (let p = 0; p < passes; p++) {
-      const count = Math.min(CHUNK, total - p * CHUNK);
-      submitSteps(device, lattice, count, querySet, 2 * p);
+      submitSteps(device, lattice, Math.min(perPass, total - p * perPass), querySet, 2 * p);
     }
     await device.queue.onSubmittedWorkDone();
     const wallSeconds = (performance.now() - started) / 1000;
     const gpuSeconds = querySet ? await passSeconds(device, querySet, passes) : null;
-    querySet?.destroy();
     const seconds = gpuSeconds ?? wallSeconds;
     return {
       scheme,
       size,
-      cells: lattice.cells,
+      cells,
       megabytes: lattice.bytes / 1e6,
       steps: total,
       gpuSeconds,
       wallSeconds,
       stepsPerSecond: total / seconds,
-      mlups: lattice.cells * total / seconds / 1e6,
+      mlups: cells * total / seconds / 1e6,
     };
   } finally {
+    querySet?.destroy();
     lattice.destroy();
   }
 }
