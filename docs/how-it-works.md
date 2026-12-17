@@ -21,17 +21,24 @@ what it describes.
 - **Maxwell construction:** the liquid and vapor densities the equation of state predicts at a
   given temperature; the reference for the coexistence test.
 - **T/Tc:** temperature as a fraction of the critical temperature.
+- **Post-stream populations:** the 19 numbers a cell holds after streaming, before collision. The
+  CPU copy keeps the lattice in this form, and both GPU kernels read back to it.
+- **Esoteric Pull:** streaming in place in one copy of the lattice (Lehmann 2022), against two
+  copies swapped every step ("two-buffer").
+- **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
+- **Command:** a function in `src/commands/` for one thing a user can do. The page and the tests
+  both call it.
 
 ## Folders
 
 | Folder | Holds |
 |---|---|
-| `src/physics/` | Equation of state and other plain math (from step 2) |
-| `src/reference/` | Slow CPU versions of the GPU kernels, for tests (from step 1) |
-| `src/sim/` | WGSL kernels and the code that runs them (from step 1) |
+| `src/physics/` | The D3Q19 velocity set; the equation of state and other plain math from step 2 |
+| `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
+| `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
 | `src/render/` | The raymarching renderer (from step 4) |
-| `src/commands/` | The actions a user can take, called by the page and the tests (from step 1) |
-| `web/` | The page (from step 1) |
+| `src/commands/` | The actions a user can take (open the GPU, run the benchmark), called by the page and the tests |
+| `web/` | The page, its local server (`serve.js`) and the headless benchmark runner; the page and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |
 | `scripts/` | The test wrapper and the workflow's guards and checks |

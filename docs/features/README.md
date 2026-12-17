@@ -18,3 +18,5 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 
 | Page | Covers |
 |---|---|
+| [collide-and-stream.md](collide-and-stream.md) | The D3Q19 collide-and-stream kernels, two-buffer and Esoteric Pull, and their CPU copy |
+| [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |

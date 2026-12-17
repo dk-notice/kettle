@@ -14,6 +14,7 @@ in `docs/plan.md`.
 
 | Step | What it built |
 |---|---|
+| 1a | Local server and benchmark page; D3Q19 collide-and-stream kernels (two-buffer, Esoteric Pull) checked against a CPU copy, timed headless and in Chrome |
 
 ## Batch-end checks
 

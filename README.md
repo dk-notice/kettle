@@ -10,14 +10,14 @@ The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice unit
 simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
 about 1600), it is thicker than water, and its bubbles are centimetres across.
 
-**Status:** being built. Step 0 (project setup) is done; the plan is in
-[docs/plan.md](docs/plan.md).
+**Status:** being built. There is no fluid on screen yet: step 1a added a benchmark page that times
+the simulation's core kernel on the GPU. The plan is in [docs/plan.md](docs/plan.md).
 
 ## How it works, briefly
 
 - **Lattice Boltzmann method (LBM):** the fluid is a 3D grid of cells, each holding 19 numbers for
   how much fluid moves in each lattice direction (D3Q19). Each time step, every cell relaxes those
-  numbers towards equilibrium (collision, here the cascaded model) and passes them to its neighbours (streaming).
+  numbers towards equilibrium (collision: the cascaded model from step 2; BGK until then) and passes them to its neighbours (streaming).
 - **Pseudopotential multiphase:** cells attract their neighbours through a force derived from a
   real-gas equation of state, so the fluid separates into liquid and vapor on its own, with surface
   tension. Li's corrections keep the liquid and vapor densities right.
@@ -33,7 +33,9 @@ Needs [Deno](https://deno.com) 2.9 or later and a browser with WebGPU (Chrome, o
 is nothing to build: the browser loads the source files as they are.
 
 - Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).
-- The app: not yet (step 1 adds the local page).
+- The benchmark page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`, then open
+  <http://127.0.0.1:8000/> ([docs/features/benchmark.md](docs/features/benchmark.md)).
+- The same benchmark without a browser: `deno run --allow-read web/benchmark-headless.js`.
 
 ## Documentation
 

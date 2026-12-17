@@ -3,8 +3,11 @@
 ## Build and run
 
 There is no build: the browser and Deno load the source files as they are. Needs Deno 2.9 or
-later (`brew install deno`). The local page arrives in step 1; until then there is nothing to run
-but the tests.
+later (`brew install deno`).
+
+- The page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port 8000 by
+  default), then open <http://127.0.0.1:8000/>. It serves only `web/` and `src/`.
+- Headless benchmark: `deno run --allow-read web/benchmark-headless.js [size ...]`.
 
 ## Tests
 
@@ -54,9 +57,10 @@ minutes. The traps it guards against are in its header.
 
 - **Headless:** every action is a command (`src/commands/`), so a feature is first checked by
   running its commands from a test or a Deno script and reading the numbers.
-- **In a browser:** the local page in the desktop app's built-in browser, with screenshots.
-  Whether that browser has WebGPU is checked in step 1; if it doesn't, Chrome through computer use,
-  with the owner's OK.
+- **In a browser:** the local page in the desktop app's built-in browser (Chromium, with WebGPU
+  and GPU timestamps on the M4 Max, checked in step 1a), with screenshots. Shader compilers differ
+  between Chrome and Deno, so a new kernel is also compared with its CPU copy once in the browser,
+  by importing the modules in the page's console.
 - **By the owner, by hand:** Safari on the Mac, and Chrome on the Windows RTX 4090 machine (the
   benchmark page and the app).
 

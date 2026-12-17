@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** step 0 (project set up) done; step 1 is next.
+**Status:** steps 0 and 1a done; step 1b is next.
 
 # Part 1 — a boiling kettle
 
@@ -26,17 +26,20 @@ Pass marks marked *proposed* come from `research/validation.md` and are for the 
 reviewing the physics to approve before the step is built. Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 1 — Skeleton and benchmark
+### 1b — The rest of the benchmark
 
-- The page served locally (`Deno.serve` on 127.0.0.1), the first commands, buffer read-back
-  helpers for tests.
-- Benchmark kernels: D3Q19 collide-and-stream with two buffers and with Esoteric Pull (one buffer,
-  Lehmann 2022); the pseudopotential force pass; the temperature update both as a D3Q7 lattice and
-  as a single-field finite-difference update (one value a cell instead of seven), to choose
-  between them for step 7. Measured headless and in the browser, on large grids (bandwidth) and on
-  small ones, where the cost of each dispatch may dominate at the thousands of steps a second real
-  speed needs. 16-bit storage (`pack2x16float`) is measured for speed only: it cannot meet the
-  mass-conservation mark, so it isn't a candidate for the physics.
+Step 1a built the page, the server, the commands and the two collide-and-stream kernels
+(`docs/features/collide-and-stream.md`, `docs/features/benchmark.md`). Left for 1b:
+
+- Benchmark kernels: the pseudopotential force pass; the temperature update both as a D3Q7
+  lattice and as a single-field finite-difference update (one value a cell instead of seven), to
+  choose between them for step 7. 16-bit storage (`pack2x16float`) is measured for speed only: it
+  cannot meet the mass-conservation mark, so it isn't a candidate for the physics.
+- Choose two-buffer or Esoteric Pull. In 1a, Esoteric Pull was the slower in Chrome (about 2,300
+  against 3,000 MLUPS at 128³) though it halves memory: try specializing its even and odd steps
+  (two pipelines instead of a branch) and unrolling the direction loops before choosing.
+- The budget comes from the browser's numbers: Chrome ran the same kernels about twice as fast as
+  Deno's WebGPU in 1a. Run the page in Safari and on the RTX 4090 machine by hand.
 - **The real-speed budget.** Real speed means one second on screen is one second of physics. A
   step covers dt = √(g_lattice·dx / 9.81 m/s²), so it needs 1/dt steps per real second. Two limits
   set lattice gravity:

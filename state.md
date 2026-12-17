@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-16 (plan revised after Gemini's review)
+Updated: 2026-12-16 (step 1a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,8 +25,12 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle), step 1 next: skeleton and benchmark (`docs/plan.md`). Start it with
-  `/next-step`.
+- Part 1 (a boiling kettle). Step 1 was split in two (recommended, owner OK'd, 2026-12-16):
+  1a (page, server, commands, the two collide-and-stream kernels) is done; **1b next**: the force
+  pass, temperature updates, 16-bit storage, choosing a streaming scheme, the real-speed table
+  (`docs/plan.md`). Start it with `/next-step`.
+- Speed so far, Chrome on the M4 Max: about 3,000 MLUPS (two-buffer) and 2,300 (Esoteric Pull) on
+  128³–256³; Deno's WebGPU about half that. The budget estimate in `docs/plan.md` assumed less.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, needed by step 5.
 
@@ -62,8 +66,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 ### Rules a step in any area can break
 
-<!-- Filled in as the project grows: invariants that a change in one place can silently break
-elsewhere, each with the test that guards it. -->
+- The D3Q19 direction order (opposite pairs, `src/physics/d3q19.js`) is what Esoteric Pull relies
+  on: `tests/collide_stream_test.js`.
+- The server serves only `web/` and `src/` on 127.0.0.1: `tests/serve_test.js`.
+- Speed numbers for decisions come from the browser, not Deno (about 2× apart on the same GPU).
 
 ### Owner decided: ask before changing
 
@@ -83,7 +89,7 @@ projects (Lepine, Foldscape). Physics at real speed.
 ## Open questions
 
 - Real speed: the revised estimate is roughly 0.1–0.3× real speed on the M4 Max (`docs/plan.md`,
-  step 1). Whether real speed stays the aim, and the grid, cell size and gravity, are decided with
+  step 1b); 1a's measured ~3,000 MLUPS suggests the upper end. Whether real speed stays the aim, and the grid, cell size and gravity, are decided with
   the owner after step 1 measures it.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`),
   ideally before step 2.
@@ -118,5 +124,7 @@ Changes to how we work that aren't specific to this project, to copy back into
 ## Machine setup
 
 - Deno 2.9.8 (`brew install deno`), Python 3 for the workflow scripts, `gh` for GitHub.
+- The desktop app's built-in browser has WebGPU with timestamps; it opens the local page through
+  `preview_start` with the URL (plain navigation to 127.0.0.1 was refused).
 - macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
 - `pdftotext` (poppler) to read the papers in `research/papers/`.
