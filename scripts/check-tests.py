@@ -3,14 +3,14 @@
 # /start-project fills them in for the project's test tool. Empty TEST_PATTERN: not checked.
 # Test source files, as globs from the repository root ("**/" is any folders), e.g.
 # ("Tests/**/*.swift",) or ("tests/**/test_*.py",).
-TEST_FILES = ()
+TEST_FILES = ("tests/**/*_test.js",)
 # One match per test declaration; group 1, if any, is the test's name. Examples:
 # Swift Testing r"@Test\b[^\n]*\n?\s*func\s+(\w+)", XCTest r"func\s+(test\w*)\s*\(",
 # pytest r"^\s*def\s+(test_\w+)", Rust r"#\[test\]\s*(?:#\[[^\]]*\]\s*)*fn\s+(\w+)".
-TEST_PATTERN = r""
+TEST_PATTERN = r"Deno\.test\(\s*(?:\{\s*name:\s*)?[\"'`]([^\"'`]+)"
 # One match per skip or expected-failure marker, e.g. Swift Testing r"\.disabled\(|withKnownIssue",
 # XCTest r"XCTSkip", pytest r"@pytest\.mark\.(skip|xfail)|pytest\.skip\(", Rust r"#\[ignore\b".
-SKIP_PATTERN = r""
+SKIP_PATTERN = r"\bignore:\s*true|Deno\.test\.ignore\(|Deno\.test\.only\(|\bonly:\s*true"
 
 # template:start check-tests
 """Fail when tests were removed or skipped (CLAUDE.md, "Testing": never delete or skip a test to

@@ -1,6 +1,8 @@
-# <Project> — instructions for Claude Code
+# Kettle — instructions for Claude Code
 
-<!-- step 0: one or two sentences: what the project is, platform, license, public or private. -->
+A real-time 3D boiling and distillation simulation that runs in the browser on WebGPU, with no
+libraries: lattice Boltzmann in WGSL compute shaders, rendered by raymarching the simulated density.
+MIT licence, public repository (dk-notice/kettle).
 
 <!-- template:start rules -->
 <!-- Shared by every project made from dk-notice/claude-project-template; /update-from-template
@@ -156,35 +158,60 @@ covers:
 
 ## Architecture (fixed)
 
-<!-- step 0: the layers or modules, one row each, with the rule that keeps them apart. Fixed means
-a session doesn't change it without the owner's OK. Example shape:
-
 | Layer | Folder | Rules |
 |---|---|---|
-| Model | `src/model/` | Plain data, no UI or I/O imports. The single source of truth. |
-| ... | ... | ... |
+| Physics math | `src/physics/` | Plain JavaScript numbers: equation of state, Maxwell construction, flash calculation, unit conversion. Imports nothing else. |
+| CPU reference | `src/reference/` | Slow, plain CPU versions of each GPU kernel, for tests on tiny grids. Imports physics math only. |
+| Simulation | `src/sim/` | WGSL kernels and the JavaScript that creates and dispatches them. Runs the same in the browser and in Deno. Imports physics math only: never the page, the renderer or commands. |
+| Renderer | `src/render/` | Raymarching and the studio. Reads simulation buffers, never writes them. Imports physics math and simulation. |
+| Commands | `src/commands/` | Every action a user can take (heater power, speed, reset, camera, measurements), as functions. The page and the tests both call these. |
+| App | `web/` | The page and its controls. Calls commands only. |
+| Tests | `tests/` | Deno tests; may import anything. `tests/validation/` holds the slow physics validation suites. |
 
-Then: platform and language versions, dependency policy (e.g. "no third-party dependencies
-without the owner's OK"), and anything a new file must respect. -->
+- **Actions run without the interface:** everything the page can do is a command in
+  `src/commands/`, so tests and headless scripts drive the same code a click does.
+- **Platform:** WebGPU in Chrome and Safari on macOS 26 (Apple M4 Max), and Chrome on Windows (RTX
+  4090, checked by hand). Tests run headless in Deno 2.9 (its built-in WebGPU).
+- **Language:** JavaScript ES modules with JSDoc types, checked strictly by `deno check`; WGSL for
+  the GPU. No build step: the browser loads the same files the tests do.
+- **No third-party dependencies** (owner, 2026-12-16): no npm or JSR packages, no CDN scripts.
+  Deno's own built-ins (test runner, `Deno.serve`, fmt, lint, check) are the tools.
+- **Everything on screen comes from the simulation's fields** (owner, 2026-12-16): no drawn or
+  scripted liquid surface, bubble or drip.
 
-The table's rules are enforced by a test: <!-- step 0: name the test, e.g.
-`tests/architecture_test.py`, which fails when a folder imports one it may not. --> A failure
-there means the change is in the wrong place, not that the test is wrong. A new folder or layer
-is added to the table and to the test in the same commit, with the owner's OK.
+The table's rules are enforced by a test: `tests/architecture_test.js`, which fails when a folder
+imports one it may not, or imports anything from outside the repository. A failure there means the
+change is in the wrong place, not that the test is wrong. A new folder or layer is added to the
+table and to the test in the same commit, with the owner's OK.
 
 ## Exposure
 
-<!-- step 0: where the project meets the outside world (/start-project's interview), one line
-each with the library that handles the hard part and what is checked before use; or "None
-(owner, date): reads only its own files". -->
+- A local web server for the page (`Deno.serve`, built into Deno), bound to 127.0.0.1 only and
+  serving only the repository's own files (recommended, owner OK'd, 2026-12-16).
+- Nothing else: no files or data from other people, nothing stored, no outside code (owner,
+  2026-12-16).
 
 ## Code style for this project
 
-<!-- step 0: language-specific rules (formatter, naming, spelling of user-facing text). -->
+- `deno fmt` (line width 100) and `deno lint`'s recommended rules; both are errors in
+  `scripts/test.sh`.
+- Every function has JSDoc types; `deno check` runs strict (`deno.json`).
+- Physics code names quantities as the papers do (`rho`, `psi`, `tau`, `omega`) and cites the
+  paper and equation it implements, e.g. `// Li, Luo & Li 2013, Eq. 12`. Values are in lattice
+  units unless a name says otherwise (`dxMetres`).
+- WGSL kernels live in `.wgsl` files next to the JavaScript that dispatches them.
+- User-facing text in US English. The app says plainly that the fluid is a model fluid.
 
 ## Testing in this project
 
-<!-- step 0: whether the project has CI on GitHub ("CI: yes" or "No CI (owner, date): why"). -->
-
-<!-- step 0: what the chosen test tool changes: where tests live, how a group or a test is named
-for scripts/test.sh, opt-in suites. -->
+- **No CI** (recommended, owner OK'd, 2026-12-16): the tests need a real GPU, which GitHub's
+  machines don't have. The full local pass that the guard requires before each push is the check.
+- **Static checks** in every full run, as errors: `deno fmt --check`, `deno lint`, `deno check`.
+- **Tests** are Deno tests in `tests/<group>_test.js`; `scripts/test.sh <group>` runs one file and
+  `scripts/test.sh <group> "<part of a name>"` one test. Test names are sentences.
+- **Two suites:** the fast suite (`tests/*_test.js`) runs on every change and must stay under two
+  minutes. The physics validation suites (`tests/validation/`) are slow; `scripts/test.sh
+  validation` runs them at the end of each physics step, and they write the report an engineer
+  reviews (`docs/howto.md`, "Project-specific checks").
+- **Pass marks are the reviewer's:** a validation tolerance marked *proposed* in `docs/plan.md`
+  is changed only with the owner's OK, never to make a test pass.

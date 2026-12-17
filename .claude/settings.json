@@ -4,7 +4,9 @@
       "mcp__visualize",
       "mcp__easel",
       "mcp__mcp-registry",
-      "mcp__scheduled-tasks"
+      "mcp__scheduled-tasks",
+      "mcp__cf505274-b93b-49a0-8d3a-9848707983e5",
+      "mcp__7b52f702-a879-4a9a-be5f-6da8852a68d4"
     ]
   },
   "hooks": {
