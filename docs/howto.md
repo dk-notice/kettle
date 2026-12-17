@@ -6,7 +6,8 @@ There is no build: the browser and Deno load the source files as they are. Needs
 later (`brew install deno`).
 
 - The page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port 8000 by
-  default), then open <http://127.0.0.1:8000/>. It serves only `web/` and `src/`.
+  default), then open <http://127.0.0.1:8000/> for the app, or
+  <http://127.0.0.1:8000/web/benchmark.html> for the benchmark. It serves only `web/` and `src/`.
 - Headless benchmark: `deno run --allow-read web/benchmark-headless.js [size ...]`.
 
 ## Tests
@@ -60,7 +61,8 @@ minutes. The traps it guards against are in its header.
 - **In a browser:** the local page in the desktop app's built-in browser (Chromium, with WebGPU
   and GPU timestamps on the M4 Max, checked in step 1a), with screenshots. Shader compilers differ
   between Chrome and Deno, so a new kernel is also compared with its CPU copy once in the browser,
-  by importing the modules in the page's console.
+  by importing the modules in the page's console. The renderer has no CPU copy: its debug views
+  (normals, depth) are looked at in the browser.
 - **By the owner, by hand:** Chrome on the Windows RTX 4090 machine (the benchmark page and the
   app). Safari is not a target (`state.md`, decisions).
 

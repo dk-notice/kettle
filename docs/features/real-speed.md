@@ -56,7 +56,7 @@ The conversions are in `src/physics/lattice_units.js`.
 
 - `src/physics/lattice_units.js`: lattice units to metres and seconds
 - `src/commands/real_speed.js`: the table
-- `web/benchmark-page.js`, `web/index.html`: the table on the page
+- `web/benchmark-page.js`, `web/benchmark.html`: the table on the page
 - Tests: `tests/real_speed_test.js`
 
 ## Known limits

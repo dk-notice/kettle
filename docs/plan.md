@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 3b done; step 4 is next.
+**Status:** steps 0 to 4a done; step 4b is next.
 
 # Part 1 — a boiling kettle
 
@@ -27,11 +27,16 @@ reviewing the physics to approve. Until then, steps are built and tested with th
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
-### 4 — Renderer v1
+### 4b — Renderer v1: glass and studio
 
-- Raymarch to the density surface halfway between liquid and vapor, normal from the density
-  gradient, Schlick Fresnel, refraction, Beer-Lambert absorption, a studio environment drawn in
-  code; an orbit camera.
+Step 4a built the surface, its normal from the density gradient, the orbit camera and the app
+page ([renderer.md](features/renderer.md), [app.md](features/app.md)).
+
+- Schlick Fresnel, refraction, Beer-Lambert absorption, a studio environment drawn in code.
+- The look is judged by eye, with the owner: expect a round or two.
+- Open, asked on 2026-12-17 and not answered: whether Claude may read the studio and lighting
+  code of the owner's Foldscape and Lepine projects to match their style (`state.md`, "Owner's
+  direction"), or designs a neutral studio from scratch.
 - The owner sees: a glass-like droplet in the studio, in the browser.
 
 ### 5 — Walls, gravity, contact angle, hysteresis

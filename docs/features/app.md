@@ -1,0 +1,67 @@
+# The app page and the droplet scene
+
+## What it does
+
+The page a visitor opens first. It runs the simulation live and shows it: for now one scene, a
+blob of liquid in its own vapor with no gravity, walls or heat. The blob starts stretched, and
+surface tension pulls it into a sphere.
+
+## How to use it
+
+Start the server (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
+<http://127.0.0.1:8000/> in Chrome.
+
+- **Drag** turns the view; **scroll** zooms.
+- **Reset** puts the blob back to its stretched start.
+- **Pause / Run** stops and restarts the simulation; the view still turns while paused.
+- **Steps per frame** (1 to 40, 8 at first) sets how many simulation steps run between two
+  pictures.
+- **View** switches between the lit surface and the debug views ([renderer.md](renderer.md)).
+- The line beside the controls shows the step count and the steps run each second.
+
+The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md)).
+
+## How it works
+
+- **The scene** (`src/commands/droplet.js`) runs the simulation's own kernel (Esoteric Pull, the
+  cascaded collision, the Peng-Robinson force) at the settings of the
+  [static-droplet validation](../validation/static-droplet.md): 0.86 Tc, viscosity 0.1, a 96³
+  box whose edges wrap round.
+- **The start** is an ellipsoid at rest with the volume of a sphere of radius 24, 1.5 times
+  longer than that sphere along x and thinner across, with the liquid's and vapor's densities
+  from the Maxwell construction and a tanh profile 5 cells wide between them.
+- **Each frame** the page runs the chosen number of steps, draws, and waits for the GPU to
+  finish before asking for the next frame. Work can't pile up, and the rate shown is what the GPU
+  managed.
+- **One step runs before the first picture:** the renderer reads the density from the flow
+  field, which the simulation fills as it steps.
+
+## Files
+
+- `web/index.html`, `web/app-page.js`: the page and its controls
+- `src/commands/droplet.js`: starting, stepping and resetting the scene
+- `src/commands/view.js`: the camera and view commands
+- `tests/render_test.js` (the scene through its commands), `tests/serve_test.js`
+
+## Known limits
+
+- The page's own code (buttons, dragging, the frame loop) has no automated test. It was checked
+  by hand in the desktop app's built-in Chromium on an Apple M4 Max: each view, reset, pause,
+  dragging and zooming.
+- The frame rate in a visible Chrome window was not measured: the built-in browser ran in the
+  background, where frames are throttled. Headless, a frame of eight steps and one picture took
+  5.3 ms on the M4 Max.
+- With no gravity there is no real-time scale, so the page shows steps a second, not a fraction
+  of real speed.
+- The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps
+  (the test allows it 4,000).
+
+## Decisions
+
+- **The app is the front page; the benchmark has its own** (`web/benchmark.html`) (recommended,
+  owner OK'd, 2026-12-17).
+- **The simulation runs live and the blob starts stretched**, so the picture shows the physics
+  moving, not a still sphere (recommended, owner OK'd, 2026-12-17). A stretch of 1.5 stayed
+  stable; larger ones were not tried.
+- **The page waits for the GPU every frame** (step 4a): without it a slow GPU would queue steps
+  faster than it runs them, and the steps-a-second figure would count work not yet done.

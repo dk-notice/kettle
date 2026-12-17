@@ -50,6 +50,14 @@ The full log is `build/test.log`.
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
   coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. That the simulation reaches
   these densities is the flat-slab validation suite's.
+- **Renderer and droplet scene** (`tests/render_test.js`): pictures are drawn off-screen into a
+  float texture and read back. A sphere of density is drawn where exact geometry puts it: the
+  outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
+  radius. The droplet scene, through its commands, is drawn stretched at the start and round
+  after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). The
+  orbit camera keeps its distance and aim and stops at its limits. Not checked: the shaded
+  view's look, the page's controls and frame loop (both by hand in the browser, step 4a), or
+  Chrome's shader compiler beyond that hand check.
 - **Server** (`tests/serve_test.js`): sends the page, scripts and shaders with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
