@@ -123,7 +123,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 ### Owner decided: ask before changing
 
-- No libraries or third-party code (owner, 2026-12-16): `CLAUDE.md`, "Architecture".
+- No libraries (owner, 2026-12-16): `CLAUDE.md`, "Architecture". Other outside material, such
+  as an image, is allowed with the owner's OK (owner, 2026-12-17).
 - Everything on screen comes from the simulation's fields; the app says the fluid is a model fluid
   (owner, 2026-12-16).
 

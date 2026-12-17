@@ -174,8 +174,10 @@ covers:
   hand). Not Safari: its WebGPU has been too buggy (owner, 2026-12-16). Tests run headless in Deno 2.9 (its built-in WebGPU).
 - **Language:** JavaScript ES modules with JSDoc types, checked strictly by `deno check`; WGSL for
   the GPU. No build step: the browser loads the same files the tests do.
-- **No third-party dependencies** (owner, 2026-12-16): no npm or JSR packages, no CDN scripts.
-  Deno's own built-ins (test runner, `Deno.serve`, fmt, lint, check) are the tools.
+- **No libraries** (owner, 2026-12-16; reworded with the owner, 2026-12-17): no npm or JSR
+  packages, no CDN scripts. Deno's own built-ins (test runner, `Deno.serve`, fmt, lint, check)
+  are the tools. Other outside material (an image, a data file) needs the owner's OK and an
+  entry in `ASSETS.md`.
 - **Everything on screen comes from the simulation's fields** (owner, 2026-12-16): no drawn or
   scripted liquid surface, bubble or drip.
 
@@ -188,8 +190,9 @@ table and to the test in the same commit, with the owner's OK.
 
 - A local web server for the page (`Deno.serve`, built into Deno), bound to 127.0.0.1 only and
   serving only the repository's own files (recommended, owner OK'd, 2026-12-16).
-- Nothing else: no files or data from other people, nothing stored, no outside code (owner,
-  2026-12-16).
+- Nothing else so far: the project opens no files made by other people, stores nothing and runs
+  no outside code. Adding any of these is the owner's call (recommended, owner OK'd, 2026-12-16;
+  reworded with the owner, 2026-12-17: it describes the project, it is not a ban).
 
 ## Code style for this project
 
