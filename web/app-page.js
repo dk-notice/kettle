@@ -14,6 +14,19 @@ import {
 } from "../src/commands/droplet.js";
 import { openGpu, watchGpu } from "../src/commands/gpu.js";
 import {
+  endPool,
+  measurePool,
+  POOL_GRAVITY,
+  POOL_SURFACE_TENSION,
+  POOL_VISCOSITY,
+  resetPool,
+  setPoolGravity,
+  setPoolSurfaceTension,
+  setPoolViscosity,
+  startPool,
+  stepPool,
+} from "../src/commands/pool.js";
+import {
   createView,
   drawView,
   endView,
@@ -33,7 +46,10 @@ const MAX_PIXEL_RATIO = 2;
 
 /**
  * The scenes the page offers: the floating droplet, one on a floor at each angle, one held on a
- * floor by hysteresis and pushed along it, and droplets clinging to the glass column under gravity.
+ * floor by hysteresis and pushed along it, droplets clinging to the glass column under gravity,
+ * and Kettle's pool, an experiment with the phase-field model (`pool`; the rest are droplet
+ * scenes with these options).
+ * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean }>}
  */
 const SCENES = [
   { name: "Floating droplet", options: {} },
@@ -46,7 +62,19 @@ const SCENES = [
     options: { pushed: true },
   },
   { name: "Glass column", options: { column: true } },
+  { name: "Pool with bubbles (experiment)", pool: true },
 ];
+
+/** How often the pool is measured for the readout, in milliseconds. */
+const MEASURE_EVERY = 1000;
+
+/**
+ * @typedef {import("../src/commands/droplet.js").DropletScene} DropletScene
+ * @typedef {import("../src/commands/pool.js").PoolScene} PoolScene
+ */
+
+/** @param {DropletScene | PoolScene} scene @returns {scene is PoolScene} */
+const isPool = (scene) => "bubbles" in scene;
 
 /** @param {string} text @param {boolean} [error] */
 function readout(text, error = false) {
@@ -75,8 +103,12 @@ async function main() {
   context.configure({ device: gpu.device, format, alphaMode: "opaque" });
 
   readout("Starting the simulation…");
+  /** @type {DropletScene | PoolScene} */
   let scene = await startDroplet(gpu);
   let view = await createView(scene, format);
+  /** @param {number} count */
+  const step = (count) => isPool(scene) ? stepPool(scene, count) : stepDroplet(scene, count);
+  const end = () => isPool(scene) ? endPool(scene) : endDroplet(scene);
 
   // Called every frame: the page's size and the screen's pixel ratio (a window dragged to
   // another display) can both change, and setting a canvas's size clears it.
@@ -115,14 +147,19 @@ async function main() {
     reset.disabled = true;
     byId("push-control").hidden = true;
     byId("gravity-control").hidden = true;
+    byId("pool-controls").hidden = true;
     endView(view);
-    endDroplet(scene);
-    scene = await startDroplet(gpu, SCENES[Number(shown)].options);
+    end();
+    const chosen = SCENES[Number(shown)];
+    scene = chosen.pool ? await startPool(gpu) : await startDroplet(gpu, chosen.options);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
     showBox();
     showPush();
     showGravity();
+    showPool();
+    checks = "";
+    measuredAt = 0;
     reset.disabled = false;
     switching = false;
     countedFrom = performance.now();
@@ -134,26 +171,69 @@ async function main() {
   const push = /** @type {HTMLInputElement} */ (byId("push"));
   push.max = String(MAX_PUSH);
   const showPush = () => {
-    byId("push-control").hidden = !scene.pushed;
+    byId("push-control").hidden = isPool(scene) || !scene.pushed;
     push.value = "0";
     byId("push-value").textContent = "0.0";
   };
   push.oninput = () => {
     byId("push-value").textContent = Number(push.value).toFixed(1);
-    if (scene.pushed && !switching) setPush(scene, Number(push.value));
+    if (!isPool(scene) && scene.pushed && !switching) setPush(scene, Number(push.value));
   };
 
   // Gravity, shown and used only in the glass column; it starts at none in each new scene.
   const gravity = /** @type {HTMLInputElement} */ (byId("gravity"));
   gravity.max = String(MAX_GRAVITY);
   const showGravity = () => {
-    byId("gravity-control").hidden = !scene.column;
+    byId("gravity-control").hidden = isPool(scene) || !scene.column;
     gravity.value = "0";
     byId("gravity-value").textContent = "0.0";
   };
   gravity.oninput = () => {
     byId("gravity-value").textContent = Number(gravity.value).toFixed(1);
-    if (scene.column && !switching) setColumnGravity(scene, Number(gravity.value));
+    if (!isPool(scene) && scene.column && !switching) {
+      setColumnGravity(scene, Number(gravity.value));
+    }
+  };
+
+  // The pool's three settings, shown and used only in the pool; each starts where the scene does.
+  // The sliders count in units a reader can take in: gravity in 10⁻⁴, surface tension in 10⁻³.
+  const poolSliders = [
+    { id: "pool-gravity", range: { min: 0, ...POOL_GRAVITY }, unit: 1e-4, set: setPoolGravity },
+    { id: "pool-tension", range: POOL_SURFACE_TENSION, unit: 1e-3, set: setPoolSurfaceTension },
+    { id: "pool-viscosity", range: POOL_VISCOSITY, unit: 1, set: setPoolViscosity },
+  ].map(({ id, range, unit, set }) => {
+    const input = /** @type {HTMLInputElement} */ (byId(id));
+    const digits = unit === 1 ? 3 : 1;
+    input.min = String(range.min / unit);
+    input.max = String(range.max / unit);
+    const show = () => byId(`${id}-value`).textContent = Number(input.value).toFixed(digits);
+    input.oninput = () => {
+      show();
+      if (isPool(scene) && !switching) set(scene, Number(input.value) * unit);
+    };
+    return () => {
+      input.value = String(range.start / unit);
+      show();
+    };
+  });
+  const showPool = () => {
+    byId("pool-controls").hidden = !isPool(scene);
+    for (const toStart of poolSliders) toStart();
+  };
+  // The pool's checks, measured about once a second: the text for the readout, and the liquid's
+  // volume when the scene started.
+  let checks = "", measuredAt = 0, liquidAtStart = 0;
+  const measure = async () => {
+    if (!isPool(scene)) return;
+    const pool = scene;
+    const m = await measurePool(pool);
+    if (pool !== scene) return;
+    if (pool.lattice.steps <= 1 || !liquidAtStart) liquidAtStart = m.liquid;
+    checks = !Number.isFinite(m.liquid)
+      ? " · the run has failed at these settings: press Reset"
+      : ` · liquid volume ${(100 * (m.liquid / liquidAtStart - 1)).toFixed(4)}% · field ${
+        m.lowest.toFixed(4)
+      } to ${m.highest.toFixed(4)} · fastest flow ${m.speed.toFixed(3)} cells a step`;
   };
 
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
@@ -178,7 +258,10 @@ async function main() {
   // so quick clicks can't pile them up.
   reset.onclick = async () => {
     reset.disabled = true;
-    resetDroplet(scene);
+    if (isPool(scene)) {
+      resetPool(scene);
+      liquidAtStart = 0;
+    } else resetDroplet(scene);
     await gpu.device.queue.onSubmittedWorkDone();
     if (!switching) reset.disabled = false;
   };
@@ -218,7 +301,7 @@ async function main() {
     fit();
     if (running) {
       const count = Number(steps.value);
-      stepDroplet(scene, count);
+      step(count);
       countedSteps += count;
     }
     drawView(view, context.getCurrentTexture().createView(), canvas.width, canvas.height);
@@ -226,7 +309,15 @@ async function main() {
     // the rate shown is what the GPU really manages.
     await gpu.device.queue.onSubmittedWorkDone();
     await new Promise(requestAnimationFrame);
-    const now = performance.now();
+    let now = performance.now();
+    if (isPool(scene) && now - measuredAt >= MEASURE_EVERY) {
+      measuredAt = now;
+      await measure();
+      // Measuring reads the whole field back: its time is no part of the simulation's speed.
+      const after = performance.now();
+      countedFrom += after - now;
+      now = after;
+    }
     if (now - countedFrom >= 1000) {
       rate = countedSteps * 1000 / (now - countedFrom);
       countedFrom = now;
@@ -237,7 +328,11 @@ async function main() {
       : rate === null
       ? ""
       : ` · ${Math.round(rate).toLocaleString("en-US")} steps a second`;
-    if (!failure) readout(`Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}`);
+    if (!failure) {
+      readout(
+        `Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}${isPool(scene) ? checks : ""}`,
+      );
+    }
   }
 }
 
