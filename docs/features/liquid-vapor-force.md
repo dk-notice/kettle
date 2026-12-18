@@ -32,12 +32,14 @@ Around a droplet at rest at 0.86 Tc
 
 Around a bubble at rest at 0.86 Tc ([still-bubble report page](../validation/still-bubble.md)):
 
-- **Sealed in liquid, a bubble holds only with about 2% of the box or more.** In a cube 3
+- **Sealed in liquid, a bubble holds only with about 2% of the box or more** (about 1% at 32
+  cells). In a cube 3
   diameters across, bubbles started 20, 24 and 32 cells across stay within 10% of their size
   (their volume then moves by 1.3% or less over 20,000 steps); 6 diameters across, every bubble
   from 12 to 32 cells grows by 40% or more in diameter.
 - **Under a free surface no bubble lasts:** gone in 75 steps at 12 cells across, 150 at 20, 950
-  at 64, at viscosities from 0.1 to 0.02.
+  at 64, at viscosity 0.1; the same at 0.05 and 0.02 for the sizes tried there (12, 20 and 32
+  cells).
 
 ## How to use it
 
@@ -107,9 +109,13 @@ does): a sharp step can be unstable.
   interface; on a curved one the densities follow the method's mechanical balance. In a 160³
   box a droplet started at radius 26 or less evaporated completely.
 - **Bubbles need the liquid's tension to stay open.** There is one temperature and no heat, so
-  nothing but the liquid's stiffness holds a bubble against its surface tension: in a large
-  sealed box, or under a free surface (which keeps the liquid at the vapor pressure), it
-  balloons or condenses within about a thousand steps. Round a bubble that holds, the liquid is
+  nothing but the liquid's stiffness holds a bubble against its surface tension: under a free surface
+  (which keeps the liquid at the vapor pressure) it condenses within about a thousand steps,
+  and in a large sealed box it balloons by step 1,000 (the largest, 32 cells, settles 44%
+  wider). Thermodynamics puts the limit where the stability number
+  3φ(ρ_l − ρ_v)(dp/dρ)_l R / 2γ falls to 1, with φ the bubble's share of the box and
+  (dp/dρ)_l the liquid's stiffness; every bubble with 3.8 or more stayed within 10% of its
+  size. Round a bubble that holds, the liquid is
   stretched further than thermodynamics predicts (6.340 round a 21-cell bubble, where the Kelvin
   effect gives 6.378 and Maxwell 6.499) and the vapor is thinner (0.238 against 0.353), the
   mirror of the droplet's dense vapor. A bubble started at Maxwell's densities, or at

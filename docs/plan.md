@@ -49,7 +49,7 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
 - **From step 6a: that box cannot hold a bubble**, and the choice of another is open, to settle
   with the owner in this step's proposal. A bubble at one temperature lasts only sealed in
-  liquid, and only with about 2% of the box or more: in a cube 3 diameters across, bubbles
+  liquid, and only with about 2% of the box or more (about 1% at 32 cells): in a cube 3 diameters across, bubbles
   started 20, 24 and 32 cells across stay within 10% of their size; 6 diameters across, none
   does. The planned box gives a bubble under 0.1%. The ways on: a small sealed box, where the
   bubble feels its neighbours across the wrap-round and its own wake; a lower surface tension
@@ -67,7 +67,7 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   spurious-current mark from the reviewing engineer.
 - Claude's estimate (2026-12-18, not measured): at g = 3×10⁻⁵ a 20-cell bubble has Eo ≈ 1, the
   spherical regime only; Eo = 40 at 20 cells needs g ≈ 1×10⁻³ and a rise near 0.1 cells a step.
-  Which regimes are in reach is settled from 6a's numbers.
+  Which regimes are in reach is settled in this step's proposal, with the gravity it chooses.
 
 #### 6c — The kettle's bubble
 
@@ -109,8 +109,8 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.
 - From step 6a ([still-bubble report](validation/still-bubble.md)): at one temperature a bubble
-  under a free surface is gone in 75 steps at 12 cells across and 950 at 64, far sooner than it
-  could rise. Run the same bubbles with heat: condensing vapor warms the liquid round it, which
+  under a free surface is gone in 75 steps at 12 cells across and 950 at 64, sooner than it
+  could rise (an estimated 236 times sooner at 12 cells, 2 times at 64). Run the same bubbles with heat: condensing vapor warms the liquid round it, which
   should slow the collapse. How much decides whether the kettle's bubbles reach the surface.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
   line.

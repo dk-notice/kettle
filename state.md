@@ -31,7 +31,7 @@ Keeping it short without losing anything:
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
   `docs/plan.md`), unless step 7 goes first ("Open questions").
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
-  bubble last? Only sealed in liquid, with about 2% of the box or more; under a free surface,
+  bubble last? Only sealed in liquid, with about 2% of the box or more (1% at 32 cells); under a free surface,
   as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
   (`docs/features/liquid-vapor-force.md`). The box planned for 6b cannot hold a bubble
   (`docs/plan.md`, 6b).
@@ -112,9 +112,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   and start from a smooth profile near Maxwell's densities; a change to the force or the fluid
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).
 - A droplet needs enough mass for its box: in a 160³ box, droplets started at radius 26 or
-  less evaporated completely. A bubble needs about 2% of a sealed box of liquid or more, and a
-  start near the model's own balance, not at Maxwell's densities; under a free surface it does
-  not last at all without heat (`docs/features/liquid-vapor-force.md`, "Known limits").
+  less evaporated completely. A bubble needs about 2% of a sealed box of liquid (1% at 32
+  cells) and a start near the model's own balance, not Maxwell's densities; under a free
+  surface it does not last without heat (`docs/features/liquid-vapor-force.md`, "Known limits").
 - The wall pass (`src/sim/wetting.wgsl`) loops over the face and edge directions from tables
   `wallDirections` in `src/sim/unrolled.js` writes from the velocity set; at 90° it takes the
   neighbour's ψ straight away (without that shortcut, walls cost 14% at 128³).

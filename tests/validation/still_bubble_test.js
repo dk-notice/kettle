@@ -1,6 +1,6 @@
 // A vapor bubble at rest in its liquid, without gravity, on the GPU with the simulation's own
 // kernel (Esoteric Pull, the cascaded collision, the Peng-Robinson pseudopotential force with its
-// consistency term): does it last long enough to rise (docs/plan.md, step 6a)? Writes
+// consistency term): does it last long enough to rise (step 6a)? Writes
 // docs/validation/still-bubble.md for the engineer reviewing the physics.
 //
 // Two settings. Sealed in a periodic box of liquid, a bubble is held only by the liquid's
@@ -8,11 +8,11 @@
 // grow again. The larger the box, the less the liquid's pressure moves, and past some size
 // nothing holds the bubble: thermodynamics puts the limit where
 // 3 phi (rho_l - rho_v) (dp/drho)_l R / (2 gamma) falls to 1, phi the bubble's share of the box
-// (docs/plan.md, step 6a). Under a free surface, as in the kettle's pool, the flat surface keeps
+// (docs/features/liquid-vapor-force.md, "Known limits"). Under a free surface, as in the kettle's pool, the flat surface keeps
 // the liquid at the vapor pressure, and the bubble's vapor, squeezed by its surface tension to a
 // higher pressure, condenses.
 //
-// Pass marks are *proposed* (docs/plan.md, step 6a; docs/testing.md until the engineer approves
+// Pass marks are *proposed* (step 6a; docs/testing.md until the engineer approves
 // them): bubbles started 20 and 32 cells across, in a box 3 diameters across at viscosity 0.1,
 // settle within 10% of the diameter they started at and then keep their volume within 5% over
 // HOLD_STEPS steps, longer than either would take to rise through the kettle's pool. Everything else is reported without a mark.
@@ -37,7 +37,7 @@ import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
 import { table, writeReport } from "./report.js";
 
-/** Proposed pass mark (docs/plan.md, step 6a): the same as the visual engine's K1. */
+/** Proposed pass mark (step 6a; docs/testing.md): the same as the visual engine's K1. */
 const VOLUME_MARK = 0.05;
 const MARKED_SIZES = [20, 32];
 const MARKED_EDGE = 3;
@@ -55,7 +55,7 @@ const START_WIDTH = 5;
 /** The surface tension of a flat surface, from the static droplets (step 3b). */
 const GAMMA = 0.068;
 
-/** Starting diameters, in cells (docs/plan.md, step 6a: 12 to 32). */
+/** Starting diameters, in cells (step 6a: 12 to 32). */
 const SIZES = [12, 16, 20, 24, 32];
 /** The sealed boxes: cubes this many starting diameters across. */
 const EDGES = [2, 3, 4, 6];
@@ -568,7 +568,7 @@ Four findings for the reviewing engineer, each explained below:
 
 The first two are not a fault in the code: a vapor bubble in a liquid at one temperature has
 nothing to keep it open but the liquid's own tension. What keeps a boiling bubble open is heat,
-which this model has from step 7.
+which step 7 adds to this model.
 
 ## Sealed in a box of liquid
 
@@ -587,7 +587,7 @@ gone or has ${BALLOONED} times its starting volume.
 ${count(SETTLE_STEPS)}. The stability number is 3φ(ρ_l − ρ_v)(dp/dρ)_l R / 2γ, with φ the
 bubble's share of the box, the densities and the liquid's stiffness at the start, and
 γ = ${GAMMA}: above 1, thermodynamics has the liquid's stiffness hold the bubble
-(\`docs/plan.md\`, step 6a).
+([liquid-vapor force](../features/liquid-vapor-force.md), "Known limits").
 
 ${table(sealedHead, sealedRows(sealed))}
 
@@ -692,8 +692,8 @@ ${
 ## What it means for the steps ahead
 
 - **Step 6b (bubble rise)** can't use the box the plan had in mind, 6 diameters wide and 16
-  tall: a bubble there has under 0.1% of the box, and the bubbles that hold above have about
-  2% or more. A
+  tall: a bubble there has under 0.1% of the box, and the bubbles that stay near their size above have about
+  2% or more (about 1% at 32 cells). A
   rise has to be measured in a small sealed box, where the bubble feels the walls and its own
   wake, or with a lower surface tension (Li & Luo 2013's tuning), or with a larger bubble.
 - **Step 8 (the kettle)**: a bubble that leaves the heater enters liquid that is not being
