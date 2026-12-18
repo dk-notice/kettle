@@ -39,8 +39,9 @@ the cascaded collision, plus the finite-difference temperature update), lattice 
 
 From 128³ up the 4090 is about 1.8 times the M4 Max, close to the ratio of their memory
 bandwidths (about 1 TB/s against 546 GB/s). At 64³ it is 3.4 times: the whole grid fits in the
-4090's 72 MB on-chip cache. A grid big enough to boil in
-(several bubbles across) runs at a few percent of real speed, or less.
+4090's 72 MB on-chip cache. Step 5a's walls and gravity cost about 3% more at 128³ (Deno).
+Either way, a grid big enough to boil in (several bubbles across) runs at about a tenth of real
+speed or less.
 
 ## How to use it
 
