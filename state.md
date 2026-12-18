@@ -28,8 +28,8 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
-- **Kettle's K1a is built on the branch `k1-phase-field`, unmerged** (the main checkout is on
-  it): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
+- **Kettle's K1a is built on the branch `k1-phase-field`, unmerged** (and checked
+  out): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
   (`docs/plan.md`, K1). Kept, it needs its review and fact-check before merging; dropped, the
   branch is tagged and the plan's findings and `research/phase-field.md` go to `main`.
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
