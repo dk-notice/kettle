@@ -29,7 +29,7 @@ Keeping it short without losing anything:
   is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
   Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
-  `docs/plan.md`), unless step 7 goes first ("Open questions").
+  `docs/plan.md`), or step 7 ("Open questions").
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
   bubble last? Only sealed in liquid, with about 2% of the box or more (1% at 32 cells); under a free surface,
   as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
