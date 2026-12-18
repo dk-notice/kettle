@@ -181,9 +181,8 @@ projects (Lepine, Foldscape). Physics at real speed.
   3b's page has three findings for them, and two marks set there with the owner's OK
   (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
   Laplace fit's surface of tension within 3 cells of the measured radius.
-  Step 5c's report has one: the droplet holds about twice as hard as real drops. Its sliding
-  mark is 3 times Furmidge's force, not the 2 times proposed when the step was agreed, since it
-  breaks free between 1.5 and 1.8 (owner's call, asked at the end of step 5c).
+  Step 5c's report has one: the droplet holds about twice as hard as real drops, though it
+  meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

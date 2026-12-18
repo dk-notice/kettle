@@ -29,7 +29,7 @@ listed in `docs/testing.md`, "Opt-in tests".
 | Window 40°–80°: settled angle against 80° | 81.35° | within 3° | pass |
 | Window 100°–140°: settled angle against 100° | 99.13° | within 3° | pass |
 | Pushed at 0.5× Furmidge's force: distance moved over the last 12,000 steps | 0.001 cells | below 1 cell | pass |
-| Pushed at 3× Furmidge's force: distance moved over the last 12,000 steps | 135.1 cells | above 10 cells | pass |
+| Pushed at 2× Furmidge's force: distance moved over the last 12,000 steps | 50.7 cells | above 10 cells | pass |
 
 **A finding for the reviewing engineer: the droplet holds about twice as hard as real drops.**
 It takes between 1.5 and 1.8 times Furmidge's force with k = 1 to move it. Furmidge's relation, F = k σ w (cos θR −

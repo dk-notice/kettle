@@ -132,9 +132,9 @@ The full log is `build/test.log`.
     *proposed*: in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
     and 100°–140° it settles within 3° of 80° and 100°; pushed sideways by gravity along the
     floor, with the 70°–110° window, it moves less than a cell over the last 12,000 of 24,000
-    steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 3
-    times. Reported without a mark: pushes of 1, 1.5, 1.8 and 2 times, where it breaks free
-    (between 1.5 and 1.8, about twice what real drops hold), and the 0.5 push on a floor without
+    steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 2
+    times (the marks agreed for the step). Reported without a mark: pushes of 1, 1.5, 1.8 and 3
+    times, where it breaks free (between 1.5 and 1.8, about twice what real drops hold), and the 0.5 push on a floor without
     a window, which slides. Not checked: the angles of a sliding droplet's front and back, other
     windows and droplet sizes, drying, walls that meet.
 

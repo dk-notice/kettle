@@ -47,7 +47,7 @@ const HELD_DRIFT = 1;
 const HELD_ANGLE = 1;
 const END_MARK = 3;
 const PINNED_PUSH = 0.5;
-const SLIDING_PUSH = 3;
+const SLIDING_PUSH = 2;
 const SLID = 10;
 
 const NU = 0.1;
@@ -201,7 +201,7 @@ async function run(device, settled, solid, spec) {
   };
 }
 
-Deno.test("hysteresis: a droplet inside its window holds its shape and place, settles at the nearer end outside it, and holds against half Furmidge's force but slides at three times it", async () => {
+Deno.test("hysteresis: a droplet inside its window holds its shape and place, settles at the nearer end outside it, and holds against half Furmidge's force but slides at twice it", async () => {
   const { device } = await openGpu();
   const { nx, ny, nz } = BOX;
   const cells = nx * ny * nz;
