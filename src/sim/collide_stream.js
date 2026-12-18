@@ -8,6 +8,7 @@ import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
 import { G, pressureConstants } from "../physics/pseudopotential.js";
 import { wettingSlope } from "../physics/wetting.js";
+import { fetchOwnFile } from "./own_file.js";
 import { readBytes } from "./readback.js";
 import {
   esotericPull,
@@ -114,7 +115,7 @@ async function shaderSource(precision, collision) {
 
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
 async function wgsl(file) {
-  return await (await fetch(new URL(file, import.meta.url))).text();
+  return await (await fetchOwnFile(new URL(file, import.meta.url))).text();
 }
 
 /**
@@ -397,7 +398,7 @@ export async function createCollideStream(device, dims, scheme, options) {
       (external ? externalField.size : 0) + (mask ? walls.size : 0) +
       (mask && forced ? wallCot.size + wallRho.size : 0),
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
-     * temperature update to read; null without a force, which writes none. */
+     * temperature update and the renderer to read; null without a force, which writes none. */
     flow: anyForce ? flow : null,
     /** The mean density of the fluid cells, which gravity's buoyancy is measured from: set by
      * upload() and fillRest(). */

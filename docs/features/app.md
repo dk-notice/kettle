@@ -37,7 +37,10 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   ([hysteresis report](../validation/hysteresis.md)). A new scene starts
   unpushed; Reset keeps the push.
 - **Reset** puts the droplet back to its start; the step count starts again (in the pushed
-  scene, from 8,001: the settling steps count).
+  scene, from 8,001: the settling steps count). It is greyed out until a reset's steps are done,
+  and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
+  place, and a View chosen meanwhile is applied to it.
+- If the GPU is lost or reports an error, the simulation stops and the page says so in red.
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
 - **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
   pictures.

@@ -10,7 +10,7 @@ import {
   startDroplet,
   stepDroplet,
 } from "../src/commands/droplet.js";
-import { openGpu } from "../src/commands/gpu.js";
+import { openGpu, watchGpu } from "../src/commands/gpu.js";
 import {
   createView,
   drawView,
@@ -57,6 +57,13 @@ function readout(text, error = false) {
 async function main() {
   const canvas = /** @type {HTMLCanvasElement} */ (byId("view"));
   const gpu = await openGpu();
+  // The first GPU failure stops the loop below and stays on screen.
+  /** @type {string | null} */
+  let failure = null;
+  watchGpu(gpu, (message) => {
+    failure ??= `${message} Reload the page to start again.`;
+    readout(failure, true);
+  });
   // Deno's DOM types don't know the "webgpu" canvas context, so say what it is.
   const context = /** @type {GPUCanvasContext | null} */ (
     /** @type {unknown} */ (canvas.getContext("webgpu"))
@@ -86,7 +93,12 @@ async function main() {
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
-  mode.oninput = () => setViewMode(view, mode.value);
+  // While a scene is switching, its view and droplet are destroyed before the new ones exist:
+  // the controls leave them alone, and the new scene picks up their settings when it starts.
+  let switching = false;
+  mode.oninput = () => {
+    if (!switching) setViewMode(view, mode.value);
+  };
 
   // A new scene is started between frames, by the loop below, never while one is being drawn.
   const choice = /** @type {HTMLSelectElement} */ (byId("scene"));
@@ -94,6 +106,7 @@ async function main() {
   let shown = "0";
   const switchScene = async () => {
     shown = choice.value;
+    switching = true;
     readout("Starting the simulation…");
     // Reset and the push would reach the old scene, destroyed below, until the new one is in place.
     reset.disabled = true;
@@ -106,6 +119,7 @@ async function main() {
     showBox();
     showPush();
     reset.disabled = false;
+    switching = false;
     countedFrom = performance.now();
     countedSteps = 0;
     rate = null;
@@ -121,7 +135,7 @@ async function main() {
   };
   push.oninput = () => {
     byId("push-value").textContent = Number(push.value).toFixed(1);
-    if (scene.pushed) setPush(scene, Number(push.value));
+    if (scene.pushed && !switching) setPush(scene, Number(push.value));
   };
 
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
@@ -142,7 +156,14 @@ async function main() {
     rate = null;
   };
   const reset = /** @type {HTMLButtonElement} */ (byId("reset"));
-  reset.onclick = () => resetDroplet(scene);
+  // The pushed scene's reset queues thousands of settling steps: one at a time, so quick clicks
+  // can't pile them up.
+  reset.onclick = async () => {
+    reset.disabled = true;
+    resetDroplet(scene);
+    await gpu.device.queue.onSubmittedWorkDone();
+    if (!switching) reset.disabled = false;
+  };
   pause.disabled = reset.disabled = choice.disabled = false;
 
   /** @type {{ x: number, y: number } | null} */
@@ -154,7 +175,7 @@ async function main() {
     canvas.classList.add("dragging");
   };
   canvas.onpointermove = (e) => {
-    if (!dragFrom) return;
+    if (!dragFrom || switching) return;
     // Dragging right turns the scene to the right: the camera goes the other way round.
     orbitView(
       view,
@@ -169,10 +190,12 @@ async function main() {
   };
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
+    if (switching) return;
     zoomView(view, Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
 
   for (;;) {
+    if (failure) return;
     if (choice.value !== shown) await switchScene();
     fit();
     if (running) {
@@ -196,7 +219,7 @@ async function main() {
       : rate === null
       ? ""
       : ` · ${Math.round(rate).toLocaleString("en-US")} steps a second`;
-    readout(`Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}`);
+    if (!failure) readout(`Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}`);
   }
 }
 

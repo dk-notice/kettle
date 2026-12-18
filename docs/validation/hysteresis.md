@@ -80,3 +80,7 @@ base's width across the push; the droplet's Σ(ρ − ρ̄) is 145749, so that f
   its angle fell to 80°), not measured here.
 - Walls that meet, other temperatures, and gravity downwards as well as along the floor.
 - How the onset depends on the window's width and the droplet's size.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

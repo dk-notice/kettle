@@ -57,6 +57,8 @@ function fitSphere(points) {
  * @property {number} height H, the cap's height above the wall
  * @property {number} base L, the cap's base width on the wall
  * @property {number} radius the fitted sphere's radius
+ * @property {number} residual root-mean-square distance of the surface points from the fitted
+ *   sphere, in cells: near 0 for a spherical cap, larger for a droplet that isn't one
  * @property {number} points surface points in the fit
  * @property {number} maxSpeed largest |u| anywhere
  * @property {number} mass total mass of the fluid
@@ -99,6 +101,10 @@ export function measureCap(flow, box, { mid: MID, floor: FLOOR, fitGap: FIT_GAP 
   }
   if (points.length < 10) return null;
   const { centre, radius } = fitSphere(points);
+  let squares = 0;
+  for (const [x, y, z] of points) {
+    squares += (Math.hypot(x - centre[0], y - centre[1], z - centre[2]) - radius) ** 2;
+  }
   // The centre's height above the wall: below it for a flat cap, above it for a tall one.
   const lift = centre[2] - WALL;
   const height = radius + lift, base = 2 * Math.sqrt(Math.max(0, radius ** 2 - lift ** 2));
@@ -107,6 +113,7 @@ export function measureCap(flow, box, { mid: MID, floor: FLOOR, fitGap: FIT_GAP 
     height,
     base,
     radius,
+    residual: Math.sqrt(squares / points.length),
     points: points.length,
     maxSpeed,
     mass,

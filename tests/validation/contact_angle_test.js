@@ -132,7 +132,7 @@ function outline(flow, box) {
  * @property {number} change how much the angle moved over the last LOOK_EVERY steps, degrees
  * @property {Array<[number, number]>} history [step, angle] at each look
  * @property {Array<[number, number]>} shape the outline at the end ([x, z] from the middle)
- * @property {number} massChange relative change of the mass from the first look to the last
+ * @property {number} massChange relative change of the total mass from the start to the last look
  */
 
 /**
@@ -167,6 +167,9 @@ async function runDroplet(device, { target, size, marked }) {
       }
     }
   }
+  // The mass the lattice starts with, summed from what is uploaded (float32 populations).
+  let startMass = 0;
+  for (const f of start) startMass += f;
   const lattice = await createCollideStream(device, dims, "esoteric-pull", {
     omega: omegaFor(NU),
     rates: RATES,
@@ -195,7 +198,7 @@ async function runDroplet(device, { target, size, marked }) {
     history.push([lattice.steps, look.angle]);
   }
   lattice.destroy();
-  const end = seen.at(-1) ?? null, before = seen.at(-2), first = seen[0];
+  const end = seen.at(-1) ?? null, before = seen.at(-2);
   return {
     target,
     size,
@@ -204,7 +207,7 @@ async function runDroplet(device, { target, size, marked }) {
     change: end && before ? Math.abs(end.angle - before.angle) : NaN,
     history,
     shape: end ? outline(flow, size) : [],
-    massChange: end && first ? end.mass / first.mass - 1 : NaN,
+    massChange: end ? end.mass / startMass - 1 : NaN,
   };
 }
 
@@ -268,9 +271,21 @@ droplet at ${lost.join("; ")} evaporated or blew up.
     runs.filter((r) => r.size === size).map((r) => {
       const d = r.end;
       const asked = `${r.target}°${r.marked ? "" : " (no mark)"}`;
-      if (!d) return [asked, "evaporated or blew up", "", "", "", "", "", "", "", ""];
+      if (!d) return [asked, "evaporated or blew up", "", "", "", "", "", "", "", "", ""];
       if (d.base === 0) {
-        return [asked, "left the floor", "", "", "", d.radius.toFixed(2), d.points, "", "", ""];
+        return [
+          asked,
+          "left the floor",
+          "",
+          "",
+          "",
+          d.radius.toFixed(2),
+          d.points,
+          d.residual.toFixed(2),
+          "",
+          "",
+          "",
+        ];
       }
       return [
         asked,
@@ -280,6 +295,7 @@ droplet at ${lost.join("; ")} evaporated or blew up.
         d.base.toFixed(2),
         d.radius.toFixed(2),
         d.points,
+        d.residual.toFixed(2),
         `${r.change.toFixed(3)}°`,
         sci(d.maxSpeed),
         sci(Math.abs(r.massChange)),
@@ -293,6 +309,7 @@ droplet at ${lost.join("; ")} evaporated or blew up.
     "L",
     "Sphere radius",
     "Points fitted",
+    "Fit residual",
     "Change over last look",
     "max \\|u\\|",
     "Mass change",
@@ -361,7 +378,11 @@ squares to the upper surface, where the density crosses ${MID.toFixed(4)}, the m
 phases' (one point a column of cells, found by interpolating between cells). Points less than
 ${FIT_GAP} cells above the wall are left out: there the wall's own density shapes the interface.
 H is the fitted cap's height above the wall and L its base where it meets the wall; θ = 2
-atan(2H/L). A droplet that "left the floor" beaded up into a ball that lifted off it.
+atan(2H/L). A droplet that "left the floor" beaded up into a ball that lifted off it. The fit
+residual is the points' root-mean-square distance from the fitted sphere, in cells: a measure of
+how spherical the droplet is. Above 90° only the part above the droplet's widest point is
+fitted; on droplets drawn exactly, the fit gives the angle back within 0.05° from 45° to 150°
+(\`tests/cap_fit_test.js\`), so a difference below is the simulation's, not the measurement's.
 
 ### Small droplet
 
@@ -375,7 +396,7 @@ The last columns: how much the angle still moved over the last ${
     LOOK_EVERY.toLocaleString("en-US")
   } steps, the largest speed anywhere (a still droplet should have none; the spurious currents of
 the [static droplet](static-droplet.md) are the comparison), and how much the total mass changed
-between the first look and the last.
+from the start (the mass uploaded) to the last look.
 
 ![Settled angle against the angle asked for](contact-angle-angles.svg)
 

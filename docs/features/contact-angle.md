@@ -20,7 +20,7 @@ about 5° too steep; one of radius 48 settles at 136.7° (see "Known limits").
 Hysteresis is checked on a droplet with the volume of a sphere of radius 20, settled at 90°
 ([hysteresis report](../validation/hysteresis.md)): in a 70°–110° window it holds still (it moved
 0.000 cells and its angle 0.20° in 16,000 steps); in 40°–80° it spreads to 81.35°, and in
-100°–140° beads up to 99.14°. Pushed sideways, it holds at 1.5 times Furmidge's force (with his
+100°–140° beads up to 99.13°. Pushed sideways, it holds at 1.5 times Furmidge's force (with his
 factor of 1) and slides at 1.8 times; without a window the push of 0.5 times moves it 41 cells.
 
 ## How to use it

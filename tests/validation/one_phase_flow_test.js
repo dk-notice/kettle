@@ -11,7 +11,8 @@
 //
 // Pass marks are *proposed* (step 2a; listed in docs/testing.md until the engineer approves
 // them): within 1% at the published viscosity 0.1.
-// The lower viscosities, down to the range real speed needs, are reported without a pass mark.
+// The lower viscosities, down to 0.002, are reported without a pass mark: how far down the solver
+// stays accurate bears on step 6, which picks the operating viscosity.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -23,7 +24,7 @@ import { table, writeReport } from "./report.js";
 const PASS_MARK = 0.01;
 /** The published viscosity, where the pass marks apply. */
 const NU_PUBLISHED = 0.1;
-/** Viscosities reported: the published one down to the low end real speed needs. */
+/** Viscosities reported: the published one down to 0.002 (lower viscosity is nearer water's). */
 const NU_SWEEP = [0.1, 0.03, 0.01, 0.005, 0.002];
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
@@ -281,8 +282,9 @@ ${
 
 ![Viscosity error against set viscosity](one-phase-viscosity.svg)
 
-Below ν = 0.1 there is no pass mark: these rows show how far toward the viscosity real speed needs
-(about 0.002–0.008, \`docs/features/real-speed.md\`) the solver stays accurate. This is a smooth,
+Below ν = 0.1 there is no pass mark: these rows show how far toward lower viscosity, nearer
+water's, the solver stays accurate (how viscosity maps to real units:
+\`docs/features/real-speed.md\`). This is a smooth,
 slow flow (Reynolds number u0·64/ν up to ${(0.01 * 64 / 0.002).toFixed(0)}), so it says little
 about stability where the flow is sharp: that is measured on moving bubbles in step 6.
 

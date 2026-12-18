@@ -146,3 +146,7 @@ this rate would change the mass by about 0.06%.
 - Walls and contact angles: step 5. Moving interfaces and the lowest stable viscosity: step 6.
 - Other temperatures: every run here is at 0.86 Tc.
 - A viscosity that differs between liquid and vapor.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

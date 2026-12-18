@@ -16,3 +16,31 @@ Deno.test("a WebGPU device is available headless, with room for a simulation gri
   }
   device.destroy();
 });
+
+Deno.test("openGpu asks for more storage buffers per shader than WebGPU's default 8", async () => {
+  const { openGpu } = await import("../src/commands/gpu.js");
+  const { device } = await openGpu();
+  const got = device.limits.maxStorageBuffersPerShaderStage;
+  device.destroy();
+  // Checked against the default, not against a second adapter request, which on a machine with
+  // two GPUs might find the other one. Every GPU this project targets allows more than 8.
+  if (!(got > 8)) throw new Error(`device has ${got} storage buffers a stage: WebGPU's default`);
+});
+
+Deno.test("a project file the server answers 404 for fails where it is loaded, naming the file", async () => {
+  const { fetchOwnFile } = await import("../src/sim/own_file.js");
+  // A browser gets a 404 page for a missing file, not an error: stand in for that server.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = () => Promise.resolve(new Response("Not found", { status: 404 }));
+  let message = "";
+  try {
+    await fetchOwnFile(new URL("https://example.test/src/sim/no_such_shader.wgsl"));
+  } catch (e) {
+    message = String(e instanceof Error ? e.message : e);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  if (!message.includes("no_such_shader.wgsl") || !message.includes("404")) {
+    throw new Error(`expected an error naming the file and the 404, got "${message}"`);
+  }
+});

@@ -3,6 +3,7 @@
 // src/reference/temperature.js uses, so tests can compare the two.
 
 import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3q7.js";
+import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
 import { gatherTwoBuffer, moments, relaxTemperature, storeTwoBuffer } from "./unrolled.js";
@@ -16,7 +17,7 @@ export const METHODS = ["d3q7", "finite-difference"];
 
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
 async function wgsl(file) {
-  return await (await fetch(new URL(file, import.meta.url))).text();
+  return await (await fetchOwnFile(new URL(file, import.meta.url))).text();
 }
 
 /** @returns {Promise<string>} */

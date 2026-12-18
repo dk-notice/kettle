@@ -46,6 +46,19 @@ under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact a
   without gravity, and droplets of radius 13 evaporated in 6,000; droplets that touch merge and
   take the rest ([app.md](features/app.md), "Known limits"). Watching droplets cling needs them
   to last, so their size, number and the window are chosen with that in mind.
+- **Why droplets cling too hard** (owner, 2026-12-17; moved here from `ideas.md`): step 5c's
+  droplet breaks free at 1.5–1.8 times Furmidge's force, where real drops do at about 0.79–1
+  ([contact-angle.md](features/contact-angle.md), "Known limits"). Two suspects from Gemini's
+  review (2026-12-17), each to be measured before anything is changed: the wall pass judges the
+  angle from a change out from the wall centred 1.5 cells out but a gradient along it 1 cell out
+  (`outward_change` and `along_gradient` in `src/sim/wetting.wgsl`); and in the pushed suite the
+  vapor carries a push equal and opposite to the droplet's, so in its closed channel it flows
+  back past the droplet and may drag on it (rerun the push with ρ_v as the buoyancy reference,
+  which leaves the vapor without a force). Qin et al. 2021's averaging over the contact line is
+  a third thing to try.
+- From the same review: a contact angle on a side wall, not only the floor (the column's glass is
+  vertical); the sealed column's numbers in step 8's note below; a render test of the surface's
+  direction where liquid meets a wall, while clinging droplets are on screen.
 
 ### 6 — Bubble rise
 
@@ -70,6 +83,22 @@ the thermal coupling.
   spurious-current mark from the reviewing engineer; and the vapor round a small droplet is far
   denser than thermodynamics predicts, so check that the bubbles used here (16–20 cells across)
   hold their size.
+- **A bubble in a closed box is on a knife-edge** (Gemini's review and Claude's check,
+  2026-12-17). In the planned box the bubble is under 0.1% of the volume, so even if all of it
+  condensed the liquid would thin by only 0.006 in density, against the 0.10–0.12 the Laplace
+  pressure (2γ/R = 0.0136–0.017 at radius 10–8, γ = 0.068) asks of it. Started at Maxwell's
+  liquid density, the liquid stays near p_sat and squeezes the vapor past its spinodal (p 0.0305
+  at 0.86 Tc): bubbles of radius 8–10 collapse, larger ones dissolve. Started at the
+  Kelvin-shifted densities (liquid near p_sat − 1.06 · 2γ/R), the bubble is in balance but
+  unstable: the liquid would need to be about 6–7 times stiffer, or the box about 6–7 times
+  smaller, to hold it (the stability ratio 3φ(ρl − ρv)(dp/dρ)_L R / 2γ is 0.15 at radius 8, 0.29
+  at 16; it needs to exceed 1). So: start the liquid at the shifted density, measure how fast
+  each size shrinks or grows against how long it takes to rise, and keep surface-tension tuning
+  ready.
+- Also from that review: a drifting droplet at U ≈ 0.05 (Galilean invariance: every two-phase
+  check so far is at rest); a viscosity that depends on density, ν(ρ), as an option if the vapor's
+  spurious currents limit the liquid's viscosity (no extra memory read, but the CPU copy must
+  match).
 
 ### 7 — Heat and phase change
 
@@ -78,6 +107,19 @@ the thermal coupling.
   it needs Runge-Kutta, as Li et al. 2015 use. If neither passes, the D3Q7 lattice with a source
   term (Li, Yu & Luo 2022) is the fallback. Conduction through a slab against the exact solution
   (*proposed:* within 1%).
+- From Gemini's review (2026-12-17), for the temperature update: the conductive term in
+  conservative form, ∇·(λ∇T), so heat flux stays continuous across the 17:1 interface (the
+  step-1b kernel is a constant-κ timing stand-in); the advection limit of explicit Euler with
+  central differences, |u|² ≤ 2κ, which bubble speeds may exceed; if Runge-Kutta is needed, compare
+  finite differences with D3Q7 again by bytes a cell, since step 1b's choice was made on one Euler
+  stage. The D3Q7 kernel writes T(t) where the finite-difference one writes T(t + 1): align them
+  if D3Q7 is used. The full α'(T) in (∂p/∂T)_ρ, and a floor on T before sqrt(T/Tc).
+- The wall's held ψ (hysteresis) is right only at one temperature: hold the wall's density
+  instead and work out ψ(ρ, T) each step. Coupling the flow and temperature kernels (shared
+  buffers, the temperature's own walls) is designed here, with a test that the JavaScript's
+  uniform offsets match the WGSL structs as `Params` grows. Chrome on the M4 Max offers 10
+  storage buffers per shader stage (measured 2026-12-17; Deno offers more), and
+  `collide_stream.wgsl` already declares 10, so each entry point must stay within 10.
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
@@ -95,7 +137,11 @@ the thermal coupling.
   g = 6×10⁻⁵ over 90 cells of vapor it condenses under the ceiling and the run fails
   ([hydrostatic report](validation/hydrostatic.md)). The column's height and g are chosen with
   that in mind; measuring buoyancy from the vapor's density (ρ_v in place of ρ̄), which leaves
-  the vapor without a force, is an option to weigh then. Condensate must get back to the pool (an overflow from the side pocket, say), or
+  the vapor without a force, is an option to weigh then. Gemini's review (2026-12-17) adds: under
+  gravity on the full density, −ρg, the vapor's compression goes, but a 64-cell pool at g = 3×10⁻⁵
+  raises the pressure at its bottom enough to move the liquid's spinodal from 0.942 Tc to
+  0.957 Tc, close to a 0.96 Tc heater; a pool of about 30–40 cells at g ≈ 2×10⁻⁵ keeps it near
+  0.947 Tc. A fixed-temperature heater and lid let the pressure settle as a heat pipe does. Condensate must get back to the pool (an overflow from the side pocket, say), or
   the pool boils dry. The design is settled with the owner at this step.
 - From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
   wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
@@ -106,16 +152,21 @@ the thermal coupling.
   (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5
   scaling and the Fritz correlation.
 - The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
-  note on screen. The speed control stops at real speed: on hardware fast enough to go past it,
-  the app holds one second on screen to one second of physics and doesn't fast-forward
-  (recommended, owner OK'd, 2026-12-17).
+  note on screen. The app runs in slow motion and says how slow (owner, 2026-12-17). The speed
+  control does not stop at real speed: hardware years from now may run faster than real time,
+  and the app lets it (owner, 2026-12-17, in place of a cap at real speed agreed earlier that
+  day). The frame loop's pacing is designed here: keeping one frame in flight, instead of
+  waiting for the GPU every frame, may gain speed (Gemini's review).
+- The fraction of real speed is measured on the coupled kettle step (flow, temperature, walls,
+  gravity), not on the benchmark's separate rows: a separate 128³ temperature row fits in the
+  GPU's cache and reads fast.
+- Render tests for a vapor bubble inside the liquid, once bubbles exist.
 - Owner asked (2026-12-17), not yet agreed: a record mode that renders the simulation to a video
   that plays at real speed, beside the live app in slow motion (at 5% of real speed, a
   30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
   step or the "RTX 4090 and quality" batch; how the file is written without a library (Chrome's
   built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
-  be checked, not yet looked up); and whether it settles the open real-speed question in
-  `state.md`.
+  be checked, not yet looked up).
 - The owner sees: the kettle. Tag `v1.0`.
 
 # Part 2 — improving a working version

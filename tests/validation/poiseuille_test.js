@@ -218,8 +218,8 @@ ${
   }
 
 Only ν = ${NU_MARKED} carries the mark: it is the viscosity the two-phase runs use. Lower viscosities
-show the trend toward what real speed would need (\`docs/features/real-speed.md\`); step 6 picks
-the operating viscosity.
+show the trend toward lower viscosity, nearer water's (how viscosity maps to real units:
+\`docs/features/real-speed.md\`); step 6 picks the operating viscosity.
 
 ## Not covered here
 

@@ -24,7 +24,8 @@ Always `scripts/test.sh` (`CLAUDE.md`, "Testing"), as a command of its own:
 - `scripts/test.sh validation`, `scripts/test.sh validation/<group>`: the slow physics suites.
 
 It prints one summary line (and the failing tests); the full log is `build/test.log`, a JUnit
-report `build/junit.xml`. A full run ends with its time and slowest files and warns over two
+report `build/junit.xml` (for validation runs, `build/validation.log` and
+`build/validation-junit.xml`). A full run ends with its time and slowest files and warns over two
 minutes. The traps it guards against are in its header.
 
 ## Writing a test

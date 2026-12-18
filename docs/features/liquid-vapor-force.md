@@ -14,7 +14,7 @@ On a flat slab of liquid in its vapor, at 0.86 Tc with σ = 0.111:
 
 | | Simulated | Maxwell | Difference |
 |---|---|---|---|
-| Liquid density | 6.4991 | 6.4992 | −0.002% |
+| Liquid density | 6.4990 | 6.4992 | −0.003% |
 | Vapor density | 0.37889 | 0.37960 | −0.19% |
 
 From 0.65 to 0.95 Tc the liquid stays within 0.02% and the vapor within 2.7%

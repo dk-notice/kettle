@@ -15,7 +15,5 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   turns the view on a touch screen, but zoom is on the scroll wheel only. Only worth doing if
   phones become a target.
 
-- **The benchmark page calls the force a stand-in** (seen 2026-12-17): its intro in
-  `web/benchmark.html` says the force and temperature kernels are cost stand-ins. Since step 3a
-  the force is the real Peng-Robinson one; only the temperature kernel is still a stand-in
-  (`docs/features/temperature.md`). Reword the intro.
+- **`/web` without its slash** (seen 2026-12-17, Gemini's review): the local server could redirect
+  `/web` to `/web/` (`web/serve.js`), so a typed address without the slash finds the app.

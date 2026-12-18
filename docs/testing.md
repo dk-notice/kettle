@@ -3,7 +3,7 @@
 ## Running them
 
 `scripts/test.sh` (all), with a group or a single test as arguments; its header gives the forms.
-The full log is `build/test.log`.
+The full log is `build/test.log` (`build/validation.log` for the validation suites).
 
 ## Kinds of test
 
@@ -21,14 +21,18 @@ The full log is `build/test.log`.
   layer table in `CLAUDE.md`, and nothing is imported from outside the repository. Doesn't check
   what a layer does with what it imports (that the renderer never writes simulation buffers, say).
 - **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
-  buffer. Checks the machine, not the code.
+  buffer (checks the machine, not the code); `openGpu` asks for more storage buffers per
+  shader than WebGPU's default 8; a project file the server answers 404 for fails with an error naming
+  it. Not tested: the pages' message when the GPU is lost (`watchGpu`), which needs a real
+  driver reset.
 - **Collide and stream** (`tests/collide_stream_test.js`): each scheme matches the CPU copy on an
   uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
   pattern): BGK plain, with the force and with the force in 16-bit storage; cascaded plain and
   with both forces (the pseudopotential, with its consistency term, and an external field at half
   scale), with its bulk, third and fourth rates set apart from 1; BGK with walls, and cascaded
   with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
-  corners) at a different contact angle on each (30°, 135°, 60°); and cascaded with the force,
+  corners) at a different contact angle on each (30°, 135°, 60° and 90° on the post's top cell,
+  which takes the wall pass's 90° shortcut); and cascaded with the force,
   gravity tilted sideways (set after creation) and the same walls with hysteresis windows 25°
   either side of those angles, whose solid cells keep ψ between steps (the CPU copy keeps them in
   `held`). With a force, the flow field matches too. The
@@ -56,6 +60,11 @@ The full log is `build/test.log`.
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
   coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. That the simulation reaches
   these densities is the flat-slab validation suite's.
+- **Cap fit** (`tests/cap_fit_test.js`): the contact-angle measurement on droplets drawn exactly
+  (a spherical cap with the starting profile, volume radius 24, in the contact-angle suite's
+  small box) gives back 45°, 90°, 120°, 135° and 150° within 0.1°, with a fit residual under
+  0.05 cells. Measured: 0.002°–0.04°, the largest at 150°. So fitting only the upper surface
+  costs nothing above 90°; the validation report's errors are the simulation's.
 - **Renderer and droplet scene** (`tests/render_test.js`): pictures are drawn off-screen into a
   float texture and read back. A sphere of density is drawn where exact geometry puts it: the
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
@@ -160,4 +169,5 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
 - `the ${scheme} kernel, cascaded, with the force, gravity and walls matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps`: the walls now carry contact angles (2026-12-17)
 - `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
+- `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at four contact angles, 90° among them matches the CPU copy after an odd and an even number of steps`: a 90° cell now takes the wall pass's shortcut, which no test reached before (2026-12-17)
 - `the server sends the page, its scripts and the shaders` -> `the server sends the page, its scripts, the shaders and the studio photograph`: now covers the photograph too (2026-12-17)

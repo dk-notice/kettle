@@ -40,6 +40,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
   lasts well over the 100 µs Chrome rounds timestamps to. The GPU stamps the start and end of each
   pass ("timestamp query"), and the GPU time is the sum of the passes. Without timestamps the time
   comes from the clock, marked "clock" on the page and "c" by the headless runner.
+- If the GPU is lost or reports an error mid-run, the page stops and says so (`watchGpu`).
 - The page and the headless runner call the same commands, `openGpu` (`src/commands/gpu.js`),
   `runBenchmarkSuite` (`src/commands/benchmark.js`) and, on the page, `realSpeedTable`
   (`src/commands/real_speed.js`). `KERNELS` in `benchmark.js` lists the kernels and how to create

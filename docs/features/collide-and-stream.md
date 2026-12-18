@@ -111,7 +111,8 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - `src/sim/unrolled.js`: the generated per-direction WGSL; `src/sim/cell.wgsl`: cell helpers
 - `src/sim/walls.js`: the wall masks ([walls-and-gravity.md](walls-and-gravity.md));
   `src/sim/wetting.wgsl`: the wall pass's contact angle ([contact-angle.md](contact-angle.md))
-- `src/sim/readback.js`: copying GPU buffers back to the CPU
+- `src/sim/readback.js`: copying GPU buffers back to the CPU; `src/sim/own_file.js`: loading the
+  shaders (and the renderer's studio photograph), failing with the file's name if it is missing
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js`; `tests/validation/one_phase_flow_test.js` (the physics)
 
