@@ -14,3 +14,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **Pinch to zoom on the app page** (2026-12-17, from the owner's try on an iPhone): dragging
   turns the view on a touch screen, but zoom is on the scroll wheel only. Only worth doing if
   phones become a target.
+
+- **`/web` without its slash** (seen 2026-12-17, Gemini's review): the local server could redirect
+  `/web` to `/web/` (`web/serve.js`), so a typed address without the slash finds the app.

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5d done)
+Updated: 2026-12-17 (step 5d done; light session after Gemini's review)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -47,21 +47,21 @@ Keeping it short without losing anything:
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
-- Step 2b: Peng-Robinson and the Maxwell construction on the CPU match the papers at 0.86 Tc
-  (ρl 6.499, ρv 0.3796, p_sat 0.01849); the coexistence curve is in the validation report
-  (`docs/features/equation-of-state.md`).
-- Step 3a: the liquid-vapor force is the real one (Peng-Robinson ψ with the consistency term),
-  and a flat slab settles at Maxwell's densities at 0.86 Tc (liquid −0.002%, vapor −0.19%) with
-  σ = 0.111, not Fei et al. 2020's 0.102 (`docs/features/liquid-vapor-force.md`).
+- Steps 2b and 3a: Peng-Robinson and its Maxwell construction, and the real liquid-vapor force,
+  which settles a flat slab at Maxwell's densities with σ = 0.111
+  (`docs/features/equation-of-state.md`, `liquid-vapor-force.md`).
 - Step 3b: surface tension 0.068; three findings for later steps under "Known limits" in
   `docs/features/liquid-vapor-force.md` (mass drift, small droplets evaporate, spurious currents
   grow below viscosity 0.1; step 6 picks the viscosity).
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
-  video (`docs/plan.md`). Agreed for step 8 on 2026-12-17: the speed control stops at real speed.
+  video (`docs/plan.md`).
+- Gemini's fresh-eyes review (2026-12-17) was triaged with it: what was agreed is under steps 5e
+  to 8 in `docs/plan.md` and in `docs/ideas.md` (with what was not taken); a light session fixed
+  the small items. Step 6's note on bubbles in a closed box changes how its bubbles start.
 - A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
 - Real speed at 128³: about 5% on the M4 Max, 9% on the RTX 4090 under Linux (about 1.8 times,
-  measured 2026-12-17; `docs/features/real-speed.md`); what to aim for is an open question below.
+  measured 2026-12-17; `docs/features/real-speed.md`).
 - The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
   trying on other hardware.
   Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
@@ -85,9 +85,9 @@ Only what a step in any area must respect, one line each, with who decided and w
 
 ### Project
 
-- Physics at real speed is the aim; if the M4 Max and RTX 4090 can't reach it, a hosted GPU may be
-  considered (owner, 2026-12-16). Note: WebGPU runs on the viewer's GPU, so a hosted GPU means a
-  different app (headless simulation, streamed picture).
+- Real speed: the app runs in slow motion and shows the fraction of real speed; the speed
+  control has no cap at real speed, so faster hardware years from now can show it at full speed
+  (owner, 2026-12-17; closes the open question, and replaces the cap agreed earlier that day).
 - Part 1 ends at the one-fluid boiling kettle; the second fluid and trays are later batches
   (recommended, owner OK'd, 2026-12-16).
 - Method: D3Q19 cascaded lattice Boltzmann (Fei, Luo & Li 2018), pseudopotential with
@@ -169,13 +169,8 @@ projects (Lepine, Foldscape). Physics at real speed.
 
 ## Open questions
 
-- Real speed: measured at a few percent of real speed on the M4 Max for a grid big enough to boil
-  in (`docs/features/real-speed.md`). Whether real speed stays the aim (or the app runs in slow
-  motion and says how slow), and the grid, cell size and gravity: the owner decides from the table.
-  Recommended (2026-12-16): slow motion with the fraction of real speed on screen (about 5% at
-  128³), grid and cell size picked at step 8 once the column's shape is settled; a hosted GPU
-  would gain a few times, not the ~20 needed. The owner's video idea (step 8 in `docs/plan.md`)
-  bears on this.
+- The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
+  `docs/features/real-speed.md`'s table.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
   steps 2a to 5c's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
   3b's page has three findings for them, and two marks set there with the owner's OK
@@ -183,6 +178,9 @@ projects (Lepine, Foldscape). Physics at real speed.
   Laplace fit's surface of tension within 3 cells of the measured radius.
   Step 5c's report has one: the droplet holds about twice as hard as real drops, though it
   meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
+  Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
+  beside each proposed mark; do they want tighter regression guards beside the marks too, as
+  Gemini's review suggested?
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 
