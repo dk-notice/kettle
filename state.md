@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (two engines decided; step 5e unfinished on its branch)
+Updated: 2026-12-18 (step 5e done; step 5f next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,20 +28,14 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
   Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
-- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e is begun and unfinished**:
-  droplets clinging to the column's glass under gravity. It was split (recommended, owner OK'd,
-  2026-12-17) into 5e and 5f (`docs/plan.md`). Continue with `/next-step` on the branch
-  `step-5e-column-gravity` (pushed, not in `main`): merge `main` into it first.
-- Done on that branch: a lattice option, `buoyancyReference`, and the sealed-column suite:
-  with buoyancy from the mean, the vapor under a sealed ceiling is 47% denser than next to the
-  liquid at g = 3×10⁻⁵; from the vapor's density, within 0.2% (`docs/plan.md`, step 5e).
-- **Waiting for the owner** (asked 2026-12-17, not answered; the owner chose "measure both, then
-  decide"): which rule the Glass column scene uses. Recommended: the vapor's density. Ask
-  again, with those numbers, before building the scene. What is left to build: `docs/plan.md`,
-  step 5e.
-- Step 5d: walls drawn as glass or steel; a "Glass column" scene whose droplets ripen into one
-  in about 16,000 steps, a finding noted under step 5e (`docs/features/renderer.md`, `app.md`).
-  Not yet checked by the owner in Chrome on the RTX 4090.
+- Part 1 (a boiling kettle). Steps 1a to 5e are done; **step 5f is next** (why droplets cling
+  harder than real drops: `docs/plan.md`).
+- Step 5e: the glass column's two droplets cling to the glass and run down it under a Gravity
+  slider; buoyancy there is measured from the vapor's density (recommended, owner OK'd,
+  2026-12-18; `docs/features/app.md`, `walls-and-gravity.md`). Two new suites, sealed column and
+  clinging droplet, with *proposed* marks (`docs/testing.md`). Findings carried to steps 5f and
+  8 in `docs/plan.md`. Not yet checked by the owner in Chrome on the RTX 4090, nor step 5d's
+  walls.
 - Step 5c: contact-angle hysteresis (Zhang et al. 2024); droplets hold about twice as hard as
   real drops, a finding for the engineer (`docs/features/contact-angle.md`, `docs/ideas.md`).
 - Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
@@ -107,6 +101,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
+- In a sealed column buoyancy is measured from the vapor's density, not the mean (recommended,
+  owner OK'd, 2026-12-18): the `buoyancyReference` option. The same g then pulls the liquid
+  harder, so gravities worked out for the mean don't carry over
+  (`docs/features/walls-and-gravity.md`).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
 - Browsers: Chrome only, on macOS and on Linux (RTX 4090). Safari is not a target: its WebGPU
@@ -135,8 +133,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   to −1 (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
-- `scripts/test.sh validation` now takes about fourteen minutes (the static droplet's 160³
-  boxes and the contact angle's droplets); run it in the background, and don't edit `src/` while
+- `scripts/test.sh validation` now takes about seventeen minutes (the static droplet's 160³
+  boxes, the contact angle's droplets and the clinging droplet's); run it in the background, and don't edit `src/` while
   it runs: each suite reads the shader files as it starts.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
@@ -189,6 +187,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   Laplace fit's surface of tension within 3 cells of the measured radius.
   Step 5c's report has one: the droplet holds about twice as hard as real drops, though it
   meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
+  Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
+  (`docs/testing.md`).
   Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
   beside each proposed mark; do they want tighter regression guards beside the marks too, as
   Gemini's review suggested?

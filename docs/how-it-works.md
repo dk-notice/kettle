@@ -52,7 +52,8 @@ what it describes.
   angle θA, inside which a contact line stays put; it moves forward only past θA and back only
   past θR ([contact-angle.md](features/contact-angle.md)).
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
-  boiling papers do.
+  boiling papers do; in the sealed glass column, relative to the vapor's density
+  ([walls-and-gravity.md](features/walls-and-gravity.md)).
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
 - **Real speed:** one second on screen for one second of physics ([real-speed.md](features/real-speed.md)).
 - **Unrolled code:** WGSL written out direction by direction by `src/sim/unrolled.js` instead of a

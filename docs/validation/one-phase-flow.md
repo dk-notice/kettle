@@ -68,4 +68,4 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 
 ---
 
-*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*

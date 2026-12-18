@@ -80,4 +80,4 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
 
 ---
 
-*Produced at commit 3a8556f, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*

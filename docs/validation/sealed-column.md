@@ -56,4 +56,4 @@ profile 5 cells wide, and run 100,000 steps.
 
 ---
 
-*Produced at commit 3c675d2, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*

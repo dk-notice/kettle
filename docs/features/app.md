@@ -2,8 +2,8 @@
 
 ## What it does
 
-The page a visitor opens first. It runs the simulation live and shows it, with no gravity
-downwards or heat yet, in one of six scenes:
+The page a visitor opens first. It runs the simulation live and shows it, with no heat yet, in
+one of six scenes:
 
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
@@ -16,11 +16,11 @@ downwards or heat yet, in one of six scenes:
   slider pulls it sideways: it leans but holds, as a raindrop clings to a window, until the push
   is strong enough, then slides along the floor and round the box.
 - **Glass column:** a sealed glass column, square in cross-section, with a steel block on its
-  floor and three droplets: one high on one glass wall, one lower on the opposite wall, one on
-  the block. The glass meets the liquid at 70°, the steel at 110°. Over the first few thousand
-  steps the droplets ripen: the block's droplet, the most curved, evaporates first, then the
-  lower wall droplet, and their liquid condenses on the one that is left (about 16,000 steps in
-  all).
+  floor and two droplets clinging to the glass: one high on one wall, one lower on the opposite
+  wall. The glass has contact-angle hysteresis ([contact-angle.md](contact-angle.md)): it accepts
+  any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
+  as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
+  on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
 
 ## How to use it
 
@@ -36,8 +36,14 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   size in the suite's wider box held at 1.5 and slid at 1.8
   ([hysteresis report](../validation/hysteresis.md)). A new scene starts
   unpushed; Reset keeps the push.
+- **Gravity** (the glass column only) sets gravity from 0 to 3 times the weight the upper
+  droplet is estimated to hold: Furmidge's force, with his factor of 1, on its settled base. At 1
+  both droplets cling; at 1.5 the lower one runs down and the upper sags and stays; from 2 both
+  run. A single droplet on a wall held at 1 and slid at 1.5
+  ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
+  gravity; Reset keeps it.
 - **Reset** puts the droplet back to its start; the step count starts again (in the pushed
-  scene, from 8,001: the settling steps count). It is greyed out until a reset's steps are done,
+  scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out until a reset's steps are done,
   and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.
 - If the GPU is lost or reports an error, the simulation stops and the page says so in red.
@@ -58,7 +64,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   96 × 96 × 48, with the floor as its bottom two layers of solid cells, as in the
   [contact-angle validation](../validation/contact-angle.md). The column's box is 64 × 64 × 112:
   glass two cells thick on all six sides round 60 × 60 × 108 cells of fluid, and a steel block
-  28 × 28 × 12 cells in the middle of the floor (`src/commands/column.js`).
+  28 × 28 × 12 cells in the middle of the floor (`src/commands/column.js`). The steel meets the
+  liquid at 110°.
 - **The start** is at rest, with the liquid's and vapor's densities from the Maxwell
   construction and a tanh profile 5 cells wide between them. Floating: an ellipsoid with the
   volume of a sphere of radius 24, 1.5 times longer than that sphere along x and thinner across.
@@ -68,8 +75,13 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   GPU 500 steps at a time, and only then gets its window and its push; started from its profile
   it would lose liquid and flatten ([contact-angle.md](contact-angle.md), "Known limits"). The
   push is gravity along x; Furmidge's force for the slider is worked out from the settled
-  droplet's base width and mass when the scene starts. Column: each droplet a spherical cap with
-  the volume of a sphere of radius 16, meeting its wall at the wall's angle.
+  droplet's base width and mass when the scene starts. Column: each droplet a hemisphere with the volume of a sphere of radius 16, which
+  settles for 4,000 steps on glass at a fixed 90°, without gravity, before the glass gets its
+  window and the slider's gravity.
+- **Gravity in the column** is buoyancy measured from the vapor's density, −(ρ − ρ_v)g, which
+  leaves the vapor without a force ([walls-and-gravity.md](walls-and-gravity.md)). The slider's
+  unit is worked out when the scene starts, from the settled upper droplet's base width and
+  liquid: about g = 2.1×10⁻⁵, so the slider reaches 6.4×10⁻⁵.
 - **What each cell is made of** (fluid, glass or steel) is the scene's material map, which the
   renderer draws ([renderer.md](renderer.md)); the simulation is given the same cells as solid.
 - **Changing scene** ends the old scene and its view and starts the new one between two frames;
@@ -95,8 +107,10 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   It was checked by hand in the desktop app's built-in Chromium on an Apple M4 Max: each view,
   reset, pause, dragging and zooming, (step 5b) the floor scenes at 45° and 135°, (step 5c)
   the pushed scene: the slider shown only there, the droplet leaning and sliding at 3 times,
-  and Reset settling it again with the push kept, and (step 5d) the column in the glass, shaded,
-  normals and rays views, the droplets ripening at 10 steps per frame, and the floor drawn.
+  and Reset settling it again with the push kept, (step 5d) the column in the glass, shaded,
+  normals and rays views, and the floor drawn, and (step 5e) the Gravity slider shown only in the
+  column, the droplets clinging at 1, running down to the floor at 3, and Reset putting them
+  back with gravity kept.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom.
@@ -115,14 +129,23 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
-- With no gravity there is no real-time scale, so the page shows steps a second, not a fraction
-  of real speed.
-- **The column's droplets don't last.** This model fluid's small droplets evaporate fast
-  ([liquid-vapor-force.md](liquid-vapor-force.md), "Known limits"), so of three droplets one is
-  left after about 16,000 steps, some 13 seconds at 1,200 steps a second. Smaller droplets
-  (volume radius 13) were gone in 6,000 steps; two droplets that touched merged into one blob,
-  which then took the rest. In the column the droplets don't slide: there is no gravity yet
-  (step 5e).
+- The page shows steps a second, not a fraction of real speed: only the column has gravity, and
+  the real-time scale is chosen with the kettle's (step 8).
+- **The column's droplets don't last.** This model fluid's small droplets feed larger ones
+  through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),
+  "Known limits"). Without gravity the lower droplet lost a quarter of its liquid to the upper
+  one in 24,000 steps (some 20 seconds at 1,200 steps a second). Gravity turns it round and
+  speeds it up: the higher droplet feeds the lower. At 1 the upper droplet clings but has lost
+  half its liquid by step 28,000; at 1.5 it sags 7 cells, stays, and is gone by step 18,000; at
+  2 it runs half way down and is gone by step 14,000; at 3 both reach the floor within 6,000
+  steps. Seen headless, through the scene's commands, when the scene was built. Step 5d's three
+  droplets (one on the block) ripened into one in about 16,000 steps; droplets of volume radius
+  13 were gone in 6,000.
+- **The slider's unit is an estimate, and is the upper droplet's.** The lower droplet is the
+  same size, so its unit is about the same; a droplet that has grown or shrunk holds a different
+  gravity.
+- In the column's reset the droplets settle for 4,000 steps first, during which the picture
+  stands still (not timed).
 - The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps
   (the test allows it 4,000). That is why the page starts at three steps per frame: at eight,
   on a 120 Hz display, it was over in a second.
@@ -139,9 +162,17 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - **The simulation runs live and the blob starts stretched**, so the picture shows the physics
   moving, not a still sphere (recommended, owner OK'd, 2026-12-17). A stretch of 1.5 stayed
   stable; larger ones were not tried.
-- **The column's droplets are as large as fit apart** (step 5d): three of volume radius 16, on
-  opposite walls at different heights and on the block, so none touches another as they settle.
-  Glass at 70° and steel at 110° show both kinds of wetting.
+- **Two droplets on the glass, none on the block** (recommended, owner OK'd, 2026-12-18): of
+  step 5d's three, the block's evaporated first and fed the others, and held droplets must settle
+  before they are held, which uses up ripening time. Two of volume radius 16, on opposite walls
+  at different heights, last several times longer.
+- **The column's gravity is buoyancy from the vapor's density** (recommended, owner OK'd,
+  2026-12-18): from the fluid's mean, a sealed column's vapor is pressed against the lid, 47%
+  denser there at g = 3×10⁻⁵, and the run breaks down at 6×10⁻⁵
+  ([sealed-column report](../validation/sealed-column.md)).
+- **Gravity is a slider that runs past where droplets break free** (recommended, owner OK'd,
+  2026-12-17), in multiples of the estimated hold, as the Push slider is: a lattice gravity
+  would mean nothing to a visitor.
 - **The floor scenes offer the three angles the contact-angle suite was built to mark** (step
   5b): 45°, 90° and 135°, chosen from a list rather than a free slider.
 - **Hysteresis is shown with a push slider, not fixed scenes** (owner, 2026-12-17): the
