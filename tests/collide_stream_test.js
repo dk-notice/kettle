@@ -266,6 +266,8 @@ for (const scheme of SCHEMES) {
         rhoMean: fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
         solid,
         contactAngle: angles ? wallAngles(DIMS) : windows ? wallWindows(DIMS) : undefined,
+        // The solid cells' psi, kept from step to step inside a window, as the GPU keeps it.
+        held: windows ? new Float64Array(cells).fill(-1) : undefined,
       };
       // Tilted gravity is set after creation, so setGravity is checked too.
       const lattice = await createCollideStream(device, DIMS, scheme, {

@@ -368,6 +368,12 @@ export async function createCollideStream(device, dims, scheme, options) {
 
   const [groupsX, groupsY] = dispatchSize(cells);
 
+  // A solid cell keeps its psi from step to step inside a hysteresis window; negative means it
+  // has none yet. Fluid cells' psi is rewritten every step, so the whole buffer can be reset.
+  const forgetHeld = () => {
+    if (forced) device.queue.writeBuffer(psi, 0, new Float32Array(cells).fill(-1));
+  };
+
   let steps = 0;
   /** The buffer that holds the current state. */
   const current = () => lattices[esoteric ? 0 : steps % 2];
@@ -447,6 +453,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     upload(f) {
       steps = 0;
       this.setExternalScale(1);
+      forgetHeld();
       const memory = new Float32Array(cells * Q);
       let mass = 0, fluidCells = 0;
       for (let n = 0; n < cells; n++) {
@@ -465,6 +472,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     fillRest() {
       steps = 0;
       this.setExternalScale(1);
+      forgetHeld();
       setRhoMean(1);
       // At rest each population equals its weight, and a direction and its reverse share a
       // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction

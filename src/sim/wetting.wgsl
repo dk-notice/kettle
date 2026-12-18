@@ -82,6 +82,9 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
   let fixed = window.x == window.y;
   var face_sum = 0.0;
   var faces = 0.0;
+  // With a window: faces whose measured angle lies inside it, and outside it.
+  var inside = 0u;
+  var outside = 0u;
   for (var i = 0u; i < 6u; i++) {
     if ((walls & FACE_BITS[i]) != 0u) {
       continue;
@@ -105,7 +108,13 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
     if (size > 0.0) {
       var cot = window.x;
       if (!fixed) {
-        cot = clamp(-outward_change(c, face, rho_f) / size, window.y, window.x);
+        let measured = -outward_change(c, face, rho_f) / size;
+        cot = clamp(measured, window.y, window.x);
+        if (cot == measured) {
+          inside++;
+        } else {
+          outside++;
+        }
       }
       let reach = abs(cot) * gradient / size;
       let up = layer_rho(c, face, a, b, reach, rho_f);
@@ -113,6 +122,14 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
       rho_wall = select(min(up, down), max(up, down), cot > 0.0);
     }
     face_sum += psi_of(rho_wall);
+  }
+  // Hysteresis (Zhang et al. 2024, Phys. Fluids 36, 012130, Sec. II C): where the interface meets
+  // the wall inside the window, the wall keeps the psi it had (negative until it has one), and
+  // the contact line stays where it is; only where an angle leaves the window is it worked out
+  // again, at the nearer end, and the line moves.
+  let held = psi_out[c.n];
+  if (inside > 0u && outside == 0u && held >= 0.0) {
+    return held;
   }
   if (faces > 0.0) {
     return face_sum / faces;
