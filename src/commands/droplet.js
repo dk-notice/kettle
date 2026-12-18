@@ -145,7 +145,8 @@ export async function startDroplet(gpu, options = {}) {
     // without a force: measured from the fluid's mean, the vapor is pressed against the lid
     // (docs/validation/sealed-column.md; owner, 2026-12-18). The pushed scene's too: from the
     // mean, the vapor is pushed the other way and blows back past the droplet, a headwind that
-    // held it to 1.7 times Furmidge's force (docs/validation/hysteresis.md; owner, 2026-12-18).
+    // held it to 1.7 times Furmidge's force (docs/validation/hysteresis.md; recommended, owner
+    // OK'd, 2026-12-18).
     buoyancyReference: column || pushed ? rhoV : undefined,
   });
   if (!lattice.flow) throw new Error("no flow field with the force on");

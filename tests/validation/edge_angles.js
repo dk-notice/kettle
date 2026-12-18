@@ -13,7 +13,7 @@
 //   centred between them ("lined up"): a way to see what the half-cell offset between the two
 //   costs (docs/plan.md, step 5f).
 //
-// Used by the hysteresis and clinging-droplet suites.
+// Used by the hysteresis suite.
 
 /**
  * Least-squares parabola d = a + b h + c h² through points; returns [a, b, c].

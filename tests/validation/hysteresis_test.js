@@ -85,10 +85,11 @@ const PUSH_STEPS = 24000;
 const PUSH_WATCH = 12000;
 const PUSHES = [0.5, 1, 1.5, 1.7, 1.8, 2, 3];
 /**
- * Pushes with buoyancy measured from the vapor's density, which leaves the vapor without a force
- * (step 5f): finer where the droplet breaks free.
+ * Pushes with buoyancy measured from Maxwell's vapor density, as the clinging-droplet suite pulls
+ * (step 5f): only round where the droplet breaks free, to compare the floor with that suite's
+ * wall. The vapor in this box is denser than Maxwell's, so it gets a slight tailwind.
  */
-const MAXWELL_PUSHES = [0.5, 1, 1.1, 1.2, 1.3];
+const MAXWELL_PUSHES = [1.1, 1.2, 1.3];
 /**
  * Pushes with buoyancy measured from the density the vapor has in this box, far from the droplet:
  * the least wind (step 5f).
@@ -495,6 +496,8 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
       r.edges ? [r.edges.plus, r.edges.minus].map((e) => Math.abs(e.wall - e.linedUp)) : []
     ),
   );
+  /** How far the edge fit reads above the fitted sphere's angle on the droplets not pushed. */
+  const fitGaps = [held, low, high].map((r) => (r.edges?.plus.shape ?? NaN) - angleOf(r));
   /** @param {number | undefined} degrees @returns {string} */
   const deg = (degrees) => degrees === undefined ? "–" : `${degrees.toFixed(1)}°`;
 
@@ -648,7 +651,9 @@ ${
 At the end of each run, in the plane through the droplet's middle along the push
 (\`tests/validation/edge_angles.js\`). **Shape:** a parabola through the edge's place in each
 layer from ${EDGE_FIT.fitFrom} to ${EDGE_FIT.fitTo} cells above the wall, followed down to the
-wall; on droplets that are not pushed it reads about 2° above the fitted sphere's angle.
+wall; on the three droplets that are not pushed it reads ${Math.min(...fitGaps).toFixed(1)}° to ${
+    Math.max(...fitGaps).toFixed(1)
+  }° above the fitted sphere's angle.
 **Wall:** what the wall pass measures at the contact line, −(the density's change from the first
 fluid layer to the second) / (its gradient along the wall on the first). **Lined up:** the same
 with the gradient taken as the mean of the two layers', so that both are centred between them.
@@ -692,7 +697,7 @@ ${
     )
   }
 
-Not pushed, the fastest speed in the three runs above is ${
+In the three runs that are not pushed, the fastest speed is ${
     Math.max(...runs.filter((r) => r.push === 0).map((r) => r.round.fastest)).toExponential(1)
   }, in the first layer of fluid.
 

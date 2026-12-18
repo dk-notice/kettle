@@ -26,9 +26,9 @@ listed in `docs/testing.md`, "Opt-in tests".
 | Pulled at 0.5× Furmidge's weight: liquid kept over the run | 99.95% | within 2% of the start | pass |
 | Pulled at 2× Furmidge's weight: distance moved over the last 12,000 steps | 140.2 cells | above 10 cells | pass |
 
-Under gravity the droplet breaks free between 1.1 and 1.3 times Furmidge's weight with k = 1; pushed along a floor
-by buoyancy from the fluid's mean density it did between 1.5 and 1.8 times
-([hysteresis report](hysteresis.md)).
+Under gravity the droplet breaks free between 1.1 and 1.3 times Furmidge's weight with k = 1, as it does pushed
+along a floor by the same buoyancy; pushed from the fluid's mean density it holds harder, against
+a headwind of vapor ([hysteresis report](hysteresis.md), step 5f).
 
 ## The contact angle on a wall across x
 
@@ -82,4 +82,4 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
 
 ---
 
-*Produced at commit e397587, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*

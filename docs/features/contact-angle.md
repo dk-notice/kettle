@@ -177,9 +177,10 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
 - **The push is gravity turned sideways** (step 5c): gravity takes a vector and is applied as
   buoyancy. The external force field would push the vapor as hard per unit of mass and drive it
   round the box.
-- **The app's push is measured from Maxwell's vapor density, not the mean** (owner, 2026-12-18;
-  step 5f): from the mean the vapor is pushed the other way, hard enough in the closed box to
-  hold the droplet to 1.7 times Furmidge's force. The glass column's gravity already used it.
+- **The app's push is measured from Maxwell's vapor density, not the mean** (recommended, owner
+  OK'd, 2026-12-18; step 5f): from the mean the vapor is pushed the other way, hard enough in
+  the closed box to hold the droplet to 1.7 times Furmidge's force. The glass column's gravity
+  already used it.
 - **The wall pass's two differences are left half a cell apart** (step 5f): it takes the
   density's change out from the wall between the first and second fluid layers, and its
   gradient along the wall on the first. Lining them up (the gradient as the mean of both

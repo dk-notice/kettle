@@ -33,7 +33,7 @@ Keeping it short without losing anything:
 - Step 5f: why droplets cling too hard. Most of it was a headwind of vapor in step 5c's test;
   without it a droplet breaks free at 1.2–1.3 times Furmidge's force. The wall rule is
   unchanged (recommended, owner OK'd, 2026-12-18); the app's pushed scene now pushes from the
-  vapor's density (owner, 2026-12-18; `docs/features/contact-angle.md`). What is left is in
+  vapor's density (recommended, owner OK'd, 2026-12-18; `docs/features/contact-angle.md`). What is left is in
   `docs/ideas.md`.
 - Step 5e: the glass column's droplets cling and run down under a Gravity slider
   (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
@@ -100,8 +100,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
-- In a sealed column, and for the app's push along a floor (owner, 2026-12-18), buoyancy is
-  measured from the vapor's density, not the mean (recommended, owner OK'd, 2026-12-18): the
+- In a sealed column, and for the app's push along a floor, buoyancy is measured from the
+  vapor's density, not the mean (recommended, owner OK'd, 2026-12-18): the
   `buoyancyReference` option. From the mean, in a closed box, the vapor is pushed the other way
   and blows past whatever is being pushed. The same g then pulls the liquid
   harder, so gravities worked out for the mean don't carry over

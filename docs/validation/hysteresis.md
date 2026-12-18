@@ -42,7 +42,7 @@ on what the push's buoyancy is measured from (step 5f; "Pushed" below):
   way and blows back past the droplet at 1.8e-2 (its mean speed half a box away, at the hardest push held);
 - from Maxwell's vapor density: between 1.1 and 1.3 times, as on a vertical wall
   ([clinging-droplet report](clinging-droplet.md)), so the wall's direction makes no difference;
-- from the vapor's own density in this box, which leaves it nearly still: between 1.2 and 1.3 times.
+- from the vapor's own density in this box, which leaves the least wind (a slight tailwind): between 1.2 and 1.3 times.
 
 At the hardest push it held against without the wind, the droplet's shape meets the floor at 113.3° in front and 69.7° behind, where the window is 110°
 and 70°: the wall pass reads the front 3.6° lower than the shape is. Furmidge's force from the shape's own angles is 1.08 times the window's, which accounts for part of what is left. The wall pass takes the density's
@@ -78,7 +78,7 @@ that gives Furmidge's force depends on ρ_ref, and so does what the vapor feels:
 | --- | --- | --- | --- |
 | the fluid's mean density | 0.7512 | 1.500e-5 | pushed against the droplet: a headwind |
 | Maxwell's vapor density | 0.3796 | 1.403e-5 | denser than ρ_ref here, so pushed with the droplet: a slight tailwind |
-| the vapor's own density, read half a box from the settled droplet | 0.4468 | 1.419e-5 | nearly still |
+| the vapor's own density, read half a box from the settled droplet | 0.4468 | 1.419e-5 | the least wind: a slight tailwind is left |
 
 The box wraps round along x and is closed above and below by the floor, so vapor that is pushed
 has nowhere to go but past the droplet. Each push runs 24,000
@@ -176,7 +176,7 @@ the largest speed anywhere, and where: cells ahead of the droplet's middle and a
 | pushed 1.6× from the vapor's density, 70°–110° | 5.00e-3 | 1.90e-2 | 28 | 15.5 |
 | pushed 0.5×, fixed 90° | -5.05e-3 | 1.41e-2 | -7 | 23.5 |
 
-Not pushed, the fastest speed in the three runs above is 1.7e-3, at the contact line.
+Not pushed, the fastest speed in the three runs above is 1.7e-3, in the first layer of fluid.
 
 ## Not covered here
 
@@ -190,4 +190,4 @@ Not pushed, the fastest speed in the three runs above is 1.7e-3, at the contact 
 
 ---
 
-*Produced at commit e397587, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
