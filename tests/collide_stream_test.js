@@ -165,6 +165,22 @@ function wallAngles({ nx, ny, nz }) {
 
 // Strong enough that a sign or a missing rho_mean shows after ten steps.
 const GRAVITY = 1e-3;
+/** Gravity tilted, as a vector: pushes along x and y as well as down. */
+const TILTED = [4e-4, -3e-4, -1e-3];
+
+/**
+ * Hysteresis windows round wallAngles' angles, 25° either way (at most 170° at the top end): the
+ * lumpy start meets the walls at many angles, so some faces fall inside a window and some outside
+ * either end.
+ * @param {{ nx: number, ny: number, nz: number }} dims
+ */
+function wallWindows(dims) {
+  const angle = wallAngles(dims);
+  return {
+    receding: angle.map((a) => a - 25),
+    advancing: angle.map((a) => Math.min(a + 25, 170)),
+  };
+}
 
 /**
  * @param {Float32Array} f @param {Uint8Array} solid @param {number} cells
@@ -182,8 +198,8 @@ function fluidMeanDensity(f, solid, cells) {
 
 /**
  * @type {Array<{ collision: "bgk" | "cascaded", forced?: boolean, external?: boolean,
- *   precision?: "f32" | "f16", walls?: boolean, angles?: boolean, gravity?: boolean,
- *   name: string }>}
+ *   precision?: "f32" | "f16", walls?: boolean, angles?: boolean, windows?: boolean,
+ *   gravity?: boolean, tilted?: boolean, name: string }>}
  */
 const VARIANTS = [
   { collision: "bgk", name: ", BGK," },
@@ -205,10 +221,21 @@ const VARIANTS = [
     angles: true,
     name: ", cascaded, with the force, gravity and walls at three contact angles",
   },
+  {
+    collision: "cascaded",
+    forced: true,
+    tilted: true,
+    walls: true,
+    windows: true,
+    name: ", cascaded, with the force, tilted gravity and walls with hysteresis windows",
+  },
 ];
 
 for (const scheme of SCHEMES) {
-  for (const { collision, forced, external, precision, walls, angles, gravity, name } of VARIANTS) {
+  for (
+    const { collision, forced, external, precision, walls, angles, windows, gravity, tilted, name }
+      of VARIANTS
+  ) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
       if (precision === "f16" && !device.features.has("shader-f16")) {
@@ -235,18 +262,23 @@ for (const scheme of SCHEMES) {
         rates: RATES,
         phase: forced ? PHASE : undefined,
         external: field?.map((v) => v / 2),
-        gravity: gravity ? GRAVITY : undefined,
+        gravity: gravity ? GRAVITY : tilted ? TILTED : undefined,
         rhoMean: fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
         solid,
-        contactAngle: angles ? wallAngles(DIMS) : undefined,
+        contactAngle: angles ? wallAngles(DIMS) : windows ? wallWindows(DIMS) : undefined,
+        // The solid cells' psi, kept from step to step inside a window, as the GPU keeps it.
+        held: windows ? new Float64Array(cells).fill(-1) : undefined,
       };
+      // Tilted gravity is set after creation, so setGravity is checked too.
       const lattice = await createCollideStream(device, DIMS, scheme, {
         ...options,
+        gravity: tilted ? 0 : options.gravity,
         external: field,
         precision,
       });
       lattice.upload(start); // sets the scale back to 1
       if (field) lattice.setExternalScale(0.5);
+      if (tilted) lattice.setGravity(TILTED);
       if (Math.abs(lattice.rhoMean - options.rhoMean) > 1e-6) {
         throw new Error(`mean density ${lattice.rhoMean}, expected ${options.rhoMean}`);
       }
@@ -257,7 +289,7 @@ for (const scheme of SCHEMES) {
       const lastFlow = flowOf(cpu, DIMS, options);
       cpu = collideAndStream(cpu, DIMS, options);
       expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name} 10 steps`);
-      if (forced || external || gravity) {
+      if (forced || external || gravity || tilted) {
         if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
         const flow = await readFloats(device, lattice.flow);
         expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);

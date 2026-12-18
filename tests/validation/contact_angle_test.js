@@ -39,6 +39,7 @@ import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
+import { measureCap } from "./cap_fit.js";
 import { table, writeReport } from "./report.js";
 
 /** Proposed pass mark (step 5b; docs/testing.md, "Opt-in tests"), in degrees, at the marked runs. */
@@ -86,110 +87,6 @@ const SETTLED = 0.2;
 const FIT_GAP = 4;
 
 /**
- * Solve a small linear system by Gaussian elimination with partial pivoting.
- * @param {number[][]} a square, overwritten @param {number[]} b overwritten
- * @returns {number[]}
- */
-function solve(a, b) {
-  const n = b.length;
-  for (let col = 0; col < n; col++) {
-    let pivot = col;
-    for (let r = col + 1; r < n; r++) if (Math.abs(a[r][col]) > Math.abs(a[pivot][col])) pivot = r;
-    [a[col], a[pivot]] = [a[pivot], a[col]];
-    [b[col], b[pivot]] = [b[pivot], b[col]];
-    for (let r = col + 1; r < n; r++) {
-      const k = a[r][col] / a[col][col];
-      for (let c = col; c < n; c++) a[r][c] -= k * a[col][c];
-      b[r] -= k * b[col];
-    }
-  }
-  const x = new Array(n).fill(0);
-  for (let r = n - 1; r >= 0; r--) {
-    let s = b[r];
-    for (let c = r + 1; c < n; c++) s -= a[r][c] * x[c];
-    x[r] = s / a[r][r];
-  }
-  return x;
-}
-
-/**
- * The sphere through points by least squares, in the algebraic form x² + y² + z² + a x + b y +
- * c z + d = 0, which is linear in a, b, c, d.
- * @param {Array<[number, number, number]>} points
- * @returns {{ centre: [number, number, number], radius: number }}
- */
-function fitSphere(points) {
-  const m = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], v = [0, 0, 0, 0];
-  for (const [x, y, z] of points) {
-    const row = [x, y, z, 1], rhs = -(x * x + y * y + z * z);
-    for (let i = 0; i < 4; i++) {
-      v[i] += row[i] * rhs;
-      for (let j = 0; j < 4; j++) m[i][j] += row[i] * row[j];
-    }
-  }
-  const [a, b, c, d] = solve(m, v);
-  const centre = /** @type {[number, number, number]} */ ([-a / 2, -b / 2, -c / 2]);
-  return { centre, radius: Math.sqrt(centre[0] ** 2 + centre[1] ** 2 + centre[2] ** 2 - d) };
-}
-
-/**
- * @typedef {object} Look what one look at a droplet measures
- * @property {number} angle the contact angle of the fitted cap, degrees
- * @property {number} height H, the cap's height above the wall
- * @property {number} base L, the cap's base width on the wall
- * @property {number} radius the fitted sphere's radius
- * @property {number} points surface points in the fit
- * @property {number} maxSpeed largest |u| anywhere
- * @property {number} mass total mass of the fluid
- */
-
-/**
- * Measure the droplet from the flow field, vec4f(u, rho) a cell.
- * @param {Float32Array} flow @param {Size} box
- * @returns {Look | null} null if the run blew up or the droplet is gone
- */
-function measure(flow, box) {
-  const { nx: NX, ny: NY, nz: NZ } = box;
-  const rhoAt = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) =>
-    flow[4 * (x + NX * (y + NY * z)) + 3];
-  let mass = 0, maxSpeed = 0;
-  for (let n = 0; n < NX * NY * NZ; n++) {
-    mass += flow[4 * n + 3];
-    maxSpeed = Math.max(maxSpeed, Math.hypot(flow[4 * n], flow[4 * n + 1], flow[4 * n + 2]));
-  }
-  if (!Number.isFinite(mass)) return null;
-  // The upper surface: in each column, the highest crossing of MID, coming down from the vapor.
-  /** @type {Array<[number, number, number]>} */
-  const points = [];
-  for (let y = 0; y < NY; y++) {
-    for (let x = 0; x < NX; x++) {
-      for (let z = NZ - 2; z >= FLOOR; z--) {
-        const below = rhoAt(x, y, z), above = rhoAt(x, y, z + 1);
-        if (below >= MID && above < MID) {
-          const surface = z + (below - MID) / (below - above);
-          if (surface >= WALL + FIT_GAP) points.push([x, y, surface]);
-          break;
-        }
-      }
-    }
-  }
-  if (points.length < 10) return null;
-  const { centre, radius } = fitSphere(points);
-  // The centre's height above the wall: below it for a flat cap, above it for a tall one.
-  const lift = centre[2] - WALL;
-  const height = radius + lift, base = 2 * Math.sqrt(Math.max(0, radius ** 2 - lift ** 2));
-  return {
-    angle: 2 * Math.atan(2 * height / base) * 180 / Math.PI,
-    height,
-    base,
-    radius,
-    points: points.length,
-    maxSpeed,
-    mass,
-  };
-}
-
-/**
  * The droplet's outline in the slice through its middle (y = NY / 2): where the density crosses
  * MID along each row out from the middle, and down each column from the top.
  * @param {Float32Array} flow @param {Size} box
@@ -231,7 +128,7 @@ function outline(flow, box) {
  * @property {number} target the angle asked for, degrees
  * @property {Size} size
  * @property {boolean} marked whether the pass mark applies
- * @property {Look | null} end the droplet at the end; null if the run blew up
+ * @property {import("./cap_fit.js").Look | null} end the droplet at the end; null if the run blew up
  * @property {number} change how much the angle moved over the last LOOK_EVERY steps, degrees
  * @property {Array<[number, number]>} history [step, angle] at each look
  * @property {Array<[number, number]>} shape the outline at the end ([x, z] from the middle)
@@ -279,7 +176,7 @@ async function runDroplet(device, { target, size, marked }) {
   });
   lattice.upload(start);
   if (!lattice.flow) throw new Error("no flow field with the force on");
-  /** @type {Array<Look | null>} */
+  /** @type {Array<import("./cap_fit.js").Look | null>} */
   const seen = [];
   /** @type {Array<[number, number]>} */
   const history = [];
@@ -292,7 +189,7 @@ async function runDroplet(device, { target, size, marked }) {
     pass.end();
     device.queue.submit([encoder.finish()]);
     flow = await readFloats(device, lattice.flow);
-    const look = measure(flow, size);
+    const look = measureCap(flow, size, { mid: MID, floor: FLOOR, fitGap: FIT_GAP });
     seen.push(look);
     if (!look) break;
     history.push([lattice.steps, look.angle]);
@@ -346,7 +243,7 @@ droplet at ${lost.join("; ")} evaporated or blew up.
   }
   const marked = runs.filter((r) => r.marked);
   /** @param {Run} r */
-  const miss = (r) => Math.abs(/** @type {Look} */ (r.end).angle - r.target);
+  const miss = (r) => Math.abs(/** @type {import("./cap_fit.js").Look} */ (r.end).angle - r.target);
   const worst = Math.max(...marked.map(miss));
   const worstChange = Math.max(...marked.map((r) => r.change));
   const marks = [

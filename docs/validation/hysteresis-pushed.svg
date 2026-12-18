@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Distance moved along the floor, pushed sideways</text>
+<line x1="96.9" x2="96.9" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="96.9" y="360" text-anchor="middle">0</text>
+<line x1="200.7" x2="200.7" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="200.7" y="360" text-anchor="middle">5000</text>
+<line x1="304.5" x2="304.5" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="304.5" y="360" text-anchor="middle">1e+4</text>
+<line x1="408.3" x2="408.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="408.3" y="360" text-anchor="middle">2e+4</text>
+<line x1="512.1" x2="512.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="512.1" y="360" text-anchor="middle">2e+4</text>
+<line x1="615.8" x2="615.8" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="615.8" y="360" text-anchor="middle">3e+4</text>
+<line x1="72" x2="620" y1="330.0" y2="330.0" stroke="#e4e4e4"/>
+<text x="66" y="334.0" text-anchor="end">0</text>
+<line x1="72" x2="620" y1="277.3" y2="277.3" stroke="#e4e4e4"/>
+<text x="66" y="281.3" text-anchor="end">50</text>
+<line x1="72" x2="620" y1="224.5" y2="224.5" stroke="#e4e4e4"/>
+<text x="66" y="228.5" text-anchor="end">100</text>
+<line x1="72" x2="620" y1="171.8" y2="171.8" stroke="#e4e4e4"/>
+<text x="66" y="175.8" text-anchor="end">150</text>
+<line x1="72" x2="620" y1="119.0" y2="119.0" stroke="#e4e4e4"/>
+<text x="66" y="123.0" text-anchor="end">200</text>
+<line x1="72" x2="620" y1="66.3" y2="66.3" stroke="#e4e4e4"/>
+<text x="66" y="70.3" text-anchor="end">250</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">steps</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">distance moved (cells)</text>
+<path d="M96.9 330.0 L117.7 328.8 L138.4 328.6 L159.2 328.9 L179.9 329.0 L200.7 328.9 L221.5 328.9 L242.2 328.9 L263.0 328.9 L283.7 329.0 L304.5 329.0 L325.2 329.0 L346.0 329.0 L366.8 329.0 L387.5 329.0 L408.3 329.0 L429.0 329.0 L449.8 329.0 L470.5 329.0 L491.3 329.0 L512.1 329.0 L532.8 329.0 L553.6 329.0 L574.3 329.0 L595.1 329.0" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="48" y2="48" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="52">pushed 0.5×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 327.6 L138.4 327.0 L159.2 327.8 L179.9 327.9 L200.7 327.9 L221.5 327.9 L242.2 327.9 L263.0 327.9 L283.7 327.9 L304.5 327.9 L325.2 327.9 L346.0 327.9 L366.8 327.9 L387.5 327.9 L408.3 327.9 L429.0 327.9 L449.8 327.9 L470.5 327.9 L491.3 327.9 L512.1 327.9 L532.8 327.9 L553.6 327.9 L574.3 327.9 L595.1 327.9" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">pushed 1×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 326.3 L138.4 324.3 L159.2 324.0 L179.9 324.4 L200.7 324.8 L221.5 324.8 L242.2 324.8 L263.0 324.8 L283.7 324.8 L304.5 324.8 L325.2 324.8 L346.0 324.8 L366.8 324.8 L387.5 324.8 L408.3 324.8 L429.0 324.8 L449.8 324.8 L470.5 324.8 L491.3 324.8 L512.1 324.8 L532.8 324.8 L553.6 324.8 L574.3 324.8 L595.1 324.8" fill="none" stroke="#2a9d57" stroke-width="2"/>
+<line x1="430" x2="450" y1="84" y2="84" stroke="#2a9d57" stroke-width="2"/>
+<text x="458" y="88">pushed 1.5×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 325.5 L138.4 322.0 L159.2 319.9 L179.9 318.5 L200.7 317.6 L221.5 317.0 L242.2 316.5 L263.0 316.0 L283.7 315.5 L304.5 315.0 L325.2 314.6 L346.0 314.0 L366.8 313.4 L387.5 312.8 L408.3 312.1 L429.0 311.3 L449.8 310.4 L470.5 309.3 L491.3 308.2 L512.1 306.9 L532.8 305.5 L553.6 303.9 L574.3 302.1 L595.1 300.2" fill="none" stroke="#7a4fb5" stroke-width="2"/>
+<line x1="430" x2="450" y1="102" y2="102" stroke="#7a4fb5" stroke-width="2"/>
+<text x="458" y="106">pushed 1.8×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 325.0 L138.4 320.3 L159.2 316.8 L179.9 313.9 L200.7 311.2 L221.5 308.5 L242.2 305.6 L263.0 302.5 L283.7 299.1 L304.5 295.4 L325.2 291.5 L346.0 287.3 L366.8 283.1 L387.5 278.8 L408.3 274.3 L429.0 269.9 L449.8 265.4 L470.5 260.9 L491.3 256.4 L512.1 251.9 L532.8 247.4 L553.6 242.9 L574.3 238.3 L595.1 233.8" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="120" y2="120" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="124">pushed 2×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 321.8 L138.4 311.0 L159.2 299.7 L179.9 288.1 L200.7 276.2 L221.5 264.2 L242.2 252.1 L263.0 240.2 L283.7 228.2 L304.5 216.3 L325.2 204.4 L346.0 192.5 L366.8 180.6 L387.5 168.8 L408.3 156.9 L429.0 145.0 L449.8 133.1 L470.5 121.3 L491.3 109.4 L512.1 97.5 L532.8 85.6 L553.6 73.8 L574.3 61.9 L595.1 50.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="138" y2="138" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="142">pushed 3×, 70°–110°</text>
+<path d="M96.9 330.0 L117.7 328.1 L138.4 324.8 L159.2 321.2 L179.9 317.5 L200.7 313.8 L221.5 310.2 L242.2 306.5 L263.0 302.9 L283.7 299.3 L304.5 295.7 L325.2 292.1 L346.0 288.4 L366.8 284.9 L387.5 281.3 L408.3 277.7 L429.0 274.1 L449.8 270.5 L470.5 266.9 L491.3 263.3 L512.1 259.7 L532.8 256.1 L553.6 252.5 L574.3 248.9 L595.1 245.3" fill="none" stroke="#2a9d57" stroke-width="2"/>
+<line x1="430" x2="450" y1="156" y2="156" stroke="#2a9d57" stroke-width="2"/>
+<text x="458" y="160">pushed 0.5×, fixed 90°</text>
+</svg>

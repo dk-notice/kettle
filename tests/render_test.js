@@ -6,6 +6,8 @@ import {
   DROPLET_STRETCH,
   endDroplet,
   FLOOR_ANGLES,
+  MAX_PUSH,
+  setPush,
   startDroplet,
   stepDroplet,
 } from "../src/commands/droplet.js";
@@ -370,4 +372,47 @@ Deno.test("a droplet on a floor spreads wider and sits lower the smaller the flo
       );
     }
   }
+});
+
+Deno.test("the pushed scene's droplet holds still unpushed and slides along the floor when pushed hardest", async () => {
+  // Takes a few seconds: the scene settles 8,000 steps of the 96 × 96 × 48 floor scene, then runs
+  // 3,000 steps unpushed and 4,000 at the page's largest push, MAX_PUSH times Furmidge's force,
+  // which the hysteresis suite (docs/validation/hysteresis.md) saw slide at 3 cells a thousand
+  // steps or more.
+  const gpu = await openGpu();
+  const scene = await startDroplet(gpu, { pushed: true });
+  const { nx, ny, nz } = scene.lattice.dims;
+  /** The liquid's middle along x, a circular mean as the box wraps round. */
+  const middle = async () => {
+    const flow = await readFloats(gpu.device, scene.density);
+    let cos = 0, sin = 0;
+    for (let z = 2; z < nz; z++) {
+      for (let y = 0; y < ny; y++) {
+        for (let x = 0; x < nx; x++) {
+          if (flow[4 * (x + nx * (y + ny * z)) + 3] <= scene.surfaceDensity) continue;
+          cos += Math.cos(2 * Math.PI * x / nx);
+          sin += Math.sin(2 * Math.PI * x / nx);
+        }
+      }
+    }
+    return Math.atan2(sin, cos) * nx / (2 * Math.PI);
+  };
+  /** @param {number} a @param {number} b distance along x, the short way round */
+  const apart = (a, b) => Math.abs(b - a - nx * Math.round((b - a) / nx));
+  const start = await middle();
+  stepDroplet(scene, 3000);
+  const still = apart(start, await middle());
+  setPush(scene, MAX_PUSH);
+  // In steps of 1,000, so the droplet moves less than half the box between looks.
+  let moved = 0, last = await middle();
+  for (let k = 0; k < 4; k++) {
+    stepDroplet(scene, 1000);
+    const here = await middle();
+    moved += apart(last, here);
+    last = here;
+  }
+  endDroplet(scene);
+  gpu.device.destroy();
+  if (!(still < 0.5)) throw new Error(`unpushed, the droplet moved ${still} cells`);
+  if (!(moved > 5)) throw new Error(`pushed at ${MAX_PUSH}×, it moved only ${moved} cells`);
 });

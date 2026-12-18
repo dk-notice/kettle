@@ -45,6 +45,30 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
 /**
+ * A contact angle in degrees, one for every wall or one a cell (only solid cells' are read): a
+ * fixed angle, or a hysteresis window, `receding` ≤ `advancing`, inside which the wall keeps
+ * whatever angle the interface meets it at (docs/features/contact-angle.md).
+ * @typedef {number | ArrayLike<number> | { receding: number | ArrayLike<number>,
+ *   advancing: number | ArrayLike<number> }} ContactAngle
+ */
+
+/**
+ * Gravity, in lattice units: a number g pulls along -z; [gx, gy, gz] is the acceleration in any
+ * direction (sideways pushes a droplet along a floor).
+ * @typedef {number | ReadonlyArray<number>} Gravity
+ */
+
+/**
+ * Gravity as its acceleration vector.
+ * @param {Gravity} gravity @returns {[number, number, number]}
+ */
+export function gravityVector(gravity) {
+  if (typeof gravity === "number") return [0, 0, -gravity];
+  if (gravity.length !== 3) throw new Error("gravity as a vector needs three components");
+  return [gravity[0], gravity[1], gravity[2]];
+}
+
+/**
  * @typedef {object} CollideStreamOptions
  * @property {number} omega shear relaxation rate, 1/tau: viscosity (1/omega - 1/2) / 3
  * @property {Collision} [collision] "cascaded" unless given
@@ -55,14 +79,13 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  *   acts in the cascaded collision only.
  * @property {Float32Array} [external] an external force per cell, [fx, fy, fz, unused] at cell n
  *   from 4n, times a scale (setExternalScale, 1 at first); leave out for none
- * @property {number} [gravity] g, in lattice units, along -z, applied as buoyancy:
- *   -(rho - rho_mean) g, with rho_mean the mean density of the fluid cells when the state was
- *   uploaded; leave out for none
+ * @property {Gravity} [gravity] applied as buoyancy, (rho - rho_mean) g, with rho_mean the mean
+ *   density of the fluid cells when the state was uploaded; can be changed later (setGravity);
+ *   leave out for none
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid, 0 where it is fluid; leave out
  *   for no walls. Walls are halfway bounce-back.
- * @property {number | ArrayLike<number>} [contactAngle] the angle, in degrees, at which a
- *   liquid-vapor interface meets the walls: one for every wall, or one a cell (read in solid
- *   cells); 90 unless given. Needs `solid` and `phase`.
+ * @property {ContactAngle} [contactAngle] the angle, in degrees, at which a liquid-vapor
+ *   interface meets the walls; 90 unless given. Needs `solid` and `phase`.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -144,16 +167,30 @@ function memoryIndex(scheme, dims, steps, n, i, mask) {
 }
 
 /**
- * cot θ for every cell, from one contact angle or one a cell (wetting.js); read in solid cells
- * only, so fluid cells' entries are left 0 and their angles unchecked.
- * @param {ArrayLike<number>} solid @param {number | ArrayLike<number>} angle degrees
+ * cot θ of each end of every cell's hysteresis window, [cot θR, cot θA] at 2n (wetting.js): a
+ * fixed angle is a window with both ends at it. Read in solid cells only, so fluid cells' entries
+ * are left 0 and their angles unchecked.
+ * @param {ArrayLike<number>} solid @param {ContactAngle} angle
  * @returns {Float32Array<ArrayBuffer>}
  */
 function wallSlopes(solid, angle) {
-  if (typeof angle === "number") return new Float32Array(solid.length).fill(wettingSlope(angle));
-  if (angle.length !== solid.length) throw new Error("the contact angle needs one value a cell");
-  const slopes = new Float32Array(solid.length);
-  for (let n = 0; n < solid.length; n++) if (solid[n]) slopes[n] = wettingSlope(angle[n]);
+  const { receding, advancing } = typeof angle === "object" && "receding" in angle
+    ? angle
+    : { receding: angle, advancing: angle };
+  /** @param {number | ArrayLike<number>} a @param {number} n */
+  const at = (a, n) => {
+    if (typeof a === "number") return a;
+    if (a.length !== solid.length) throw new Error("the contact angle needs one value a cell");
+    return a[n];
+  };
+  const slopes = new Float32Array(2 * solid.length);
+  for (let n = 0; n < solid.length; n++) {
+    if (!solid[n]) continue;
+    const r = at(receding, n), a = at(advancing, n);
+    if (!(r <= a)) throw new Error("the receding angle must not exceed the advancing angle");
+    slopes[2 * n] = wettingSlope(r);
+    slopes[2 * n + 1] = wettingSlope(a);
+  }
   return slopes;
 }
 
@@ -199,8 +236,8 @@ export async function createCollideStream(device, dims, scheme, options) {
   const mask = solid ? wallMask(dims, solid) : null;
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
-  // cot θ a cell for the wall pass; only solid cells' entries are read.
-  const wallCot = storage(mask && forced ? cells * 4 : 4);
+  // cot θ of the window's two ends a cell for the wall pass; only solid cells' entries are read.
+  const wallCot = storage(mask && forced ? cells * 8 : 8);
   // The density of the fluid cells, from the density pass to the wall pass.
   const wallRho = storage(mask && forced ? cells * 4 : 4);
   if (solid && forced) device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, contactAngle));
@@ -215,10 +252,10 @@ export async function createCollideStream(device, dims, scheme, options) {
   }
 
   const params = device.createBuffer({
-    size: 64,
+    size: 80,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const data = new ArrayBuffer(64);
+  const data = new ArrayBuffer(80);
   new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
   const eos = phase ? pressureConstants(phase) : { rt: 0, aAlpha: 0, b: 0 };
   new Float32Array(data, 16, 12).set([
@@ -232,13 +269,15 @@ export async function createCollideStream(device, dims, scheme, options) {
     eos.aAlpha,
     eos.b,
     phase?.sigma ?? 0,
-    gravity ?? 0,
     1,
   ]);
+  // Params.gravity is a vec3f, so it starts at the next multiple of 16 bytes.
+  new Float32Array(data, 64, 3).set(gravityVector(gravity ?? 0));
   device.queue.writeBuffer(params, 0, data);
-  /** Byte offsets in Params of external_scale and rho_mean. */
+  /** Byte offsets in Params of external_scale, rho_mean and gravity. */
   const EXTERNAL_SCALE_OFFSET = 36;
-  const RHO_MEAN_OFFSET = 60;
+  const RHO_MEAN_OFFSET = 56;
+  const GRAVITY_OFFSET = 64;
   let rhoMean = 1;
   /** @param {number} value */
   const setRhoMean = (value) => {
@@ -329,6 +368,12 @@ export async function createCollideStream(device, dims, scheme, options) {
 
   const [groupsX, groupsY] = dispatchSize(cells);
 
+  // A solid cell keeps its psi from step to step inside a hysteresis window; negative means it
+  // has none yet. Fluid cells' psi is rewritten every step, so the whole buffer can be reset.
+  const forgetHeld = () => {
+    if (forced) device.queue.writeBuffer(psi, 0, new Float32Array(cells).fill(-1));
+  };
+
   let steps = 0;
   /** The buffer that holds the current state. */
   const current = () => lattices[esoteric ? 0 : steps % 2];
@@ -391,6 +436,26 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     /**
+     * Change the walls' contact angle or window, for the steps submitted after this call. A
+     * wall cell keeps the psi it has until its interface leaves the new window.
+     * @param {ContactAngle} angle
+     */
+    setContactAngle(angle) {
+      if (!solid || !forced) throw new Error("a contact angle needs walls and the force");
+      device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, angle));
+    },
+
+    /**
+     * Change gravity, for the steps submitted after this call. Only on a lattice created with
+     * gravity (0 is enough): without, the kernels leave it out.
+     * @param {Gravity} value
+     */
+    setGravity(value) {
+      if (gravity === undefined) throw new Error("this lattice was created without gravity");
+      device.queue.writeBuffer(params, GRAVITY_OFFSET, new Float32Array(gravityVector(value)));
+    },
+
+    /**
      * Start again from the given post-stream populations, f[i * cells + n]. Solid cells' values
      * are ignored.
      * @param {Float32Array} f
@@ -398,6 +463,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     upload(f) {
       steps = 0;
       this.setExternalScale(1);
+      forgetHeld();
       const memory = new Float32Array(cells * Q);
       let mass = 0, fluidCells = 0;
       for (let n = 0; n < cells; n++) {
@@ -416,6 +482,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     fillRest() {
       steps = 0;
       this.setExternalScale(1);
+      forgetHeld();
       setRhoMean(1);
       // At rest each population equals its weight, and a direction and its reverse share a
       // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction

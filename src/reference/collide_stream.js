@@ -42,11 +42,25 @@ import { wettingSlope } from "../physics/wetting.js";
  *   collision's other rates, 1 unless given
  * @property {ArrayLike<number>} [external] external force per cell, [fx, fy, fz, unused], already
  *   scaled
- * @property {number} [gravity] g along -z, applied as -(rho - rhoMean) g
+ * @property {number | ReadonlyArray<number>} [gravity] a number g along -z, or the acceleration
+ *   [gx, gy, gz]; applied as (rho - rhoMean) g
  * @property {number} [rhoMean] the density gravity's buoyancy is measured from; 1 unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
- * @property {number | ArrayLike<number>} [contactAngle] degrees, for every wall or one a cell;
- *   90 unless given
+ * @property {WallAngle} [contactAngle] degrees, for every wall or one a cell, fixed or a
+ *   hysteresis window; 90 unless given
+ * @property {Float64Array} [held] with a hysteresis window: each solid cell's psi from the step
+ *   before, negative where it has none (fill with -1 to start); collideAndStream updates it, as
+ *   the GPU keeps psi in solid cells from step to step
+ */
+
+/** As JUDGED_GRADIENT in src/sim/wetting.wgsl: the smallest gradient along a wall that is judged. */
+const JUDGED_GRADIENT = 1e-3;
+
+/**
+ * A contact angle in degrees, as createCollideStream's in src/sim/collide_stream.js: fixed, or a
+ * hysteresis window; one for every wall or one a cell.
+ * @typedef {number | ArrayLike<number> | { receding: number | ArrayLike<number>,
+ *   advancing: number | ArrayLike<number> }} WallAngle
  */
 
 /**
@@ -67,8 +81,8 @@ function shifted({ nx, ny, nz }, n, dx, dy, dz) {
  * plus the external force; and the consistency term eta of the pseudopotential force (Fei et al.
  * 2020, Eq. 15), which the cascaded collision adds.
  * @param {ArrayLike<number>} f @param {Dims} dims @param {StepOptions} options
- * @returns {{ rho: Float64Array, force: Float64Array, eta: Float64Array }} force as
- *   [fx, fy, fz] per cell
+ * @returns {{ rho: Float64Array, force: Float64Array, eta: Float64Array, psi: Float64Array }}
+ *   force as [fx, fy, fz] per cell; psi zero without the force
  */
 function densityAndForce(f, dims, options) {
   const { phase, external, omega, rates, gravity, rhoMean = 1, solid } = options;
@@ -79,9 +93,10 @@ function densityAndForce(f, dims, options) {
   }
   const force = new Float64Array(3 * cells);
   const eta = new Float64Array(cells);
+  let psi = new Float64Array(cells);
   if (phase) {
-    const psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
-    if (solid) wallPsi(psi, rho, dims, solid, options.contactAngle ?? 90, phase);
+    psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
+    if (solid) wallPsi(psi, rho, dims, solid, options.contactAngle ?? 90, phase, options.held);
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
@@ -109,9 +124,12 @@ function densityAndForce(f, dims, options) {
   }
   if (gravity !== undefined) {
     // Buoyancy, Fei et al. 2020, Eq. 21.
-    for (let n = 0; n < cells; n++) force[3 * n + 2] -= (rho[n] - rhoMean) * gravity;
+    const g = typeof gravity === "number" ? [0, 0, -gravity] : gravity;
+    for (let n = 0; n < cells; n++) {
+      for (let k = 0; k < 3; k++) force[3 * n + k] += (rho[n] - rhoMean) * g[k];
+    }
   }
-  return { rho, force, eta };
+  return { rho, force, eta, psi };
 }
 
 /**
@@ -121,22 +139,31 @@ function densityAndForce(f, dims, options) {
  * either way along the density's gradient along the wall (central differences, one-sided next to
  * a solid cell), interpolated bilinearly with solid cells counting as the neighbour's density; the
  * larger below 90°, the smaller above; psi of that, averaged over the fluid faces. Failing those,
- * the mean psi of the fluid edge neighbours, or 0.
+ * the mean psi of the fluid edge neighbours, or 0. With a hysteresis window, cot θ at each face is
+ * the angle measured there, -(density one cell further out - the neighbour's) / |gradient along
+ * the wall|, clamped into the window. Where every face with a gradient is inside the window, the
+ * cell keeps its psi from the step before, if it has one (Zhang et al. 2024, Sec. II C).
  * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
  * @param {Float64Array} rho every cell's density
  * @param {Dims} dims @param {ArrayLike<number>} solid
- * @param {number | ArrayLike<number>} angle degrees, for every cell or one a cell
+ * @param {WallAngle} angle
  * @param {import("../physics/pseudopotential.js").Phase} phase
+ * @param {Float64Array} [held] each solid cell's psi from the step before, negative for none
  */
-function wallPsi(psi, rho, dims, solid, angle, phase) {
+function wallPsi(psi, rho, dims, solid, angle, phase, held) {
   const cells = dims.nx * dims.ny * dims.nz;
   /** @param {number} n @param {number[]} d @returns {number} */
   const at = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
+  const window = typeof angle === "object" && "receding" in angle
+    ? angle
+    : { receding: angle, advancing: angle };
+  /** @param {number | ArrayLike<number>} a @param {number} n @returns {number} cot θ */
+  const slope = (a, n) => wettingSlope(typeof a === "number" ? a : a[n]);
   // psi is read from fluid cells only, so filling in solid cells in turn changes nothing.
   for (let n = 0; n < cells; n++) {
     if (!solid[n]) continue;
-    const cot = wettingSlope(typeof angle === "number" ? angle : angle[n]);
-    let face = 0, faces = 0;
+    const cotR = slope(window.receding, n), cotA = slope(window.advancing, n);
+    let face = 0, faces = 0, inside = 0, outside = 0;
     for (let k = 0; k < 3; k++) {
       for (const side of [-1, 1]) {
         const normal = [0, 0, 0];
@@ -159,6 +186,18 @@ function wallPsi(psi, rho, dims, solid, angle, phase) {
         });
         const size = Math.hypot(gradient[0], gradient[1]);
         let rhoWall = rhoF;
+        let cot = cotR;
+        if (cotR !== cotA && size > 0) {
+          const out = fluidRho(at(n, normal.map((v) => 2 * v))) - rhoF;
+          // In float32, as the GPU works it out, so the test for inside the window agrees.
+          const measured = Math.fround(-Math.fround(out) / Math.fround(size));
+          cot = Math.min(cotR, Math.max(cotA, measured));
+          // Only an interface is judged: below this the angle is a ratio of rounding errors.
+          if (Math.fround(size) > JUDGED_GRADIENT) {
+            if (cot === measured) inside++;
+            else outside++;
+          }
+        }
         if (cot !== 0 && size > 0) {
           /** @param {number} sign @returns {number} the layer's density, sign · |cot θ| along */
           const sample = (sign) => {
@@ -177,6 +216,11 @@ function wallPsi(psi, rho, dims, solid, angle, phase) {
         face += psiOf(rhoWall, phase);
         faces++;
       }
+    }
+    const kept = held?.[n] ?? -1;
+    if (inside > 0 && outside === 0 && kept >= 0) {
+      psi[n] = kept;
+      continue;
     }
     if (faces) {
       psi[n] = face / faces;
@@ -303,9 +347,12 @@ export function collideAndStream(f, dims, options) {
   const rates = ratesFor(omega, options.rates);
   const cells = dims.nx * dims.ny * dims.nz;
   const flow = flowOf(f, dims, options);
-  const { force, eta } = densityAndForce(f, dims, options);
+  const { force, eta, psi } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
   const solid = options.solid;
+  if (options.held && solid) {
+    for (let n = 0; n < cells; n++) if (solid[n]) options.held[n] = Math.fround(psi[n]);
+  }
   for (let n = 0; n < cells; n++) {
     if (solid?.[n]) continue;
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];

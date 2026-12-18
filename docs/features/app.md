@@ -2,8 +2,8 @@
 
 ## What it does
 
-The page a visitor opens first. It runs the simulation live and shows it, with no gravity or heat
-yet, in one of four scenes:
+The page a visitor opens first. It runs the simulation live and shows it, with no gravity
+downwards or heat yet, in one of five scenes:
 
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
@@ -11,6 +11,10 @@ yet, in one of four scenes:
   [contact angle](contact-angle.md) is set to that angle. It starts 15° from it, towards 90°, and
   spreads or beads up until its surface meets the floor at the angle chosen. The floor isn't
   drawn yet (step 5d draws walls), so the droplet's flat base rests on nothing visible.
+- **Pushed along a floor, 70°–110°:** a droplet on a floor with contact-angle hysteresis
+  ([contact-angle.md](contact-angle.md)), which accepts any angle from 70° to 110°. A **Push**
+  slider pulls it sideways: it leans but holds, as a raindrop clings to a window, until the push
+  is strong enough, then slides along the floor and round the box.
 
 ## How to use it
 
@@ -19,9 +23,15 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 <http://127.0.0.1:8000/>.
 
 - **Drag** turns the view; **scroll** zooms.
-- **Scene** chooses the floating droplet or a floor at one of three angles; the new scene starts
-  from the beginning.
-- **Reset** puts the droplet back to its start; the step count starts again.
+- **Scene** chooses the floating droplet, a floor at one of three angles, or the pushed droplet;
+  the new scene starts from the beginning.
+- **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
+  textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
+  size in the suite's wider box held at 1.5 and slid at 1.8
+  ([hysteresis report](../validation/hysteresis.md)). A new scene starts
+  unpushed; Reset keeps the push.
+- **Reset** puts the droplet back to its start; the step count starts again (in the pushed
+  scene, from 8,001: the settling steps count).
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
 - **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
   pictures.
@@ -42,7 +52,12 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   construction and a tanh profile 5 cells wide between them. Floating: an ellipsoid with the
   volume of a sphere of radius 24, 1.5 times longer than that sphere along x and thinner across.
   On a floor: a spherical cap with the volume of a sphere of radius 20, meeting the floor 15°
-  from the chosen angle, towards 90° (the 90° floor's droplet starts at 75°).
+  from the chosen angle, towards 90° (the 90° floor's droplet starts at 75°). Pushed: a
+  hemisphere of the same volume settles for 8,000 steps on a floor at a fixed 90°, sent to the
+  GPU 500 steps at a time, and only then gets its window and its push; started from its profile
+  it would lose liquid and flatten ([contact-angle.md](contact-angle.md), "Known limits"). The
+  push is gravity along x; Furmidge's force for the slider is worked out from the settled
+  droplet's base width and mass when the scene starts.
 - **Changing scene** ends the old scene and its view and starts the new one between two frames;
   the view's mode is kept, and the camera starts again from its default for the new box.
 - **Each frame** the page runs the chosen number of steps, draws, and waits for the GPU to
@@ -63,7 +78,9 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 
 - The page's own code (buttons, dragging, the frame loop, changing scene) has no automated test.
   It was checked by hand in the desktop app's built-in Chromium on an Apple M4 Max: each view,
-  reset, pause, dragging and zooming, and (step 5b) the floor scenes at 45° and 135°.
+  reset, pause, dragging and zooming, (step 5b) the floor scenes at 45° and 135°, and (step 5c)
+  the pushed scene: the slider shown only there, the droplet leaning and sliding at 3 times,
+  and Reset settling it again with the push kept.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom.
@@ -77,7 +94,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that
   steep or steeper (not measured). 45° and 90° are within a degree at radius 24.
 - Reset rebuilds the starting state on the page's main thread: about 85 ms on the M4 Max, during
-  which the view doesn't turn.
+  which the view doesn't turn. In the pushed scene the droplet then settles for 8,000 steps
+  first, a few seconds of GPU work during which the picture stands still (not timed).
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
@@ -101,5 +119,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   stable; larger ones were not tried.
 - **The floor scenes offer the three angles the contact-angle suite was built to mark** (step
   5b): 45°, 90° and 135°, chosen from a list rather than a free slider.
+- **Hysteresis is shown with a push slider, not fixed scenes** (owner, 2026-12-17): the
+  interesting thing is the threshold, which a slider lets a visitor find.
 - **The page waits for the GPU every frame** (step 4a): without it a slow GPU would queue steps
   faster than it runs them, and the steps-a-second figure would count work not yet done.

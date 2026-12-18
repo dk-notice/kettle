@@ -3,7 +3,10 @@
 import {
   endDroplet,
   FLOOR_ANGLES,
+  MAX_PUSH,
+  PUSH_WINDOW,
   resetDroplet,
+  setPush,
   startDroplet,
   stepDroplet,
 } from "../src/commands/droplet.js";
@@ -26,13 +29,20 @@ const TURN_PER_PIXEL = 0.006;
 /** The canvas is drawn at the screen's own pixels, up to this many per CSS pixel. */
 const MAX_PIXEL_RATIO = 2;
 
-/** The scenes the page offers: the floating droplet, and one on a floor at each angle. */
+/**
+ * The scenes the page offers: the floating droplet, one on a floor at each angle, and one held on
+ * a floor by hysteresis and pushed along it.
+ */
 const SCENES = [
   { name: "Floating droplet", options: {} },
   ...FLOOR_ANGLES.map((angle) => ({
     name: `On a floor at ${angle}°`,
     options: { contactAngle: angle },
   })),
+  {
+    name: `Pushed along a floor, ${PUSH_WINDOW.receding}°–${PUSH_WINDOW.advancing}°`,
+    options: { pushed: true },
+  },
 ];
 
 /** @param {string} text @param {boolean} [error] */
@@ -84,18 +94,33 @@ async function main() {
   const switchScene = async () => {
     shown = choice.value;
     readout("Starting the simulation…");
-    // Reset would reach the old scene, destroyed below, until the new one is in place.
+    // Reset and the push would reach the old scene, destroyed below, until the new one is in place.
     reset.disabled = true;
+    byId("push-control").hidden = true;
     endView(view);
     endDroplet(scene);
     scene = await startDroplet(gpu, SCENES[Number(shown)].options);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
     showBox();
+    showPush();
     reset.disabled = false;
     countedFrom = performance.now();
     countedSteps = 0;
     rate = null;
+  };
+
+  // The push, shown and used only in the pushed scene; it starts at none in each new scene.
+  const push = /** @type {HTMLInputElement} */ (byId("push"));
+  push.max = String(MAX_PUSH);
+  const showPush = () => {
+    byId("push-control").hidden = !scene.pushed;
+    push.value = "0";
+    byId("push-value").textContent = "0.0";
+  };
+  push.oninput = () => {
+    byId("push-value").textContent = Number(push.value).toFixed(1);
+    if (scene.pushed) setPush(scene, Number(push.value));
   };
 
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));

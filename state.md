@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5b done)
+Updated: 2026-12-17 (step 5c done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,13 +25,18 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 5b are done; **step 5c next**: contact-angle
-  hysteresis (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
-- Step 5b: a contact angle per solid cell, by characteristic lines (Li, Yu & Luo 2019, Eq. 11);
-  droplets on a floor settle within 1.4° from 30° to 120°; 135° needs a droplet twice the size
-  (136.7°; 140° on the small one), and the mark there is set on the large droplet (owner OK'd,
-  2026-12-17; `docs/features/contact-angle.md`). The app has floor scenes at 45°, 90° and 135°.
-- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.02%
+- Part 1 (a boiling kettle). Steps 1a to 5c are done; **step 5d next**: the glass column and
+  block drawn (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
+- Step 5c: contact-angle hysteresis by Zhang et al. 2024's rule (a wall cell keeps its ψ while
+  the interface meets it inside the window), after two rules that let a pushed droplet slide at
+  any push (`docs/features/contact-angle.md`, "Decisions"). A droplet holds still in its window,
+  settles at the window's ends within 1.4°, and breaks free between 1.5 and 1.8 times
+  Furmidge's force: about twice as hard as real drops (0.79–1), a finding for the engineer and
+  an idea in `docs/ideas.md`. Gravity now takes a vector. The app has a "Pushed along a floor"
+  scene with a push slider (owner chose the slider, 2026-12-17).
+- Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
+  OK'd, 2026-12-17; `docs/features/contact-angle.md`).
+- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.05%
   (`docs/features/walls-and-gravity.md`). Finding for step 8, noted there in `docs/plan.md`:
   buoyancy pushes the vapor up and compresses it under a sealed column's ceiling (at
   g = 6×10⁻⁵ over 90 cells of vapor it condenses and the run fails).
@@ -53,13 +58,9 @@ Keeping it short without losing anything:
 - Step 3a: the liquid-vapor force is the real one (Peng-Robinson ψ with the consistency term),
   and a flat slab settles at Maxwell's densities at 0.86 Tc (liquid −0.002%, vapor −0.19%) with
   σ = 0.111, not Fei et al. 2020's 0.102 (`docs/features/liquid-vapor-force.md`).
-- Step 3b: a droplet at rest follows the Laplace law with surface tension 0.068 (Fei et al.
-  2020: 0.066), spurious currents of 1.6×10⁻³ at viscosity 0.1, round within 0.11 cells
-  (`docs/validation/static-droplet.md`). Three findings for later steps, on the same feature
-  page under "Known limits": mass drifts by 5.6×10⁻⁵ in 100,000 steps (float32 rounding in the
-  collision; a fix is parked in `docs/ideas.md`); small droplets evaporate, because the vapor
-  round a curved surface is far denser than thermodynamics predicts; spurious currents grow
-  fast below viscosity 0.1 (step 6 picks the viscosity).
+- Step 3b: surface tension 0.068; three findings for later steps under "Known limits" in
+  `docs/features/liquid-vapor-force.md` (mass drift, small droplets evaporate, spurious currents
+  grow below viscosity 0.1; step 6 picks the viscosity).
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
   video (`docs/plan.md`). Agreed for step 8 on 2026-12-17: the speed control stops at real speed.
 - A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
@@ -71,9 +72,10 @@ Keeping it short without losing anything:
   Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
   the owner on an iPhone 18 Pro (Safari, not a target): the app runs; the benchmark page stalls
   (`docs/bugs.md`).
-- Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
-  (local only). Missing: Yang et al. 2020, for step 5c (Qin et al. 2021 and Wang, Huang & Lu
-  2013 are enough to build from).
+- Research done before step 0 is in `research/`; the papers are in `research/papers/` (local
+  only). Yang et al. 2020 is still missing and no longer needed; Zhang et al. 2024, the rule
+  step 5c uses, was added. The folder also holds two identical copies of Peng, Zhang & Wu 2025
+  (`Study_on_Spontaneous_Capillary*.pdf`), downloaded by mistake: the owner may delete them.
 
 **Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
@@ -127,7 +129,12 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
-- `scripts/test.sh validation` now takes about thirteen minutes (the static droplet's 160³
+- With a hysteresis window, a solid cell keeps its ψ between steps in its own entry of the ψ
+  buffer: the density pass must never write solid cells' ψ, and `upload()`/`fillRest()` reset it
+  to −1 (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
+- A droplet that hysteresis holds must be settled first: from its starting profile it loses
+  liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
+- `scripts/test.sh validation` now takes about fourteen minutes (the static droplet's 160³
   boxes and the contact angle's droplets); run it in the background, and don't edit `src/` while
   it runs: each suite reads the shader files as it starts.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
@@ -170,10 +177,12 @@ projects (Lepine, Foldscape). Physics at real speed.
   would gain a few times, not the ~20 needed. The owner's video idea (step 8 in `docs/plan.md`)
   bears on this.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
-  steps 2a to 3b's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
+  steps 2a to 5c's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
   3b's page has three findings for them, and two marks set there with the owner's OK
   (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
   Laplace fit's surface of tension within 3 cells of the measured radius.
+  Step 5c's report has one: the droplet holds about twice as hard as real drops, though it
+  meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

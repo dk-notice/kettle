@@ -46,6 +46,9 @@ pool and the contact angle.
 - `tests/validation/poiseuille_test.js`: flow between two walls
 - `tests/validation/hydrostatic_test.js`: a still pool under gravity
 - `tests/validation/contact_angle_test.js`: droplets on a floor at set contact angles
+- `tests/validation/hysteresis_test.js`: a droplet held and pushed on a floor with a hysteresis
+  window
+- `tests/validation/cap_fit.js`: the spherical-cap fit both floor suites read angles with
 - `docs/validation/`: the report (written by the suites)
 
 ## Known limits

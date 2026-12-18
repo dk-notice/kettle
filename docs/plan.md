@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 5b done; step 5c is next.
+**Status:** steps 0 to 5c done; step 5d is next.
 
 # Part 1 — a boiling kettle
 
@@ -30,20 +30,9 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 ### 5 — Walls, gravity, contact angle, hysteresis
 
 Split into four sub-steps (recommended, owner OK'd, 2026-12-17): four features, three
-validation suites and new drawing are too much for one session. 5a (walls and gravity) and 5b
-(contact angle) are done ([walls-and-gravity.md](features/walls-and-gravity.md),
+validation suites and new drawing are too much for one session. 5a (walls and gravity), 5b
+(contact angle) and 5c (hysteresis) are done ([walls-and-gravity.md](features/walls-and-gravity.md),
 [contact-angle.md](features/contact-angle.md)).
-
-#### 5c — Hysteresis
-
-- Hysteresis window (θR, θA) (Ding & Spelt; Wang, Huang & Lu 2013; adapted to pseudopotential as
-  in Yang et al. 2020 and Qin et al. 2021): a droplet under a sideways force stays pinned below
-  the force Furmidge's relation gives and slides above it. Yang et al. 2020 is still missing;
-  Qin et al. 2021 and Wang, Huang & Lu 2013 are enough to build from.
-- From step 5b: the angle is already per solid cell (`wall_cot`), set by characteristic lines
-  (Li, Yu & Luo 2019, Eq. 11), which is the form Qin et al. 2021 build hysteresis on. Steep
-  angles need large droplets ([contact-angle report](validation/contact-angle.md)): size the
-  sliding droplet with that in mind.
 
 #### 5d — The column drawn
 

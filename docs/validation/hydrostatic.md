@@ -14,8 +14,8 @@ in `docs/testing.md`, "Opt-in tests".
 
 | Test | g | Measured dp/dz | Expected | Difference | Pass mark (proposed) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| Liquid | 3e-5 | -1.0990e-4 | -1.0991e-4 | -0.002% | within 1% | pass |
-| Vapor | 3e-5 | 7.1150e-5 | 7.1165e-5 | -0.022% | within 1% | pass |
+| Liquid | 3e-5 | -1.0995e-4 | -1.0991e-4 | +0.043% | within 1% | pass |
+| Vapor | 3e-5 | 7.1149e-5 | 7.1165e-5 | -0.022% | within 1% | pass |
 
 ## The column
 
@@ -37,8 +37,8 @@ density over the same cells.
 
 | g | ρ̄ | Liquid dp/dz | Difference | Vapor dp/dz | Difference | Surface z | Gradient change, last 20,000 | Largest |u| |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1e-5 | 2.8584 | -3.6455e-5 | -0.081% | 2.4418e-5 | -0.193% | 63.77 | 1.1e-4 | 5.6e-6 |
-| 3e-5 | 2.8584 | -1.0990e-4 | -0.002% | 7.1150e-5 | -0.022% | 62.48 | 1.4e-4 | 4.4e-6 |
+| 1e-5 | 2.8584 | -3.6457e-5 | -0.075% | 2.4418e-5 | -0.194% | 63.77 | 2.0e-3 | 5.7e-6 |
+| 3e-5 | 2.8584 | -1.0995e-4 | +0.043% | 7.1149e-5 | -0.022% | 62.48 | 6.4e-4 | 4.3e-6 |
 
 "Gradient change" is the largest relative change of either fitted gradient over the run's last
 20,000 steps: a check that the column had come to rest. The

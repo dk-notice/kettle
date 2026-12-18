@@ -32,6 +32,17 @@ worth keeping goes in the feature page's "Decisions".
   no card on sale reaches real speed, so a new one doesn't settle the real-speed open question in
   `state.md`; the slow-motion and video options do.
 
+- **Hysteresis that holds as hard as real drops** (from step 5c, 2026-12-17): the droplet breaks
+  free at 1.5–1.8 times Furmidge's force, where real drops do at about 0.79–1
+  ([contact-angle.md](features/contact-angle.md), "Known limits"). Things to try: judge the angle
+  further from the wall, or average it over the contact line's cells as Qin et al. 2021 do. Worth
+  it if step 8's condensate clings to the glass longer than it should.
+
+- **Hysteresis for drying droplets** (from step 5c, 2026-12-17): Qin et al. 2021 also track which
+  way the contact line moves, because the simpler rule lets a drying liquid sit at θA instead of
+  receding at θR. Untried with this project's hold rule; worth a look at step 7, when droplets
+  evaporate on the heater.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,

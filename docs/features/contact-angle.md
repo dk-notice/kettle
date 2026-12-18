@@ -7,10 +7,21 @@ Sets the angle at which a liquid-vapor surface meets a wall, measured through th
 beads up, like water on wax. Each solid cell has its own angle, so one part of a wall can wet and
 another shun.
 
+A wall can also have **hysteresis**: a window of angles, from the receding angle θR to the
+advancing angle θA, inside which a contact line stays where it is. A droplet on such a wall
+keeps its place and shape until a push tilts its front edge past θA or its back edge past θR,
+as raindrops cling to a window until they grow heavy enough to run.
+
 Checked on droplets resting on a floor, without gravity
 ([contact-angle report](../validation/contact-angle.md)): a droplet with the volume of a sphere
 of radius 24 settles within 1.4° of the angle asked for from 30° to 120°. At 135° it comes out
 about 5° too steep; one of radius 48 settles at 136.7° (see "Known limits").
+
+Hysteresis is checked on a droplet with the volume of a sphere of radius 20, settled at 90°
+([hysteresis report](../validation/hysteresis.md)): in a 70°–110° window it holds still (it moved
+0.000 cells and its angle 0.20° in 16,000 steps); in 40°–80° it spreads to 81.35°, and in
+100°–140° beads up to 99.14°. Pushed sideways, it holds at 1.5 times Furmidge's force (with his
+factor of 1) and slides at 1.8 times; without a window the push of 0.5 times moves it 41 cells.
 
 ## How to use it
 
@@ -26,10 +37,18 @@ const lattice = await createCollideStream(device, dims, "esoteric-pull", {
 });
 ```
 
-Without `contactAngle`, walls are at 90°, as in step 5a. An array needs one value a cell; only
+A hysteresis window instead of an angle, again one for every wall or an array for each end:
+
+```js
+contactAngle: { receding: 70, advancing: 110 },
+```
+
+`lattice.setContactAngle(angle)` changes either on a running lattice, for the steps submitted
+after it. Without `contactAngle`, walls are at 90°, as in step 5a. An array needs one value a cell; only
 solid cells' values are read, and each must lie strictly between 0° and 180°. A contact angle
-without `solid` and `phase` is refused. In the app, the scenes "On a floor at
-45°", "90°" and "135°" show it ([app.md](app.md)).
+without `solid` and `phase` is refused, and so is a window whose receding angle exceeds its
+advancing one. In the app, the scenes "On a floor at
+45°", "90°" and "135°" show it, and "Pushed along a floor" shows hysteresis ([app.md](app.md)).
 
 ## How it works
 
@@ -52,12 +71,25 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
 - **On the GPU** (`src/sim/wetting.wgsl`): with walls, the density pass also writes every fluid
   cell's density (`wall_rho`), and the wall pass, between the density pass and the collision,
   works out each solid cell's ψ from it. The pass runs as plain loops, not code written out
-  direction by direction like the collision: it does work only in solid cells. The cot θ of every
-  cell is kept in one buffer (`wall_cot`); with walls and the force, it and the density buffer
-  (`wall_rho`) take 4 bytes a cell each. At 90° it skips the lines and takes the neighbour's ψ
+  direction by direction like the collision: it does work only in solid cells. Each cell's
+  window, as cot θ at both ends, is kept in one buffer (`wall_cot`, 8 bytes a cell), and the
+  density in another (`wall_rho`, 4 bytes a cell). At 90° it skips the lines and takes the neighbour's ψ
   straight away, as step 5a did.
+- **Hysteresis** (the hysteresis window of Ding & Spelt 2008 and Wang, Huang & Lu 2013, held as
+  in Zhang et al. 2024, Phys. Fluids 36, 012130, Sec. II C): each solid cell holds a window,
+  `wall_cot` = (cot θR, cot θA); a fixed angle is a window with both ends at it, which takes the
+  path above. With a window, each fluid face measures the angle the interface meets
+  the wall at now, cot θ' = −(density one cell further out − the face neighbour's) / (its
+  gradient along the wall). If at least one face measures inside the window, none outside it
+  (faces whose gradient along the wall is too small to judge don't count), and the cell has a ψ
+  from the step before, it keeps that ψ: the wall's pattern of ψ stays where it is, and a
+  contact line can't move across it. Otherwise ψ is worked out again by characteristic lines at
+  the measured angle clamped into the window, and the line moves. ψ is kept in the solid cell's
+  own entry of the ψ buffer, which the density pass never writes; `upload()` and `fillRest()`
+  set it to −1, "none yet".
 - **The CPU copy** (`src/reference/collide_stream.js`) works the same rule out separately, from
-  the solid map rather than the GPU's wall masks.
+  the solid map rather than the GPU's wall masks. It keeps the solid cells' ψ between steps in
+  an array the caller passes (`held`).
 
 ## Files
 
@@ -65,10 +97,11 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
 - `src/sim/wetting.wgsl`: the wall's ψ on the GPU; `src/sim/collide_stream.wgsl`,
   `src/sim/collide_stream.js`: the passes and buffers
 - `src/reference/collide_stream.js`: the CPU copy
-- `src/commands/droplet.js`: the floor scenes
-- Tests: `tests/collide_stream_test.js` (GPU against CPU with walls at 30°, 60° and 135°),
-  `tests/render_test.js` (the floor scenes spread or bead by angle),
-  `tests/validation/contact_angle_test.js`
+- `src/commands/droplet.js`: the floor scenes and the pushed scene (`setPush`)
+- Tests: `tests/collide_stream_test.js` (GPU against CPU with walls at 30°, 60° and 135°, and
+  with hysteresis windows), `tests/render_test.js` (the floor scenes spread or bead by angle; the
+  pushed scene holds and slides), `tests/validation/contact_angle_test.js`,
+  `tests/validation/hysteresis_test.js`
 
 ## Known limits
 
@@ -83,8 +116,17 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
   checked.
 - **Thin walls:** a solid cell with fluid on both sides takes the mean of both. Walls in the
   checks are two cells thick.
-- **Static angles only:** a moving contact line, and hysteresis (a droplet pinned until pushed
-  hard enough), are step 5c's.
+- **Hysteresis holds about twice as hard as real drops.** The droplet breaks free between 1.5 and
+  1.8 times Furmidge's force σ w (cos θR − cos θA); for real drops the factor on it lies between
+  about 0.79 and 1 (De Coninck et al. 2017, arXiv 1707.06061, Eq. 2, written there as k/2 with k
+  from π/2 to 2). A guess: the wall judges the angle on the first fluid layer, inside the
+  interface's width. Checked on one window (70°–110°) and one droplet size only.
+- **Start from a settled droplet.** A droplet started from its starting profile loses about a
+  tenth of its liquid in its first thousand steps while its densities settle; held, it flattens
+  as it shrinks, to θR (a 90° droplet in an 80°–100° window kept its base and fell to 80°). The
+  suite and the app's pushed scene settle it at a fixed 90° first.
+- **Moving contact lines** are not checked: the report gives how far a pushed droplet slides,
+  without a mark, and the angles of a sliding droplet's front and back are not measured.
 - **Speed:** in a closed 128³ box with the force and gravity (Deno on the M4 Max, a script of
   its own), walls at 45° ran at about 1,650 MLUPS against 1,800 at 90°: the wall pass reads up to about 30 cells for
   each solid cell next to fluid, and nearly every group of 64 threads holds one. At 90° the
@@ -103,8 +145,19 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
   and the angle, so it can't carry the hysteresis of step 5c.
 - **A shortcut at 90°** (step 5b): without it, walls at 90° cost 14% at 128³ (1,624 against
   1,884 MLUPS) for work that gives the neighbour's own ψ anyway.
-- **The angle is per cell** (recommended, owner OK'd, 2026-12-17): hysteresis (step 5c) changes
-  it cell by cell, and step 8 may want different angles on the heater and the glass.
+- **Hysteresis keeps the wall's ψ inside the window** (step 5c; Zhang et al. 2024). Measuring
+  the angle each step and setting it back (Ding & Spelt's rule as Wang, Huang & Lu and Qin et
+  al. 2021 apply it) did not hold a pushed droplet: it slid at any push, keeping its shape,
+  since a droplet that slides unchanged never changes its angles; and the measurement, about
+  88.5° at a 90° wall, crept the edge towards θR. Giving solid cells θR under liquid and θA
+  under vapor didn't hold either: the step between them moved with the droplet.
+- **A fixed angle is a window with both ends at it** (step 5c): one wall pass and one buffer
+  (`wall_cot`, 8 bytes a cell), and step 5b's walls compute what they did before.
+- **The push is gravity turned sideways** (step 5c): gravity takes a vector and is applied as
+  buoyancy, so the droplet is pushed one way and the vapor, slightly, the other. The external
+  force field would push the vapor as hard per unit of mass and drive it round the box.
+- **The angle is per cell** (recommended, owner OK'd, 2026-12-17): step 8 may want different
+  angles or windows on the heater and the glass, and a hysteresis window is kept per cell too.
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the
   small droplet's 5° error at 135° shrank to under 2° at twice the size, so it is resolution,
   not the method. Large droplets can't run at small angles (200 cells wide at 30°).
