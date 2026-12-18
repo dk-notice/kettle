@@ -49,6 +49,10 @@ const START_WIDTH = 5;
 const STEPS = 100000;
 /** The last stretch, over which the fitted gradients must have stopped changing. */
 const SETTLE_STEPS = 20000;
+/** At rest: the fitted gradients change by less than this over the last stretch, and no speed
+ * is above SETTLED_SPEED. */
+const SETTLED = 1e-3;
+const SETTLED_SPEED = 1e-4;
 /** Cells left out of each fit next to a wall and next to the interface. */
 const WALL_GAP = 6, INTERFACE_GAP = 12;
 
@@ -70,6 +74,10 @@ const WALL_GAP = 6, INTERFACE_GAP = 12;
  * @property {number} maxSpeed largest |u| at the end
  * @property {number[]} rho density against z, at the end (solid cells 0)
  */
+
+/** A run whose fluid broke down (no interface left, or values no longer finite): physics, reported,
+ * as against an error in the code or the GPU, which fails the suite. */
+class Breakdown extends Error {}
 
 /**
  * Density along z, averaged across the column.
@@ -106,12 +114,13 @@ function slope(x, y) {
  * @returns {{ liquid: Phase, vapor: Phase, surface: number }}
  */
 function gradients(rho, g, rhoMean) {
+  if (!rho.every(Number.isFinite)) throw new Breakdown("the density stopped being finite");
   const mid = 0.5 * (rho[1] + rho[NZ - 2]);
   let surface = -1;
   for (let z = 1; z < NZ - 2; z++) {
     if (rho[z] >= mid && rho[z + 1] < mid) surface = z + (rho[z] - mid) / (rho[z] - rho[z + 1]);
   }
-  if (surface < 0) throw new Error("no interface found: the pool did not stay two-phase");
+  if (surface < 0) throw new Breakdown("no interface left: the pool did not stay two-phase");
   /** @param {number} from @param {number} to @returns {Phase} */
   const fit = (from, to) => {
     const zs = Array.from({ length: to - from + 1 }, (_, k) => from + k);
@@ -156,6 +165,22 @@ async function column(device, g) {
     solid,
   });
   lattice.upload(start);
+  try {
+    return await settle(device, lattice, g);
+  } finally {
+    lattice.destroy();
+  }
+}
+
+/**
+ * Run an uploaded column to rest and measure it.
+ * @param {GPUDevice} device
+ * @param {import("../../src/sim/collide_stream.js").CollideStream} lattice
+ * @param {number} g
+ * @returns {Promise<Column>}
+ */
+async function settle(device, lattice, g) {
+  const cells = lattice.cells;
   const rhoMean = lattice.rhoMean;
   /** @param {number} count */
   const advance = (count) => {
@@ -178,7 +203,6 @@ async function column(device, g) {
   for (let n = 0; n < cells; n++) {
     maxSpeed = Math.max(maxSpeed, Math.hypot(flow[4 * n], flow[4 * n + 1], flow[4 * n + 2]));
   }
-  lattice.destroy();
   const change = Math.max(
     Math.abs(after.liquid.measured / before.liquid.measured - 1),
     Math.abs(after.vapor.measured / before.vapor.measured - 1),
@@ -198,9 +222,10 @@ Deno.test("hydrostatic pool: the pressure gradient in the liquid and in the vapo
     try {
       runs.push(await column(device, g));
     } catch (e) {
-      // Only the marked gravity must hold; the others are reported either way.
-      if (g === G_MARKED) throw e;
-      failed.push({ g, reason: e instanceof Error ? e.message : String(e) });
+      // Only the marked gravity must hold; a breakdown at the others is reported. Anything else
+      // is a fault, not physics, and fails the suite.
+      if (g === G_MARKED || !(e instanceof Breakdown)) throw e;
+      failed.push({ g, reason: e.message });
     }
   }
   device.destroy();
@@ -208,6 +233,7 @@ Deno.test("hydrostatic pool: the pressure gradient in the liquid and in the vapo
   const marked = runs.find((r) => r.g === G_MARKED);
   if (!marked) throw new Error("the marked gravity was not run");
   const pass = (/** @type {Phase} */ p) => Math.abs(p.error) < PASS_MARK;
+  const atRest = marked.change < SETTLED && marked.maxSpeed < SETTLED_SPEED;
   const verdict = (/** @type {Phase} */ p) => (pass(p) ? "pass" : "**fail**");
   const pct = (/** @type {number} */ v) => `${v >= 0 ? "+" : ""}${(100 * v).toFixed(3)}%`;
   const sci = (/** @type {number} */ v) => v.toExponential(4);
@@ -299,7 +325,9 @@ ${
   }
 
 "Gradient change" is the largest relative change of either fitted gradient over the run's last
-${SETTLE_STEPS.toLocaleString("en-US")} steps: a check that the column had come to rest.
+${SETTLE_STEPS.toLocaleString("en-US")} steps: a check that the column had come to rest. The
+marked run must be at rest for its result to count: gradient change below ${SETTLED} and no speed
+above ${SETTLED_SPEED} (${atRest ? "it was" : "**it was not**"}).
 
 ${
     failed.map((f) =>
@@ -386,5 +414,11 @@ under the ceiling than next to the liquid.
           `(${pct(p.error)}); expected within 1%`,
       );
     }
+  }
+  if (!atRest) {
+    throw new Error(
+      `hydrostatic at g = ${G_MARKED}: not at rest (gradient change ${marked.change}, ` +
+        `largest speed ${marked.maxSpeed}); expected below ${SETTLED} and ${SETTLED_SPEED}`,
+    );
   }
 });

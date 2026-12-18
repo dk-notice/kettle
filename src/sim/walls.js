@@ -1,7 +1,7 @@
 // Walls: which cells are solid, packed per cell into one 32-bit mask for the kernels. A cell reads
-// its own mask once a step and knows from it which of its 18 neighbours are solid, so streaming
-// and the force never read a neighbour's flag (one 4-byte read a cell, against 76 bytes of
-// populations).
+// its own mask once in each pass and knows from it which of its 18 neighbours are solid, so
+// streaming and the force never read a neighbour's flag (one 4-byte read a cell and pass, against
+// 76 bytes of populations).
 //
 // Bit i (1 to 18) is set when the neighbour in D3Q19 direction i (src/physics/d3q19.js) is solid;
 // bit 31 when the cell itself is. The grid still wraps round at its edges: a wall is made by

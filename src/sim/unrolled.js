@@ -142,8 +142,10 @@ ${store.join("\n")}
  * The pseudopotential of a solid cell, for its fluid neighbours' interaction sums: the mean psi
  * of its fluid face neighbours, or failing those (the edge of a concave corner) of its fluid
  * diagonal neighbours, or 0 with no fluid neighbour. On a flat wall this mirrors the fluid across
- * the wall, so the density has no gradient through it: the interface meets the wall at 90°, the
- * geometric condition of Ding & Spelt 2007 at θ = 90°. Reads and writes `psi_out`.
+ * the wall, so the density has no gradient through it: the interface meets the wall at 90°. This
+ * is the geometric wetting condition of Ding & Spelt 2007 (Phys. Rev. E 75, 046708) at θ = 90°,
+ * where it reduces to a zero normal gradient (the paper's equation number not checked: it isn't
+ * in research/papers/). Reads and writes `psi_out`.
  * @param {VelocitySet} C
  * @returns {string}
  */

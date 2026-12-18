@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 4b done)
+Updated: 2026-12-17 (step 5a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,16 +25,21 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 4b are done; **step 5 next**: walls, gravity, contact
-  angle and hysteresis, with the glass column and metal block drawn (`docs/plan.md`). Start it
-  with `/next-step`.
+- Part 1 (a boiling kettle). Steps 1a to 5a are done; **step 5b next**: the contact angle at
+  walls (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
+- Step 5a: bounce-back walls (neutral, 90°, to a liquid-vapor interface) and gravity as
+  buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.02%
+  (`docs/features/walls-and-gravity.md`). Finding for step 8, noted there in `docs/plan.md`:
+  buoyancy pushes the vapor up and compresses it under a sealed column's ceiling (at
+  g = 6×10⁻⁵ over 90 cells of vapor it condenses and the run fails).
+- The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b: the app page shows the simulated droplet live as clear glass lit by a studio
   photograph, with an orbit camera and shaded, normals, depth and thickness debug views; the
   benchmark has its own page (`docs/features/renderer.md`, `app.md`). Still to check by hand:
   the app in Chrome on the RTX 4090 machine, where the glass shader's nested loops have never
   been compiled (watch the load time and the console).
 - The studio photograph is "Studio Small 09", as in the owner's Lepine and Antikythera (owner,
-  2026-12-17). Step 5 compares it by eye with "Monochrome Studio 02" on the glass column
+  2026-12-17). Step 5d compares it by eye with "Monochrome Studio 02" on the glass column
   (`docs/plan.md`). Whether a column of clear boiling liquid needs a lighter backdrop than the
   flat dark gray is to be judged at step 8, with bubbles on screen.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
@@ -67,7 +72,8 @@ Keeping it short without losing anything:
 - Waiting on the owner: the benchmark page (now `/web/benchmark.html`) and the app run by hand
   on the RTX 4090 machine in Chrome.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
-  (local only). Missing: Yang et al. 2020, needed by step 5.
+  (local only). Missing: Yang et al. 2020, for step 5c (Qin et al. 2021 and Wang, Huang & Lu
+  2013 are enough to build from).
 
 **Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
@@ -114,6 +120,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).
 - A droplet or bubble needs enough mass for its box: in a 160³ box, droplets started at radius
   26 or less evaporated completely (`docs/features/liquid-vapor-force.md`, "Known limits").
+- Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
+  bounce-back depends on which slot a load reads, which `memoryIndex` in
+  `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
 - `scripts/test.sh validation` now takes about six and a half minutes (the static droplet's
   160³ boxes); run it in the background.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few

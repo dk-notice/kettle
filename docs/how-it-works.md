@@ -41,7 +41,7 @@ what it describes.
 - **Bounce-back:** the wall rule: a population that streams into a solid cell comes back to the
   cell it left, reversed, so the fluid has no velocity at the wall ("halfway": the wall sits
   halfway between the two cells).
-- **Wall mask:** one 32-bit number per cell saying which of its neighbours are solid
+- **Wall mask:** one 32-bit number per cell saying which of its neighbours are solid, and whether it is itself
   (`src/sim/walls.js`).
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
   boiling papers do.

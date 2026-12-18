@@ -1,4 +1,4 @@
-// D3Q19 collide-and-stream on a periodic grid, in two streaming schemes, BGK or cascaded, with or
+// D3Q19 collide-and-stream on a grid that wraps round unless walls close it, in two streaming schemes, BGK or cascaded, with or
 // without the pseudopotential force, gravity, an external force field and walls. collide_stream.js writes in
 // front of this file: `Pop` (the stored type, f32 or f16), WORKGROUP, the Cell helpers from
 // cell.wgsl, and the per-direction functions from unrolled.js (gather_two_buffer,
@@ -40,7 +40,7 @@ struct Params {
   // Tunes the coexisting densities towards the Maxwell construction (Fei et al. 2020, Eq. 15).
   sigma: f32,
   // Gravity as buoyancy, -(rho - rho_mean) g along -z, with rho_mean the mean density of the fluid
-  // cells (Li et al. 2015, Fei et al. 2020).
+  // cells (Fei et al. 2020, Eq. 21; Li et al. 2015, Eq. 9).
   gravity: f32,
   rho_mean: f32,
 }
@@ -60,8 +60,8 @@ struct Params {
 @group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
-// force is on, whether the external force field is, and which half of Esoteric Pull's in-place
-// pattern this step uses.
+// force is on, whether the external force field is, whether gravity is, whether there are walls,
+// and which half of Esoteric Pull's in-place pattern this step uses.
 override FORCED: bool = false;
 override EXTERNAL: bool = false;
 override GRAVITY: bool = false;
@@ -112,6 +112,7 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
     force += params.external_scale * external_force[c.n].xyz;
   }
   if (GRAVITY) {
+    // Fei et al. 2020, Eq. 21.
     force.z -= (rho - params.rho_mean) * params.gravity;
   }
   let u = (m.yzw + 0.5 * force) / rho;

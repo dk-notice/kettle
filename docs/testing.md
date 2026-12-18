@@ -110,7 +110,8 @@ The full log is `build/test.log`.
   - **Hydrostatic pool** (`tests/validation/hydrostatic_test.js`): a liquid pool under its vapor
     between a floor and a ceiling at 0.86 Tc, with gravity as buoyancy; the fitted dp/dz of
     p_EOS(ρ) within 1% (*proposed*) of −(ρ − ρ̄)g in the liquid and in the vapor, at
-    g = 3×10⁻⁵. Reported without a mark: g = 1×10⁻⁵, and 6×10⁻⁵, where the vapor under the
+    g = 3×10⁻⁵, with the column at rest (gradients changing by less than 10⁻³ over the last
+    20,000 steps, no speed above 10⁻⁴). Reported without a mark: g = 1×10⁻⁵, and 6×10⁻⁵, where the vapor under the
     ceiling condenses and the run fails. Not checked: a column as tall as the kettle's (step 8).
 
 

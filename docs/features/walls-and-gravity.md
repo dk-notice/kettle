@@ -43,7 +43,7 @@ all six faces. `read()` gives zeros in solid cells.
 
 - **The wall mask:** `src/sim/walls.js` packs, for every cell, which of its 18 neighbours are solid
   into one 32-bit number (bit i for direction i, bit 31 for the cell itself). A cell reads its own
-  mask once a step and never a neighbour's: 4 bytes a cell, against 76 bytes of populations.
+  mask once in each pass and never a neighbour's: 4 bytes a cell, against 76 bytes of populations.
 - **Bounce-back:** a population whose sender is solid is the cell's own, sent the opposite way
   last step. Two buffers: read it from the cell's own slot for the opposite direction. Esoteric
   Pull: last step's store put it in the other slot of the same pair, so the load reads the slot
@@ -56,8 +56,8 @@ all six faces. `read()` gives zeros in solid cells.
   density has no gradient through it: the geometric contact-angle condition of Ding & Spelt
   2007 at θ = 90°.
 - **Gravity** is added to the force in the collision, F_z −= (ρ − ρ̄)g, like the other forces
-  (Guo-consistent in either collision). ρ̄ is computed once, on upload: the mass of a closed box
-  doesn't change.
+  (Guo-consistent in either collision). ρ̄ is computed once, by `upload()` (`fillRest()` sets it to 1):
+  the mass of a closed box doesn't change.
 - **Compiled out when unused:** walls and gravity are pipeline constants (`WALLS`, `GRAVITY`), so
   a run without them pays nothing.
 - **The CPU copy** applies bounce-back straight from the solid map while streaming, and works out
@@ -76,8 +76,9 @@ all six faces. `read()` gives zeros in solid cells.
 
 - **Gravity as buoyancy compresses the vapor in a sealed column.** The vapor is lighter than the
   mean, so it is pushed up, and its pressure rises with height by (ρ̄ − ρ_v)g a cell. At
-  g = 3×10⁻⁵ over 90 cells of vapor the pressure under the ceiling is about 30% above the vapor
-  pressure, and the vapor there about 50% denser than next to the liquid; at 6×10⁻⁵ the vapor under the ceiling condenses
+  g = 3×10⁻⁵ over 90 cells of vapor the pressure under the ceiling is about a third above the
+  vapor pressure, and the vapor there about 50% denser than next to the liquid (0.60 against
+  0.40); at 6×10⁻⁵ the vapor under the ceiling condenses
   and the run breaks down ([hydrostatic report](../validation/hydrostatic.md)). The papers'
   columns are open at the top, at constant pressure, and don't meet this. Step 8's sealed column
   must (`docs/plan.md`, step 8).

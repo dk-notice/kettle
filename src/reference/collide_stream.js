@@ -103,6 +103,7 @@ function densityAndForce(f, dims, options) {
     }
   }
   if (gravity !== undefined) {
+    // Buoyancy, Fei et al. 2020, Eq. 21.
     for (let n = 0; n < cells; n++) force[3 * n + 2] -= (rho[n] - rhoMean) * gravity;
   }
   return { rho, force, eta };

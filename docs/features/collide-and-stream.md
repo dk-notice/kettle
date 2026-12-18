@@ -79,11 +79,12 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   inverse moment matrix, all written out by `relaxCascaded` in `src/sim/unrolled.js`.
 - **The force pass:** the force on a cell, F = −G ψ(x) Σ wᵢ ψ(x + cᵢ) cᵢ (Li et al. 2016 review,
   Eq. 75), needs the neighbours' density after streaming, which no single pass has. So a forced step
-  is two dispatches: a density pass gathers each cell's populations and writes ψ(ρ); then the
+  is two dispatches (three with walls: a wall pass between them,
+  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ); then the
   collide-and-stream pass reads the neighbours' ψ and adds the force to the collision (BGK: Guo's
   term, Eq. 25), with the velocity u = (j + F/2)/ρ (Eq. 26). What ψ is, and the consistency term
   the cascaded collision adds, are on [liquid-vapor-force.md](liquid-vapor-force.md). The
-  external force, if any, is added to the same F. With either force on, the pass also writes vec4f(u, ρ) per cell to the flow
+  external force, if any, is added to the same F. With any force on (the pseudopotential force, the external field or gravity), the pass also writes vec4f(u, ρ) per cell to the flow
   field, for the temperature update to read ([temperature.md](temperature.md)).
 - **Generated per-direction code:** the gather, store, moments, relaxation and force sum are WGSL
   functions written out direction by direction from the velocity set (`src/sim/unrolled.js`).
@@ -97,7 +98,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   GPU's shift or inverse matrix then shows as a mismatch.
 - **Shared velocity set:** the 19 directions and weights are defined once, in
   `src/physics/d3q19.js`, and the generated WGSL is written from them.
-- **Many steps per submission:** one dispatch per step (two with the force), all in one compute
+- **Many steps per submission:** one dispatch per step (two with the force, three with the force and walls), all in one compute
   pass. Each step can then read what the step before it wrote, without a round trip to the CPU.
 
 ## Files
