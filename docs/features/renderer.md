@@ -43,8 +43,10 @@ solid cells in it should be the simulation's.
   trilinear sample. Cell n's value sits at n + 0.5; past the box's faces the nearest cell's value
   is used.
 - **Solid cells hold no density** (the simulation skips them), so the pass gives each the mean
-  density of its fluid face neighbours, as the simulation gives a 90° wall its ψ. Without it the
-  liquid would show a thin gap of vapor along every wall.
+  density of its fluid face neighbours (with none, of its fluid edge neighbours, as at the edge
+  of an inside corner), as the simulation gives a 90° wall its ψ. Without it the liquid would
+  show a thin gap of vapor along every wall. Views that look through glass treat it as empty,
+  not as that density.
 - **Raymarching.** One triangle covers the picture. For each pixel the fragment shader casts a
   ray from the camera and steps along it 0.7 cells at a time, from two cells before the box to
   two cells past it, asking what each point lies in: steel where the metal value is 0.5 or more,
@@ -114,7 +116,8 @@ solid cells in it should be the simulation's.
 
 - The box's wrap-round is not shown: liquid touching a face is drawn cut flat there, and a
   droplet that drifted across a face would appear in two pieces.
-- With the camera inside the liquid, the debug views show the box's face as the surface.
+- With the camera inside the liquid, the debug views show where its line of sight leaves the
+  liquid, as if it were the surface in front.
 - The glass and shaded views' looks are checked by eye only; the tests read the debug views, and
   of the glass view only that it draws colors on one flat backdrop.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the
@@ -123,9 +126,9 @@ solid cells in it should be the simulation's.
 - Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
 - The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
 - The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few
-  thousandths of a cell where the surface lies. Walls are rounded too: a ray through a flat glass
-  slab and off a steel mirror leaves within 1.8° of its exact direction (the test's mark, not a
-  measurement).
+  thousandths of a cell where the surface lies. A ray through a flat glass slab and off a steel
+  mirror leaves within 1.8° of its exact direction (the test's mark, not a measurement): the
+  interpolation and the bisection place each wall only so finely.
 - Where glass and steel touch, the steel's half level parts them; a ray between the two is not
   followed through a glass-to-steel surface.
 - Every view needs the studio photograph: if it fails to load, the page shows the error and no

@@ -2,8 +2,9 @@
 // scene's material map: a 3D texture whose texels are the cells, so the raymarch reads everything
 // it needs at a point with one hardware-interpolated sample instead of 8 to 24 buffer reads.
 //   r: the density. A solid cell holds no density of its own: it takes the mean of its fluid face
-//      neighbours', as the simulation gives a 90-degree wall its psi, so the liquid's surface
-//      meets a wall without a gap of vapor.
+//      neighbours', or, with none (the edge of an inside corner), of its fluid edge neighbours',
+//      as the simulation gives a 90-degree wall its psi, so the liquid's surface meets a wall
+//      without a gap of vapor.
 //   g: 1 in a solid cell (glass or metal), 0 in fluid.
 //   b: 1 in a metal cell, 0 elsewhere.
 // Interpolated, g's and b's half levels are the walls' surfaces: on a flat wall exactly halfway
@@ -44,6 +45,20 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
       if (all(q >= vec3i(0)) && all(q < dims) && material_at(q, dims) == 0u) {
         sum += flow[index_of_cell(q, dims)].w;
         count += 1.0;
+      }
+    }
+    // No fluid face neighbour: the edge neighbours, two of the three offsets nonzero.
+    if (count == 0.0) {
+      for (var k = 0; k < 27; k++) {
+        let off = vec3i(k % 3, (k / 3) % 3, k / 9) - vec3i(1);
+        let q = c + off;
+        let along = abs(off.x) + abs(off.y) + abs(off.z);
+        if (
+          along == 2 && all(q >= vec3i(0)) && all(q < dims) && material_at(q, dims) == 0u
+        ) {
+          sum += flow[index_of_cell(q, dims)].w;
+          count += 1.0;
+        }
       }
     }
     rho = select(0.0, sum / max(count, 1.0), count > 0.0);

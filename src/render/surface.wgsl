@@ -110,8 +110,9 @@ fn medium(p: vec3f, see_glass: bool) -> u32 {
   if (f.b >= 0.5) {
     return METAL;
   }
-  if (see_glass && f.g >= 0.5) {
-    return GLASS;
+  if (f.g >= 0.5) {
+    // Views that look through glass see it as empty, not as the density the fill pass gave it.
+    return select(VAPOR, GLASS, see_glass);
   }
   return select(VAPOR, LIQUID, f.r >= view.threshold);
 }
@@ -198,7 +199,14 @@ struct Crossing {
 // Where a ray in medium `inside` first meets another, between t_from and t_to. Not crossed: it
 // reached t_to without (t is then t_to). A ray whose start already lies in another medium has
 // crossed at t_from.
-fn crossing(origin: vec3f, dir: vec3f, t_from: f32, t_to: f32, inside: u32, see_glass: bool) -> Crossing {
+fn crossing(
+  origin: vec3f,
+  dir: vec3f,
+  t_from: f32,
+  t_to: f32,
+  inside: u32,
+  see_glass: bool,
+) -> Crossing {
   let first = medium(origin + t_from * dir, see_glass);
   if (first != inside) {
     return Crossing(t_from, true, first);

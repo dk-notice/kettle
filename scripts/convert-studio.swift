@@ -16,8 +16,8 @@ guard arguments.count == 3 else {
 }
 guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: arguments[1]) as CFURL, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-      // Extended linear sRGB keeps values above 1: the lamps are hundreds of times brighter
-      // than the walls.
+      // Extended linear sRGB keeps values above 1: the lamps are tens to hundreds of times
+      // brighter than the walls (brightest 52 in Monochrome Studio 02, 524 in Studio Small 09).
       let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) else {
     print("could not read \(arguments[1])")
     exit(1)

@@ -68,7 +68,8 @@ const SURFACE_TENSION = 0.068;
  * @property {import("../sim/collide_stream.js").CollideStream} lattice
  * @property {GPUBuffer} density the flow field, vec4f(u, rho) a cell, for the renderer to read
  * @property {number} surfaceDensity halfway between the vapor's and the liquid's density
- * @property {number} radius the radius of the sphere with the starting blob's volume
+ * @property {number} radius the radius of the sphere with the starting blob's volume (not used
+ *   in the column, whose droplets COLUMN_DROPLETS sizes)
  * @property {number} stretch how many times longer than that sphere the blob starts along x
  *   (floating only)
  * @property {number | null} contactAngle the floor's angle in degrees, or null for no floor (and
@@ -86,8 +87,8 @@ const SURFACE_TENSION = 0.068;
  * Create the scene with its droplet at the start.
  * @param {import("./gpu.js").Gpu} gpu
  * @param {{ size?: number, radius?: number, stretch?: number, contactAngle?: number,
- *   pushed?: boolean, column?: boolean }} [options] floating: the box's edge in cells, the radius of the sphere with
- *   the blob's volume, and its stretch along x (1: a sphere). With `contactAngle` (degrees), the
+ *   pushed?: boolean, column?: boolean }} [options] floating: the box's edge in cells, the
+ *   radius of the sphere with the blob's volume, and its stretch along x (1: a sphere). With `contactAngle` (degrees), the
  *   droplet rests on a floor at that angle in FLOOR_BOX instead, and the other options are
  *   ignored. With `pushed`, it rests on a floor with PUSH_WINDOW, unpushed at first (setPush).
  *   With `column`, the scene is the glass column with its droplets, and the rest are ignored.
