@@ -35,15 +35,9 @@ Keeping it short without losing anything:
   unchanged (recommended, owner OK'd, 2026-12-18); the app's pushed scene now pushes from the
   vapor's density (owner, 2026-12-18; `docs/features/contact-angle.md`). What is left is in
   `docs/ideas.md`.
-- Step 5e: the glass column's two droplets cling to the glass and run down it under a Gravity
-  slider; buoyancy there is measured from the vapor's density (recommended, owner OK'd,
-  2026-12-18; `docs/features/app.md`, `walls-and-gravity.md`). Two new suites, sealed column and
-  clinging droplet, with *proposed* marks (`docs/testing.md`). Findings carried to step 8 in
-  `docs/plan.md`. Not yet checked by the owner in Chrome on the RTX 4090, nor step 5d's
-  walls.
-- Step 5c: contact-angle hysteresis (Zhang et al. 2024; `docs/features/contact-angle.md`).
-- Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
-  OK'd, 2026-12-17; `docs/features/contact-angle.md`).
+- Step 5e: the glass column's droplets cling and run down under a Gravity slider
+  (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
+  checked by the owner in Chrome on the RTX 4090, nor step 5d's walls.
 - Step 5a: walls and gravity as buoyancy (`docs/features/walls-and-gravity.md`); its finding on
   a sealed column's vapor was settled in step 5e for a fixed vapor density; with heat it is
   step 8's (`docs/plan.md`).
