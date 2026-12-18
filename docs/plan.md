@@ -7,7 +7,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-6a done; step 6b is next. Kettle: experiment K1a built on a
+6a done; step 7 is next, ahead of 6b. Kettle: experiment K1a built on a
 branch, waiting for the owner's judgment (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -57,10 +57,9 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   tolerate a smaller share. A bubble must start near the model's own balance (liquid at
   Maxwell's density less about 3.2 over the diameter, vapor near 0.23), not at Maxwell's
   densities, or it collapses within 2,000 steps.
-- Not yet agreed (Claude's suggestion, 2026-12-18): do step 7 before this one. The engineer
-  reviewing the physics agrees (2026-12-18); the owner hasn't said. In the kettle a
-  bubble rises under a free surface, where step 6a found it gone in a few hundred steps unless
-  heat keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
+- **Step 7 is built before this one** (recommended, owner OK'd, 2026-12-18). In the kettle a bubble
+  rises under a free surface, where step 6a found it gone in a few hundred steps unless heat
+  keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
 - **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
   can be stable where a moving interface isn't.
 - From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round

@@ -32,8 +32,8 @@ Keeping it short without losing anything:
   out): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
   (`docs/plan.md`, K1). Kept, it needs its review and fact-check before merging; dropped, the
   branch is tagged and the plan's findings and `research/phase-field.md` go to `main`.
-- Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
-  `docs/plan.md`), or step 7 ("Open questions").
+- Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 7 is next** (heat), ahead of
+  6b (recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
@@ -87,7 +87,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   (recommended, owner OK'd, 2026-12-16; reasons on `docs/features/collide-and-stream.md` and
   `temperature.md`).
 - Validation pass marks: steps are built and tested with the *proposed* marks, labelled proposed
-  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
+  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16). The owner
+  is that engineer (owner, 2026-12-18).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - In a sealed column, and for the app's push along a floor, buoyancy is measured from the
@@ -172,10 +173,7 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
-- Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18: step
-  7; engineer agrees, owner to say). Step 6a found that a bubble under a free surface lasts
-  only if heat keeps it open, so a rise measured without heat, in a small sealed box, says little about the kettle's bubbles.
-  And what box 6b uses, if it is built (`docs/plan.md`, 6b).
+- What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
