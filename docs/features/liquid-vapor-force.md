@@ -30,6 +30,15 @@ Around a droplet at rest at 0.86 Tc
   0.1; Fei et al. 2020 report 1.8×10⁻³.
 - **Round** within 0.11 cells, for settled radii from 17 to 47.
 
+Around a bubble at rest at 0.86 Tc ([still-bubble report page](../validation/still-bubble.md)):
+
+- **Sealed in liquid, a bubble holds only with about 2% of the box or more.** In a cube 3
+  diameters across, bubbles started 20, 24 and 32 cells across stay within 10% of their size
+  (their volume then moves by 1.3% or less over 20,000 steps); 6 diameters across, every bubble
+  from 12 to 32 cells grows by 40% or more in diameter.
+- **Under a free surface no bubble lasts:** gone in 75 steps at 12 cells across, 150 at 20, 950
+  at 64, at viscosities from 0.1 to 0.02.
+
 ## How to use it
 
 The force is the `phase` option of the collide-and-stream kernels
@@ -84,7 +93,8 @@ does): a sharp step can be unstable.
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js` (GPU against CPU, conservation);
   `tests/validation/flat_slab_test.js` (the densities against Maxwell);
-  `tests/validation/static_droplet_test.js` (a droplet at rest)
+  `tests/validation/static_droplet_test.js` (a droplet at rest);
+  `tests/validation/still_bubble_test.js` (a bubble at rest)
 
 ## Known limits
 
@@ -95,8 +105,17 @@ does): a sharp step can be unstable.
   surface: 0.413 at radius 47 and 0.473 at radius 17, against 0.380 flat, where thermodynamics
   (equal chemical potential, the Kelvin effect) gives 0.385 and 0.392. σ is tuned on a flat
   interface; on a curved one the densities follow the method's mechanical balance. In a 160³
-  box a droplet started at radius 26 or less evaporated completely. Expect the same of small
-  bubbles; step 6 checks the sizes it uses.
+  box a droplet started at radius 26 or less evaporated completely.
+- **Bubbles need the liquid's tension to stay open.** There is one temperature and no heat, so
+  nothing but the liquid's stiffness holds a bubble against its surface tension: in a large
+  sealed box, or under a free surface (which keeps the liquid at the vapor pressure), it
+  balloons or condenses within about a thousand steps. Round a bubble that holds, the liquid is
+  stretched further than thermodynamics predicts (6.340 round a 21-cell bubble, where the Kelvin
+  effect gives 6.378 and Maxwell 6.499) and the vapor is thinner (0.238 against 0.353), the
+  mirror of the droplet's dense vapor. A bubble started at Maxwell's densities, or at
+  thermodynamics', collapses within 2,000 steps: start the liquid at Maxwell's density less
+  about 3.2 over the diameter and the vapor near 0.23. Whether heat keeps a bubble open is
+  step 7's to measure.
 - **Mass drifts in float32.** Round a droplet the total mass grew by 5.6×10⁻⁵ of itself over
   100,000 steps (a 96³ box, settled radius 17), about 6×10⁻¹⁰ a step once settled. Uniform
   fluid at rest holds its mass exactly, and so does the CPU copy on a settled slab (float64
@@ -108,7 +127,8 @@ does): a sharp step can be unstable.
 - **σ acts in the cascaded collision only.** With BGK the force runs without the consistency
   term: BGK is kept for speed comparisons, not for two-phase runs.
 - **Tested at viscosity 0.1** with Fei et al. 2020's rates, and one viscosity for both phases.
-  Lower viscosities with a moving interface are step 6's measurement.
+  A still bubble holds as well at 0.05 and 0.02; lower viscosities with a moving interface are
+  step 6b's measurement.
 - **Below about 0.75 Tc** the interface is under 3 cells wide and leftover velocities grow (10⁻³
   at 0.65 Tc, against 4×10⁻⁶ at 0.86 Tc); nothing below 0.65 Tc was tried.
 - ψ is set to zero where p_EOS exceeds ρ/3 (liquid squeezed past about ρ = 9), where no real ψ
@@ -154,6 +174,17 @@ does): a sharp step can be unstable.
 - **Droplets in two boxes** (step 3b): Fei et al. 2020's 160³ for starting radii 30 to 48, and
   96³ for 20 to 28, which evaporate in the large box. The plan's radii 15–40 and Fei's 24–48
   are both covered by settled radii 17 to 47 (recommended, owner OK'd, 2026-12-17).
+- **Bubble pass mark** (step 6a; proposed, for the engineer; the 5% recommended, owner OK'd,
+  2026-12-18; the 10% added by Claude in the step's review, not yet put to the owner): bubbles started 20 and 32 cells across, in a cube 3 diameters across at
+  viscosity 0.1, settle within 10% of the diameter they started at and then keep their volume
+  within 5% over 20,000 steps. The 5% is the mark of the visual engine's first experiment (K1),
+  so the engines compare; the 10% is there because a bubble can balloon to a new size and hold
+  that (the 32-cell bubble does, in a box 6 diameters across). The box sizes, the lower
+  viscosities and the free surface are reported without a mark.
+- **Sealed bubbles start from the model's own balance** (step 6a): in the smallest box from a
+  guess found by trial runs, in larger boxes at the diameter and densities the bubble settled
+  at in the smallest. Started straight from the guess, the 12- and 16-cell bubbles collapsed in
+  boxes where, started this way, they hold.
 - **Lower viscosities reported as a sweep, without a mark** (recommended, owner OK'd,
   2026-12-17): the plan asked for the currents at "the operating viscosity", which step 6
   chooses.

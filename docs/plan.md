@@ -7,7 +7,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-5f done; step 6 is next. Kettle: not begun; K1 is its first
+6a done; step 6b is next. Kettle: not begun; K1 is its first
 experiment (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -34,33 +34,8 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 Before heat, because it tests a moving interface at low viscosity and the chosen gravity without
 the thermal coupling.
 
-Split in three (recommended, owner OK'd, 2026-12-18): 6a asks whether a bubble lasts at all,
-because 6b's box and bubble sizes depend on the answer.
-
-#### 6a — Does a bubble last?
-
-Bubbles at rest, without gravity, in a new validation suite and report. *Proposed* mark, the
-same as Kettle's K1 so the engines compare: a bubble 6b will use keeps its volume within 5% over
-the time of a full rise. Everything else is reported without a mark.
-
-- **The smallest bubble that lasts** (from the review of 2026-12-18): bubbles 12 to 32 cells
-  across at three viscosities, how long each lasts and how long it takes to cross the pool. The
-  review expects none under about 40 cells to last; this measures it.
-- **A bubble in a closed box is on a knife-edge** (Gemini's review and Claude's check,
-  2026-12-17). In the planned box the bubble is under 0.1% of the volume, so even if all of it
-  condensed the liquid would thin by only 0.006 in density, against the 0.10–0.12 the Laplace
-  pressure (2γ/R = 0.0136–0.017 at radius 10–8, γ = 0.068) asks of it. Started at Maxwell's
-  liquid density, the liquid stays near p_sat and squeezes the vapor past its spinodal (p 0.0305
-  at 0.86 Tc): bubbles of radius 8–10 collapse, larger ones dissolve. Started at the
-  Kelvin-shifted densities (liquid near p_sat − 1.06 · 2γ/R), the bubble is in balance but
-  unstable: the liquid would need to be about 6–7 times stiffer, or the box about 6–7 times
-  smaller, to hold it (the stability ratio 3φ(ρl − ρv)(dp/dρ)_L R / 2γ is 0.15 at radius 8, 0.29
-  at 16; it needs to exceed 1). So: start the liquid at the shifted density, measure how fast
-  each size shrinks or grows against how long it takes to rise, and keep surface-tension tuning
-  ready.
-- From step 3b ([static droplet report](validation/static-droplet.md)): the vapor round a small
-  droplet is far denser than thermodynamics predicts, so check that the bubbles 6b uses (16–20
-  cells across) hold their size.
+Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts at all, is done
+([still-bubble report](validation/still-bubble.md)); its findings are under 6b and steps 7 and 8.
 
 #### 6b — Bubble rise
 
@@ -72,6 +47,19 @@ the time of a full rise. Everything else is reported without a mark.
   the report shows, for the engineer to judge.
 - Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
   published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
+- **From step 6a: that box cannot hold a bubble**, and the choice of another is open, to settle
+  with the owner in this step's proposal. A bubble at one temperature lasts only sealed in
+  liquid, and only with about 2% of the box or more: in a cube 3 diameters across, bubbles
+  started 20, 24 and 32 cells across stay within 10% of their size; 6 diameters across, none
+  does. The planned box gives a bubble under 0.1%. The ways on: a small sealed box, where the
+  bubble feels its neighbours across the wrap-round and its own wake; a lower surface tension
+  (Li & Luo 2013's tuning, listed under 6c), which loosens the limit; or larger bubbles, which
+  tolerate a smaller share. A bubble must start near the model's own balance (liquid at
+  Maxwell's density less about 3.2 over the diameter, vapor near 0.23), not at Maxwell's
+  densities, or it collapses within 2,000 steps.
+- Not yet agreed (Claude's suggestion, 2026-12-18): do step 7 before this one. In the kettle a
+  bubble rises under a free surface, where step 6a found it gone in a few hundred steps unless
+  heat keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
 - **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
   can be stable where a moving interface isn't.
 - From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
@@ -120,6 +108,10 @@ the time of a full rise. Everything else is reported without a mark.
   `collide_stream.wgsl` already declares 10, so each entry point must stay within 10.
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.
+- From step 6a ([still-bubble report](validation/still-bubble.md)): at one temperature a bubble
+  under a free surface is gone in 75 steps at 12 cells across and 950 at 64, far sooner than it
+  could rise. Run the same bubbles with heat: condensing vapor warms the liquid round it, which
+  should slow the collapse. How much decides whether the kettle's bubbles reach the surface.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
   line.
 - The owner sees: a droplet evaporating in hot vapor.
@@ -151,6 +143,9 @@ the time of a full rise. Everything else is reported without a mark.
   ρ_v still pushes it a little, and buoyancy from the mean, in a closed box, drives a wind that
   held a droplet to 1.7 times Furmidge's force where it lets go at 1.2–1.3 without. Whatever the
   kettle's reference is, check what it does to the vapor.
+- From step 6a: a bubble that leaves the heater enters liquid under a free surface, where
+  without heat it lasts a few hundred steps (step 7 measures it with heat). 6c's rise of a
+  heater-sized bubble in the column meets the same limit.
 - From step 5e, not looked into: under gravity the higher of the column's droplets feeds the
   lower through the vapor ([app.md](features/app.md), "Known limits"), which the kettle's
   condensate will do too. The speeds near 1.1×10⁻² seen there at Furmidge's weight match what

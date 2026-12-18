@@ -18,5 +18,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Hysteresis](hysteresis.md) | 5c, 5f | A droplet on a floor with a hysteresis window: held, settled at the window's ends, and pushed sideways against Furmidge's force three ways, with the angles at its front and back and the vapor's wind |
 | [Sealed column](sealed-column.md) | 5e | A still pool under its vapor between a floor and a ceiling, with buoyancy measured from the fluid's mean density and from the vapor's: how much denser the vapor is under the ceiling |
 | [Clinging droplet](clinging-droplet.md) | 5e | A droplet on a vertical wall: the angle it settles at, and with a hysteresis window under gravity, where it clings, where it slides and how much liquid it keeps |
+| [Still bubble](still-bubble.md) | 6a | A vapor bubble at rest, 12 to 64 cells across: which sizes hold sealed in boxes of liquid of four sizes, how long each lasts under a free surface, and its pressure jump, at three viscosities |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).
