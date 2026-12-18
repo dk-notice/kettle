@@ -68,8 +68,9 @@
   <body>
 <h1>Kettle: benchmark</h1>
 <p class="note"><a href="./">Back to the simulation.</a> This page times the simulation's kernels on a cube of model
-fluid at rest, to size the simulation the hardware can run. The force and temperature kernels are
-cost stand-ins: they move the same memory as the finished physics will, with simpler formulas.</p>
+fluid at rest, to size the simulation the hardware can run. The force kernels are the simulation's
+own (the Peng-Robinson liquid-vapor force); the temperature kernels are cost stand-ins: they move
+the same memory as the finished temperature update will, with simpler formulas.</p>
 <p id="gpu" class="note">Opening the GPU…</p>
 
 <fieldset>

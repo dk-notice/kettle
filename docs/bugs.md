@@ -16,7 +16,7 @@ bugs: they are under "Known limits" on the feature's page in
   the phone not warm. At the first row's speed it should take about 4 seconds, so it is stuck,
   not slow. A guess: one of the waits on the GPU in `src/commands/benchmark.js`
   (`onSubmittedWorkDone`, the pipeline's creation or the timestamp read-back) never comes back
-  in Safari's WebGPU, or iOS dropped the page's GPU work without an error. Safari is not a
+  in Safari's WebGPU, or iOS dropped the page's GPU work without an error.
   A second run with only 16³ and 32³ ticked finished every row, the force kernels included, so
   the stall goes with the grid's size, not with one kernel. But the app's droplet page, a 96³
   grid with the force on, runs fine on the same phone, so size alone isn't it either. What
@@ -24,4 +24,6 @@ bugs: they are under "Known limits" on the feature's page in
   submits a few steps a frame and waits for each. A guess: Safari gives up on a single
   submission that runs too long. Safari is not a
   target (`state.md`); worth a look only if phones become one. The page has no time-out, so a
-  stuck row looks the same as a slow one.
+  stuck row looks the same as a slow one (it now reports a lost GPU, but a wait that never
+  returns isn't one). If it is looked at: await each pass rather than queueing a whole row, and
+  give each row a time-out (Gemini's review, 2026-12-17).

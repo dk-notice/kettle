@@ -40,8 +40,9 @@ The research behind it (similar projects, methods, benchmarks) is in [research/]
 
 ## Build and run
 
-Needs [Deno](https://deno.com) 2.9 or later and Chrome (the app is built and checked for Chrome's WebGPU only). There
-is nothing to build: the browser loads the source files as they are.
+Needs [Deno](https://deno.com) 2.9 or later and Chrome (the app is built and checked for Chrome's WebGPU only), and
+Python 3 for the test script and the checks it runs. There is nothing to build: the browser
+loads the source files as they are.
 
 - Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).
 - The app: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`, then open
@@ -56,7 +57,8 @@ is nothing to build: the browser loads the source files as they are.
 - [Features](docs/features/README.md): one page per feature
 - [How it works](docs/how-it-works.md): terms and how the code is laid out
 - [Testing](docs/testing.md): what is tested and what isn't
-- [Plan](docs/plan.md): the work ahead
+- [Validation report](docs/validation/README.md): the physics checked against exact answers
+- [Plan](docs/plan.md): the work ahead; [finished steps](docs/finished.md)
 
 ## Credits and licence
 

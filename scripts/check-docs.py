@@ -8,10 +8,9 @@ GENERATED = ("build/",)
 # Folders a path in the docs may leave out at its start (e.g. "src/" for `model/Scene.py`).
 PATH_PREFIXES = ()
 # File extensions to check besides the usual ones.
-EXTRA_EXTENSIONS = set()
+EXTRA_EXTENSIONS = {"wgsl", "svg", "rgba16f"}
 # Names the docs mention that aren't repository files (inside a user's document, on another machine).
-# src/render: the renderer's folder, named in the layer table before step 4 creates it; drop it then.
-IGNORE = {"src/render"}
+IGNORE = set()
 # Check 4: the most bytes state.md may hold (None: no limit). Over it, per-feature lines belong on
 # their feature pages.
 STATE_LIMIT = 16_000

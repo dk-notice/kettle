@@ -23,10 +23,12 @@ what it describes.
 - **Pseudopotential:** the force between neighbouring cells that makes the fluid separate into
   liquid and vapor, built from the equation of state
   ([liquid-vapor-force.md](features/liquid-vapor-force.md)). It needs every cell's density first, so a step with it is two passes: a
-  density pass, then collide-and-stream.
+  density pass, then collide-and-stream. With walls there is a third between them, the wall pass
+  (`src/sim/wetting.wgsl`), which gives each solid cell next to fluid the ψ its contact angle asks
+  for.
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
-  pass for the temperature update to read.
+  pass for the temperature update and the renderer to read.
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here
