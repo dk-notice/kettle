@@ -62,4 +62,4 @@ models struggle.
 
 ---
 
-*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*

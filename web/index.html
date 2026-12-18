@@ -69,11 +69,13 @@ meets the floor at the contact angle chosen: 45° wets the floor like water on c
 shuns it like water on wax. Pushed along a floor, it is held in place, as raindrops cling to a
 window, until the push is strong enough: the floor accepts any angle between 70° and 110°, and
 the droplet breaks free once its front edge passes 110° or its back edge 70°. In the glass
-column, droplets rest on the glass (70°) and on a steel block (110°); the most curved evaporate
-and their liquid condenses on the flatter ones, far faster than in real water, until one is left.
+column, two droplets cling to glass that accepts the same angles; raise Gravity and they sag,
+then run down the glass to the floor. Left alone, one droplet slowly evaporates and its liquid
+condenses on the other, far faster than in real water.
 The fluid is a model fluid, not
-water: its liquid is about 17 times denser than its vapor and as thick as glycerin. There is no
-gravity downwards and no heat yet; the push is a sideways pull, applied as gravity is.</p>
+water: its liquid is about 17 times denser than its vapor and as thick as glycerin. Only the
+glass column has gravity downwards, and there is no heat yet; the push is a sideways pull,
+applied as gravity is.</p>
 
     <canvas id="view"></canvas>
 
@@ -83,6 +85,9 @@ gravity downwards and no heat yet; the push is a sideways pull, applied as gravi
       <button id="pause" disabled>Pause</button>
       <label id="push-control" hidden>Push <input id="push" type="range" min="0" max="3" step="0.1"
     value="0"> <span id="push-value">0.0</span>× Furmidge's force</label>
+      <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
+    step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
+    estimated to hold</label>
       <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
     <span id="steps-value">3</span></label>
       <label>View <select id="mode"></select></label>

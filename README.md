@@ -13,8 +13,8 @@ about 1600), it is thicker than water, and its bubbles are centimetres across.
 **Status:** being built. The app page shows the first simulated fluid, drawn as clear glass in a
 photo studio: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
-pushed hard enough, and a sealed glass column with a steel block and droplets on its walls (no
-gravity downwards or heat on screen yet; gravity is in the simulation and its validation report).
+pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
+glass until a gravity slider makes them run down it (no heat on screen yet).
 A benchmark page times the simulation's kernels on the GPU and shows how close they come to real
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).

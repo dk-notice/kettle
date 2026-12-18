@@ -6,7 +6,9 @@ import {
   DROPLET_STRETCH,
   endDroplet,
   FLOOR_ANGLES,
+  MAX_GRAVITY,
   MAX_PUSH,
+  setColumnGravity,
   setPush,
   startDroplet,
   stepDroplet,
@@ -21,7 +23,7 @@ import {
   rayThrough,
   zoom,
 } from "../src/render/camera.js";
-import { COLUMN_DROPLETS } from "../src/commands/column.js";
+import { COLUMN_DROPLETS, GLASS_WINDOW } from "../src/commands/column.js";
 import {
   createSurfaceRenderer,
   depthRange,
@@ -568,35 +570,95 @@ Deno.test("light leaves a flat glass slab parallel to how it came in, and bounce
   }
 });
 
-Deno.test("the glass column starts with a droplet on each of its walls and on the block, and the debug views look through the glass", async () => {
-  // Takes about a second: 500 steps of the 64 × 64 × 112 column, short of the time its droplets
-  // take to ripen into one (about 4,000 steps for the block's droplet to evaporate).
+Deno.test("the droplets in the glass column cling to the glass under gravity, are drawn meeting it inside its window, and slide down at the largest gravity", async () => {
+  // Takes a few seconds: the 64 × 64 × 112 column settles 4,000 steps, then runs 3,000 at Furmidge's
+  // weight, where a single droplet clings (docs/validation/clinging-droplet.md), and 4,000 at the
+  // page's largest gravity, where it slid 50 cells or more in that time when the scene was built.
   const gpu = await openGpu();
   const scene = await startDroplet(gpu, { column: true });
-  stepDroplet(scene, 500);
-  const flow = await readFloats(gpu.device, scene.density);
-  const view = await createView(scene, "rgba32float");
-  // From straight above (as near as the camera goes), through the glass lid.
-  orbitView(view, 0, Math.PI);
-  setViewMode(view, "normals");
-  const size = 33, middle = 16;
-  const normals = await picture(gpu.device, size, size, (t) => drawView(view, t, size, size));
-  const { nx, ny } = scene.lattice.dims;
-  endView(view);
-  endDroplet(scene);
-  gpu.device.destroy();
-
+  const { nx, ny, nz } = scene.lattice.dims;
+  const first = COLUMN_DROPLETS[0];
+  /** The density field, and the height of the liquid's middle in the first droplet's half. */
+  const look = async () => {
+    const flow = await readFloats(gpu.device, scene.density);
+    let liquid = 0, height = 0;
+    for (let z = 0; z < nz; z++) {
+      for (let y = 0; y < ny; y++) {
+        for (let x = 0; x < nx / 2; x++) {
+          if (flow[4 * (x + nx * (y + ny * z)) + 3] <= scene.surfaceDensity) continue;
+          liquid++;
+          height += z;
+        }
+      }
+    }
+    return { flow, height: height / liquid };
+  };
+  const start = await look();
   for (const { at, normal } of COLUMN_DROPLETS) {
     // The first fluid cell off the wall, under the droplet's middle.
     const [x, y, z] = at.map((v, k) => Math.floor(v + 0.5 * normal[k]));
-    const rho = flow[4 * (x + nx * (y + ny * z)) + 3];
+    const rho = start.flow[4 * (x + nx * (y + ny * z)) + 3];
     if (!(rho > scene.surfaceDensity)) {
-      throw new Error(`no liquid at ${x},${y},${z}, where a droplet rests: density ${rho}`);
+      throw new Error(`no liquid at ${x},${y},${z}, where a droplet clings: density ${rho}`);
     }
   }
-  // Seen from above, the middle of the picture is the block's droplet, its top facing up.
-  const [r, g, b, a] = normals(middle, middle);
-  if (a !== 1 || !(2 * b - 1 > 0.95)) {
-    throw new Error(`the middle shows ${[r, g, b, a]}, not the droplet's top through the lid`);
+
+  setColumnGravity(scene, 1);
+  stepDroplet(scene, 3000);
+  const clinging = await look();
+  // From the side, through the glass: x across the picture, z up, looking along y.
+  const view = await createView(scene, "rgba32float");
+  orbitView(view, -Math.PI / 2 - view.camera.azimuth, -view.camera.elevation);
+  const size = 257;
+  const draw = (/** @type {string} */ mode) => {
+    setViewMode(view, mode);
+    return picture(gpu.device, size, size, (t) => drawView(view, t, size, size));
+  };
+  const depth = await draw("depth");
+  const normals = await draw("normals");
+  const { camera } = view;
+  endView(view);
+
+  setColumnGravity(scene, MAX_GRAVITY);
+  stepDroplet(scene, 4000);
+  const sliding = await look();
+  endDroplet(scene);
+  gpu.device.destroy();
+
+  const sagged = start.height - clinging.height;
+  if (!(sagged < 5)) {
+    throw new Error(`at Furmidge's weight the droplet moved ${sagged} cells down: it should cling`);
+  }
+  const fell = clinging.height - sliding.height;
+  if (!(fell > 20)) {
+    throw new Error(`at ${MAX_GRAVITY}× Furmidge's weight the droplet fell only ${fell} cells`);
+  }
+
+  // Where the first droplet's surface is drawn within a cell and a half of its wall, its
+  // direction: the angle it makes with the wall's own direction is the angle the liquid is drawn
+  // meeting the glass at, which should lie in the glass's window, give or take 5°. A field that
+  // left vapor or nothing in the wall's cells would draw the liquid curling along the glass.
+  const wallAt = first.at[0] + 0.5;
+  const { near, far } = depthRange(camera, scene.lattice.dims);
+  const limit = Math.cos((GLASS_WINDOW.receding - 5) * Math.PI / 180);
+  let checked = 0, worst = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (depth(col, row)[3] !== 1) continue;
+      const { origin: o, direction: d } = pixelRay(camera, size, col, row);
+      const t = near + (1 - depth(col, row)[0]) * (far - near);
+      const x = o[0] + t * d[0], z = o[2] + t * d[2];
+      // Clear of the wall's own surface, and of the block and the floor below.
+      if (!(x > wallAt + 0.3 && x < wallAt + 1.5 && Math.abs(z - clinging.height) < 30)) continue;
+      checked++;
+      worst = Math.max(worst, Math.abs(2 * normals(col, row)[0] - 1));
+    }
+  }
+  if (checked < 40) throw new Error(`only ${checked} pixels show the droplet next to its wall`);
+  if (!(worst < limit)) {
+    throw new Error(
+      `next to the glass the surface's direction has cosine ${worst} with the wall's, ` +
+        `expected below ${limit}: inside the glass's window`,
+    );
   }
 });

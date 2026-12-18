@@ -7,7 +7,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-5d done; step 5e is begun (`state.md`), 5f follows it. Kettle: not begun; K1 is its first
+5e done; step 5f is next. Kettle: not begun; K1 is its first
 experiment (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -33,44 +33,11 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
 Split into sub-steps (recommended, owner OK'd, 2026-12-17): four features, three validation
 suites and new drawing are too much for one session, and the column's drawing and its droplets
-under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact angle), 5c
-(hysteresis) and 5d (walls drawn, the glass column) are done
+under gravity were split again at step 5d, and step 5e's investigation from its scene. 5a
+(walls and gravity), 5b (contact angle), 5c (hysteresis), 5d (walls drawn, the glass column) and
+5e (droplets clinging to the glass under gravity) are done
 ([walls-and-gravity.md](features/walls-and-gravity.md), [contact-angle.md](features/contact-angle.md),
 [renderer.md](features/renderer.md), [app.md](features/app.md)).
-
-#### 5e — Droplets clinging to the glass
-
-Split from 5f (recommended, owner OK'd, 2026-12-17): the investigation below may change the
-wall pass, so it gets a session of its own.
-
-- Gravity on in the column, set by a Gravity slider that runs past the point where droplets
-  break free (recommended, owner OK'd, 2026-12-17); droplets on the vertical glass held by
-  hysteresis, or sliding down when too heavy for it.
-- Buoyancy measured from the vapor's density in place of the fluid's mean is built as an option
-  and measured in a sealed column; which the column scene uses is the owner's call, asked and
-  not yet answered (`state.md`).
-- Check that the sealed column survives gravity: step 5a found the vapor condensing under a
-  sealed ceiling at g = 6×10⁻⁵ over 90 cells (step 8's note below).
-- From step 5d: the column's droplets (volume radius 16) ripen into one in about 16,000 steps
-  without gravity, and droplets of radius 13 evaporated in 6,000; droplets that touch merge and
-  take the rest ([app.md](features/app.md), "Known limits"). Watching droplets cling needs them
-  to last, so their size, number and the window are chosen with that in mind. Each droplet's
-  volume is tracked with its position, and the force at which a droplet breaks free is measured
-  on a single droplet: one that shrinks is feeding another through the vapor, not sliding
-  (ChatGPT's review, 2026-12-17).
-- From the same review: a contact angle on a side wall, not only the floor (the column's glass is
-  vertical); the sealed column's numbers in step 8's note below; a render test of the surface's
-  direction where liquid meets a wall, while clinging droplets are on screen.
-- Left to build (the option and the sealed-column suite are on the branch): the scene, with a
-  hysteresis window on the glass; a suite for a contact angle on a vertical wall and a single
-  droplet held and sliding under gravity; the render test; the `offset_index` rewrite
-  (`bugs.md`); the docs, with the sealed column's *proposed* marks in `testing.md` (vapor under
-  the ceiling within 1% of the vapor next to the liquid, liquid dp/dz within 1%, at
-  g = 3×10⁻⁵ from the vapor's density). In that suite's half-full column the same g pulls the
-  liquid about 1.7 times harder from the vapor's density than from the mean.
-- An estimate, not measured: a radius-16 droplet on glass with a 70°–110° window weighs about
-  3.1 at g = 3×10⁻⁵ against a hold of 3.3–4.0 (1.5–1.8 times Furmidge's 2.2), so it just
-  clings; a narrower window (60°–80°, hold about 1.8) lets it slide.
 
 #### 5f — Why droplets cling too hard
 
@@ -84,6 +51,16 @@ wall pass, so it gets a session of its own.
   back past the droplet and may drag on it (rerun the push with ρ_v as the buoyancy reference,
   which leaves the vapor without a force). Qin et al. 2021's averaging over the contact line is
   a third thing to try. Step 5e's `buoyancyReference` option is what the rerun needs.
+- From step 5e ([clinging-droplet report](validation/clinging-droplet.md)): pulled down a
+  vertical wall with ρ_v as the reference, the same droplet in the same box broke free between 1
+  and 1.5 times Furmidge's force, against 1.5–1.8 pushed along the floor from the mean. That
+  points at the second suspect but changes two things at once (the wall's direction too): rerun
+  the floor push with ρ_v, and narrow 1–1.5 down.
+- Also from step 5e, not looked into: in the column, a held droplet under gravity at Furmidge's
+  weight showed speeds near 1.1×10⁻² somewhere in the box, against 1.5×10⁻³ without gravity
+  (read headless when the scene was built; where, and whether it is the falling vapor round the
+  droplets, is not known). And under gravity the higher droplet feeds the lower through the
+  vapor ([app.md](features/app.md), "Known limits"), which the kettle's condensate will do too.
 
 ### 6 — Bubble rise
 
@@ -170,9 +147,14 @@ the thermal coupling.
   temperatures. Found in step 5a: gravity as buoyancy, −(ρ − ρ̄)g, pushes the vapor
   up, so in a sealed column the vapor's pressure rises with height by (ρ̄ − ρ_v)g a cell; at
   g = 6×10⁻⁵ over 90 cells of vapor it condenses under the ceiling and the run fails
-  ([hydrostatic report](validation/hydrostatic.md)). The column's height and g are chosen with
-  that in mind; measuring buoyancy from the vapor's density (ρ_v in place of ρ̄), which leaves
-  the vapor without a force, is an option to weigh then. Gemini's review (2026-12-17) adds: under
+  ([hydrostatic report](validation/hydrostatic.md)). Measured from the vapor's density (ρ_v in
+  place of ρ̄), the vapor feels no force: in step 5e's
+  sealed column it stayed even within 0.2% up to g = 6×10⁻⁵
+  ([sealed-column report](validation/sealed-column.md)), and the app's glass column uses it
+  (recommended, owner OK'd, 2026-12-18). The kettle's vapor density follows the lid's
+  temperature, so a fixed ρ_v won't do there: what the reference is in a column with heat is
+  settled here. The same g pulls the liquid harder from ρ_v than from the mean (1.7 times in a
+  half-full column), so the gravity numbers above, worked out for the mean, are redone. Gemini's review (2026-12-17) adds: under
   gravity on the full density, −ρg, the vapor's compression goes, but a 64-cell pool at g = 3×10⁻⁵
   raises the pressure at its bottom enough to move the liquid's spinodal from 0.942 Tc to
   0.957 Tc, close to a 0.96 Tc heater; a pool of about 30–40 cells at g ≈ 2×10⁻⁵ keeps it near

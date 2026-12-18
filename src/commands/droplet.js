@@ -1,8 +1,8 @@
 // The droplet scene: a blob of the model fluid's liquid in its vapor, in a box whose edges wrap
 // round, stepped by the simulation's own kernel, either floating, where surface tension alone
 // pulls it into a sphere, or resting on a floor that meets its surface at a chosen contact angle,
-// or held on a floor by contact-angle hysteresis and pushed along it; or several droplets in the
-// sealed glass column (column.js). No gravity downwards.
+// or held on a floor by contact-angle hysteresis and pushed along it; or droplets clinging to the
+// glass of the sealed column (column.js) against a gravity the page sets.
 
 import { omegaFor } from "../physics/cascaded.js";
 import { Q, W } from "../physics/d3q19.js";
@@ -13,7 +13,14 @@ import { sphericalCap } from "../physics/wetting.js";
 import { MATERIAL } from "../render/surface.js";
 import { readFloats } from "../sim/readback.js";
 import { createCollideStream } from "../sim/collide_stream.js";
-import { COLUMN_BOX, columnAngles, columnMaterials, outsideDroplets } from "./column.js";
+import {
+  COLUMN_BOX,
+  columnAngles,
+  columnMaterials,
+  GLASS_LAYERS,
+  GLASS_WINDOW,
+  outsideDroplets,
+} from "./column.js";
 
 /**
  * The settings the static-droplet validation ran at (docs/validation/static-droplet.md): 0.86 Tc,
@@ -57,6 +64,15 @@ export const MAX_PUSH = 3;
  * straight from its profile, it loses liquid while its densities settle and, held, flattens.
  */
 const PUSH_SETTLE_STEPS = 8000;
+/**
+ * The largest gravity the page offers in the column, in multiples of Furmidge's weight for its
+ * first droplet: a single droplet on a wall broke free between 1 and 1.5 times
+ * (docs/validation/clinging-droplet.md).
+ */
+export const MAX_GRAVITY = 3;
+/** Steps the column's droplets settle at a fixed angle, without gravity, before the glass gets
+ * its window: fewer than the pushed scene's, since while they settle they also ripen. */
+const COLUMN_SETTLE_STEPS = 4000;
 /** Steps per GPU submission while settling. */
 const SETTLE_CHUNK = 500;
 /** Surface tension of a flat surface at these settings (step 3b, liquid-vapor-force.md). */
@@ -79,8 +95,11 @@ const SURFACE_TENSION = 0.068;
  *   the floor is glass; null with no walls
  * @property {boolean} pushed held by PUSH_WINDOW and pushed along the floor (setPush)
  * @property {number} push the push along x, in multiples of Furmidge's force
- * @property {number} furmidgeGravity the sideways lattice gravity that pushes the settled droplet
- *   with Furmidge's force, σ w (cos θR − cos θA); 0 unless pushed
+ * @property {number} gravity gravity down the column, in multiples of Furmidge's weight for its
+ *   first droplet (setColumnGravity)
+ * @property {number} furmidgeGravity the lattice gravity at which the settled droplet (pushed: the
+ *   floor's; column: the first on the glass) is pulled with Furmidge's force, σ w (cos θR −
+ *   cos θA); 0 in the other scenes
  */
 
 /**
@@ -119,8 +138,12 @@ export async function startDroplet(gpu, options = {}) {
     rates: RATES,
     phase: { fluid: PAPERS_FLUID, temperature: TEMPERATURE, sigma: SIGMA },
     solid: materials ? materials.map((m) => m === MATERIAL.fluid ? 0 : 1) : undefined,
-    contactAngle: column && materials ? columnAngles(materials) : floor,
-    gravity: pushed ? 0 : undefined,
+    contactAngle: column && materials ? columnAngles(materials, false) : floor,
+    gravity: pushed || column ? 0 : undefined,
+    // In the sealed column buoyancy is measured from the vapor's density, which leaves the vapor
+    // without a force: measured from the fluid's mean, the vapor is pressed against the lid
+    // (docs/validation/sealed-column.md; owner, 2026-12-18).
+    buoyancyReference: column ? rhoV : undefined,
   });
   if (!lattice.flow) throw new Error("no flow field with the force on");
   /** @type {DropletScene} */
@@ -136,32 +159,38 @@ export async function startDroplet(gpu, options = {}) {
     materials,
     pushed,
     push: 0,
+    gravity: 0,
     furmidgeGravity: 0,
   };
   resetDroplet(scene);
-  if (pushed) scene.furmidgeGravity = await furmidgeGravity(scene);
+  if (pushed || column) scene.furmidgeGravity = await furmidgeGravity(scene);
   return scene;
 }
 
 /**
- * The sideways lattice gravity that pushes the settled droplet with Furmidge's force, σ w (cos θR
- * − cos θA) (Furmidge 1962, with his factor of 1): w is the base's width across the push on the
- * first fluid layer, and the push per unit of g is the droplet's Σ(ρ − ρ̄), as gravity is applied
- * as buoyancy. As tests/validation/hysteresis_test.js works it out.
+ * The lattice gravity that pulls the settled droplet with Furmidge's force, σ w (cos θR − cos θA)
+ * (Furmidge 1962, with his factor of 1): w is the base's width across the pull on the first fluid
+ * layer, and the pull per unit of g is the droplet's Σ(ρ − ρ_ref), as gravity is applied as
+ * buoyancy from ρ_ref. As tests/validation/hysteresis_test.js works it out for the pushed scene's
+ * droplet on its floor, and clinging_droplet_test.js for the column's first droplet, the one on
+ * the glass at the low end of x.
  * @param {DropletScene} scene
  * @returns {Promise<number>}
  */
 async function furmidgeGravity(scene) {
   const flow = await readFloats(scene.device, scene.density);
   const { nx, ny, nz } = scene.lattice.dims;
+  const { column } = scene;
+  const window = column ? GLASS_WINDOW : PUSH_WINDOW;
   let low = ny, high = -1, excess = 0;
-  for (let z = FLOOR_LAYERS; z < nz; z++) {
+  for (let z = column ? 0 : FLOOR_LAYERS; z < nz; z++) {
     for (let y = 0; y < ny; y++) {
-      for (let x = 0; x < nx; x++) {
+      // In the column, only the half next to the first droplet's wall.
+      for (let x = 0; x < (column ? nx / 2 : nx); x++) {
         const rho = flow[4 * (x + nx * (y + ny * z)) + 3];
         if (rho <= scene.surfaceDensity) continue;
         excess += rho - scene.lattice.rhoMean;
-        if (z === FLOOR_LAYERS) {
+        if (column ? x === GLASS_LAYERS : z === FLOOR_LAYERS) {
           low = Math.min(low, y);
           high = Math.max(high, y);
         }
@@ -170,8 +199,8 @@ async function furmidgeGravity(scene) {
   }
   const cos = (/** @type {number} */ deg) => Math.cos(deg * Math.PI / 180);
   const force = SURFACE_TENSION * (high - low + 1) *
-    (cos(PUSH_WINDOW.receding) - cos(PUSH_WINDOW.advancing));
-  if (!(excess > 0 && high >= low)) throw new Error("the pushed droplet is gone");
+    (cos(window.receding) - cos(window.advancing));
+  if (!(excess > 0 && high >= low)) throw new Error("the droplet is gone");
   return force / excess;
 }
 
@@ -187,11 +216,23 @@ export function setPush(scene, multiple) {
 }
 
 /**
+ * Set gravity down the column, in multiples of Furmidge's weight for its first droplet: a single
+ * droplet clings at 1 and slides at 1.5 (docs/validation/clinging-droplet.md). Kept across resets.
+ * @param {DropletScene} scene @param {number} multiple
+ */
+export function setColumnGravity(scene, multiple) {
+  if (!scene.column) throw new Error("only the column has gravity");
+  scene.gravity = multiple;
+  scene.lattice.setGravity(multiple * scene.furmidgeGravity);
+}
+
+/**
  * Put the scene's droplet back to its start, at rest: floating, an ellipsoid stretched along x;
  * on a floor, a spherical cap meeting it FLOOR_START_OFFSET degrees from the floor's angle,
  * towards 90°; pushed, a hemisphere settled at a fixed 90° for PUSH_SETTLE_STEPS, unpushed, then
  * given PUSH_WINDOW and its push again; in the column, its droplets as COLUMN_DROPLETS places
- * them.
+ * them, settled at a fixed angle for COLUMN_SETTLE_STEPS without gravity, then the glass's window
+ * and gravity again.
  * @param {DropletScene} scene
  */
 export function resetDroplet(scene) {
@@ -247,6 +288,15 @@ export function resetDroplet(scene) {
     // Written after the settling steps were submitted, so they take effect after them.
     lattice.setContactAngle(PUSH_WINDOW);
     if (scene.furmidgeGravity > 0) setPush(scene, scene.push);
+  }
+  if (column && materials) {
+    lattice.setContactAngle(columnAngles(materials, false));
+    lattice.setGravity(0);
+    for (let done = 0; done < COLUMN_SETTLE_STEPS; done += SETTLE_CHUNK) {
+      stepDroplet(scene, SETTLE_CHUNK);
+    }
+    lattice.setContactAngle(columnAngles(materials, true));
+    if (scene.furmidgeGravity > 0) setColumnGravity(scene, scene.gravity);
   }
   // The flow field holds the density only once a step has run, and the renderer reads it there.
   stepDroplet(scene, 1);

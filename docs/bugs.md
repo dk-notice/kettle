@@ -27,16 +27,3 @@ bugs: they are under "Known limits" on the feature's page in
   stuck row looks the same as a slow one (it now reports a lost GPU, but a wait that never
   returns isn't one). If it is looked at: await each pass rather than queueing a whole row, and
   give each row a time-out (Gemini's review, 2026-12-17).
-
-- **Four wall comparisons fail on a software GPU** (ChatGPT's review, 2026-12-17; Deno 2.9.9 on
-  Linux with Mesa's llvmpipe, not reproduced here; both target GPUs pass). In
-  `tests/collide_stream_test.js` the cascaded kernels with walls at contact angles, and with
-  hysteresis windows, differed from the CPU copy by 8.6% and 12.7% at step 9, in both streaming
-  schemes. Changing `d % size` in `offset_index` (`src/sim/wetting.wgsl`) to
-  `sign(d) * (abs(d) % size)` made all four pass there. The two are the same in WGSL; the second
-  never takes the remainder of a negative number, which that adapter probably gets wrong for
-  vectors (a guess: the review could not tell a compiler fault from another effect of
-  recompiling). The offsets do go negative and past the grid's size: at 5° the wall pass reads
-  up to 12 cells along the wall. Not a target, but the published page runs on visitors' GPUs: make
-  the rewrite when step 5e works in this file, with the usual comparisons and the wall pass's
-  timing.

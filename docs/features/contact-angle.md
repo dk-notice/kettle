@@ -23,6 +23,12 @@ Hysteresis is checked on a droplet with the volume of a sphere of radius 20, set
 100°–140° beads up to 99.13°. Pushed sideways, it holds at 1.5 times Furmidge's force (with his
 factor of 1) and slides at 1.8 times; without a window the push of 0.5 times moves it 41 cells.
 
+On a vertical wall ([clinging-droplet report](../validation/clinging-droplet.md)) droplets settle
+at 59.73°, 90.03° and 120.02° for 60°, 90° and 120°. Under gravity down the wall, as buoyancy
+from the vapor's density, a droplet of the same size in a 70°–110° window clings at Furmidge's
+weight (g = 1.4×10⁻⁵), sagging 3.6 cells, and slides at 1.5 times it, keeping 98% of its liquid
+or more.
+
 ## How to use it
 
 An option of the collide-and-stream kernels, with walls and the liquid-vapor force on
@@ -48,7 +54,8 @@ after it. Without `contactAngle`, walls are at 90°, as in step 5a. An array nee
 solid cells' values are read, and each must lie strictly between 0° and 180°. A contact angle
 without `solid` and `phase` is refused, and so is a window whose receding angle exceeds its
 advancing one. In the app, the scenes "On a floor at
-45°", "90°" and "135°" show it, and "Pushed along a floor" shows hysteresis ([app.md](app.md)).
+45°", "90°" and "135°" show it, "Pushed along a floor" shows hysteresis, and "Glass column"
+shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
 
 ## How it works
 
@@ -97,11 +104,13 @@ advancing one. In the app, the scenes "On a floor at
 - `src/sim/wetting.wgsl`: the wall's ψ on the GPU; `src/sim/collide_stream.wgsl`,
   `src/sim/collide_stream.js`: the passes and buffers
 - `src/reference/collide_stream.js`: the CPU copy
-- `src/commands/droplet.js`: the floor scenes and the pushed scene (`setPush`)
+- `src/commands/droplet.js`: the floor scenes, the pushed scene (`setPush`) and the column's
+  gravity (`setColumnGravity`); `src/commands/column.js`: the column's glass window
 - Tests: `tests/collide_stream_test.js` (GPU against CPU with walls at 30°, 60° and 135°, and
   with hysteresis windows), `tests/render_test.js` (the floor scenes spread or bead by angle; the
-  pushed scene holds and slides), `tests/validation/contact_angle_test.js`,
-  `tests/validation/hysteresis_test.js`
+  pushed scene holds and slides; the column's droplets cling and slide),
+  `tests/validation/contact_angle_test.js`, `tests/validation/hysteresis_test.js`,
+  `tests/validation/clinging_droplet_test.js`
 
 ## Known limits
 
@@ -112,15 +121,18 @@ advancing one. In the app, the scenes "On a floor at
   ([contact-angle report](../validation/contact-angle.md)). From 30° to 120° the small droplet is
   within 1.4°.
 - **Edges and corners** where two walls meet don't follow the angle: the solid cells there take
-  the mean of what each fluid face gives, or 90° in an inside corner. Only flat floors are
-  checked.
+  the mean of what each fluid face gives, or 90° in an inside corner. Only flat floors and one
+  flat side wall are checked.
 - **Thin walls:** a solid cell with fluid on both sides takes the mean of both. Walls in the
   checks are two cells thick.
-- **Hysteresis holds about twice as hard as real drops.** The droplet breaks free between 1.5 and
-  1.8 times Furmidge's force σ w (cos θR − cos θA); for real drops the factor on it lies between
+- **Hysteresis holds harder than real drops.** Pushed along a floor by buoyancy from the
+  fluid's mean density, the droplet breaks free between 1.5 and 1.8 times Furmidge's force
+  σ w (cos θR − cos θA); pulled down a wall by buoyancy from the vapor's density, which leaves
+  the vapor without a force, between 1 and 1.5 times. For real drops the factor lies between
   about 0.79 and 1 (De Coninck et al. 2017, arXiv 1707.06061, Eq. 2, written there as k/2 with k
-  from π/2 to 2). A guess: the wall judges the angle on the first fluid layer, inside the
-  interface's width. Checked on one window (70°–110°) and one droplet size only.
+  from π/2 to 2). The two runs differ in the wall's direction as well as the buoyancy's
+  reference, so which accounts for the difference is not settled (`docs/plan.md`, step 5f).
+  Checked on one window (70°–110°) and one droplet size only.
 - **Start from a settled droplet.** A droplet started from its starting profile loses about a
   tenth of its liquid in its first thousand steps while its densities settle; held, it flattens
   as it shrinks, to θR (a 90° droplet in an 80°–100° window kept its base and fell to 80°). The
@@ -161,3 +173,9 @@ advancing one. In the app, the scenes "On a floor at
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the
   small droplet's 5° error at 135° shrank to under 2° at twice the size, so it is resolution,
   not the method. Large droplets can't run at small angles (200 cells wide at 30°).
+- **Wrapped offsets take the remainder of the offset's size, then its sign** (step 5e):
+  `offset_index` in `src/sim/wetting.wgsl` writes `sign(d) * (abs(d) % size)` where it had
+  `d % size`. The two mean the same in WGSL, but on Mesa's llvmpipe (a software GPU; ChatGPT's
+  review, 2026-12-17, not reproduced here) the kernels with contact angles differed from the CPU
+  copy by up to 12.7% with the short form and matched with the long one. No cost measured: 1,400
+  against 1,400–1,435 MLUPS at 45° in a closed 128³ box, within the runs' scatter.

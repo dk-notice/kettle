@@ -3,9 +3,11 @@
 import {
   endDroplet,
   FLOOR_ANGLES,
+  MAX_GRAVITY,
   MAX_PUSH,
   PUSH_WINDOW,
   resetDroplet,
+  setColumnGravity,
   setPush,
   startDroplet,
   stepDroplet,
@@ -31,7 +33,7 @@ const MAX_PIXEL_RATIO = 2;
 
 /**
  * The scenes the page offers: the floating droplet, one on a floor at each angle, one held on a
- * floor by hysteresis and pushed along it, and droplets in the glass column.
+ * floor by hysteresis and pushed along it, and droplets clinging to the glass column under gravity.
  */
 const SCENES = [
   { name: "Floating droplet", options: {} },
@@ -108,9 +110,11 @@ async function main() {
     shown = choice.value;
     switching = true;
     readout("Starting the simulation…");
-    // Reset and the push would reach the old scene, destroyed below, until the new one is in place.
+    // Reset, the push and gravity would reach the old scene, destroyed below, until the new one
+    // is in place.
     reset.disabled = true;
     byId("push-control").hidden = true;
+    byId("gravity-control").hidden = true;
     endView(view);
     endDroplet(scene);
     scene = await startDroplet(gpu, SCENES[Number(shown)].options);
@@ -118,6 +122,7 @@ async function main() {
     setViewMode(view, mode.value);
     showBox();
     showPush();
+    showGravity();
     reset.disabled = false;
     switching = false;
     countedFrom = performance.now();
@@ -138,6 +143,19 @@ async function main() {
     if (scene.pushed && !switching) setPush(scene, Number(push.value));
   };
 
+  // Gravity, shown and used only in the glass column; it starts at none in each new scene.
+  const gravity = /** @type {HTMLInputElement} */ (byId("gravity"));
+  gravity.max = String(MAX_GRAVITY);
+  const showGravity = () => {
+    byId("gravity-control").hidden = !scene.column;
+    gravity.value = "0";
+    byId("gravity-value").textContent = "0.0";
+  };
+  gravity.oninput = () => {
+    byId("gravity-value").textContent = Number(gravity.value).toFixed(1);
+    if (scene.column && !switching) setColumnGravity(scene, Number(gravity.value));
+  };
+
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
   steps.oninput = () => byId("steps-value").textContent = steps.value;
 
@@ -156,8 +174,8 @@ async function main() {
     rate = null;
   };
   const reset = /** @type {HTMLButtonElement} */ (byId("reset"));
-  // The pushed scene's reset queues thousands of settling steps: one at a time, so quick clicks
-  // can't pile them up.
+  // The pushed scene's and the column's reset queue thousands of settling steps: one at a time,
+  // so quick clicks can't pile them up.
   reset.onclick = async () => {
     reset.disabled = true;
     resetDroplet(scene);

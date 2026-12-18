@@ -77,9 +77,11 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   pushed at 3 times Furmidge's force. The orbit camera keeps its distance and aim and stops at its limits.
   Walls (step 5d): a steel wall is drawn where the simulation's bounce-back puts it, within
   0.05 cells, facing straight out; in the rays view, light through a flat glass slab and off a
-  steel mirror leaves within 1.8° of the mirror image of its start; the glass column starts with
-  liquid on each droplet's wall, and from above the normals view sees the block's droplet through
-  the glass lid. Not checked: the glass and
+  steel mirror leaves within 1.8° of the mirror image of its start. The glass column (step 5e)
+  starts with liquid on each droplet's wall; at Furmidge's weight its upper droplet sags less
+  than 5 cells in 3,000 steps, and the normals view, through the glass, draws its surface next
+  to the wall at an angle inside the glass's window (within 5°); at the page's largest gravity it
+  falls more than 20 cells in 4,000 steps. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the glass and steel, the studio's light and
   the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
   parallel at any index), the page's controls and frame loop (both by hand in the browser, step
@@ -91,9 +93,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about fourteen minutes on the M4 Max
-  (the static droplet takes about six and a half, the contact angle about seven, hysteresis about
-  one; the step 5a suites a few seconds each).
+- **Physics validation:** `scripts/test.sh validation`, about seventeen minutes on the M4 Max
+  (the static droplet takes about six and a half, the contact angle about seven, the clinging
+  droplet about three, hysteresis about one; the others a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -152,6 +154,24 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     times, where it breaks free (between 1.5 and 1.8, about twice what real drops hold), and the 0.5 push on a floor without
     a window, which slides. Not checked: the angles of a sliding droplet's front and back, other
     windows and droplet sizes, drying, walls that meet.
+  - **Sealed column** (`tests/validation/sealed_column_test.js`): a still pool under its vapor
+    between a floor and a ceiling, 158 cells of fluid, with buoyancy measured from the fluid's
+    mean density and from the vapor's, at g = 1, 3 and 6×10⁻⁵. Both *proposed*, on the run from
+    the vapor's density at g = 3×10⁻⁵: the vapor under the ceiling within 1% of the vapor next
+    to the liquid, and the liquid's dp/dz within 1% of −(ρ − ρ_v)g. Reported without a mark: the
+    other five runs (from the mean the vapor is 14% and 47% denser under the ceiling, and the run
+    at 6×10⁻⁵ breaks down). Not checked: a column with heat, where the vapor's density follows
+    the lid (step 8).
+  - **Clinging droplet** (`tests/validation/clinging_droplet_test.js`): a droplet with the
+    volume of a sphere of radius 20 on a vertical wall, in the hysteresis suite's box turned on
+    its side. All *proposed*: without gravity, at 60°, 90° and 120°, the settled angle within 3°
+    of the one asked for; settled at 90°, then given a 70°–110° window and gravity down the wall
+    as buoyancy from the vapor's density, it moves less than a cell over the last 12,000 of
+    24,000 steps at 0.5 times Furmidge's weight and keeps its liquid within 2%, and moves more
+    than 10 cells at 2 times. Reported without a mark: pulls of 0, 1, 1.5, 1.8 and 3 times,
+    where it breaks free (between 1 and 1.5) and the liquid each keeps. Not checked: several
+    droplets in one box, buoyancy from the mean under gravity, other windows and sizes, walls
+    that meet.
 
 
 ## Removed with the owner's OK
@@ -171,3 +191,4 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 - `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
 - `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at four contact angles, 90° among them matches the CPU copy after an odd and an even number of steps`: a 90° cell now takes the wall pass's shortcut, which no test reached before (2026-12-17)
 - `the server sends the page, its scripts and the shaders` -> `the server sends the page, its scripts, the shaders and the studio photograph`: now covers the photograph too (2026-12-17)
+- `the glass column starts with a droplet on each of its walls and on the block, and the debug views look through the glass` -> `the droplets in the glass column cling to the glass under gravity, are drawn meeting it inside its window, and slide down at the largest gravity`: the block has no droplet now, and the column has gravity (2026-12-18)
