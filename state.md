@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5d done; light session after Gemini's review)
+Updated: 2026-12-18 (two engines decided; step 5e unfinished on its branch)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,9 +25,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e next**: droplets clinging to the
-  column's glass under gravity (`docs/plan.md`; 5d was split, owner OK'd 2026-12-17). Start it
-  with `/next-step`.
+- **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
+  is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
+  Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
+- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e is begun and unfinished**:
+  droplets clinging to the column's glass under gravity. It was split (recommended, owner OK'd,
+  2026-12-17) into 5e and 5f (`docs/plan.md`). Continue with `/next-step` on the branch
+  `step-5e-column-gravity` (pushed, not in `main`): merge `main` into it first.
+- Done on that branch: a lattice option, `buoyancyReference`, and the sealed-column suite:
+  with buoyancy from the mean, the vapor under a sealed ceiling is 47% denser than next to the
+  liquid at g = 3×10⁻⁵; from the vapor's density, within 0.2% (`docs/plan.md`, step 5e).
+- **Waiting for the owner** (asked 2026-12-17, not answered; the owner chose "measure both, then
+  decide"): which rule the Glass column scene uses. Recommended: the vapor's density. Ask
+  again, with those numbers, before building the scene. What is left to build: `docs/plan.md`,
+  step 5e.
 - Step 5d: walls drawn as glass or steel; a "Glass column" scene whose droplets ripen into one
   in about 16,000 steps, a finding noted under step 5e (`docs/features/renderer.md`, `app.md`).
   Not yet checked by the owner in Chrome on the RTX 4090.
@@ -40,10 +51,8 @@ Keeping it short without losing anything:
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
   `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
-- The studio photograph is "Monochrome Studio 02", chosen by the owner on the glass column over
-  Lepine's "Studio Small 09" (owner, 2026-12-17); the old file was deleted (owner,
-  2026-12-17). Whether a column of boiling liquid needs a lighter
-  backdrop than the flat dark gray is to be judged at step 8, with bubbles on screen.
+- The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
+  boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
@@ -55,24 +64,21 @@ Keeping it short without losing anything:
   grow below viscosity 0.1; step 6 picks the viscosity).
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
   video (`docs/plan.md`).
-- Gemini's fresh-eyes review (2026-12-17) was triaged with it: what was agreed is under steps 5e
-  to 8 in `docs/plan.md` and in `docs/ideas.md` (with what was not taken); a light session fixed
-  the small items. Step 6's note on bubbles in a closed box changes how its bubbles start.
+- Gemini's review (2026-12-17) is triaged into `docs/plan.md` (steps 5e to 8) and
+  `docs/ideas.md`.
 - A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
-- Real speed at 128³: about 5% on the M4 Max, 9% on the RTX 4090 under Linux (about 1.8 times,
-  measured 2026-12-17; `docs/features/real-speed.md`).
+- Real speed at 128³: about 5% on the M4 Max, 9% on the RTX 4090
+  (`docs/features/real-speed.md`).
 - The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
   trying on other hardware.
-  Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
-  the owner on an iPhone 18 Pro (Safari, not a target): the app runs; the benchmark page stalls
-  (`docs/bugs.md`).
+  Every push to `main` republishes it within minutes, so `main` is what visitors see.
 - Research done before step 0 is in `research/`; the papers are in `research/papers/` (local
-  only). Yang et al. 2020 is still missing and no longer needed; Zhang et al. 2024, the rule
-  step 5c uses, was added. The folder also holds two identical copies of Peng, Zhang & Wu 2025
-  (`Study_on_Spontaneous_Capillary*.pdf`), downloaded by mistake: the owner may delete them.
+  only; the list is `research/README.md`). The folder also holds two identical copies of Peng,
+  Zhang & Wu 2025 (`Study_on_Spontaneous_Capillary*.pdf`), downloaded by mistake: the owner
+  may delete them.
 
-**Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
+**Kettle Lab's Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
   the cold lid and drips into the side pocket, all from the simulated fields;
 - the app shows how its speed compares with real speed;
@@ -167,8 +173,13 @@ volatile fluid and the trays are compared against McCabe-Thiele. The rendering i
 object in a studio, with refraction, Fresnel and absorption, in the style of the owner's earlier
 projects (Lepine, Foldscape). Physics at real speed.
 
+Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, is in
+`CLAUDE.md`, "Two engines".
+
 ## Open questions
 
+- Kettle will draw particles and wall films, simulated but not grid fields: does "everything
+  on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;

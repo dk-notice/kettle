@@ -156,12 +156,33 @@ covers:
 
 <!-- Everything below is this project's own: /update-from-template never changes it. -->
 
+## Two engines
+
+One repository and one app hold two simulation engines (owner, 2026-12-18), sharing the
+renderer, the controls and the test harness:
+
+- **Kettle Lab**, the scientific engine: everything built through step 5 (pseudopotential,
+  Peng-Robinson), wanted for its own sake. Its validation suites are gates, with pass marks an
+  engineer approves, and each of its GPU kernels has a CPU copy.
+- **Kettle**, the visual engine (`docs/plan.md`, "Kettle"; not begun): a photorealistic
+  apparatus to leave running like a lava lamp. Its priorities, in order (owner, 2026-12-18):
+  visual appeal, emergent physically motivated behavior, real-time performance, scientific
+  accuracy. Nonphysical parameters, artificial forces and hybrid methods are fine; scripted or
+  predetermined effects are not.
+- **Kettle has no CPU reference copies, validation reports or engineer's approval** (owner,
+  2026-12-18). It is tested on the GPU: conservation, stability over a long run, speed, and
+  marks on what is seen (bubble count, size, lifetime). The owner judges the look.
+- Neither engine is changed to suit the other. Code is shared once both use it; no folder is
+  reorganized ahead of that.
+- The owner picks the engine at the start of each session. The rules in this file hold for both
+  unless a line names one.
+
 ## Architecture (fixed)
 
 | Layer | Folder | Rules |
 |---|---|---|
 | Physics math | `src/physics/` | Plain JavaScript numbers: equation of state, Maxwell construction, flash calculation, unit conversion. Imports nothing else. |
-| CPU reference | `src/reference/` | Slow, plain CPU versions of each GPU kernel, for tests on tiny grids. Imports physics math only. |
+| CPU reference | `src/reference/` | Slow, plain CPU versions of each of Kettle Lab's GPU kernels, for tests on tiny grids. Imports physics math only. |
 | Simulation | `src/sim/` | WGSL kernels and the JavaScript that creates and dispatches them. Runs the same in the browser and in Deno. Imports physics math only: never the page, the renderer or commands. |
 | Renderer | `src/render/` | Raymarching and the studio. Reads simulation buffers, never writes them. Imports physics math and simulation. |
 | Commands | `src/commands/` | Every action a user can take (heater power, speed, reset, camera, measurements), as functions. The page and the tests both call these. |
