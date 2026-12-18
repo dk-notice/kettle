@@ -69,7 +69,8 @@ does): a sharp step can be unstable.
   the cascaded collision it is η = 2σ|F|²/(ψ²(1/s_b − 1/2)), added to the force's three diagonal
   second moments (Fei et al. 2020, Eq. 14–15). σ is tuned until the densities match.
 - **Two passes a step:** a density pass writes ψ for every cell, then the collide-and-stream pass
-  reads the neighbours' ψ. The kernel gets the equation of state as three numbers for the grid's
+  reads the neighbours' ψ. With walls, a pass between them gives solid cells a ψ mirrored from
+  the fluid beside them ([walls-and-gravity.md](walls-and-gravity.md)). The kernel gets the equation of state as three numbers for the grid's
   temperature (R·T, a·α(T), b), worked out once on the CPU.
 - **The CPU copy** computes ψ through the equation-of-state code and η from the paper's formula;
   the GPU uses the three numbers and |F|²/ψ² = G²|Σ wᵢψcᵢ|², which needs no division by ψ. The

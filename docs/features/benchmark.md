@@ -6,7 +6,8 @@ Times the simulation's kernels on cubes of fluid at rest, from 16³ to 256³ cel
 
 - collide-and-stream, two-buffer and Esoteric Pull, each with BGK plain, with the pseudopotential
   force, and with the force in 16-bit storage, and with the cascaded collision and the force (the
-  simulation's own kernel) ([collide-and-stream.md](collide-and-stream.md));
+  simulation's own kernel), and that kernel again in a closed box with walls and gravity
+  ([collide-and-stream.md](collide-and-stream.md), [walls-and-gravity.md](walls-and-gravity.md));
 - the temperature update as a D3Q7 lattice and as a finite-difference field
   ([temperature.md](temperature.md)).
 
@@ -72,3 +73,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
   recommended, owner OK'd, 2026-12-16). Paths are checked against a list of allowed characters,
   not a list of bad ones: step 1a's security review found that `%252e%252e` (`..` encoded twice)
   got past a list of bad ones and could read any file. (Step 1a.)
+- **One timestamp query set per GPU, shared by every row** (step 5a). On macOS each query set
+  takes one of Metal's counter sample buffers, about 32 to a process, and Deno's WebGPU didn't
+  give them back when a query set was destroyed: with the walls rows added, the benchmark test
+  failed at its 32nd row ("Cannot allocate sample buffer").

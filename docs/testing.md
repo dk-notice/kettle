@@ -26,12 +26,15 @@ The full log is `build/test.log`.
   uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
   pattern): BGK plain, with the force and with the force in 16-bit storage; cascaded plain and
   with both forces (the pseudopotential, with its consistency term, and an external field at half
-  scale), with its bulk, third and fourth rates set apart from 1. With a force, the flow field matches too. The
+  scale), with its bulk, third and fourth rates set apart from 1; BGK with walls, and cascaded
+  with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
+  corners). With a force, the flow field matches too. The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
-  without the force. Runs only in Deno's WebGPU: Chrome's shader compiler was checked by hand,
-  once each in steps 1a, 1b, 2a and 3a. Not checked: speed, or grids larger than 24×20×16. That
+  without the force, and both keep mass in a closed box with walls, gravity and the force. Runs
+  only in Deno's WebGPU: Chrome's shader compiler was checked by hand, once each in steps 1a, 1b,
+  2a, 3a and 5a. Not checked: speed, or grids larger than 24×20×16. That
   the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
@@ -69,7 +72,7 @@ The full log is `build/test.log`.
 ## Opt-in tests
 
 - **Physics validation:** `scripts/test.sh validation`, about six and a half minutes on the M4 Max
-  (the static droplet takes six of them).
+  (the static droplet takes six of them; the step 5a suites a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -99,6 +102,17 @@ The full log is `build/test.log`.
     beside the thermodynamic (Kelvin) value; spurious currents at viscosities down to 0.005.
     Not checked: other temperatures, walls (step 5), moving interfaces (step 6), a viscosity
     that differs between the phases.
+  - **Poiseuille flow** (`tests/validation/poiseuille_test.js`): flow driven by a uniform force
+    between two bounce-back walls, 32 cells apart; the profile within 1% (relative L2,
+    *proposed*) of the exact parabola at ν = 0.1, with the rates all 1 and with Fei et al.
+    2020's. Reported without a mark: ν from 1/6 to 0.01, and where the wall lands. Not checked:
+    walls next to two phases (step 5b), walls off the grid's axes (none planned).
+  - **Hydrostatic pool** (`tests/validation/hydrostatic_test.js`): a liquid pool under its vapor
+    between a floor and a ceiling at 0.86 Tc, with gravity as buoyancy; the fitted dp/dz of
+    p_EOS(ρ) within 1% (*proposed*) of −(ρ − ρ̄)g in the liquid and in the vapor, at
+    g = 3×10⁻⁵, with the column at rest (gradients changing by less than 10⁻³ over the last
+    20,000 steps, no speed above 10⁻⁴). Reported without a mark: g = 1×10⁻⁵, and 6×10⁻⁵, where the vapor under the
+    ceiling condenses and the run fails. Not checked: a column as tall as the kettle's (step 8).
 
 
 ## Removed with the owner's OK

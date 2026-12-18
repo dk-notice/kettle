@@ -21,7 +21,8 @@ Either streams with one of two **collisions**:
 
 Each can add the **pseudopotential force** (the attraction between neighbouring cells that
 separates liquid from vapor: [liquid-vapor-force.md](liquid-vapor-force.md)) and an **external force field** (a force per cell, given by the
-caller; the validation flows use it). With BGK it can store its numbers in **16 bits** instead
+caller; the validation flows use it), **gravity** and **walls** (solid cells, with bounce-back:
+[walls-and-gravity.md](walls-and-gravity.md)). With BGK it can store its numbers in **16 bits** instead
 of 32, for speed measurements only (tested and benchmarked with BGK alone). Every variant matches a slow CPU copy: to 10⁻⁵ relative in 32 bits, to
 3×10⁻³ in 16. The cascaded collision gives the set viscosity within 0.1% from ν = 0.1 down to
 0.002 ([validation report](../validation/one-phase-flow.md)).
@@ -39,6 +40,8 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   // are tested with, are on liquid-vapor-force.md.
   phase: { fluid: PAPERS_FLUID, temperature: T, sigma: SIGMA },
   external: forces, // optional: Float32Array, [fx, fy, fz, unused] per cell
+  gravity: 3e-5, // optional: g along -z, as buoyancy (walls-and-gravity.md)
+  solid, // optional: 1 per solid cell (walls-and-gravity.md)
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it
 lattice.fillRest(); // or lattice.upload(populations)
@@ -76,11 +79,12 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   inverse moment matrix, all written out by `relaxCascaded` in `src/sim/unrolled.js`.
 - **The force pass:** the force on a cell, F = −G ψ(x) Σ wᵢ ψ(x + cᵢ) cᵢ (Li et al. 2016 review,
   Eq. 75), needs the neighbours' density after streaming, which no single pass has. So a forced step
-  is two dispatches: a density pass gathers each cell's populations and writes ψ(ρ); then the
+  is two dispatches (three with walls: a wall pass between them,
+  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ); then the
   collide-and-stream pass reads the neighbours' ψ and adds the force to the collision (BGK: Guo's
   term, Eq. 25), with the velocity u = (j + F/2)/ρ (Eq. 26). What ψ is, and the consistency term
   the cascaded collision adds, are on [liquid-vapor-force.md](liquid-vapor-force.md). The
-  external force, if any, is added to the same F. With either force on, the pass also writes vec4f(u, ρ) per cell to the flow
+  external force, if any, is added to the same F. With any force on (the pseudopotential force, the external field or gravity), the pass also writes vec4f(u, ρ) per cell to the flow
   field, for the temperature update to read ([temperature.md](temperature.md)).
 - **Generated per-direction code:** the gather, store, moments, relaxation and force sum are WGSL
   functions written out direction by direction from the velocity set (`src/sim/unrolled.js`).
@@ -94,7 +98,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   GPU's shift or inverse matrix then shows as a mismatch.
 - **Shared velocity set:** the 19 directions and weights are defined once, in
   `src/physics/d3q19.js`, and the generated WGSL is written from them.
-- **Many steps per submission:** one dispatch per step (two with the force), all in one compute
+- **Many steps per submission:** one dispatch per step (two with the force, three with the force and walls), all in one compute
   pass. Each step can then read what the step before it wrote, without a round trip to the CPU.
 
 ## Files
@@ -104,6 +108,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - `src/physics/pseudopotential.js`: ψ, the consistency term and Guo's forcing term
 - `src/sim/collide_stream.wgsl`, `src/sim/collide_stream.js`: the kernels and their host code
 - `src/sim/unrolled.js`: the generated per-direction WGSL; `src/sim/cell.wgsl`: cell helpers
+- `src/sim/walls.js`: the wall masks ([walls-and-gravity.md](walls-and-gravity.md))
 - `src/sim/readback.js`: copying GPU buffers back to the CPU
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js`; `tests/validation/one_phase_flow_test.js` (the physics)
@@ -116,7 +121,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - No 16-bit cascaded variant: 16-bit storage is a speed measurement, and the speed is the same.
 - The force reads one temperature for the whole grid; a temperature per cell (one more value per
   cell in the density pass) comes in step 7.
-- The grid wraps round at every edge (periodic). There are no walls yet (step 5).
+- The grid wraps round at every edge (periodic) except where solid cells close it.
 - 16-bit storage rounds every stored value to about 5×10⁻⁴: it can't hold mass to what the physics
   needs, so it is a speed measurement, not an option for the simulation.
 
@@ -141,7 +146,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   for step 5's walls (where s_3 sets the slip) and for stability tuning in step 6.
 - **The external force field is for validation** (step 2a): Taylor-Green and Kolmogorov flow need
   a force that varies in space and time. Its read is compiled out when it isn't used, so the
-  simulation pays nothing for it. Gravity (step 5) depends on the density and is computed in the
-  kernel instead.
+  simulation pays nothing for it. Gravity depends on the density and is computed in the kernel
+  instead (step 5a).
 - **Velocity set in one place.** It lives in the physics layer, which both the GPU code and the
   CPU copy may import. That way they can't disagree. (Step 1a.)
