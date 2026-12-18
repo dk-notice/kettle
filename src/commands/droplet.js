@@ -54,7 +54,8 @@ const FLOOR_START_OFFSET = 15;
 
 /**
  * The pushed scene's floor: a hysteresis window, as in tests/validation/hysteresis_test.js, whose
- * droplet held at 1.5 times Furmidge's force and slid at 1.8 times.
+ * droplet, pushed as here by buoyancy from Maxwell's vapor density, held at 1.1 times Furmidge's
+ * force and slid at 1.3 times.
  */
 export const PUSH_WINDOW = { receding: 70, advancing: 110 };
 /** The largest push the page offers, in multiples of Furmidge's force. */
@@ -66,7 +67,7 @@ export const MAX_PUSH = 3;
 const PUSH_SETTLE_STEPS = 8000;
 /**
  * The largest gravity the page offers in the column, in multiples of Furmidge's weight for its
- * first droplet: a single droplet on a wall broke free between 1 and 1.5 times
+ * first droplet: a single droplet on a wall broke free between 1.1 and 1.3 times
  * (docs/validation/clinging-droplet.md).
  */
 export const MAX_GRAVITY = 3;
@@ -142,8 +143,10 @@ export async function startDroplet(gpu, options = {}) {
     gravity: pushed || column ? 0 : undefined,
     // In the sealed column buoyancy is measured from the vapor's density, which leaves the vapor
     // without a force: measured from the fluid's mean, the vapor is pressed against the lid
-    // (docs/validation/sealed-column.md; owner, 2026-12-18).
-    buoyancyReference: column ? rhoV : undefined,
+    // (docs/validation/sealed-column.md; owner, 2026-12-18). The pushed scene's too: from the
+    // mean, the vapor is pushed the other way and blows back past the droplet, a headwind that
+    // held it to 1.7 times Furmidge's force (docs/validation/hysteresis.md; owner, 2026-12-18).
+    buoyancyReference: column || pushed ? rhoV : undefined,
   });
   if (!lattice.flow) throw new Error("no flow field with the force on");
   /** @type {DropletScene} */
@@ -206,7 +209,7 @@ async function furmidgeGravity(scene) {
 
 /**
  * Push the pushed scene's droplet along x, in multiples of Furmidge's force: it holds below about
- * 1.5 and slides above about 1.8 (docs/validation/hysteresis.md). Kept across resets.
+ * 1.1 and slides above about 1.3 (docs/validation/hysteresis.md). Kept across resets.
  * @param {DropletScene} scene @param {number} multiple
  */
 export function setPush(scene, multiple) {
@@ -217,7 +220,7 @@ export function setPush(scene, multiple) {
 
 /**
  * Set gravity down the column, in multiples of Furmidge's weight for its first droplet: a single
- * droplet clings at 1 and slides at 1.5 (docs/validation/clinging-droplet.md). Kept across resets.
+ * droplet clings at 1.1 and slides at 1.3 (docs/validation/clinging-droplet.md). Kept across resets.
  * @param {DropletScene} scene @param {number} multiple
  */
 export function setColumnGravity(scene, multiple) {

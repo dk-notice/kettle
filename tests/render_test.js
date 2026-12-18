@@ -434,9 +434,16 @@ Deno.test("a droplet on a floor spreads wider and sits lower the smaller the flo
   }
 });
 
+/**
+ * A push the pushed scene's droplet slides at only without a headwind: pushed by buoyancy from the
+ * fluid's mean density, the vapor blows back past it and it holds to 1.7 times Furmidge's force
+ * (docs/validation/hysteresis.md, step 5f).
+ */
+const FREED_PUSH = 1.5;
+
 Deno.test("the pushed scene's droplet holds still unpushed and slides along the floor when pushed hardest", async () => {
   // Takes a few seconds: the scene settles 8,000 steps of the 96 × 96 × 48 floor scene, then runs
-  // 3,000 steps unpushed and 4,000 at the page's largest push, MAX_PUSH times Furmidge's force,
+  // 3,000 steps unpushed, 4,000 at FREED_PUSH and 4,000 at the page's largest push, MAX_PUSH times Furmidge's force,
   // which the hysteresis suite (docs/validation/hysteresis.md) saw slide at 3 cells a thousand
   // steps or more.
   const gpu = await openGpu();
@@ -462,18 +469,29 @@ Deno.test("the pushed scene's droplet holds still unpushed and slides along the 
   const start = await middle();
   stepDroplet(scene, 3000);
   const still = apart(start, await middle());
-  setPush(scene, MAX_PUSH);
-  // In steps of 1,000, so the droplet moves less than half the box between looks.
-  let moved = 0, last = await middle();
-  for (let k = 0; k < 4; k++) {
-    stepDroplet(scene, 1000);
-    const here = await middle();
-    moved += apart(last, here);
-    last = here;
-  }
+  /**
+   * How far the droplet moves in 4,000 steps at a push: in steps of 1,000, so it moves less than
+   * half the box between looks.
+   * @param {number} push
+   */
+  const movedAt = async (push) => {
+    setPush(scene, push);
+    let moved = 0, last = await middle();
+    for (let k = 0; k < 4; k++) {
+      stepDroplet(scene, 1000);
+      const here = await middle();
+      moved += apart(last, here);
+      last = here;
+    }
+    return moved;
+  };
+  const freed = await movedAt(FREED_PUSH);
+  const moved = await movedAt(MAX_PUSH);
   endDroplet(scene);
   gpu.device.destroy();
   if (!(still < 0.5)) throw new Error(`unpushed, the droplet moved ${still} cells`);
+  // From the mean the droplet leans about 5 cells at this push and stops.
+  if (!(freed > 9)) throw new Error(`pushed at ${FREED_PUSH}×, it moved only ${freed} cells`);
   if (!(moved > 5)) throw new Error(`pushed at ${MAX_PUSH}×, it moved only ${moved} cells`);
 });
 
