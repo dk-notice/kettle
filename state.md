@@ -36,8 +36,7 @@ Keeping it short without losing anything:
 - Steps 4a and 4b: the app page shows the simulated droplet live as clear glass lit by a studio
   photograph, with an orbit camera and shaded, normals, depth and thickness debug views; the
   benchmark has its own page (`docs/features/renderer.md`, `app.md`). Runs without errors in
-  Chrome on the RTX 4090 under Linux (owner, 2026-12-17); stripes show in the glass there
-  (`docs/bugs.md`).
+  Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
 - The studio photograph is "Studio Small 09", as in the owner's Lepine and Antikythera (owner,
   2026-12-17). Step 5d compares it by eye with "Monochrome Studio 02" on the glass column
   (`docs/plan.md`). Whether a column of clear boiling liquid needs a lighter backdrop than the

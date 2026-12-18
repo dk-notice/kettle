@@ -25,12 +25,3 @@ bugs: they are under "Known limits" on the feature's page in
   submission that runs too long. Safari is not a
   target (`state.md`); worth a look only if phones become one. The page has no time-out, so a
   stuck row looks the same as a slow one.
-
-- **Stripes in the glass droplet in Chrome on the RTX 4090** (owner's screenshot, 2026-12-17;
-  Linux, Chrome 159, default view, 96³ droplet). Two patches of fine, pixel-sized stripes: a
-  band of horizontal lines inside the left rim, and a cross-hatched patch where a softbox is seen
-  through the middle. Not compared with the M4 Max at the same view. A guess: the "shimmer" under
-  Known limits in [features/renderer.md](features/renderer.md) (the softboxes' grid, half-size
-  photograph, no antialiasing), far stronger than "seen very close" suggests, because refraction
-  near the rim squeezes a wide span of the studio into a few pixels. Check first on the Mac at
-  the default view; if it shows there too, it's the renderer, not NVIDIA.

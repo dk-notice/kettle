@@ -97,8 +97,11 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - Every view needs the studio photograph: if it fails to load, the page shows the error and no
   picture, the debug views included.
 - The tint is set per cell, not per millimetre: a bigger grid gives a deeper color.
-- Seen very close, the studio's finest detail (the grid on its softboxes) shimmers: the
-  photograph is stored at half its size, and the picture has no antialiasing.
+- The softboxes in the photograph have honeycomb diffusers, a grid of fine cells. Refraction
+  magnifies them, most near the droplet's rim, so they show as patches of stripes and
+  cross-hatching even at the default view (owner, 2026-12-17, in Chrome on the RTX 4090). They
+  are in the photograph, not a fault of the shader. With the photograph at half its size and no
+  antialiasing, they also shimmer as the view moves.
 - There is no CPU copy of the shader. It is checked against exact geometry (a sphere) and against
   the simulated field instead.
 - Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max, and by
