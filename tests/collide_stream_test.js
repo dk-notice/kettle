@@ -124,8 +124,44 @@ function externalForce(cells) {
 }
 
 /**
+ * Walls with every kind of edge on the small grid: a floor (z = 0), a side wall (x = 0), and a
+ * post two cells tall standing on the floor, which makes outside and inside corners. The grid
+ * still wraps round at the other faces.
+ * @param {{ nx: number, ny: number, nz: number }} dims @returns {Uint8Array}
+ */
+function wallsWithCorners({ nx, ny, nz }) {
+  const solid = new Uint8Array(nx * ny * nz);
+  for (let z = 0; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const post = x === 4 && y === 2 && z <= 2;
+        if (z === 0 || x === 0 || post) solid[x + nx * (y + ny * z)] = 1;
+      }
+    }
+  }
+  return solid;
+}
+
+// Strong enough that a sign or a missing rho_mean shows after ten steps.
+const GRAVITY = 1e-3;
+
+/**
+ * @param {Float32Array} f @param {Uint8Array} solid @param {number} cells
+ * @returns {number} the mean density of the fluid cells
+ */
+function fluidMeanDensity(f, solid, cells) {
+  let mass = 0, count = 0;
+  for (let n = 0; n < cells; n++) {
+    if (solid[n]) continue;
+    count++;
+    for (let i = 0; i < Q; i++) mass += f[i * cells + n];
+  }
+  return mass / count;
+}
+
+/**
  * @type {Array<{ collision: "bgk" | "cascaded", forced?: boolean, external?: boolean,
- *   precision?: "f32" | "f16", name: string }>}
+ *   precision?: "f32" | "f16", walls?: boolean, gravity?: boolean, name: string }>}
  */
 const VARIANTS = [
   { collision: "bgk", name: ", BGK," },
@@ -138,10 +174,18 @@ const VARIANTS = [
   },
   { collision: "cascaded", name: ", cascaded," },
   { collision: "cascaded", forced: true, external: true, name: ", cascaded, with both forces" },
+  { collision: "bgk", walls: true, name: ", BGK, with walls" },
+  {
+    collision: "cascaded",
+    forced: true,
+    gravity: true,
+    walls: true,
+    name: ", cascaded, with the force, gravity and walls",
+  },
 ];
 
 for (const scheme of SCHEMES) {
-  for (const { collision, forced, external, precision, name } of VARIANTS) {
+  for (const { collision, forced, external, precision, walls, gravity, name } of VARIANTS) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
       if (precision === "f16" && !device.features.has("shader-f16")) {
@@ -149,15 +193,28 @@ for (const scheme of SCHEMES) {
         throw new Error("this GPU has no shader-f16, which the 16-bit benchmark rows need");
       }
       const tolerance = precision === "f16" ? TOLERANCE_F16 : TOLERANCE;
+      const cells = DIMS.nx * DIMS.ny * DIMS.nz;
       const start = lumpyStart(DIMS);
+      const solid = walls ? wallsWithCorners(DIMS) : undefined;
+      // Solid cells hold nothing: the GPU reads them back as zeros.
+      if (solid) {
+        for (let i = 0; i < Q; i++) {
+          for (let n = 0; n < cells; n++) {
+            if (solid[n]) start[i * cells + n] = 0;
+          }
+        }
+      }
       // The external force at half strength, so the scale is checked too.
-      const field = external ? externalForce(DIMS.nx * DIMS.ny * DIMS.nz) : undefined;
+      const field = external ? externalForce(cells) : undefined;
       const options = {
         omega: OMEGA,
         collision,
         rates: RATES,
         phase: forced ? PHASE : undefined,
         external: field?.map((v) => v / 2),
+        gravity: gravity ? GRAVITY : undefined,
+        rhoMean: fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
+        solid,
       };
       const lattice = await createCollideStream(device, DIMS, scheme, {
         ...options,
@@ -166,6 +223,9 @@ for (const scheme of SCHEMES) {
       });
       lattice.upload(start); // sets the scale back to 1
       if (field) lattice.setExternalScale(0.5);
+      if (Math.abs(lattice.rhoMean - options.rhoMean) > 1e-6) {
+        throw new Error(`mean density ${lattice.rhoMean}, expected ${options.rhoMean}`);
+      }
       let cpu = start;
       for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, options);
       expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name} 9 steps`);
@@ -173,7 +233,7 @@ for (const scheme of SCHEMES) {
       const lastFlow = flowOf(cpu, DIMS, options);
       cpu = collideAndStream(cpu, DIMS, options);
       expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name} 10 steps`);
-      if (forced || external) {
+      if (forced || external || gravity) {
         if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);
         const flow = await readFloats(device, lattice.flow);
         expectClose(flow, lastFlow, tolerance, `${scheme}${name}, flow field`);
@@ -213,6 +273,42 @@ Deno.test("both kernels conserve mass and momentum over many steps on a larger g
         lattice.destroy();
       }
     }
+  }
+  device.destroy();
+});
+
+Deno.test("both kernels conserve mass in a closed box with walls, gravity and the force", async () => {
+  // Bounce-back hands every population that meets a wall back to the fluid, so mass in a closed
+  // box is kept exactly but for float32 rounding; momentum isn't, as the walls push back. A
+  // population lost at a wall, or doubled where two walls meet, changes the mass far more.
+  const dims = { nx: 18, ny: 14, nz: 16 };
+  const cells = dims.nx * dims.ny * dims.nz;
+  const solid = new Uint8Array(cells);
+  for (let z = 0; z < dims.nz; z++) {
+    for (let y = 0; y < dims.ny; y++) {
+      for (let x = 0; x < dims.nx; x++) {
+        const edge = x === 0 || y === 0 || z === 0 || x === dims.nx - 1 || y === dims.ny - 1 ||
+          z === dims.nz - 1;
+        if (edge) solid[x + dims.nx * (y + dims.ny * z)] = 1;
+      }
+    }
+  }
+  const start = lumpyStart(dims);
+  for (let i = 0; i < Q; i++) {
+    for (let n = 0; n < cells; n++) if (solid[n]) start[i * cells + n] = 0;
+  }
+  const before = totals(start, cells)[0];
+  const device = await openDevice();
+  for (const scheme of SCHEMES) {
+    const options = { omega: OMEGA, rates: RATES, phase: PHASE, gravity: GRAVITY, solid };
+    const lattice = await createCollideStream(device, dims, scheme, options);
+    lattice.upload(start);
+    const after = totals(await run(device, lattice, 501), cells)[0];
+    const drift = Math.abs(after - before) / before;
+    if (!(drift < 1e-5)) {
+      throw new Error(`${scheme}: mass drifted by ${drift} of itself in 501 steps in a closed box`);
+    }
+    lattice.destroy();
   }
   device.destroy();
 });

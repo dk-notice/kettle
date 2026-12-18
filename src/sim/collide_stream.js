@@ -1,6 +1,6 @@
 // Creates and dispatches the D3Q19 collide-and-stream kernels (collide_stream.wgsl) in either
 // streaming scheme, with the BGK or the cascaded collision, with or without the pseudopotential
-// force and an external force field, stored in 32 or 16 bits. Converts
+// force, gravity, an external force field and walls, stored in 32 or 16 bits. Converts
 // between their memory layouts and plain post-stream populations (the form
 // src/reference/collide_stream.js uses), so tests can compare the two.
 
@@ -16,7 +16,9 @@ import {
   relaxCascaded,
   relaxFlow,
   storeTwoBuffer,
+  wallPsi,
 } from "./unrolled.js";
+import { SELF_SOLID, wallMask } from "./walls.js";
 
 /** The two streaming schemes. @typedef {"two-buffer" | "esoteric-pull"} Scheme */
 
@@ -52,6 +54,11 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  *   acts in the cascaded collision only.
  * @property {Float32Array} [external] an external force per cell, [fx, fy, fz, unused] at cell n
  *   from 4n, times a scale (setExternalScale, 1 at first); leave out for none
+ * @property {number} [gravity] g, in lattice units, along -z, applied as buoyancy:
+ *   -(rho - rho_mean) g, with rho_mean the mean density of the fluid cells when the state was
+ *   uploaded; leave out for none
+ * @property {ArrayLike<number>} [solid] 1 where a cell is solid, 0 where it is fluid; leave out
+ *   for no walls. Walls are halfway bounce-back, and at 90° to a liquid-vapor interface.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -67,12 +74,13 @@ async function shaderSource(precision, collision) {
     precision === "f16" ? "enable f16;\nalias Pop = f16;" : "alias Pop = f32;",
     `const WORKGROUP: u32 = ${WORKGROUP}u;`,
     await wgsl("cell.wgsl"),
-    gatherTwoBuffer(C, "src"),
+    gatherTwoBuffer(C, "src", true),
     storeTwoBuffer(C, "dst"),
     esotericPull(C, "lattice"),
     moments(C),
     collision === "cascaded" ? relaxCascaded(C) : relaxFlow(C, W),
     interaction(C, W),
+    wallPsi(C),
   ].join("\n\n");
   return prelude + "\n\n" + await wgsl("collide_stream.wgsl");
 }
@@ -106,19 +114,26 @@ function neighbour({ nx, ny, nz }, n, i) {
 }
 
 /**
- * Where, in the scheme's current buffer, the post-stream population i of cell n is kept after
- * `steps` steps. This mirrors the loads at the top of each kernel.
+ * Where, in the scheme's current buffer, the post-stream population i of fluid cell n is kept
+ * after `steps` steps. This mirrors the loads at the top of each kernel, bounce-back included.
  * @param {Scheme} scheme @param {Dims} dims @param {number} steps
  * @param {number} n @param {number} i
+ * @param {Uint32Array | null} mask wall masks (walls.js), or null without walls
  * @returns {number} index into the buffer's values
  */
-function memoryIndex(scheme, dims, steps, n, i) {
+function memoryIndex(scheme, dims, steps, n, i, mask) {
   const cells = dims.nx * dims.ny * dims.nz;
-  // Two buffers: the population arriving from direction i sits in the sender's own slot i.
-  if (scheme === "two-buffer") return i * cells + neighbour(dims, n, OPPOSITE[i]);
-  // Esoteric Pull: see unrolled.js. Odd directions start a pair; even ones (but 0) end it.
+  // Is the cell that sends population i (the neighbour opposite direction i) solid?
+  const bounced = i !== 0 && mask !== null && (mask[n] & (1 << OPPOSITE[i])) !== 0;
+  // Two buffers: the population arriving from direction i sits in the sender's own slot i; from a
+  // wall, it is the cell's own population opposite, in its own slot.
+  if (scheme === "two-buffer") {
+    return bounced ? OPPOSITE[i] * cells + n : i * cells + neighbour(dims, n, OPPOSITE[i]);
+  }
+  // Esoteric Pull: see unrolled.js. Odd directions start a pair; even ones (but 0) end it. From a
+  // wall, the slot of the other parity.
   if (i === 0) return n;
-  const even = steps % 2 === 0;
+  const even = (steps % 2 === 0) !== bounced;
   if (i % 2 === 1) return (even ? i + 1 : i) * cells + n;
   const first = i - 1;
   return (even ? first : i) * cells + neighbour(dims, n, first);
@@ -130,12 +145,13 @@ const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
 /**
  * A D3Q19 lattice on the GPU, stepped by one of the collide-and-stream kernels.
  * @param {GPUDevice} device
- * @param {Dims} dims grid size; edges wrap round (periodic)
+ * @param {Dims} dims grid size; edges wrap round (periodic) unless walls close them
  * @param {Scheme} scheme
  * @param {CollideStreamOptions} options
  */
 export async function createCollideStream(device, dims, scheme, options) {
-  const { omega, phase, external, precision = "f32", collision = "cascaded" } = options;
+  const { omega, phase, external, gravity, solid, precision = "f32", collision = "cascaded" } =
+    options;
   const rates = ratesFor(omega, options.rates);
   const forced = phase !== undefined;
   // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
@@ -151,22 +167,27 @@ export async function createCollideStream(device, dims, scheme, options) {
     : [storage(latticeBytes)];
   // Without the force the kernels still declare psi and flow, so they get a token buffer each.
   const psi = storage(forced ? cells * 4 : 4);
-  const anyForce = forced || external !== undefined;
+  const anyForce = forced || external !== undefined || gravity !== undefined;
   const flow = storage(anyForce ? cells * 16 : 16);
   const externalField = storage(external ? cells * 16 : 16);
+  const mask = solid ? wallMask(dims, solid) : null;
+  const walls = storage(mask ? cells * 4 : 4);
+  if (mask) device.queue.writeBuffer(walls, 0, mask);
+  /** @param {number} n @returns {boolean} */
+  const isSolid = (n) => mask !== null && (mask[n] & SELF_SOLID) !== 0;
   if (external) {
     if (external.length !== 4 * cells) throw new Error("the external force needs 4 values a cell");
     device.queue.writeBuffer(externalField, 0, /** @type {Float32Array<ArrayBuffer>} */ (external));
   }
 
   const params = device.createBuffer({
-    size: 56,
+    size: 64,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const data = new ArrayBuffer(56);
+  const data = new ArrayBuffer(64);
   new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
   const eos = phase ? pressureConstants(phase) : { rt: 0, aAlpha: 0, b: 0 };
-  new Float32Array(data, 16, 10).set([
+  new Float32Array(data, 16, 12).set([
     omega,
     G,
     rates.bulk,
@@ -177,10 +198,19 @@ export async function createCollideStream(device, dims, scheme, options) {
     eos.aAlpha,
     eos.b,
     phase?.sigma ?? 0,
+    gravity ?? 0,
+    1,
   ]);
   device.queue.writeBuffer(params, 0, data);
-  /** Byte offset of external_scale in Params. */
+  /** Byte offsets in Params of external_scale and rho_mean. */
   const EXTERNAL_SCALE_OFFSET = 36;
+  const RHO_MEAN_OFFSET = 60;
+  let rhoMean = 1;
+  /** @param {number} value */
+  const setRhoMean = (value) => {
+    rhoMean = value;
+    device.queue.writeBuffer(params, RHO_MEAN_OFFSET, new Float32Array([value]));
+  };
 
   const module = device.createShaderModule({ code: await shaderSource(precision, collision) });
   const esoteric = scheme === "esoteric-pull";
@@ -194,13 +224,21 @@ export async function createCollideStream(device, dims, scheme, options) {
       compute: {
         module,
         entryPoint,
-        constants: { FORCED: forced ? 1 : 0, EXTERNAL: external ? 1 : 0, EVEN: 1 - parity },
+        constants: {
+          FORCED: forced ? 1 : 0,
+          EXTERNAL: external ? 1 : 0,
+          GRAVITY: gravity !== undefined ? 1 : 0,
+          WALLS: mask ? 1 : 0,
+          EVEN: 1 - parity,
+        },
       },
     });
   const collidePipelines = await Promise.all(parities.map((p) => pipeline(entry, p)));
   const densityPipelines = forced
     ? await Promise.all(parities.map((p) => pipeline(`${entry}_density`, p)))
     : [];
+  // With the force and walls, solid cells next to fluid need a psi of their own.
+  const wallPipeline = forced && mask ? await pipeline("wall_psi_pass", 0) : null;
 
   /** @param {GPUComputePipeline} pipe @param {Array<[number, GPUBuffer]>} entries */
   const bindGroup = (pipe, entries) =>
@@ -222,21 +260,27 @@ export async function createCollideStream(device, dims, scheme, options) {
         pipe,
         bindGroup(
           pipe,
-          esoteric ? [[3, lattices[0]], [5, psi]] : [[1, lattices[parity]], [5, psi]],
+          esoteric
+            ? [[3, lattices[0]], [5, psi], [8, walls]]
+            : [[1, lattices[parity]], [5, psi], [8, walls]],
         ),
       ]);
+      if (wallPipeline) {
+        passes.push([wallPipeline, bindGroup(wallPipeline, [[5, psi], [8, walls]])]);
+      }
     }
     const pipe = pick(collidePipelines);
     passes.push([
       pipe,
       bindGroup(
         pipe,
-        esoteric ? [[3, lattices[0]], [4, psi], [6, flow], [7, externalField]] : [
+        esoteric ? [[3, lattices[0]], [4, psi], [6, flow], [7, externalField], [8, walls]] : [
           [1, lattices[parity]],
           [2, lattices[1 - parity]],
           [4, psi],
           [6, flow],
           [7, externalField],
+          [8, walls],
         ],
       ),
     ]);
@@ -265,10 +309,15 @@ export async function createCollideStream(device, dims, scheme, options) {
     cells,
     /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
     bytes: latticeBytes * lattices.length + (forced ? psi.size : 0) + (anyForce ? flow.size : 0) +
-      (external ? externalField.size : 0),
+      (external ? externalField.size : 0) + (mask ? walls.size : 0),
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
      * temperature update to read; null without a force, which writes none. */
     flow: anyForce ? flow : null,
+    /** The mean density of the fluid cells, which gravity's buoyancy is measured from: set by
+     * upload() and fillRest(). */
+    get rhoMean() {
+      return rhoMean;
+    },
     /** Steps encoded so far. */
     get steps() {
       return steps;
@@ -301,18 +350,24 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     /**
-     * Start again from the given post-stream populations, f[i * cells + n].
+     * Start again from the given post-stream populations, f[i * cells + n]. Solid cells' values
+     * are ignored.
      * @param {Float32Array} f
      */
     upload(f) {
       steps = 0;
       this.setExternalScale(1);
       const memory = new Float32Array(cells * Q);
-      for (let i = 0; i < Q; i++) {
-        for (let n = 0; n < cells; n++) {
-          memory[memoryIndex(scheme, dims, 0, n, i)] = f[i * cells + n];
+      let mass = 0, fluidCells = 0;
+      for (let n = 0; n < cells; n++) {
+        if (isSolid(n)) continue;
+        fluidCells++;
+        for (let i = 0; i < Q; i++) {
+          memory[memoryIndex(scheme, dims, 0, n, i, mask)] = f[i * cells + n];
+          mass += f[i * cells + n];
         }
       }
+      setRhoMean(fluidCells ? mass / fluidCells : 1);
       device.queue.writeBuffer(current(), 0, encodeValues(memory));
     },
 
@@ -320,6 +375,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     fillRest() {
       steps = 0;
       this.setExternalScale(1);
+      setRhoMean(1);
       // At rest each population equals its weight, and a direction and its reverse share a
       // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction
       // at a time where the 4-byte copy alignment allows, so a big grid needs no big CPU array.
@@ -337,24 +393,27 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     /**
-     * The current post-stream populations, f[i * cells + n], whatever the scheme's layout.
-     * Waits for submitted work.
+     * The current post-stream populations, f[i * cells + n], whatever the scheme's layout; zero
+     * in solid cells. Waits for submitted work.
      * @returns {Promise<Float32Array>}
      */
     async read() {
       const bytes = await readBytes(device, current());
       const memory = precision === "f16" ? new Float16Array(bytes) : new Float32Array(bytes);
       const f = new Float32Array(cells * Q);
-      for (let i = 0; i < Q; i++) {
-        for (let n = 0; n < cells; n++) {
-          f[i * cells + n] = memory[memoryIndex(scheme, dims, steps, n, i)];
+      for (let n = 0; n < cells; n++) {
+        if (isSolid(n)) continue;
+        for (let i = 0; i < Q; i++) {
+          f[i * cells + n] = memory[memoryIndex(scheme, dims, steps, n, i, mask)];
         }
       }
       return f;
     },
 
     destroy() {
-      for (const buffer of [...lattices, psi, flow, externalField, params]) buffer.destroy();
+      for (const buffer of [...lattices, psi, flow, externalField, walls, params]) {
+        buffer.destroy();
+      }
     },
   };
 }

@@ -1,6 +1,9 @@
 // Slow CPU copy of one D3Q19 collide-and-stream step on a periodic grid, BGK or cascaded, with or
-// without the pseudopotential force and an external force field, to check the GPU kernels in
-// src/sim/collide_stream.js against.
+// without the pseudopotential force, gravity, an external force field and walls, to check the GPU
+// kernels in src/sim/collide_stream.js against.
+//
+// Walls are taken straight from the solid map, cell by cell, not from the GPU's packed wall masks
+// (src/sim/walls.js), so a mistake in those shows as a mismatch.
 //
 // The state is the populations a cell sees after streaming and before collision ("post-stream"),
 // laid out direction by direction: f[i * cells + n], with n = x + nx * (y + ny * z). This is the
@@ -16,7 +19,7 @@
 // each.
 
 import { centralEquilibrium, collideCentral, MOMENTS, ratesFor } from "../physics/cascaded.js";
-import { C, equilibrium, Q } from "../physics/d3q19.js";
+import { C, equilibrium, OPPOSITE, Q } from "../physics/d3q19.js";
 import {
   consistencyEta,
   G,
@@ -38,6 +41,9 @@ import {
  *   collision's other rates, 1 unless given
  * @property {ArrayLike<number>} [external] external force per cell, [fx, fy, fz, unused], already
  *   scaled
+ * @property {number} [gravity] g along -z, applied as -(rho - rhoMean) g
+ * @property {number} [rhoMean] the density gravity's buoyancy is measured from; 1 unless given
+ * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
  */
 
 /**
@@ -59,7 +65,8 @@ function shifted({ nx, ny, nz }, n, dx, dy, dz) {
  * @returns {{ rho: Float64Array, force: Float64Array, eta: Float64Array }} force as
  *   [fx, fy, fz] per cell
  */
-function densityAndForce(f, dims, { phase, external, omega, rates }) {
+function densityAndForce(f, dims, options) {
+  const { phase, external, omega, rates, gravity, rhoMean = 1, solid } = options;
   const cells = dims.nx * dims.ny * dims.nz;
   const rho = new Float64Array(cells);
   for (let i = 0; i < Q; i++) {
@@ -68,7 +75,8 @@ function densityAndForce(f, dims, { phase, external, omega, rates }) {
   const force = new Float64Array(3 * cells);
   const eta = new Float64Array(cells);
   if (phase) {
-    const psi = rho.map((r) => psiOf(r, phase));
+    const psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
+    if (solid) wallPsi(psi, dims, solid);
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
@@ -94,12 +102,43 @@ function densityAndForce(f, dims, { phase, external, omega, rates }) {
       for (let k = 0; k < 3; k++) force[3 * n + k] += external[4 * n + k];
     }
   }
+  if (gravity !== undefined) {
+    for (let n = 0; n < cells; n++) force[3 * n + 2] -= (rho[n] - rhoMean) * gravity;
+  }
   return { rho, force, eta };
 }
 
 /**
+ * Give each solid cell the mean psi of its fluid face neighbours, or failing those of its fluid
+ * diagonal neighbours, or 0: on a flat wall, the fluid mirrored across it, so the interface meets
+ * the wall at 90° (Ding & Spelt 2007's geometric condition at θ = 90°).
+ * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
+ * @param {Dims} dims @param {ArrayLike<number>} solid
+ */
+function wallPsi(psi, dims, solid) {
+  const cells = dims.nx * dims.ny * dims.nz;
+  for (let n = 0; n < cells; n++) {
+    if (!solid[n]) continue;
+    let face = 0, faces = 0, edge = 0, edges = 0;
+    for (let i = 1; i < Q; i++) {
+      const m = shifted(dims, n, ...C[i]);
+      if (solid[m]) continue;
+      if (C[i].filter((v) => v !== 0).length === 1) {
+        face += psi[m];
+        faces++;
+      } else {
+        edge += psi[m];
+        edges++;
+      }
+    }
+    psi[n] = faces ? face / faces : edges ? edge / edges : 0;
+  }
+}
+
+/**
  * Velocity and density of every cell, as the GPU's flow buffer holds them: [ux, uy, uz, rho],
- * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26; Fei 2018, Eq. 9).
+ * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26; Fei 2018, Eq. 9);
+ * zero in solid cells.
  * @param {ArrayLike<number>} f post-stream populations
  * @param {Dims} dims
  * @param {StepOptions | { external?: ArrayLike<number> }} [options] the forces; none if absent
@@ -109,7 +148,9 @@ export function flowOf(f, dims, options = {}) {
   const cells = dims.nx * dims.ny * dims.nz;
   const { rho, force } = densityAndForce(f, dims, /** @type {StepOptions} */ (options));
   const flow = new Float32Array(4 * cells);
+  const solid = /** @type {StepOptions} */ (options).solid;
   for (let n = 0; n < cells; n++) {
+    if (solid?.[n]) continue;
     for (let k = 0; k < 3; k++) {
       let j = 0;
       for (let i = 0; i < Q; i++) j += f[i * cells + n] * C[i][k];
@@ -191,7 +232,8 @@ export function cascadedEquilibrium(rho, ux, uy, uz) {
  * One time step: collide every cell (BGK with Guo's forcing term, Li et al. 2016 review, Eq. 25;
  * or cascaded with Fei 2018's consistent forcing and, for the pseudopotential force, Fei et al.
  * 2020's consistency term; BGK has no such term), then stream each population to the neighbour
- * in its direction, wrapping round the grid's edges.
+ * in its direction, wrapping round the grid's edges. A population streamed into a solid cell comes
+ * back to its sender reversed (halfway bounce-back); solid cells hold zeros.
  * @param {Float32Array} f post-stream populations before the step
  * @param {Dims} dims grid size
  * @param {StepOptions} options
@@ -204,7 +246,9 @@ export function collideAndStream(f, dims, options) {
   const flow = flowOf(f, dims, options);
   const { force, eta } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
+  const solid = options.solid;
   for (let n = 0; n < cells; n++) {
+    if (solid?.[n]) continue;
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];
     const fx = force[3 * n], fy = force[3 * n + 1], fz = force[3 * n + 2];
     const fCell = Array.from({ length: Q }, (_, i) => f[i * cells + n]);
@@ -214,7 +258,11 @@ export function collideAndStream(f, dims, options) {
         fi + omega * (equilibrium(i, rho, ux, uy, uz) - fi) +
         (1 - omega / 2) * guoSource(i, ux, uy, uz, fx, fy, fz)
       );
-    for (let i = 0; i < Q; i++) next[i * cells + shifted(dims, n, ...C[i])] = post[i];
+    for (let i = 0; i < Q; i++) {
+      const to = shifted(dims, n, ...C[i]);
+      if (solid?.[to]) next[OPPOSITE[i] * cells + n] = post[i];
+      else next[i * cells + to] = post[i];
+    }
   }
   return next;
 }

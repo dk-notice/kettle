@@ -41,16 +41,39 @@ const float = (x) => {
 };
 
 /**
+ * The index of the direction opposite direction i of a velocity set.
+ * @param {VelocitySet} C @param {number} i @returns {number}
+ */
+function opposite(C, i) {
+  const [x, y, z] = C[i];
+  return C.findIndex(([a, b, c]) => a === -x && b === -y && c === -z);
+}
+
+/**
+ * Whether the neighbour in direction k is solid, from a cell's wall mask (src/sim/walls.js), as
+ * WGSL; false where the pipeline constant WALLS is off, so the compiler drops the test.
+ * @param {number} k @returns {string}
+ */
+const solid = (k) => `(WALLS && (walls & ${1 << k}u) != 0u)`;
+
+/**
  * Two-buffer pull: the populations arriving at cell c, read from where each neighbour put them.
+ * With `walls`, the function takes the cell's wall mask, and a population whose sender is solid
+ * is the cell's own, sent the opposite way last step: halfway bounce-back (Krüger et al. 2017,
+ * "The Lattice Boltzmann Method", Sec. 5.2.3).
  * @param {VelocitySet} C @param {string} from storage array name
+ * @param {boolean} [walls]
  * @returns {string}
  */
-export function gatherTwoBuffer(C, from) {
+export function gatherTwoBuffer(C, from, walls = false) {
   const q = C.length;
-  const lines = C.map((dir, i) =>
-    `  f[${i}] = f32(${from}[${i}u * params.cells + ${neighbourIndex(dir, -1)}]);`
-  );
-  return `fn gather_two_buffer(c: Cell) -> array<f32, ${q}> {
+  const lines = C.map((dir, i) => {
+    const pulled = `${i}u * params.cells + ${neighbourIndex(dir, -1)}`;
+    if (!walls || i === 0) return `  f[${i}] = f32(${from}[${pulled}]);`;
+    const o = opposite(C, i);
+    return `  f[${i}] = f32(${from}[select(${pulled}, ${o}u * params.cells + c.n, ${solid(o)})]);`;
+  });
+  return `fn gather_two_buffer(c: Cell${walls ? ", walls: u32" : ""}) -> array<f32, ${q}> {
   var f: array<f32, ${q}>;
 ${lines.join("\n")}
   return f;
@@ -72,6 +95,12 @@ ${lines.join("\n")}
 /**
  * Esoteric Pull (Lehmann 2022; FluidX3D's load_f and store_f): the even and odd halves of the
  * in-place pattern, chosen by the pipeline constant EVEN. Direction i + 1 reverses odd direction i.
+ *
+ * Walls: the load takes the cell's wall mask. A population whose sender is solid must be the
+ * cell's own, sent towards the solid cell last step (halfway bounce-back). The store of last step
+ * put that population in the other slot of the same pair, so the load reads the slot of the
+ * other parity. Solid cells don't run, and only this cell writes the slots it reads, so cells
+ * still never race.
  * @param {VelocitySet} C @param {string} lattice storage array name
  * @returns {string}
  */
@@ -83,16 +112,22 @@ export function esotericPull(C, lattice) {
     const j = neighbourIndex(C[i], 1);
     const own = (/** @type {number} */ k) => `${lattice}[${k}u * params.cells + c.n]`;
     const theirs = (/** @type {number} */ k) => `${lattice}[${k}u * params.cells + ${j}]`;
+    // f[i] arrives from the neighbour opposite direction i, which is direction i + 1; f[i + 1]
+    // from the neighbour in direction i.
     load.push(
-      `  if (EVEN) { f[${i}] = f32(${own(i + 1)}); f[${i + 1}] = f32(${theirs(i)}); }`,
-      `  else { f[${i}] = f32(${own(i)}); f[${i + 1}] = f32(${theirs(i + 1)}); }`,
+      `  if (EVEN != ${solid(i + 1)}) { f[${i}] = f32(${own(i + 1)}); } else { f[${i}] = f32(${
+        own(i)
+      }); }`,
+      `  if (EVEN != ${solid(i)}) { f[${i + 1}] = f32(${theirs(i)}); } else { f[${i + 1}] = f32(${
+        theirs(i + 1)
+      }); }`,
     );
     store.push(
       `  if (EVEN) { ${theirs(i)} = Pop(f[${i}]); ${own(i + 1)} = Pop(f[${i + 1}]); }`,
       `  else { ${theirs(i + 1)} = Pop(f[${i}]); ${own(i)} = Pop(f[${i + 1}]); }`,
     );
   }
-  return `fn load_esoteric(c: Cell) -> array<f32, ${q}> {
+  return `fn load_esoteric(c: Cell, walls: u32) -> array<f32, ${q}> {
   var f: array<f32, ${q}>;
 ${load.join("\n")}
   return f;
@@ -100,6 +135,32 @@ ${load.join("\n")}
 
 fn store_esoteric(c: Cell, f: array<f32, ${q}>) {
 ${store.join("\n")}
+}`;
+}
+
+/**
+ * The pseudopotential of a solid cell, for its fluid neighbours' interaction sums: the mean psi
+ * of its fluid face neighbours, or failing those (the edge of a concave corner) of its fluid
+ * diagonal neighbours, or 0 with no fluid neighbour. On a flat wall this mirrors the fluid across
+ * the wall, so the density has no gradient through it: the interface meets the wall at 90°, the
+ * geometric condition of Ding & Spelt 2007 at θ = 90°. Reads and writes `psi_out`.
+ * @param {VelocitySet} C
+ * @returns {string}
+ */
+export function wallPsi(C) {
+  const lines = C.flatMap((dir, i) => {
+    if (i === 0) return [];
+    const face = dir.filter((d) => d !== 0).length === 1;
+    const sum = face ? "face" : "edge";
+    return [`  if (!${solid(i)}) { ${sum} += vec2f(psi_out[${neighbourIndex(dir, 1)}], 1.0); }`];
+  });
+  return `fn wall_psi(c: Cell, walls: u32) -> f32 {
+  var face = vec2f(0.0);
+  var edge = vec2f(0.0);
+${lines.join("\n")}
+  if (face.y > 0.0) { return face.x / face.y; }
+  if (edge.y > 0.0) { return edge.x / edge.y; }
+  return 0.0;
 }`;
 }
 

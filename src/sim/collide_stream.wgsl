@@ -1,16 +1,21 @@
 // D3Q19 collide-and-stream on a periodic grid, in two streaming schemes, BGK or cascaded, with or
-// without the pseudopotential force and an external force field. collide_stream.js writes in
+// without the pseudopotential force, gravity, an external force field and walls. collide_stream.js writes in
 // front of this file: `Pop` (the stored type, f32 or f16), WORKGROUP, the Cell helpers from
 // cell.wgsl, and the per-direction functions from unrolled.js (gather_two_buffer,
-// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, and `relax`: BGK or
-// cascaded, chosen when the source is written).
+// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, wall_psi, and `relax`:
+// BGK or cascaded, chosen when the source is written).
 //
 // Populations are stored direction by direction: index i * cells + n, n = x + nx * (y + ny * z),
 // so neighbouring threads read neighbouring addresses.
 //
 // With the force on, a step is two dispatches: a density pass writes psi for every cell from its
 // post-stream populations, then the collide-and-stream pass reads the neighbours' psi. The force
-// needs the neighbours' density after streaming, which no single pass has.
+// needs the neighbours' density after streaming, which no single pass has. With walls as well, a
+// third pass between them gives the solid cells next to fluid a psi of their own (wall_psi).
+//
+// Walls: each cell reads its wall mask (src/sim/walls.js), which says which neighbours are solid.
+// Solid cells don't collide; populations sent into them come back the opposite way (halfway
+// bounce-back, in the loads). Their flow-field entries stay as created, zero.
 
 struct Params {
   nx: u32,
@@ -34,6 +39,10 @@ struct Params {
   b: f32,
   // Tunes the coexisting densities towards the Maxwell construction (Fei et al. 2020, Eq. 15).
   sigma: f32,
+  // Gravity as buoyancy, -(rho - rho_mean) g along -z, with rho_mean the mean density of the fluid
+  // cells (Li et al. 2015, Fei et al. 2020).
+  gravity: f32,
+  rho_mean: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -46,14 +55,29 @@ struct Params {
 @group(0) @binding(6) var<storage, read_write> flow: array<vec4f>;
 // External force per cell, vec4f(F, unused), times params.external_scale: for validation flows.
 @group(0) @binding(7) var<storage, read> external_force: array<vec4f>;
+// Wall mask per cell (src/sim/walls.js): bit i, the neighbour in direction i is solid; bit 31,
+// the cell is.
+@group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, and which half of Esoteric Pull's in-place
 // pattern this step uses.
 override FORCED: bool = false;
 override EXTERNAL: bool = false;
-override ANY_FORCE: bool = FORCED || EXTERNAL;
+override GRAVITY: bool = false;
+override WALLS: bool = false;
+override ANY_FORCE: bool = FORCED || EXTERNAL || GRAVITY;
 override EVEN: bool = true;
+
+const SELF_SOLID: u32 = 0x80000000u;
+
+// The cell's wall mask; 0 (no solid anywhere) without walls, read from nowhere.
+fn walls_of(c: Cell) -> u32 {
+  if (WALLS) {
+    return wall_mask[c.n];
+  }
+  return 0u;
+}
 
 // The pseudopotential that gives the lattice the Peng-Robinson pressure, as psi in
 // src/physics/pseudopotential.js: sqrt(2 (p_EOS - rho cs²) / G) (Fei et al. 2020, Eq. 13).
@@ -87,6 +111,9 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
   if (EXTERNAL) {
     force += params.external_scale * external_force[c.n].xyz;
   }
+  if (GRAVITY) {
+    force.z -= (rho - params.rho_mean) * params.gravity;
+  }
   let u = (m.yzw + 0.5 * force) / rho;
   if (ANY_FORCE) {
     flow[c.n] = vec4f(u, rho);
@@ -102,7 +129,11 @@ fn two_buffer(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups
   if (c.n >= params.cells) {
     return;
   }
-  var f = gather_two_buffer(c);
+  let walls = walls_of(c);
+  if ((walls & SELF_SOLID) != 0u) {
+    return;
+  }
+  var f = gather_two_buffer(c, walls);
   collide(&f, c);
   store_two_buffer(c.n, f);
 }
@@ -119,7 +150,11 @@ fn esoteric_pull(
   if (c.n >= params.cells) {
     return;
   }
-  var f = load_esoteric(c);
+  let walls = walls_of(c);
+  if ((walls & SELF_SOLID) != 0u) {
+    return;
+  }
+  var f = load_esoteric(c, walls);
   collide(&f, c);
   store_esoteric(c, f);
 }
@@ -134,7 +169,11 @@ fn two_buffer_density(
   if (c.n >= params.cells) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(gather_two_buffer(c)).x);
+  let walls = walls_of(c);
+  if ((walls & SELF_SOLID) != 0u) {
+    return;
+  }
+  psi_out[c.n] = psi_of(moments(gather_two_buffer(c, walls)).x);
 }
 
 @compute @workgroup_size(WORKGROUP)
@@ -146,5 +185,27 @@ fn esoteric_pull_density(
   if (c.n >= params.cells) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(load_esoteric(c)).x);
+  let walls = walls_of(c);
+  if ((walls & SELF_SOLID) != 0u) {
+    return;
+  }
+  psi_out[c.n] = psi_of(moments(load_esoteric(c, walls)).x);
+}
+
+// The wall pass, after either density pass: each solid cell takes a psi from its fluid neighbours
+// (wall_psi), so the force on the fluid next to it sees a wall at 90°. Fluid cells only read here.
+@compute @workgroup_size(WORKGROUP)
+fn wall_psi_pass(
+  @builtin(global_invocation_id) gid: vec3u,
+  @builtin(num_workgroups) groups: vec3u,
+) {
+  let c = cell_at(gid, groups);
+  if (c.n >= params.cells) {
+    return;
+  }
+  let walls = walls_of(c);
+  if ((walls & SELF_SOLID) == 0u) {
+    return;
+  }
+  psi_out[c.n] = wall_psi(c, walls);
 }
