@@ -42,11 +42,19 @@ import { wettingSlope } from "../physics/wetting.js";
  *   collision's other rates, 1 unless given
  * @property {ArrayLike<number>} [external] external force per cell, [fx, fy, fz, unused], already
  *   scaled
- * @property {number} [gravity] g along -z, applied as -(rho - rhoMean) g
+ * @property {number | ReadonlyArray<number>} [gravity] a number g along -z, or the acceleration
+ *   [gx, gy, gz]; applied as (rho - rhoMean) g
  * @property {number} [rhoMean] the density gravity's buoyancy is measured from; 1 unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
- * @property {number | ArrayLike<number>} [contactAngle] degrees, for every wall or one a cell;
- *   90 unless given
+ * @property {WallAngle} [contactAngle] degrees, for every wall or one a cell, fixed or a
+ *   hysteresis window; 90 unless given
+ */
+
+/**
+ * A contact angle in degrees, as createCollideStream's in src/sim/collide_stream.js: fixed, or a
+ * hysteresis window; one for every wall or one a cell.
+ * @typedef {number | ArrayLike<number> | { receding: number | ArrayLike<number>,
+ *   advancing: number | ArrayLike<number> }} WallAngle
  */
 
 /**
@@ -109,7 +117,10 @@ function densityAndForce(f, dims, options) {
   }
   if (gravity !== undefined) {
     // Buoyancy, Fei et al. 2020, Eq. 21.
-    for (let n = 0; n < cells; n++) force[3 * n + 2] -= (rho[n] - rhoMean) * gravity;
+    const g = typeof gravity === "number" ? [0, 0, -gravity] : gravity;
+    for (let n = 0; n < cells; n++) {
+      for (let k = 0; k < 3; k++) force[3 * n + k] += (rho[n] - rhoMean) * g[k];
+    }
   }
   return { rho, force, eta };
 }
@@ -121,21 +132,28 @@ function densityAndForce(f, dims, options) {
  * either way along the density's gradient along the wall (central differences, one-sided next to
  * a solid cell), interpolated bilinearly with solid cells counting as the neighbour's density; the
  * larger below 90°, the smaller above; psi of that, averaged over the fluid faces. Failing those,
- * the mean psi of the fluid edge neighbours, or 0.
+ * the mean psi of the fluid edge neighbours, or 0. With a hysteresis window, cot θ at each face is
+ * the angle measured there, -(density one cell further out - the neighbour's) / |gradient along
+ * the wall|, clamped into the window.
  * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
  * @param {Float64Array} rho every cell's density
  * @param {Dims} dims @param {ArrayLike<number>} solid
- * @param {number | ArrayLike<number>} angle degrees, for every cell or one a cell
+ * @param {WallAngle} angle
  * @param {import("../physics/pseudopotential.js").Phase} phase
  */
 function wallPsi(psi, rho, dims, solid, angle, phase) {
   const cells = dims.nx * dims.ny * dims.nz;
   /** @param {number} n @param {number[]} d @returns {number} */
   const at = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
+  const window = typeof angle === "object" && "receding" in angle
+    ? angle
+    : { receding: angle, advancing: angle };
+  /** @param {number | ArrayLike<number>} a @param {number} n @returns {number} cot θ */
+  const slope = (a, n) => wettingSlope(typeof a === "number" ? a : a[n]);
   // psi is read from fluid cells only, so filling in solid cells in turn changes nothing.
   for (let n = 0; n < cells; n++) {
     if (!solid[n]) continue;
-    const cot = wettingSlope(typeof angle === "number" ? angle : angle[n]);
+    const cotR = slope(window.receding, n), cotA = slope(window.advancing, n);
     let face = 0, faces = 0;
     for (let k = 0; k < 3; k++) {
       for (const side of [-1, 1]) {
@@ -159,6 +177,11 @@ function wallPsi(psi, rho, dims, solid, angle, phase) {
         });
         const size = Math.hypot(gradient[0], gradient[1]);
         let rhoWall = rhoF;
+        let cot = cotR;
+        if (cotR !== cotA && size > 0) {
+          const out = fluidRho(at(n, normal.map((v) => 2 * v))) - rhoF;
+          cot = Math.min(cotR, Math.max(cotA, -out / size));
+        }
         if (cot !== 0 && size > 0) {
           /** @param {number} sign @returns {number} the layer's density, sign · |cot θ| along */
           const sample = (sign) => {

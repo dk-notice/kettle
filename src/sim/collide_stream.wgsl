@@ -40,10 +40,12 @@ struct Params {
   b: f32,
   // Tunes the coexisting densities towards the Maxwell construction (Fei et al. 2020, Eq. 15).
   sigma: f32,
-  // Gravity as buoyancy, -(rho - rho_mean) g along -z, with rho_mean the mean density of the fluid
-  // cells (Fei et al. 2020, Eq. 21; Li et al. 2015, Eq. 9).
-  gravity: f32,
+  // The mean density of the fluid cells, which gravity's buoyancy is measured from.
   rho_mean: f32,
+  // Gravity's acceleration as a vector, applied as buoyancy, (rho - rho_mean) g (Fei et al. 2020,
+  // Eq. 21; Li et al. 2015, Eq. 9): (0, 0, -g) for gravity along -z; sideways to push a droplet
+  // along a floor.
+  gravity: vec3f,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -59,9 +61,9 @@ struct Params {
 // Wall mask per cell (src/sim/walls.js): bit i, the neighbour in direction i is solid; bit 31,
 // the cell is.
 @group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
-// cot θ per cell, for the contact angle θ a solid cell gives the interface (wall_psi); read in
-// solid cells only.
-@group(0) @binding(9) var<storage, read> wall_cot: array<f32>;
+// The contact angle's hysteresis window per cell, vec2f(cot θR, cot θA), both ends equal for a
+// fixed angle (wall_psi); read in solid cells only.
+@group(0) @binding(9) var<storage, read> wall_cot: array<vec2f>;
 // The density of each fluid cell, written by the density pass for the wall pass (wetting.wgsl)
 // when there are walls.
 @group(0) @binding(10) var<storage, read_write> wall_rho: array<f32>;
@@ -120,7 +122,7 @@ fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
   }
   if (GRAVITY) {
     // Fei et al. 2020, Eq. 21.
-    force.z -= (rho - params.rho_mean) * params.gravity;
+    force += (rho - params.rho_mean) * params.gravity;
   }
   let u = (m.yzw + 0.5 * force) / rho;
   if (ANY_FORCE) {

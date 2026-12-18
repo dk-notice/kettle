@@ -14,6 +14,13 @@
 //
 // At 90° (cot θ = 0) each face gives its neighbour's own psi: the fluid mirrored across the wall.
 //
+// Hysteresis (Ding & Spelt 2008; Wang, Huang & Lu 2013, Phys. Rev. E 87, 013301): each solid cell
+// has a window (θR, θA). At each face the angle the interface meets the wall at now is measured,
+// cot θ' = -(density's change out from the wall) / (its gradient along the wall), and used if it
+// lies in the window: the wall then holds the interface where it is, and the contact line stays
+// pinned. Outside the window the nearer end is used, and the line moves. A fixed angle is a window
+// with both ends at it, which needs no measuring.
+//
 // Written as loops, not generated direction by direction as the collision is: this runs only in
 // solid cells, a thin layer of the grid, in a pass of its own.
 //
@@ -51,6 +58,14 @@ fn layer_rho(c: Cell, face: vec3i, a: vec3i, b: vec3i, along: vec2f, rho_f: f32)
   return mix(mix(r00, r10, t.x), mix(r01, r11, t.x), t.y);
 }
 
+// The density's change out from the wall at face neighbour f: to the next cell out, or zero if
+// that is solid. Its ratio to the gradient along the wall is the angle the interface meets the
+// wall at, as cot θ (with the sign of wettingSlope in src/physics/wetting.js: the liquid hugs a
+// wetting wall, so the density falls out from it).
+fn outward_change(c: Cell, face: vec3i, rho_f: f32) -> f32 {
+  return fluid_rho(offset_index(c.x, c.y, c.z, 2 * face), rho_f) - rho_f;
+}
+
 // The density's derivative along axis `a` at face neighbour f: central, one-sided next to a solid
 // cell, zero between two.
 fn along_gradient(c: Cell, face: vec3i, a: vec3i, rho_f: f32) -> f32 {
@@ -62,7 +77,9 @@ fn along_gradient(c: Cell, face: vec3i, a: vec3i, rho_f: f32) -> f32 {
 
 // `walls` is the cell's own wall mask: which neighbours are solid, read once.
 fn wall_psi(c: Cell, walls: u32) -> f32 {
-  let cot = wall_cot[c.n];
+  // x: cot θR, y: cot θA; cot falls as the angle grows, so x >= y.
+  let window = wall_cot[c.n];
+  let fixed = window.x == window.y;
   var face_sum = 0.0;
   var faces = 0.0;
   for (var i = 0u; i < 6u; i++) {
@@ -77,7 +94,7 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
     faces += 1.0;
     // At 90° the wall mirrors its neighbour: its psi, nothing more to read. Most walls are at
     // 90°, and the pass then costs about what step 5a's did.
-    if (cot == 0.0) {
+    if (fixed && window.x == 0.0) {
       face_sum += psi_out[f];
       continue;
     }
@@ -86,6 +103,10 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
     let gradient = vec2f(along_gradient(c, face, a, rho_f), along_gradient(c, face, b, rho_f));
     let size = length(gradient);
     if (size > 0.0) {
+      var cot = window.x;
+      if (!fixed) {
+        cot = clamp(-outward_change(c, face, rho_f) / size, window.y, window.x);
+      }
       let reach = abs(cot) * gradient / size;
       let up = layer_rho(c, face, a, b, reach, rho_f);
       let down = layer_rho(c, face, a, b, -reach, rho_f);
