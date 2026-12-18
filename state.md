@@ -41,8 +41,8 @@ Keeping it short without losing anything:
 - Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
   `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
 - The studio photograph is "Monochrome Studio 02", chosen by the owner on the glass column over
-  Lepine's "Studio Small 09" (owner, 2026-12-17); the old file is still committed, unused, until
-  the owner says whether to delete it. Whether a column of boiling liquid needs a lighter
+  Lepine's "Studio Small 09" (owner, 2026-12-17); the old file was deleted (owner,
+  2026-12-17). Whether a column of boiling liquid needs a lighter
   backdrop than the flat dark gray is to be judged at step 8, with bubbles on screen.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.

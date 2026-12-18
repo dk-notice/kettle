@@ -106,8 +106,7 @@ solid cells in it should be the simulation's.
 - `src/render/field.wgsl`: the pass that writes the sampled field
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
 - `src/render/monochrome_studio_02.rgba16f`, `scripts/convert-studio.swift`: the photograph and
-  the script that converted it (`studio_small_09.rgba16f`, the one used before, is kept but not
-  loaded)
+  the script that converted it
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
 - `tests/render_test.js`
