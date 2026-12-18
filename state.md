@@ -27,14 +27,11 @@ Keeping it short without losing anything:
 
 - Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e is begun and unfinished**:
   droplets clinging to the column's glass under gravity. It was split (recommended, owner OK'd,
-  2026-12-17): 5e is the column under gravity, 5f the question of why droplets cling too hard
-  (`docs/plan.md`). Continue it with `/next-step` on the branch `step-5e-column-gravity`
-  (pushed; two commits, not in `main`): merge `main` into it first.
-- Done on that branch: a lattice option, `buoyancyReference` (buoyancy measured from a given
-  density in place of the fluid's mean), and the suite `tests/validation/sealed_column_test.js`
-  with its report, `docs/validation/sealed-column.md`: with the mean, the vapor under a sealed
-  ceiling is 47% denser than next to the liquid at g = 3×10⁻⁵ and the run breaks down at
-  6×10⁻⁵; from the vapor's density it is within 0.2% up to 6×10⁻⁵.
+  2026-12-17) into 5e and 5f (`docs/plan.md`). Continue with `/next-step` on the branch
+  `step-5e-column-gravity` (pushed, not in `main`): merge `main` into it first.
+- Done on that branch: a lattice option, `buoyancyReference`, and the sealed-column suite:
+  with buoyancy from the mean, the vapor under a sealed ceiling is 47% denser than next to the
+  liquid at g = 3×10⁻⁵; from the vapor's density, within 0.2% (`docs/plan.md`, step 5e).
 - **Waiting for the owner** (asked 2026-12-17, not answered; the owner chose "measure both, then
   decide"): which rule the Glass column scene uses. Recommended: the vapor's density. Ask
   again, with those numbers, before building the scene. What is left to build: `docs/plan.md`,
