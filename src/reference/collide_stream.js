@@ -157,12 +157,17 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
   const window = typeof angle === "object" && "receding" in angle
     ? angle
     : { receding: angle, advancing: angle };
-  /** @param {number | ArrayLike<number>} a @param {number} n @returns {number} cot θ */
-  const slope = (a, n) => wettingSlope(typeof a === "number" ? a : a[n]);
+  /**
+   * cot θ rounded to float32, as the GPU holds it (wallSlopes in src/sim/collide_stream.js), so
+   * the window's ends and the tests against them agree with the GPU's.
+   * @param {number | ArrayLike<number>} a @param {number} n @returns {number}
+   */
+  const slope = (a, n) => Math.fround(wettingSlope(typeof a === "number" ? a : a[n]));
   // psi is read from fluid cells only, so filling in solid cells in turn changes nothing.
   for (let n = 0; n < cells; n++) {
     if (!solid[n]) continue;
     const cotR = slope(window.receding, n), cotA = slope(window.advancing, n);
+    if (!(cotR >= cotA)) throw new Error("the receding angle must not exceed the advancing angle");
     let face = 0, faces = 0, inside = 0, outside = 0;
     for (let k = 0; k < 3; k++) {
       for (const side of [-1, 1]) {

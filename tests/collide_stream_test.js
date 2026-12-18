@@ -143,9 +143,11 @@ function wallsWithCorners({ nx, ny, nz }) {
 }
 
 /**
- * A contact angle a cell for wallsWithCorners: 30° on the floor, 135° on the side wall and 60° on
- * the post, so a wall that reads another cell's angle, or a sign slip in cot θ, shows; at 30° the
- * lines reach more than a cell along the wall.
+ * A contact angle a cell for wallsWithCorners: 30° on the floor, 135° on the side wall, 60° on
+ * the post's lower cell and 90° on its top, so a wall that reads another cell's angle, or a sign
+ * slip in cot θ, shows; at 30° the lines reach more than a cell along the wall. The 90° cell
+ * takes the wall pass's shortcut (it copies its neighbour's psi), checked against the CPU copy's
+ * full calculation.
  * @param {{ nx: number, ny: number, nz: number }} dims @returns {Float32Array}
  */
 function wallAngles({ nx, ny, nz }) {
@@ -154,7 +156,8 @@ function wallAngles({ nx, ny, nz }) {
     for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
         const n = x + nx * (y + ny * z);
-        if (x === 4 && y === 2 && z <= 2 && z > 0) angle[n] = 60;
+        if (x === 4 && y === 2 && z === 2) angle[n] = 90;
+        else if (x === 4 && y === 2 && z === 1) angle[n] = 60;
         else if (x === 0) angle[n] = 135;
         else if (z === 0) angle[n] = 30;
       }
@@ -219,7 +222,7 @@ const VARIANTS = [
     gravity: true,
     walls: true,
     angles: true,
-    name: ", cascaded, with the force, gravity and walls at three contact angles",
+    name: ", cascaded, with the force, gravity and walls at four contact angles, 90° among them",
   },
   {
     collision: "cascaded",

@@ -31,7 +31,8 @@ The full log is `build/test.log`.
   with both forces (the pseudopotential, with its consistency term, and an external field at half
   scale), with its bulk, third and fourth rates set apart from 1; BGK with walls, and cascaded
   with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
-  corners) at a different contact angle on each (30°, 135°, 60°); and cascaded with the force,
+  corners) at a different contact angle on each (30°, 135°, 60° and 90° on the post's top cell,
+  which takes the wall pass's 90° shortcut); and cascaded with the force,
   gravity tilted sideways (set after creation) and the same walls with hysteresis windows 25°
   either side of those angles, whose solid cells keep ψ between steps (the CPU copy keeps them in
   `held`). With a force, the flow field matches too. The
@@ -163,4 +164,5 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
 - `the ${scheme} kernel, cascaded, with the force, gravity and walls matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps`: the walls now carry contact angles (2026-12-17)
 - `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
+- `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at four contact angles, 90° among them matches the CPU copy after an odd and an even number of steps`: a 90° cell now takes the wall pass's shortcut, which no test reached before (2026-12-17)
 - `the server sends the page, its scripts and the shaders` -> `the server sends the page, its scripts, the shaders and the studio photograph`: now covers the photograph too (2026-12-17)
