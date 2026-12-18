@@ -58,7 +58,11 @@ export function adapterNameOf(adapter) {
  */
 export function watchGpu(gpu, report) {
   gpu.device.lost.then((info) =>
-    report(`The GPU stopped working (${info.reason}): ${info.message || "no reason given"}.`)
+    report(
+      `The GPU stopped working (${info.reason}): ${
+        (info.message || "no reason given").replace(/\.+$/, "")
+      }.`,
+    )
   );
   gpu.device.addEventListener("uncapturederror", (event) => {
     report(`GPU error: ${/** @type {GPUUncapturedErrorEvent} */ (event).error.message}`);

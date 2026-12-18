@@ -117,7 +117,9 @@ the thermal coupling.
 - The wall's held ψ (hysteresis) is right only at one temperature: hold the wall's density
   instead and work out ψ(ρ, T) each step. Coupling the flow and temperature kernels (shared
   buffers, the temperature's own walls) is designed here, with a test that the JavaScript's
-  uniform offsets match the WGSL structs as `Params` grows.
+  uniform offsets match the WGSL structs as `Params` grows. Chrome on the M4 Max offers 10
+  storage buffers per shader stage (measured 2026-12-17; Deno offers more), and
+  `collide_stream.wgsl` already declares 10, so each entry point must stay within 10.
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
