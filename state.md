@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5a done)
+Updated: 2026-12-17 (step 5b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,10 +25,13 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 5a are done; **step 5b next**: the contact angle at
-  walls (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
-- Step 5a: bounce-back walls (neutral, 90°, to a liquid-vapor interface) and gravity as
-  buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.02%
+- Part 1 (a boiling kettle). Steps 1a to 5b are done; **step 5c next**: contact-angle
+  hysteresis (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
+- Step 5b: a contact angle per solid cell, by characteristic lines (Li, Yu & Luo 2019, Eq. 11);
+  droplets on a floor settle within 1.4° from 30° to 120°; 135° needs a droplet twice the size
+  (136.7°; 140° on the small one), and the mark there is set on the large droplet (owner OK'd,
+  2026-12-17; `docs/features/contact-angle.md`). The app has floor scenes at 45°, 90° and 135°.
+- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.02%
   (`docs/features/walls-and-gravity.md`). Finding for step 8, noted there in `docs/plan.md`:
   buoyancy pushes the vapor up and compresses it under a sealed column's ceiling (at
   g = 6×10⁻⁵ over 90 cells of vapor it condenses and the run fails).
@@ -118,11 +121,15 @@ Only what a step in any area must respect, one line each, with who decided and w
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).
 - A droplet or bubble needs enough mass for its box: in a 160³ box, droplets started at radius
   26 or less evaporated completely (`docs/features/liquid-vapor-force.md`, "Known limits").
+- The wall pass (`src/sim/wetting.wgsl`) loops over the face and edge directions from tables
+  `wallDirections` in `src/sim/unrolled.js` writes from the velocity set; at 90° it takes the
+  neighbour's ψ straight away (without that shortcut, walls cost 14% at 128³).
 - Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
-- `scripts/test.sh validation` now takes about six and a half minutes (the static droplet's
-  160³ boxes); run it in the background.
+- `scripts/test.sh validation` now takes about thirteen minutes (the static droplet's 160³
+  boxes and the contact angle's droplets); run it in the background, and don't edit `src/` while
+  it runs: each suite reads the shader files as it starts.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - The studio photograph is loaded as plain floats the project converted itself

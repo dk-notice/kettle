@@ -14,5 +14,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Static droplet](static-droplet.md) | 3b | The Laplace law and the surface tension, spurious currents, roundness and mass drift of a droplet at rest, against Fei et al. 2020 |
 | [Poiseuille flow](poiseuille.md) | 5a | Bounce-back walls: the velocity profile between two plates against the exact parabola, and where the wall lands |
 | [Hydrostatic pool](hydrostatic.md) | 5a | Gravity as buoyancy: the pressure gradient in a still liquid pool and its vapor, between a floor and a ceiling |
+| [Contact angle](contact-angle.md) | 5b | Droplets on a floor at angles from 30° to 150°: the angle each settles at against the angle asked for, at two droplet sizes |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).

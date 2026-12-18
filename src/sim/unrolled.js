@@ -139,31 +139,24 @@ ${store.join("\n")}
 }
 
 /**
- * The pseudopotential of a solid cell, for its fluid neighbours' interaction sums: the mean psi
- * of its fluid face neighbours, or failing those (the edge of a concave corner) of its fluid
- * diagonal neighbours, or 0 with no fluid neighbour. On a flat wall this mirrors the fluid across
- * the wall, so the density has no gradient through it: the interface meets the wall at 90°. This
- * is the geometric wetting condition of Ding & Spelt 2007 (Phys. Rev. E 75, 046708) at θ = 90°,
- * where it reduces to a zero normal gradient (the paper's equation number not checked: it isn't
- * in research/papers/). Reads and writes `psi_out`.
+ * The face and edge directions of a velocity set as WGSL constant tables, for the wall pass
+ * (wetting.wgsl), which loops over them: FACE_DIRS and FACE_BITS (the bit of a cell's wall mask,
+ * src/sim/walls.js, that says the neighbour that way is solid), EDGE_DIRS and EDGE_BITS. Written
+ * from the velocity set, so they follow its order.
  * @param {VelocitySet} C
  * @returns {string}
  */
-export function wallPsi(C) {
-  const lines = C.flatMap((dir, i) => {
-    if (i === 0) return [];
-    const face = dir.filter((d) => d !== 0).length === 1;
-    const sum = face ? "face" : "edge";
-    return [`  if (!${solid(i)}) { ${sum} += vec2f(psi_out[${neighbourIndex(dir, 1)}], 1.0); }`];
-  });
-  return `fn wall_psi(c: Cell, walls: u32) -> f32 {
-  var face = vec2f(0.0);
-  var edge = vec2f(0.0);
-${lines.join("\n")}
-  if (face.y > 0.0) { return face.x / face.y; }
-  if (edge.y > 0.0) { return edge.x / edge.y; }
-  return 0.0;
-}`;
+export function wallDirections(C) {
+  /** @param {number} nonzero @returns {string} */
+  const table = (nonzero) => {
+    const picked = C.flatMap((d, i) => (d.filter((v) => v !== 0).length === nonzero ? [i] : []));
+    const dirs = picked.map((i) => `vec3i(${C[i].join(", ")})`).join(", ");
+    const bits = picked.map((i) => `${1 << i}u`).join(", ");
+    const name = nonzero === 1 ? "FACE" : "EDGE";
+    return `const ${name}_DIRS = array<vec3i, ${picked.length}>(${dirs});
+const ${name}_BITS = array<u32, ${picked.length}>(${bits});`;
+  };
+  return `${table(1)}\n${table(2)}`;
 }
 
 /**

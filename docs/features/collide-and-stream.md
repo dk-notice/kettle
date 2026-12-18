@@ -42,6 +42,7 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   external: forces, // optional: Float32Array, [fx, fy, fz, unused] per cell
   gravity: 3e-5, // optional: g along -z, as buoyancy (walls-and-gravity.md)
   solid, // optional: 1 per solid cell (walls-and-gravity.md)
+  contactAngle: 45, // optional, with solid and phase: degrees, or one a cell (contact-angle.md)
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it
 lattice.fillRest(); // or lattice.upload(populations)
@@ -80,7 +81,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - **The force pass:** the force on a cell, F = −G ψ(x) Σ wᵢ ψ(x + cᵢ) cᵢ (Li et al. 2016 review,
   Eq. 75), needs the neighbours' density after streaming, which no single pass has. So a forced step
   is two dispatches (three with walls: a wall pass between them,
-  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ); then the
+  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ) (with walls, also ρ itself, for the wall pass); then the
   collide-and-stream pass reads the neighbours' ψ and adds the force to the collision (BGK: Guo's
   term, Eq. 25), with the velocity u = (j + F/2)/ρ (Eq. 26). What ψ is, and the consistency term
   the cascaded collision adds, are on [liquid-vapor-force.md](liquid-vapor-force.md). The
@@ -108,7 +109,8 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - `src/physics/pseudopotential.js`: ψ, the consistency term and Guo's forcing term
 - `src/sim/collide_stream.wgsl`, `src/sim/collide_stream.js`: the kernels and their host code
 - `src/sim/unrolled.js`: the generated per-direction WGSL; `src/sim/cell.wgsl`: cell helpers
-- `src/sim/walls.js`: the wall masks ([walls-and-gravity.md](walls-and-gravity.md))
+- `src/sim/walls.js`: the wall masks ([walls-and-gravity.md](walls-and-gravity.md));
+  `src/sim/wetting.wgsl`: the wall pass's contact angle ([contact-angle.md](contact-angle.md))
 - `src/sim/readback.js`: copying GPU buffers back to the CPU
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js`; `tests/validation/one_phase_flow_test.js` (the physics)

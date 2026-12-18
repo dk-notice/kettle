@@ -23,6 +23,7 @@ in `docs/plan.md`.
 | 4a | The surface renderer (raymarching the simulated density, with normals and depth debug views) and an orbit camera; the app page with a live droplet scene that starts stretched and pulls itself round; the benchmark moved to its own page |
 | 4b | The glass look: light mirrored off the liquid's surface, bent through it and tinted inside, lit by a photograph of a studio (the one Lepine and Antikythera use) on their dark backdrop; a thickness debug view checked against Snell's law |
 | 5a | Walls (halfway bounce-back, neutral to a liquid-vapor interface) and gravity as buoyancy, in both kernels and the CPU copy; Poiseuille and hydrostatic validation suites (0.06% and 0.02%); walls cost 4.5–10% in speed. Step 5 split into 5a–5d; the column is square |
+| 5b | Contact angle at walls, per solid cell, by the geometric wetting condition with characteristic lines (Li, Yu & Luo 2019, Eq. 11); contact-angle validation suite (30°–120° within 1.4°; 135° within 2° only on a droplet twice the size); the app's droplet on a floor at 45°, 90° or 135° |
 
 ## Batch-end checks
 

@@ -27,6 +27,7 @@ import {
   interactionWeight,
   psi as psiOf,
 } from "../physics/pseudopotential.js";
+import { wettingSlope } from "../physics/wetting.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
@@ -44,6 +45,8 @@ import {
  * @property {number} [gravity] g along -z, applied as -(rho - rhoMean) g
  * @property {number} [rhoMean] the density gravity's buoyancy is measured from; 1 unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
+ * @property {number | ArrayLike<number>} [contactAngle] degrees, for every wall or one a cell;
+ *   90 unless given
  */
 
 /**
@@ -53,7 +56,9 @@ import {
  */
 function shifted({ nx, ny, nz }, n, dx, dy, dz) {
   const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
-  return (x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz));
+  // Wrapped for any offset: the wall rule reaches |cot θ| cells, which can exceed a small grid.
+  const wrap = (/** @type {number} */ v, /** @type {number} */ n) => ((v % n) + n) % n;
+  return wrap(x + dx, nx) + nx * (wrap(y + dy, ny) + ny * wrap(z + dz, nz));
 }
 
 /**
@@ -76,7 +81,7 @@ function densityAndForce(f, dims, options) {
   const eta = new Float64Array(cells);
   if (phase) {
     const psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
-    if (solid) wallPsi(psi, dims, solid);
+    if (solid) wallPsi(psi, rho, dims, solid, options.contactAngle ?? 90, phase);
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
@@ -110,29 +115,82 @@ function densityAndForce(f, dims, options) {
 }
 
 /**
- * Give each solid cell the mean psi of its fluid face neighbours, or failing those of its fluid
- * diagonal neighbours, or 0: on a flat wall, the fluid mirrored across it, so the interface meets
- * the wall at 90° (Ding & Spelt 2007's geometric condition at θ = 90°).
+ * Give each solid cell its psi by the geometric wetting condition with characteristic lines
+ * (src/physics/wetting.js; Li, Yu & Luo 2019, Eq. 11), as wall_psi in src/sim/wetting.wgsl, worked
+ * out separately here: for each fluid face neighbour, the density in its layer |cot θ| cells
+ * either way along the density's gradient along the wall (central differences, one-sided next to
+ * a solid cell), interpolated bilinearly with solid cells counting as the neighbour's density; the
+ * larger below 90°, the smaller above; psi of that, averaged over the fluid faces. Failing those,
+ * the mean psi of the fluid edge neighbours, or 0.
  * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
+ * @param {Float64Array} rho every cell's density
  * @param {Dims} dims @param {ArrayLike<number>} solid
+ * @param {number | ArrayLike<number>} angle degrees, for every cell or one a cell
+ * @param {import("../physics/pseudopotential.js").Phase} phase
  */
-function wallPsi(psi, dims, solid) {
+function wallPsi(psi, rho, dims, solid, angle, phase) {
   const cells = dims.nx * dims.ny * dims.nz;
+  /** @param {number} n @param {number[]} d @returns {number} */
+  const at = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
+  // psi is read from fluid cells only, so filling in solid cells in turn changes nothing.
   for (let n = 0; n < cells; n++) {
     if (!solid[n]) continue;
-    let face = 0, faces = 0, edge = 0, edges = 0;
-    for (let i = 1; i < Q; i++) {
-      const m = shifted(dims, n, ...C[i]);
-      if (solid[m]) continue;
-      if (C[i].filter((v) => v !== 0).length === 1) {
-        face += psi[m];
+    const cot = wettingSlope(typeof angle === "number" ? angle : angle[n]);
+    let face = 0, faces = 0;
+    for (let k = 0; k < 3; k++) {
+      for (const side of [-1, 1]) {
+        const normal = [0, 0, 0];
+        normal[k] = side;
+        const f = at(n, normal);
+        if (solid[f]) continue;
+        const rhoF = rho[f];
+        /** @param {number} m @returns {number} */
+        const fluidRho = (m) => (solid[m] ? rhoF : rho[m]);
+        // The wall's two axes, as unit offsets.
+        const axes = [0, 1, 2].filter((a) => a !== k).map((a) => {
+          const e = [0, 0, 0];
+          e[a] = 1;
+          return e;
+        });
+        const gradient = axes.map((e) => {
+          const plus = at(f, e), minus = at(f, e.map((v) => -v));
+          const both = !solid[plus] && !solid[minus];
+          return (fluidRho(plus) - fluidRho(minus)) * (both ? 0.5 : 1);
+        });
+        const size = Math.hypot(gradient[0], gradient[1]);
+        let rhoWall = rhoF;
+        if (cot !== 0 && size > 0) {
+          /** @param {number} sign @returns {number} the layer's density, sign · |cot θ| along */
+          const sample = (sign) => {
+            const u = sign * Math.abs(cot) * gradient[0] / size;
+            const v = sign * Math.abs(cot) * gradient[1] / size;
+            const i = Math.floor(u), j = Math.floor(v), tu = u - i, tv = v - j;
+            /** @param {number} p @param {number} q */
+            const corner = (p, q) =>
+              fluidRho(at(f, [0, 1, 2].map((a) => (i + p) * axes[0][a] + (j + q) * axes[1][a])));
+            return (1 - tv) * ((1 - tu) * corner(0, 0) + tu * corner(1, 0)) +
+              tv * ((1 - tu) * corner(0, 1) + tu * corner(1, 1));
+          };
+          const up = sample(1), down = sample(-1);
+          rhoWall = cot > 0 ? Math.max(up, down) : Math.min(up, down);
+        }
+        face += psiOf(rhoWall, phase);
         faces++;
-      } else {
-        edge += psi[m];
-        edges++;
       }
     }
-    psi[n] = faces ? face / faces : edges ? edge / edges : 0;
+    if (faces) {
+      psi[n] = face / faces;
+      continue;
+    }
+    let edge = 0, edges = 0;
+    for (let i = 1; i < Q; i++) {
+      if (C[i].filter((v) => v !== 0).length !== 2) continue;
+      const m = at(n, [...C[i]]);
+      if (solid[m]) continue;
+      edge += psi[m];
+      edges++;
+    }
+    psi[n] = edges ? edge / edges : 0;
   }
 }
 

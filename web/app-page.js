@@ -1,10 +1,17 @@
 // The app page's controls. Everything it does is a command in src/commands/.
 
-import { resetDroplet, startDroplet, stepDroplet } from "../src/commands/droplet.js";
+import {
+  endDroplet,
+  FLOOR_ANGLES,
+  resetDroplet,
+  startDroplet,
+  stepDroplet,
+} from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
 import {
   createView,
   drawView,
+  endView,
   orbitView,
   setViewMode,
   VIEW_MODES,
@@ -18,6 +25,15 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 const TURN_PER_PIXEL = 0.006;
 /** The canvas is drawn at the screen's own pixels, up to this many per CSS pixel. */
 const MAX_PIXEL_RATIO = 2;
+
+/** The scenes the page offers: the floating droplet, and one on a floor at each angle. */
+const SCENES = [
+  { name: "Floating droplet", options: {} },
+  ...FLOOR_ANGLES.map((angle) => ({
+    name: `On a floor at ${angle}°`,
+    options: { contactAngle: angle },
+  })),
+];
 
 /** @param {string} text @param {boolean} [error] */
 function readout(text, error = false) {
@@ -39,8 +55,8 @@ async function main() {
   context.configure({ device: gpu.device, format, alphaMode: "opaque" });
 
   readout("Starting the simulation…");
-  const scene = await startDroplet(gpu);
-  const view = await createView(scene, format);
+  let scene = await startDroplet(gpu);
+  let view = await createView(scene, format);
 
   // Called every frame: the page's size and the screen's pixel ratio (a window dragged to
   // another display) can both change, and setting a canvas's size clears it.
@@ -51,11 +67,36 @@ async function main() {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
   };
-  byId("box-size").textContent = String(scene.lattice.dims.nx);
+  const showBox = () => {
+    const { nx, ny, nz } = scene.lattice.dims;
+    byId("box-size").textContent = `${nx} × ${ny} × ${nz}`;
+  };
+  showBox();
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
   mode.oninput = () => setViewMode(view, mode.value);
+
+  // A new scene is started between frames, by the loop below, never while one is being drawn.
+  const choice = /** @type {HTMLSelectElement} */ (byId("scene"));
+  SCENES.forEach((s, k) => choice.append(new Option(s.name, String(k))));
+  let shown = "0";
+  const switchScene = async () => {
+    shown = choice.value;
+    readout("Starting the simulation…");
+    // Reset would reach the old scene, destroyed below, until the new one is in place.
+    reset.disabled = true;
+    endView(view);
+    endDroplet(scene);
+    scene = await startDroplet(gpu, SCENES[Number(shown)].options);
+    view = await createView(scene, format);
+    setViewMode(view, mode.value);
+    showBox();
+    reset.disabled = false;
+    countedFrom = performance.now();
+    countedSteps = 0;
+    rate = null;
+  };
 
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
   steps.oninput = () => byId("steps-value").textContent = steps.value;
@@ -76,7 +117,7 @@ async function main() {
   };
   const reset = /** @type {HTMLButtonElement} */ (byId("reset"));
   reset.onclick = () => resetDroplet(scene);
-  pause.disabled = reset.disabled = false;
+  pause.disabled = reset.disabled = choice.disabled = false;
 
   /** @type {{ x: number, y: number } | null} */
   let dragFrom = null;
@@ -106,6 +147,7 @@ async function main() {
   }, { passive: false });
 
   for (;;) {
+    if (choice.value !== shown) await switchScene();
     fit();
     if (running) {
       const count = Number(steps.value);

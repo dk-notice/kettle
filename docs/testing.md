@@ -28,13 +28,14 @@ The full log is `build/test.log`.
   with both forces (the pseudopotential, with its consistency term, and an external field at half
   scale), with its bulk, third and fourth rates set apart from 1; BGK with walls, and cascaded
   with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
-  corners). With a force, the flow field matches too. The
+  corners) at a different contact angle on each (30°, 135°, 60°). With a force, the flow field
+  matches too. The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
   without the force, and both keep mass in a closed box with walls, gravity and the force. Runs
   only in Deno's WebGPU: Chrome's shader compiler was checked by hand, once each in steps 1a, 1b,
-  2a, 3a and 5a. Not checked: speed, or grids larger than 24×20×16. That
+  2a, 3a, 5a and 5b. Not checked: speed, or grids larger than 24×20×16. That
   the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
@@ -59,8 +60,9 @@ The full log is `build/test.log`.
   radius. Light bends into the sphere as Snell's law says: the thickness view's path through
   it is within 0.2 cells of the exact one, and the glass view draws colors on one flat
   backdrop. The droplet scene, through its commands, is drawn stretched at the start and round
-  after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). The
-  orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
+  after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
+  floor at the app's three angles, the droplet covers more floor and stands lower the smaller
+  the angle, after 3,000 steps. The orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the studio's light and the tone mapping
   are judged by eye), the page's controls and frame loop (both by hand in the browser, step 4a), or
   Chrome's shader compiler beyond that hand check.
@@ -71,8 +73,9 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about six and a half minutes on the M4 Max
-  (the static droplet takes six of them; the step 5a suites a few seconds each).
+- **Physics validation:** `scripts/test.sh validation`, about thirteen minutes on the M4 Max
+  (the static droplet takes about six and a half, the contact angle about seven; the step 5a
+  suites a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -106,13 +109,21 @@ The full log is `build/test.log`.
     between two bounce-back walls, 32 cells apart; the profile within 1% (relative L2,
     *proposed*) of the exact parabola at ν = 0.1, with the rates all 1 and with Fei et al.
     2020's. Reported without a mark: ν from 1/6 to 0.01, and where the wall lands. Not checked:
-    walls next to two phases (step 5b), walls off the grid's axes (none planned).
+    walls next to two phases (the contact angle's), walls off the grid's axes (none planned).
   - **Hydrostatic pool** (`tests/validation/hydrostatic_test.js`): a liquid pool under its vapor
     between a floor and a ceiling at 0.86 Tc, with gravity as buoyancy; the fitted dp/dz of
     p_EOS(ρ) within 1% (*proposed*) of −(ρ − ρ̄)g in the liquid and in the vapor, at
     g = 3×10⁻⁵, with the column at rest (gradients changing by less than 10⁻³ over the last
     20,000 steps, no speed above 10⁻⁴). Reported without a mark: g = 1×10⁻⁵, and 6×10⁻⁵, where the vapor under the
     ceiling condenses and the run fails. Not checked: a column as tall as the kettle's (step 8).
+  - **Contact angle** (`tests/validation/contact_angle_test.js`): droplets on a floor at 0.86 Tc,
+    no gravity, each started 15° from its angle towards 90°; the angle read from a sphere fitted
+    to the upper surface. The settled angle within 3° (*proposed*) of the one asked for at 45°
+    and 90° on a droplet with the volume of a sphere of radius 24, and at 135° on one of radius
+    48 (owner OK'd, 2026-12-17), each no longer changing (by less than 0.2° over the last 2,000
+    steps). Reported without a mark: 30°, 60°, 120°, 135° and 150° on the small droplet, 150° on
+    the large one. Not checked: edges and corners where walls meet, gravity, moving contact lines
+    and hysteresis (step 5c), other temperatures.
 
 
 ## Removed with the owner's OK
@@ -128,5 +139,6 @@ One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2
 
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
+- `the ${scheme} kernel, cascaded, with the force, gravity and walls matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps`: the walls now carry contact angles (2026-12-17)
 - `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force` -> `both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force`: now covers the cascaded collision too (2026-12-17)
 - `the server sends the page, its scripts and the shaders` -> `the server sends the page, its scripts, the shaders and the studio photograph`: now covers the photograph too (2026-12-17)

@@ -2,8 +2,8 @@
 // without the pseudopotential force, gravity, an external force field and walls. collide_stream.js writes in
 // front of this file: `Pop` (the stored type, f32 or f16), WORKGROUP, the Cell helpers from
 // cell.wgsl, and the per-direction functions from unrolled.js (gather_two_buffer,
-// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, wall_psi, and `relax`:
-// BGK or cascaded, chosen when the source is written).
+// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, and `relax`: BGK or
+// cascaded, chosen when the source is written), and wetting.wgsl's wall_psi after it.
 //
 // Populations are stored direction by direction: index i * cells + n, n = x + nx * (y + ny * z),
 // so neighbouring threads read neighbouring addresses.
@@ -11,7 +11,8 @@
 // With the force on, a step is two dispatches: a density pass writes psi for every cell from its
 // post-stream populations, then the collide-and-stream pass reads the neighbours' psi. The force
 // needs the neighbours' density after streaming, which no single pass has. With walls as well, a
-// third pass between them gives the solid cells next to fluid a psi of their own (wall_psi).
+// third pass between them gives the solid cells next to fluid a psi of their own (wall_psi), which
+// sets the contact angle.
 //
 // Walls: each cell reads its wall mask (src/sim/walls.js), which says which neighbours are solid.
 // Solid cells don't collide; populations sent into them come back the opposite way (halfway
@@ -58,6 +59,12 @@ struct Params {
 // Wall mask per cell (src/sim/walls.js): bit i, the neighbour in direction i is solid; bit 31,
 // the cell is.
 @group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
+// cot θ per cell, for the contact angle θ a solid cell gives the interface (wall_psi); read in
+// solid cells only.
+@group(0) @binding(9) var<storage, read> wall_cot: array<f32>;
+// The density of each fluid cell, written by the density pass for the wall pass (wetting.wgsl)
+// when there are walls.
+@group(0) @binding(10) var<storage, read_write> wall_rho: array<f32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
@@ -160,7 +167,8 @@ fn esoteric_pull(
   store_esoteric(c, f);
 }
 
-// The density passes: psi of each cell's post-stream density, for the force in the next pass.
+// The density passes: psi of each cell's post-stream density, for the force in the next pass; with
+// walls, also the density itself, for the wall pass.
 @compute @workgroup_size(WORKGROUP)
 fn two_buffer_density(
   @builtin(global_invocation_id) gid: vec3u,
@@ -174,7 +182,11 @@ fn two_buffer_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(gather_two_buffer(c, walls)).x);
+  let rho = moments(gather_two_buffer(c, walls)).x;
+  psi_out[c.n] = psi_of(rho);
+  if (WALLS) {
+    wall_rho[c.n] = rho;
+  }
 }
 
 @compute @workgroup_size(WORKGROUP)
@@ -190,11 +202,16 @@ fn esoteric_pull_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(load_esoteric(c, walls)).x);
+  let rho = moments(load_esoteric(c, walls)).x;
+  psi_out[c.n] = psi_of(rho);
+  if (WALLS) {
+    wall_rho[c.n] = rho;
+  }
 }
 
 // The wall pass, after either density pass: each solid cell takes a psi from its fluid neighbours
-// (wall_psi), so the force on the fluid next to it sees a wall at 90°. Fluid cells only read here.
+// (wall_psi), so the force on the fluid next to it sees a wall at the cell's contact angle. Fluid
+// cells only read here.
 @compute @workgroup_size(WORKGROUP)
 fn wall_psi_pass(
   @builtin(global_invocation_id) gid: vec3u,

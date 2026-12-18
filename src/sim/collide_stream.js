@@ -7,6 +7,7 @@
 import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
 import { G, pressureConstants } from "../physics/pseudopotential.js";
+import { wettingSlope } from "../physics/wetting.js";
 import { readBytes } from "./readback.js";
 import {
   esotericPull,
@@ -16,7 +17,7 @@ import {
   relaxCascaded,
   relaxFlow,
   storeTwoBuffer,
-  wallPsi,
+  wallDirections,
 } from "./unrolled.js";
 import { SELF_SOLID, wallMask } from "./walls.js";
 
@@ -58,7 +59,10 @@ const MAX_GROUPS_PER_DIMENSION = 65535;
  *   -(rho - rho_mean) g, with rho_mean the mean density of the fluid cells when the state was
  *   uploaded; leave out for none
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid, 0 where it is fluid; leave out
- *   for no walls. Walls are halfway bounce-back, and at 90° to a liquid-vapor interface.
+ *   for no walls. Walls are halfway bounce-back.
+ * @property {number | ArrayLike<number>} [contactAngle] the angle, in degrees, at which a
+ *   liquid-vapor interface meets the walls: one for every wall, or one a cell (read in solid
+ *   cells); 90 unless given. Needs `solid` and `phase`.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -80,9 +84,9 @@ async function shaderSource(precision, collision) {
     moments(C),
     collision === "cascaded" ? relaxCascaded(C) : relaxFlow(C, W),
     interaction(C, W),
-    wallPsi(C),
+    wallDirections(C),
   ].join("\n\n");
-  return prelude + "\n\n" + await wgsl("collide_stream.wgsl");
+  return [prelude, await wgsl("collide_stream.wgsl"), await wgsl("wetting.wgsl")].join("\n\n");
 }
 
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
@@ -139,6 +143,20 @@ function memoryIndex(scheme, dims, steps, n, i, mask) {
   return (even ? first : i) * cells + neighbour(dims, n, first);
 }
 
+/**
+ * cot θ for every cell, from one contact angle or one a cell (wetting.js); read in solid cells
+ * only, so fluid cells' entries are left 0 and their angles unchecked.
+ * @param {ArrayLike<number>} solid @param {number | ArrayLike<number>} angle degrees
+ * @returns {Float32Array<ArrayBuffer>}
+ */
+function wallSlopes(solid, angle) {
+  if (typeof angle === "number") return new Float32Array(solid.length).fill(wettingSlope(angle));
+  if (angle.length !== solid.length) throw new Error("the contact angle needs one value a cell");
+  const slopes = new Float32Array(solid.length);
+  for (let n = 0; n < solid.length; n++) if (solid[n]) slopes[n] = wettingSlope(angle[n]);
+  return slopes;
+}
+
 /** @param {number} bytes @returns {number} rounded up to WebGPU's 4-byte copy alignment */
 const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
 
@@ -150,8 +168,16 @@ const aligned = (bytes) => Math.ceil(bytes / 4) * 4;
  * @param {CollideStreamOptions} options
  */
 export async function createCollideStream(device, dims, scheme, options) {
-  const { omega, phase, external, gravity, solid, precision = "f32", collision = "cascaded" } =
-    options;
+  const {
+    omega,
+    phase,
+    external,
+    gravity,
+    solid,
+    contactAngle = 90,
+    precision = "f32",
+    collision = "cascaded",
+  } = options;
   const rates = ratesFor(omega, options.rates);
   const forced = phase !== undefined;
   // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
@@ -173,6 +199,14 @@ export async function createCollideStream(device, dims, scheme, options) {
   const mask = solid ? wallMask(dims, solid) : null;
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
+  // cot θ a cell for the wall pass; only solid cells' entries are read.
+  const wallCot = storage(mask && forced ? cells * 4 : 4);
+  // The density of the fluid cells, from the density pass to the wall pass.
+  const wallRho = storage(mask && forced ? cells * 4 : 4);
+  if (solid && forced) device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, contactAngle));
+  else if (options.contactAngle !== undefined) {
+    throw new Error("a contact angle needs walls and the pseudopotential force");
+  }
   /** @param {number} n @returns {boolean} */
   const isSolid = (n) => mask !== null && (mask[n] & SELF_SOLID) !== 0;
   if (external) {
@@ -249,6 +283,9 @@ export async function createCollideStream(device, dims, scheme, options) {
         resource: { buffer: /** @type {GPUBuffer} */ (buffer) },
       })),
     });
+  // The density pass names wall_rho whether or not it writes it (WALLS), so it is always bound.
+  /** @type {Array<[number, GPUBuffer]>} */
+  const wallRhoEntry = [[10, wallRho]];
   /** Per step parity: the pipelines and bind groups of one step, in dispatch order. */
   const stepPasses = [0, 1].map((parity) => {
     const pick = (/** @type {GPUComputePipeline[]} */ pipes) => pipes[esoteric ? parity : 0];
@@ -261,12 +298,15 @@ export async function createCollideStream(device, dims, scheme, options) {
         bindGroup(
           pipe,
           esoteric
-            ? [[3, lattices[0]], [5, psi], [8, walls]]
-            : [[1, lattices[parity]], [5, psi], [8, walls]],
+            ? [[3, lattices[0]], [5, psi], [8, walls], ...wallRhoEntry]
+            : [[1, lattices[parity]], [5, psi], [8, walls], ...wallRhoEntry],
         ),
       ]);
       if (wallPipeline) {
-        passes.push([wallPipeline, bindGroup(wallPipeline, [[5, psi], [8, walls]])]);
+        passes.push([
+          wallPipeline,
+          bindGroup(wallPipeline, [[5, psi], [8, walls], [9, wallCot], [10, wallRho]]),
+        ]);
       }
     }
     const pipe = pick(collidePipelines);
@@ -309,7 +349,8 @@ export async function createCollideStream(device, dims, scheme, options) {
     cells,
     /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
     bytes: latticeBytes * lattices.length + (forced ? psi.size : 0) + (anyForce ? flow.size : 0) +
-      (external ? externalField.size : 0) + (mask ? walls.size : 0),
+      (external ? externalField.size : 0) + (mask ? walls.size : 0) +
+      (mask && forced ? wallCot.size + wallRho.size : 0),
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
      * temperature update to read; null without a force, which writes none. */
     flow: anyForce ? flow : null,
@@ -411,7 +452,9 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     destroy() {
-      for (const buffer of [...lattices, psi, flow, externalField, walls, params]) {
+      for (
+        const buffer of [...lattices, psi, flow, externalField, walls, wallCot, wallRho, params]
+      ) {
         buffer.destroy();
       }
     },

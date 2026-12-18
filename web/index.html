@@ -63,13 +63,17 @@
   <body>
     <h1>Kettle</h1>
     <p
-      class="note">A droplet of liquid in its own vapor, simulated live on your GPU. It starts stretched
-and surface tension pulls it round. The fluid is a model fluid, not water: its liquid is about 17
-times denser than its vapor and as thick as glycerin. There is no gravity, wall or heat yet.</p>
+      class="note">A droplet of liquid in its own vapor, simulated live on your GPU. Floating, it starts
+stretched and surface tension pulls it round. On a floor, it spreads or beads up until its surface
+meets the floor at the contact angle chosen: 45° wets the floor like water on clean glass, 135°
+shuns it like water on wax. The floor itself isn't drawn yet. The fluid is a model fluid, not
+water: its liquid is about 17 times denser than its vapor and as thick as glycerin. There is no
+gravity or heat yet.</p>
 
     <canvas id="view"></canvas>
 
     <div id="controls">
+      <label>Scene <select id="scene" disabled></select></label>
       <button id="reset" disabled>Reset</button>
       <button id="pause" disabled>Pause</button>
       <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
@@ -79,8 +83,8 @@ times denser than its vapor and as thick as glycerin. There is no gravity, wall 
     </div>
 
     <p
-      class="note">Drag to turn the view; scroll to zoom. The outline is the simulated box, <span id="box-size">96</span> cells
-along each edge; fluid leaving one face comes back in at the opposite one. The liquid is drawn as
+      class="note">Drag to turn the view; scroll to zoom. The outline is the simulated box, <span id="box-size">96 × 96 × 96</span> cells;
+fluid leaving one face comes back in at the opposite one, except through the floor. The liquid is drawn as
 clear glass lit by a photograph of a studio; the glass look is not the model fluid's own: it bends light as
 water does and has a faint tint chosen by eye. The other views are for checking: the surface plainly lit (shaded), its
 direction (normals), its distance from the camera (depth) and how far light travels inside the

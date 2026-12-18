@@ -223,9 +223,10 @@ the operating viscosity.
 
 ## Not covered here
 
-- Walls next to two phases (the contact angle) are step 5b's.
+- Walls next to two phases: the [contact angle](contact-angle.md) page.
 - Walls that aren't flat or aren't along the grid's axes: the column is square
-  (\`docs/plan.md\`, step 5b), so every wall is flat and axis-aligned.
+  ([walls and gravity](../features/walls-and-gravity.md), "Decisions"), so every wall is flat
+  and axis-aligned.
 `;
 
   const shown = runs.find((r) => r.nu === NU_MARKED && r.third === 1.2) ?? marked[0];

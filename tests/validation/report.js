@@ -20,6 +20,7 @@ const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
  * @property {Series[]} series
  * @property {boolean} [logX] logarithmic x axis
  * @property {boolean} [logY] logarithmic y axis
+ * @property {boolean} [sameScale] one unit as long on both axes, for shapes (linear axes only)
  */
 
 // Two colours that stay apart for colour-blind readers and in print: simulation and theory.
@@ -68,7 +69,9 @@ function tickLabel(v) {
  * @param {Chart} chart
  * @returns {string}
  */
-export function svgChart({ title, xLabel, yLabel, series, logX = false, logY = false }) {
+export function svgChart(
+  { title, xLabel, yLabel, series, logX = false, logY = false, sameScale = false },
+) {
   const all = series.flatMap((s) => s.points);
   // A log axis can't show zero or less; refuse rather than loop forever looking for its ticks.
   if (all.some(([x, y]) => (logX && !(x > 0)) || (logY && !(y > 0)))) {
@@ -84,8 +87,16 @@ export function svgChart({ title, xLabel, yLabel, series, logX = false, logY = f
     const pad = (hi - lo) * 0.05;
     return [lo - pad, hi + pad];
   };
-  const [x0, x1] = range(xs, logX), [y0, y1] = range(ys, logY);
+  let [x0, x1] = range(xs, logX), [y0, y1] = range(ys, logY);
   const plotW = WIDTH - MARGIN.left - MARGIN.right, plotH = HEIGHT - MARGIN.top - MARGIN.bottom;
+  if (sameScale) {
+    if (logX || logY) throw new Error(`chart "${title}": same scale needs linear axes`);
+    // Widen the axis with fewer units a pixel, about its middle, to match the other.
+    const perPixel = Math.max((x1 - x0) / plotW, (y1 - y0) / plotH);
+    const xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+    [x0, x1] = [xm - perPixel * plotW / 2, xm + perPixel * plotW / 2];
+    [y0, y1] = [ym - perPixel * plotH / 2, ym + perPixel * plotH / 2];
+  }
   /** @param {number} v @param {number} lo @param {number} hi @param {boolean} log */
   const frac = (v, lo, hi, log) =>
     log ? Math.log(v / lo) / Math.log(hi / lo) : (v - lo) / (hi - lo);

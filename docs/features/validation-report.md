@@ -8,14 +8,15 @@ Markdown pages with charts in [docs/validation/](../validation/README.md). Each 
 settings, the measured numbers against theory, the pass marks and whether each passed.
 
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
-flow, the equation of state, the flat slab and the static droplet.
+flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
+pool and the contact angle.
 
 ## How to use it
 
 - `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. All four take about six and a half minutes on the M4 Max,
-  nearly all of it the static droplet's (its 160³ boxes run at 2 ms a step); the other three take
-  about 11 seconds.
+  validation/one_phase_flow` runs one. All of them take about thirteen minutes on the M4 Max,
+  nearly all of it the static droplet's (about six and a half: its 160³ boxes run at 2 ms a step)
+  and the contact angle's (about seven); the others take seconds each.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows
   what failed.
 - The report is committed with the step that changed the physics; its numbers also go in that
@@ -28,7 +29,7 @@ flow, the equation of state, the flat slab and the static droplet.
   sampled amplitudes, a profile compared point by point.
 - **Pages and charts** come from `tests/validation/report.js`: `writeReport` writes a page and its
   charts to `docs/validation/`, `svgChart` draws a line or dot chart as SVG (linear or log axes,
-  a legend), and `table` makes a Markdown table. No charting library: the project has no
+  a legend, or the same scale on both axes for a shape), and `table` makes a Markdown table. No charting library: the project has no
   dependencies.
 - **Writing is fenced:** `scripts/test.sh` gives Deno permission to write to `docs/validation/`
   only, and only when it runs the validation suites. The fast suite can read but not write.
@@ -42,6 +43,9 @@ flow, the equation of state, the flat slab and the static droplet.
 - `tests/validation/equation_of_state_test.js`: the coexistence curve
 - `tests/validation/flat_slab_test.js`: a slab of liquid in its vapor against that curve
 - `tests/validation/static_droplet_test.js`: a droplet at rest in its vapor
+- `tests/validation/poiseuille_test.js`: flow between two walls
+- `tests/validation/hydrostatic_test.js`: a still pool under gravity
+- `tests/validation/contact_angle_test.js`: droplets on a floor at set contact angles
 - `docs/validation/`: the report (written by the suites)
 
 ## Known limits
