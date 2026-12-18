@@ -4,10 +4,10 @@
 // droplet settles at against the angle asked for (docs/plan.md, step 5b). Writes
 // docs/validation/contact-angle.md for the engineer reviewing the physics.
 //
-// Every droplet starts as a spherical cap of the same volume at an angle 15° from the one asked
-// for, towards 90° (the 90° droplet at 75°), so it must spread or bead up to reach it. Not
-// further: a droplet started as a hemisphere on a 135° floor beaded up so hard that it jumped off
-// (tried, step 5b). No gravity, which would flatten the cap and hold a jumping droplet down. The angle is read from a
+// Every droplet starts as a spherical cap at an angle 15° from the one asked for, towards 90° (the
+// 90° droplet at 75°), so it must spread or bead up to reach it. Not further: a droplet started
+// as a hemisphere on a 135° floor beaded up so hard that it jumped off (tried, step 5b). No
+// gravity, which would flatten the cap and hold a jumping droplet down. The angle is read from a
 // sphere fitted to the droplet's upper surface, where the density crosses the mean of the two
 // phases', leaving out the cells nearest the wall, where the wall's own density shapes the
 // interface: the spherical-cap fit of research/validation.md, θ = 2 atan(2H/L) with H the cap's
@@ -16,11 +16,18 @@
 // Settings as the other two-phase suites: 0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2,
 // σ = SIGMA (Fei et al. 2020's, with this project's σ).
 //
-// Pass mark is *proposed* (step 5b; listed in docs/testing.md until the engineer approves it): the
-// settled angle within 3° of the one asked for, at 45°, 90° and 135°. Four more angles are
-// reported without a mark.
+// Two droplet sizes. The small one, with the volume of a sphere of radius 24, runs at seven angles
+// from 30° to 150°. Its footprint shrinks as the angle grows, to about 25 cells across at 135°,
+// where the angle comes out about 5° too steep; at twice the size the error is under 2° (step 5b),
+// so the large one, of radius 48, runs at 135° and 150°. It can't run at small angles: at 30° it
+// would spread about 200 cells wide.
 //
-// Takes about two minutes: seven droplets of 30,000 steps on a 160 × 160 × 80 grid.
+// Pass mark is *proposed* (step 5b; listed in docs/testing.md until the engineer approves it): the
+// settled angle within 3° of the one asked for, at 45° and 90° on the small droplet and 135° on
+// the large one (recommended, owner OK'd, 2026-12-17). The other runs are reported without a mark.
+//
+// Takes about seven minutes: seven small droplets of 30,000 steps on a 160 × 160 × 80 grid, and two
+// large ones of 60,000 steps on 128 × 128 × 144.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -34,29 +41,44 @@ import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { table, writeReport } from "./report.js";
 
-/** Proposed pass mark (docs/plan.md, step 5b), in degrees, at the marked angles. */
+/** Proposed pass mark (docs/plan.md, step 5b), in degrees, at the marked runs. */
 const PASS_MARK = 3;
-const MARKED = [45, 90, 135];
-const ANGLES = [30, 45, 60, 90, 120, 135, 150];
 
 const NU = 0.1;
 const RATES = { bulk: 0.8, third: 1.2, fourth: 1.2 };
 const T = 0.86 * criticalPoint(PAPERS_FLUID).Tc;
 const MAXWELL = coexistence(T, PAPERS_FLUID);
 const MID = 0.5 * (MAXWELL.rhoL + MAXWELL.rhoV);
-/** The grid wraps round along x and y; the floor is the bottom two layers. Two, so the floor's
- * underside, which the grid wraps round to the top of the box, is a different solid cell from
- * the one under the droplet. */
-const NX = 160, NY = 160, NZ = 80, FLOOR = 2;
+/** The floor is the bottom two layers of the grid. Two, so the floor's underside, which the grid
+ * wraps round to the top of the box, is a different solid cell from the one under the droplet. */
+const FLOOR = 2;
 /** The wall lies halfway between the last solid layer and the first fluid one. */
 const WALL = FLOOR - 0.5;
-/** Every droplet has the volume of a sphere of this radius, which holds its mass in a box this
- * size (a sphere of 20 does in 96³: docs/validation/static-droplet.md). */
-const VOLUME_RADIUS = 24;
+/**
+ * A droplet size and its box, which wraps round along x and y. The droplet has the volume of a
+ * sphere of radius `volumeRadius`; the small one holds its mass in its box (a sphere of 20 does
+ * in 96³: docs/validation/static-droplet.md). The large one is about twice as wide and tall at
+ * 135° and 150°, and takes about twice as long to settle.
+ * @typedef {{ name: string, nx: number, ny: number, nz: number, volumeRadius: number,
+ *   steps: number }} Size
+ */
+/** @type {Size} */
+const SMALL = { name: "small", nx: 160, ny: 160, nz: 80, volumeRadius: 24, steps: 30000 };
+/** @type {Size} */
+const LARGE = { name: "large", nx: 128, ny: 128, nz: 144, volumeRadius: 48, steps: 60000 };
+/** Every run: the angle asked for, the size, and whether the pass mark applies. */
+const RUNS = [
+  ...[30, 45, 60, 90, 120, 135, 150].map((target) => ({
+    target,
+    size: SMALL,
+    marked: target === 45 || target === 90,
+  })),
+  { target: 135, size: LARGE, marked: true },
+  { target: 150, size: LARGE, marked: false },
+];
 /** How far from the angle asked for each droplet starts, towards 90°, in degrees. */
 const START_OFFSET = 15;
 const START_WIDTH = 5;
-const STEPS = 30000;
 const LOOK_EVERY = 2000;
 /** Settled: the angle changes by less than this over the last LOOK_EVERY steps. */
 const SETTLED = 0.2;
@@ -123,10 +145,11 @@ function fitSphere(points) {
 
 /**
  * Measure the droplet from the flow field, vec4f(u, rho) a cell.
- * @param {Float32Array} flow
+ * @param {Float32Array} flow @param {Size} box
  * @returns {Look | null} null if the run blew up or the droplet is gone
  */
-function measure(flow) {
+function measure(flow, box) {
+  const { nx: NX, ny: NY, nz: NZ } = box;
   const rhoAt = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) =>
     flow[4 * (x + NX * (y + NY * z)) + 3];
   let mass = 0, maxSpeed = 0;
@@ -169,10 +192,11 @@ function measure(flow) {
 /**
  * The droplet's outline in the slice through its middle (y = NY / 2): where the density crosses
  * MID along each row out from the middle, and down each column from the top.
- * @param {Float32Array} flow
+ * @param {Float32Array} flow @param {Size} box
  * @returns {Array<[number, number]>} [x, z], with x measured from the middle
  */
-function outline(flow) {
+function outline(flow, box) {
+  const { nx: NX, ny: NY, nz: NZ } = box;
   const y = NY / 2, cx = NX / 2;
   const rhoAt = (/** @type {number} */ x, /** @type {number} */ z) =>
     flow[4 * (x + NX * (y + NY * z)) + 3];
@@ -205,6 +229,8 @@ function outline(flow) {
 /**
  * @typedef {object} Run
  * @property {number} target the angle asked for, degrees
+ * @property {Size} size
+ * @property {boolean} marked whether the pass mark applies
  * @property {Look | null} end the droplet at the end; null if the run blew up
  * @property {number} change how much the angle moved over the last LOOK_EVERY steps, degrees
  * @property {Array<[number, number]>} history [step, angle] at each look
@@ -220,17 +246,19 @@ const startAngle = (target) => target + (target < 90 ? START_OFFSET : -START_OFF
 
 /**
  * Start a cap on the floor and run it with walls at the given angle.
- * @param {GPUDevice} device @param {number} target degrees
+ * @param {GPUDevice} device
+ * @param {{ target: number, size: Size, marked: boolean }} run target in degrees
  * @returns {Promise<Run>}
  */
-async function runDroplet(device, target) {
+async function runDroplet(device, { target, size, marked }) {
+  const { nx: NX, ny: NY, nz: NZ } = size;
   const dims = { nx: NX, ny: NY, nz: NZ };
   const cells = NX * NY * NZ;
   const solid = new Uint8Array(cells);
   solid.fill(1, 0, NX * NY * FLOOR);
   const rest = cascadedEquilibrium(1, 0, 0, 0);
   const start = new Float32Array(cells * Q);
-  const cap = sphericalCap(VOLUME_RADIUS, startAngle(target));
+  const cap = sphericalCap(size.volumeRadius, startAngle(target));
   for (let z = FLOOR; z < NZ; z++) {
     for (let y = 0; y < NY; y++) {
       for (let x = 0; x < NX; x++) {
@@ -257,14 +285,14 @@ async function runDroplet(device, target) {
   const history = [];
   /** @type {Float32Array} */
   let flow = new Float32Array(0);
-  while (lattice.steps < STEPS) {
+  while (lattice.steps < size.steps) {
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass();
     lattice.encode(pass, LOOK_EVERY);
     pass.end();
     device.queue.submit([encoder.finish()]);
     flow = await readFloats(device, lattice.flow);
-    const look = measure(flow);
+    const look = measure(flow, size);
     seen.push(look);
     if (!look) break;
     history.push([lattice.steps, look.angle]);
@@ -273,10 +301,12 @@ async function runDroplet(device, target) {
   const end = seen.at(-1) ?? null, before = seen.at(-2), first = seen[0];
   return {
     target,
+    size,
+    marked,
     end,
     change: end && before ? Math.abs(end.angle - before.angle) : NaN,
     history,
-    shape: end ? outline(flow) : [],
+    shape: end ? outline(flow, size) : [],
     massChange: end && first ? end.mass / first.mass - 1 : NaN,
   };
 }
@@ -289,84 +319,123 @@ const sci = (x) => {
   return `${m}×10${superscript.join("")}`;
 };
 
-Deno.test("contact angle: droplets on a floor settle within the mark of the angle asked for at 45°, 90° and 135°", async () => {
+/** @param {Run} r @returns {string} */
+const label = (r) => `${r.target}°, ${r.size.name}`;
+
+Deno.test("contact angle: droplets on a floor settle within the mark of the angle asked for at 45° and 90°, and 135° on a larger droplet", async () => {
   const { device } = await openGpu();
   /** @type {Run[]} */
   const runs = [];
-  for (const angle of ANGLES) runs.push(await runDroplet(device, angle));
+  for (const run of RUNS) runs.push(await runDroplet(device, run));
   device.destroy();
 
-  const lost = runs.filter((r) => !r.end).map((r) => `${r.target}°`);
+  // A marked droplet lost leaves nothing to judge: say so on the page, so it doesn't keep an
+  // earlier run's numbers, and fail.
+  const lost = runs.filter((r) => r.marked && !r.end).map(label);
   if (lost.length > 0) {
     await writeReport(
       "contact-angle",
       `# Contact angle
 
 **The last run of \`tests/validation/contact_angle_test.js\` failed before it had results:** the
-droplet at ${lost.join(", ")} evaporated or blew up.
+droplet at ${lost.join("; ")} evaporated or blew up.
 `,
       {},
     );
-    throw new Error(`the droplet at ${lost.join(", ")} evaporated or blew up`);
+    throw new Error(`the droplet at ${lost.join("; ")} evaporated or blew up`);
   }
-  const marked = runs.filter((r) => MARKED.includes(r.target));
-  const worst = Math.max(...marked.map((r) => Math.abs(/** @type {Look} */ (r.end).angle - r.target)));
+  const marked = runs.filter((r) => r.marked);
+  /** @param {Run} r */
+  const miss = (r) => Math.abs(/** @type {Look} */ (r.end).angle - r.target);
+  const worst = Math.max(...marked.map(miss));
   const worstChange = Math.max(...marked.map((r) => r.change));
   const marks = [
     {
-      name: `Settled angle against the one asked for, at ${MARKED.join("°, ")}°`,
+      name: `Settled angle against the one asked for (${marked.map(label).join("; ")})`,
       found: `${worst.toFixed(2)}° at worst`,
       mark: `within ${PASS_MARK}°`,
       ok: worst <= PASS_MARK,
     },
     {
-      name: `Settled: change of the angle over the last ${LOOK_EVERY.toLocaleString("en-US")} steps`,
+      name: `Settled: change of the angle over the last ${
+        LOOK_EVERY.toLocaleString("en-US")
+      } steps`,
       found: `${worstChange.toFixed(3)}°`,
       mark: `below ${SETTLED}°`,
       ok: worstChange < SETTLED,
     },
   ];
 
-  const rows = runs.map((r) => {
-    const d = /** @type {Look} */ (r.end);
-    return [
-      `${r.target}°${MARKED.includes(r.target) ? "" : " (no mark)"}`,
-      `${d.angle.toFixed(2)}°`,
-      `${(d.angle - r.target >= 0 ? "+" : "−")}${Math.abs(d.angle - r.target).toFixed(2)}°`,
-      d.height.toFixed(2),
-      d.base.toFixed(2),
-      d.radius.toFixed(2),
-      d.points,
-      `${r.change.toFixed(3)}°`,
-      sci(d.maxSpeed),
-      sci(Math.abs(r.massChange)),
-    ];
-  });
+  /** @param {Size} size */
+  const rows = (size) =>
+    runs.filter((r) => r.size === size).map((r) => {
+      const d = r.end;
+      const asked = `${r.target}°${r.marked ? "" : " (no mark)"}`;
+      if (!d) return [asked, "evaporated or blew up", "", "", "", "", "", "", "", ""];
+      if (d.base === 0) {
+        return [asked, "left the floor", "", "", "", d.radius.toFixed(2), d.points, "", "", ""];
+      }
+      return [
+        asked,
+        `${d.angle.toFixed(2)}°`,
+        `${d.angle - r.target >= 0 ? "+" : "−"}${Math.abs(d.angle - r.target).toFixed(2)}°`,
+        d.height.toFixed(2),
+        d.base.toFixed(2),
+        d.radius.toFixed(2),
+        d.points,
+        `${r.change.toFixed(3)}°`,
+        sci(d.maxSpeed),
+        sci(Math.abs(r.massChange)),
+      ];
+    });
+  const head = [
+    "Asked for",
+    "Settled",
+    "Difference",
+    "H",
+    "L",
+    "Sphere radius",
+    "Points fitted",
+    "Change over last look",
+    "max \\|u\\|",
+    "Mass change",
+  ];
+  /** @param {Size} size */
+  const boxText = (size) =>
+    `${size.nx} × ${size.ny} × ${size.nz} cells, a droplet of the volume of a sphere of radius ${size.volumeRadius}, ${
+      size.steps.toLocaleString("en-US")
+    } steps`;
+  const small135 = runs.find((r) => r.size === SMALL && r.target === 135)?.end;
+  const large135 = runs.find((r) => r.size === LARGE && r.target === 135)?.end;
 
   const md = `# Contact angle: droplets on a floor
 
-Step 5b's validation of the contact angle at a wall, set by the geometric wetting condition (Ding
-& Spelt 2007; in the pseudopotential model, Li, Yu & Luo 2019 and Qin et al. 2021): droplets
-resting on a flat floor, with the simulation's own kernel, in float32 on the GPU. Written by
-\`tests/validation/contact_angle_test.js\` (\`scripts/test.sh validation\`); all values in lattice
-units.
+Step 5b's validation of the contact angle at a wall, set by the geometric wetting condition with
+characteristic lines (Ding & Spelt 2007; Liu & Ding 2015; in the pseudopotential model, Li, Yu &
+Luo 2019, Eq. 11): droplets resting on a flat floor, with the simulation's own kernel, in float32
+on the GPU. Written by \`tests/validation/contact_angle_test.js\` (\`scripts/test.sh
+validation\`); all values in lattice units.
 
-The box is ${NX} × ${NY} × ${NZ} cells, wrapping round along x and y; the floor is its bottom
-${FLOOR} layers, and the wall lies halfway between the last solid layer and the first fluid one.
-No gravity. The fluid is the papers' at 0.86 Tc, viscosity ${NU}, s_b = ${RATES.bulk}, s_3 = s_4 =
-${RATES.third}, σ = ${SIGMA}. Every droplet holds the volume of a sphere of radius ${VOLUME_RADIUS}
-and starts at rest as a spherical cap at the Maxwell construction's densities (a tanh profile
-${START_WIDTH} cells wide), meeting the floor ${START_OFFSET}° from the angle asked for, towards 90°
-(the 90° droplet at ${90 - START_OFFSET}°). It runs ${
-    STEPS.toLocaleString("en-US")
-  } steps with the floor set to the angle asked for: to reach it, the droplet must spread or bead
-up. Started further off, as a hemisphere, the droplet on a 135° floor beaded up so hard that it
-jumped off the floor.
+The box wraps round along x and y; the floor is its bottom ${FLOOR} layers, and the wall lies
+halfway between the last solid layer and the first fluid one. No gravity. The fluid is the
+papers' at 0.86 Tc, viscosity ${NU}, s_b = ${RATES.bulk}, s_3 = s_4 = ${RATES.third}, σ =
+${SIGMA}. Every droplet starts at rest as a spherical cap at the Maxwell construction's
+densities (a tanh profile ${START_WIDTH} cells wide), meeting the floor ${START_OFFSET}° from the
+angle asked for, towards 90° (the 90° droplet at ${90 - START_OFFSET}°), and runs with the floor
+set to the angle asked for: to reach it, the droplet must spread or bead up. Started further off,
+as a hemisphere, the small droplet on a 135° floor beaded up so hard that it jumped off the floor.
+
+Two sizes:
+
+- **Small:** ${boxText(SMALL)}.
+- **Large:** ${boxText(LARGE)}. Only at large angles: at 30° it would spread about 200 cells
+  wide.
 
 ## Summary
 
 The pass mark is *proposed* (step 5b) and awaits the reviewing engineer's approval; it is listed
-in \`docs/testing.md\`, "Opt-in tests".
+in \`docs/testing.md\`, "Opt-in tests". It applies at 45° and 90° on the small droplet and at 135°
+on the large one.
 
 ${
     table(
@@ -375,6 +444,19 @@ ${
     )
   }
 
+**A finding for the reviewing engineer: steep angles need large droplets.** On the small droplet
+the angle comes out ${
+    small135 && small135.base > 0
+      ? `${small135.angle.toFixed(1)}°`
+      : "unmeasured (it left the floor)"
+  } at 135°; on the large one ${
+    large135 && large135.base > 0
+      ? `${large135.angle.toFixed(1)}°`
+      : "unmeasured (it left the floor)"
+  }. A droplet at a steep angle touches the floor on a small patch (L below), only a few interface
+widths (about 4 cells each) across on the small droplet, and the angle there is poorly resolved.
+In the kettle this matters for droplets and bubbles on a surface that shuns the liquid.
+
 ## Angles
 
 The angle is read from the droplet's shape, not from the wall: a sphere is fitted by least
@@ -382,25 +464,15 @@ squares to the upper surface, where the density crosses ${MID.toFixed(4)}, the m
 phases' (one point a column of cells, found by interpolating between cells). Points less than
 ${FIT_GAP} cells above the wall are left out: there the wall's own density shapes the interface.
 H is the fitted cap's height above the wall and L its base where it meets the wall; θ = 2
-atan(2H/L).
+atan(2H/L). A droplet that "left the floor" beaded up into a ball that lifted off it.
 
-${
-    table(
-      [
-        "Asked for",
-        "Settled",
-        "Difference",
-        "H",
-        "L",
-        "Sphere radius",
-        "Points fitted",
-        "Change over last look",
-        "max \\|u\\|",
-        "Mass change",
-      ],
-      rows,
-    )
-  }
+### Small droplet
+
+${table(head, rows(SMALL))}
+
+### Large droplet
+
+${table(head, rows(LARGE))}
 
 The last columns: how much the angle still moved over the last ${
     LOOK_EVERY.toLocaleString("en-US")
@@ -419,11 +491,14 @@ between the first look and the last.
 - Contact angle hysteresis (a droplet pinned until pushed hard enough): step 5c.
 - Walls that meet: the angle along an edge or in a corner is not set by this rule (the solid
   cells there take the mean of their fluid neighbours, as at 90°;
-  [walls and gravity](../features/walls-and-gravity.md)).
+  [contact angle](../features/contact-angle.md)).
 - Gravity, other temperatures, and moving contact lines.
 `;
 
-  const byTarget = (/** @type {number} */ t) => /** @type {Run} */ (runs.find((r) => r.target === t));
+  /** @param {Run[]} list @returns {Array<[number, number]>} */
+  const settled = (list) =>
+    list.flatMap((r) => (r.end && r.end.base > 0 ? [[r.target, r.end.angle]] : []));
+  const shown = marked;
   await writeReport("contact-angle", md, {
     "contact-angle-angles": {
       title: "Contact angle on a floor at 0.86 Tc",
@@ -431,9 +506,14 @@ between the first look and the last.
       yLabel: "settled angle (degrees)",
       series: [
         {
-          name: "simulated",
+          name: "small droplet",
           style: "dots",
-          points: runs.map((r) => [r.target, /** @type {Look} */ (r.end).angle]),
+          points: settled(runs.filter((r) => r.size === SMALL)),
+        },
+        {
+          name: "large droplet",
+          style: "dots",
+          points: settled(runs.filter((r) => r.size === LARGE)),
         },
         { name: "asked for", style: "line", points: [[20, 20], [160, 160]] },
       ],
@@ -444,22 +524,22 @@ between the first look and the last.
       yLabel: "height above the wall (cells)",
       sameScale: true,
       series: [
-        ...MARKED.map((t) => ({
-          name: `${t}°`,
+        ...shown.map((r) => ({
+          name: label(r),
           style: /** @type {"dots"} */ ("dots"),
-          points: byTarget(t).shape,
+          points: r.shape,
         })),
-        { name: "wall", style: "line", points: [[-NX / 2, 0], [NX / 2, 0]] },
+        { name: "wall", style: "line", points: [[-SMALL.nx / 2, 0], [SMALL.nx / 2, 0]] },
       ],
     },
     "contact-angle-settling": {
       title: `Angle against steps, each started ${START_OFFSET}° off towards 90°`,
       xLabel: "steps",
       yLabel: "angle (degrees)",
-      series: MARKED.map((t) => ({
-        name: `asked for ${t}°`,
+      series: shown.map((r) => ({
+        name: label(r),
         style: /** @type {"line"} */ ("line"),
-        points: byTarget(t).history,
+        points: r.history,
       })),
     },
   });

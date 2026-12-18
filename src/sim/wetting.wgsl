@@ -59,7 +59,17 @@ fn along_gradient(c: Cell, face: vec3i, a: vec3i, rho_f: f32) -> f32 {
   return (fluid_rho(plus, rho_f) - fluid_rho(minus, rho_f)) * select(1.0, 0.5, both);
 }
 
-fn wall_psi(c: Cell) -> f32 {
+// The 12 edge directions of the D3Q19 set, in its order (directions 7 to 18 of
+// src/physics/d3q19.js): bit 7 + e of a cell's wall mask is set when the neighbour along EDGES[e]
+// is solid.
+const EDGES = array<vec3i, 12>(
+  vec3i(1, 1, 0), vec3i(-1, -1, 0), vec3i(1, 0, 1), vec3i(-1, 0, -1),
+  vec3i(0, 1, 1), vec3i(0, -1, -1), vec3i(1, -1, 0), vec3i(-1, 1, 0),
+  vec3i(1, 0, -1), vec3i(-1, 0, 1), vec3i(0, 1, -1), vec3i(0, -1, 1),
+);
+
+// `walls` is the cell's own wall mask: which neighbours are solid, read once.
+fn wall_psi(c: Cell, walls: u32) -> f32 {
   let cot = wall_cot[c.n];
   var face_sum = 0.0;
   var faces = 0.0;
@@ -69,42 +79,43 @@ fn wall_psi(c: Cell) -> f32 {
     let b = vec3i(vec3<bool>(k == 2, k == 0, k == 1));
     let normal = vec3i(vec3<bool>(k == 0, k == 1, k == 2));
     for (var side = -1; side <= 1; side += 2) {
+      // D3Q19 directions 1 to 6: +x, -x, +y, -y, +z, -z.
+      let direction = 1u + 2u * u32(k) + select(0u, 1u, side < 0);
+      if ((walls & (1u << direction)) != 0u) {
+        continue;
+      }
       let face = side * normal;
       let f = offset_index(c.x, c.y, c.z, face);
-      if (is_solid(f)) {
+      faces += 1.0;
+      // At 90° the wall mirrors its neighbour: its psi, nothing more to read. Most walls are at
+      // 90°, and the pass then costs about what step 5a's did.
+      if (cot == 0.0) {
+        face_sum += psi_out[f];
         continue;
       }
       let rho_f = wall_rho[f];
       var rho_wall = rho_f;
       let gradient = vec2f(along_gradient(c, face, a, rho_f), along_gradient(c, face, b, rho_f));
       let size = length(gradient);
-      if (cot != 0.0 && size > 0.0) {
+      if (size > 0.0) {
         let reach = abs(cot) * gradient / size;
         let up = layer_rho(c, face, a, b, reach, rho_f);
         let down = layer_rho(c, face, a, b, -reach, rho_f);
         rho_wall = select(min(up, down), max(up, down), cot > 0.0);
       }
       face_sum += psi_of(rho_wall);
-      faces += 1.0;
     }
   }
   if (faces > 0.0) {
     return face_sum / faces;
   }
-  // No fluid face: the mean psi of the fluid edge neighbours (two axes off by one).
+  // No fluid face: the mean psi of the fluid edge neighbours.
   var edge_sum = 0.0;
   var edges = 0.0;
-  for (var k = 0; k < 3; k++) {
-    let a = vec3i(vec3<bool>(k == 1, k == 2, k == 0));
-    let b = vec3i(vec3<bool>(k == 2, k == 0, k == 1));
-    for (var s = -1; s <= 1; s += 2) {
-      for (var t = -1; t <= 1; t += 2) {
-        let n = offset_index(c.x, c.y, c.z, s * a + t * b);
-        if (!is_solid(n)) {
-          edge_sum += psi_out[n];
-          edges += 1.0;
-        }
-      }
+  for (var e = 0u; e < 12u; e++) {
+    if ((walls & (1u << (7u + e))) == 0u) {
+      edge_sum += psi_out[offset_index(c.x, c.y, c.z, EDGES[e])];
+      edges += 1.0;
     }
   }
   return select(0.0, edge_sum / edges, edges > 0.0);

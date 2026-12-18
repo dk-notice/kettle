@@ -448,7 +448,9 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     destroy() {
-      for (const buffer of [...lattices, psi, flow, externalField, walls, wallCot, wallRho, params]) {
+      for (
+        const buffer of [...lattices, psi, flow, externalField, walls, wallCot, wallRho, params]
+      ) {
         buffer.destroy();
       }
     },

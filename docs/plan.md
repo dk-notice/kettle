@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 5a done; step 5b is next.
+**Status:** steps 0 to 5b done; step 5c is next.
 
 # Part 1 — a boiling kettle
 
@@ -30,17 +30,9 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 ### 5 — Walls, gravity, contact angle, hysteresis
 
 Split into four sub-steps (recommended, owner OK'd, 2026-12-17): four features, three
-validation suites and new drawing are too much for one session. 5a (walls and gravity) is done
-([walls-and-gravity.md](features/walls-and-gravity.md)); walls are neutral (90°) until 5b.
-
-#### 5b — Contact angle
-
-- Contact angle by the geometric method, at three angles (e.g. 45°, 90°, 135°), measured with the
-  spherical-cap fit without gravity (*proposed:* within 3°).
-- The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls, so the
-  angle needs no curved-wall method and droplets don't slide on a staircase of cells. A round
-  tube was weighed and turned down for those reasons.
-- The owner sees: droplets sitting on a floor at the three angles.
+validation suites and new drawing are too much for one session. 5a (walls and gravity) and 5b
+(contact angle) are done ([walls-and-gravity.md](features/walls-and-gravity.md),
+[contact-angle.md](features/contact-angle.md)).
 
 #### 5c — Hysteresis
 
@@ -48,6 +40,10 @@ validation suites and new drawing are too much for one session. 5a (walls and gr
   in Yang et al. 2020 and Qin et al. 2021): a droplet under a sideways force stays pinned below
   the force Furmidge's relation gives and slides above it. Yang et al. 2020 is still missing;
   Qin et al. 2021 and Wang, Huang & Lu 2013 are enough to build from.
+- From step 5b: the angle is already per solid cell (`wall_cot`), set by characteristic lines
+  (Li, Yu & Luo 2019, Eq. 11), which is the form Qin et al. 2021 build hysteresis on. Steep
+  angles need large droplets ([contact-angle report](validation/contact-angle.md)): size the
+  sliding droplet with that in mind.
 
 #### 5d — The column drawn
 
@@ -106,6 +102,10 @@ the thermal coupling.
   that in mind; measuring buoyancy from the vapor's density (ρ_v in place of ρ̄), which leaves
   the vapor without a force, is an option to weigh then. Condensate must get back to the pool (an overflow from the side pocket, say), or
   the pool boils dry. The design is settled with the owner at this step.
+- From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
+  wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
+  [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
+  as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
 - Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
   Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation
   (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5

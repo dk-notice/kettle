@@ -225,5 +225,5 @@ fn wall_psi_pass(
   if ((walls & SELF_SOLID) == 0u) {
     return;
   }
-  psi_out[c.n] = wall_psi(c);
+  psi_out[c.n] = wall_psi(c, walls);
 }

@@ -5,7 +5,8 @@
 - **Walls:** any cell can be marked solid. Fluid doesn't pass through a solid cell, and it doesn't
   slip along one: what flows into a wall comes straight back (halfway bounce-back), so the wall
   sits halfway between the last fluid cell and the first solid one. Next to two-phase fluid a
-  wall is neutral: the liquid-vapor interface meets it at 90° (other angles are step 5b's).
+  wall meets the liquid-vapor interface at 90° unless given another contact angle
+  ([contact-angle.md](contact-angle.md)).
 - **Gravity:** a force along −z, applied as buoyancy, F = −(ρ − ρ̄)g, with ρ̄ the mean density of
   the fluid: denser-than-average fluid sinks, lighter rises. This is how the boiling papers apply
   it (Li et al. 2015, Fei et al. 2020).
@@ -51,10 +52,10 @@ all six faces. `read()` gives zeros in solid cells.
   touches the slots it reads, so cells still never race.
 - **Walls and the liquid-vapor force:** the force sums ψ over a cell's neighbours, so a solid
   neighbour needs a ψ too. A third pass between the density pass and the collision gives each
-  solid cell the mean ψ of its fluid face neighbours (or, at the edge of an inside corner, of its
-  fluid diagonal neighbours). On a flat wall that mirrors the fluid across the wall, so the
-  density has no gradient through it: the geometric contact-angle condition of Ding & Spelt
-  2007 at θ = 90°.
+  solid cell one, from the fluid next to it and the cell's contact angle
+  ([contact-angle.md](contact-angle.md)). At 90°, the default, that is the mean ψ of its fluid
+  face neighbours (or, at the edge of an inside corner, of its fluid edge neighbours): on a flat
+  wall, the fluid mirrored across it, so the density has no gradient through it.
 - **Gravity** is added to the force in the collision, F_z −= (ρ − ρ̄)g, like the other forces
   (Guo-consistent in either collision). ρ̄ is computed once, by `upload()` (`fillRest()` sets it to 1):
   the mass of a closed box doesn't change.
@@ -82,8 +83,6 @@ all six faces. `read()` gives zeros in solid cells.
   and the run breaks down ([hydrostatic report](../validation/hydrostatic.md)). The papers'
   columns are open at the top, at constant pressure, and don't meet this. Step 8's sealed column
   must (`docs/plan.md`, step 8).
-- **Walls are at 90° only** to a liquid-vapor interface; other angles and hysteresis are steps 5b
-  and 5c.
 - **Walls conduct no heat** and don't move: heat through the floor is step 7's and 8's.
 - **The wall's position depends on the rates**, slightly: 0.493 to 0.503 cells out across
   ν = 1/6 to 0.01 and both rate sets tried, following Ginzburg's Λ (Poiseuille report).
@@ -100,8 +99,8 @@ all six faces. `read()` gives zeros in solid cells.
   Esoteric Pull is not enough by itself: worked through by hand, a population would come back
   one step late. The CPU copy, with plain bounce-back, agrees with the kernels to 6×10⁻⁷ in
   Chrome.
-- **Neutral walls by mirroring ψ** (step 5a): the 90° case of the geometric method that step 5b
-  builds on, so 5b changes what the wall pass computes, not where.
+- **Neutral walls by mirroring ψ** (step 5a): the 90° case of the geometric method; step 5b's
+  contact angle changes what the wall pass computes, not where.
 - **Gravity as buoyancy with ρ̄ the fluid's mean density** (recommended, owner OK'd, 2026-12-16),
   as the papers do; its effect on a sealed column is under "Known limits".
 - **The column is square in cross-section** (owner, 2026-12-17): every wall flat and along the

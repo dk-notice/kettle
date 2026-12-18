@@ -43,6 +43,9 @@ what it describes.
   halfway between the two cells).
 - **Wall mask:** one 32-bit number per cell saying which of its neighbours are solid, and whether it is itself
   (`src/sim/walls.js`).
+- **Contact angle:** the angle at which a liquid-vapor surface meets a wall, measured through the
+  liquid: below 90° the liquid wets the wall, above it shuns it
+  ([contact-angle.md](features/contact-angle.md)).
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
   boiling papers do.
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
