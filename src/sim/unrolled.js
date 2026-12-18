@@ -139,57 +139,6 @@ ${store.join("\n")}
 }
 
 /**
- * The pseudopotential of a solid cell, for its fluid neighbours' interaction sums: the geometric
- * wetting condition (src/physics/wetting.js). For each fluid face neighbour, its psi plus cot θ
- * (`wall_cot`, per solid cell) times the size of psi's gradient along the wall there, kept
- * between the coexisting vapor's and liquid's psi (or the neighbour's own psi, where that lies
- * outside); the mean of those over the cell's fluid faces. The gradient is a central difference
- * along each of the two axes of the face, one-sided where a neighbour is solid, zero where both
- * are. A solid cell with no fluid face neighbour (the edge of a concave corner) takes the mean psi
- * of its fluid diagonal neighbours, at 90°; with none, 0. At θ = 90° (cot θ = 0) every face gives
- * the neighbour's own psi: the fluid mirrored across the wall, so the density has no gradient
- * through it. Reads `psi_out` and `wall_cot`, writes nothing: the pass stores the result.
- * @param {VelocitySet} C
- * @returns {string}
- */
-export function wallPsi(C) {
-  /** @param {readonly number[]} d @returns {number} */
-  const find = (d) => C.findIndex((e) => e[0] === d[0] && e[1] === d[1] && e[2] === d[2]);
-  const lines = C.flatMap((dir, i) => {
-    if (i === 0) return [];
-    if (dir.filter((d) => d !== 0).length !== 1) {
-      return [`  if (!${solid(i)}) { edge += vec2f(psi_out[${neighbourIndex(dir, 1)}], 1.0); }`];
-    }
-    // The face neighbour's neighbours along the wall are this cell's diagonal neighbours.
-    const tangents = [0, 1, 2].filter((k) => dir[k] === 0).map((k) => {
-      const step = [0, 0, 0];
-      step[k] = 1;
-      const plus = find(dir.map((d, a) => d + step[a]));
-      const minus = find(dir.map((d, a) => d - step[a]));
-      const p = `select(base, psi_out[${neighbourIndex(C[plus], 1)}], !${solid(plus)})`;
-      const m = `select(base, psi_out[${neighbourIndex(C[minus], 1)}], !${solid(minus)})`;
-      const half = `select(1.0, 0.5, !${solid(plus)} && !${solid(minus)})`;
-      return `(${p} - ${m}) * ${half}`;
-    });
-    return [`  if (!${solid(i)}) {
-    let base = psi_out[${neighbourIndex(dir, 1)}];
-    let along = vec2f(${tangents.join(", ")});
-    let wet = base + cot * length(along);
-    face += vec2f(clamp(wet, min(base, params.psi_vapor), max(base, params.psi_liquid)), 1.0);
-  }`];
-  });
-  return `fn wall_psi(c: Cell, walls: u32) -> f32 {
-  let cot = wall_cot[c.n];
-  var face = vec2f(0.0);
-  var edge = vec2f(0.0);
-${lines.join("\n")}
-  if (face.y > 0.0) { return face.x / face.y; }
-  if (edge.y > 0.0) { return edge.x / edge.y; }
-  return 0.0;
-}`;
-}
-
-/**
  * The dot product of direction `dir` with a vec3f expression, as WGSL with the zeros left out.
  * @param {readonly [number, number, number]} dir @param {string} v
  * @returns {string}

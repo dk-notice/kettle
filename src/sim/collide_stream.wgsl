@@ -2,8 +2,8 @@
 // without the pseudopotential force, gravity, an external force field and walls. collide_stream.js writes in
 // front of this file: `Pop` (the stored type, f32 or f16), WORKGROUP, the Cell helpers from
 // cell.wgsl, and the per-direction functions from unrolled.js (gather_two_buffer,
-// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, wall_psi, and `relax`:
-// BGK or cascaded, chosen when the source is written).
+// store_two_buffer, load_esoteric, store_esoteric, moments, interaction, and `relax`: BGK or
+// cascaded, chosen when the source is written), and wetting.wgsl's wall_psi after it.
 //
 // Populations are stored direction by direction: index i * cells + n, n = x + nx * (y + ny * z),
 // so neighbouring threads read neighbouring addresses.
@@ -44,9 +44,6 @@ struct Params {
   // cells (Fei et al. 2020, Eq. 21; Li et al. 2015, Eq. 9).
   gravity: f32,
   rho_mean: f32,
-  // The coexisting vapor's and liquid's psi, between which a wall's psi is kept (wall_psi).
-  psi_vapor: f32,
-  psi_liquid: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -65,6 +62,9 @@ struct Params {
 // cot θ per cell, for the contact angle θ a solid cell gives the interface (wall_psi); read in
 // solid cells only.
 @group(0) @binding(9) var<storage, read> wall_cot: array<f32>;
+// The density of each fluid cell, written by the density pass for the wall pass (wetting.wgsl)
+// when there are walls.
+@group(0) @binding(10) var<storage, read_write> wall_rho: array<f32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
@@ -167,7 +167,8 @@ fn esoteric_pull(
   store_esoteric(c, f);
 }
 
-// The density passes: psi of each cell's post-stream density, for the force in the next pass.
+// The density passes: psi of each cell's post-stream density, for the force in the next pass; with
+// walls, also the density itself, for the wall pass.
 @compute @workgroup_size(WORKGROUP)
 fn two_buffer_density(
   @builtin(global_invocation_id) gid: vec3u,
@@ -181,7 +182,11 @@ fn two_buffer_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(gather_two_buffer(c, walls)).x);
+  let rho = moments(gather_two_buffer(c, walls)).x;
+  psi_out[c.n] = psi_of(rho);
+  if (WALLS) {
+    wall_rho[c.n] = rho;
+  }
 }
 
 @compute @workgroup_size(WORKGROUP)
@@ -197,7 +202,11 @@ fn esoteric_pull_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  psi_out[c.n] = psi_of(moments(load_esoteric(c, walls)).x);
+  let rho = moments(load_esoteric(c, walls)).x;
+  psi_out[c.n] = psi_of(rho);
+  if (WALLS) {
+    wall_rho[c.n] = rho;
+  }
 }
 
 // The wall pass, after either density pass: each solid cell takes a psi from its fluid neighbours
@@ -216,5 +225,5 @@ fn wall_psi_pass(
   if ((walls & SELF_SOLID) == 0u) {
     return;
   }
-  psi_out[c.n] = wall_psi(c, walls);
+  psi_out[c.n] = wall_psi(c);
 }

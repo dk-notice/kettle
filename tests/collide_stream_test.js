@@ -143,8 +143,9 @@ function wallsWithCorners({ nx, ny, nz }) {
 }
 
 /**
- * A contact angle a cell for wallsWithCorners: 45° on the floor, 135° on the side wall and 60° on
- * the post, so a wall that reads another cell's angle, or a sign slip in cot θ, shows.
+ * A contact angle a cell for wallsWithCorners: 30° on the floor, 135° on the side wall and 60° on
+ * the post, so a wall that reads another cell's angle, or a sign slip in cot θ, shows; at 30° the
+ * lines reach more than a cell along the wall.
  * @param {{ nx: number, ny: number, nz: number }} dims @returns {Float32Array}
  */
 function wallAngles({ nx, ny, nz }) {
@@ -155,7 +156,7 @@ function wallAngles({ nx, ny, nz }) {
         const n = x + nx * (y + ny * z);
         if (x === 4 && y === 2 && z <= 2 && z > 0) angle[n] = 60;
         else if (x === 0) angle[n] = 135;
-        else if (z === 0) angle[n] = 45;
+        else if (z === 0) angle[n] = 30;
       }
     }
   }

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Angle against steps, each started 15° off towards 90°</text>
+<line x1="239.2" x2="239.2" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="239.2" y="360" text-anchor="middle">1e+4</text>
+<line x1="417.2" x2="417.2" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="417.2" y="360" text-anchor="middle">2e+4</text>
+<line x1="595.1" x2="595.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="595.1" y="360" text-anchor="middle">3e+4</text>
+<line x1="72" x2="620" y1="321.2" y2="321.2" stroke="#e4e4e4"/>
+<text x="66" y="325.2" text-anchor="end">50</text>
+<line x1="72" x2="620" y1="216.9" y2="216.9" stroke="#e4e4e4"/>
+<text x="66" y="220.9" text-anchor="end">100</text>
+<line x1="72" x2="620" y1="112.6" y2="112.6" stroke="#e4e4e4"/>
+<text x="66" y="116.6" text-anchor="end">150</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">steps</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">angle (degrees)</text>
+<path d="M96.9 329.2 L132.5 329.9 L168.1 330.0 L203.7 330.0 L239.2 330.0 L274.8 330.0 L310.4 330.0 L346.0 330.0 L381.6 330.0 L417.2 330.0 L452.8 330.0 L488.3 330.0 L523.9 330.0 L559.5 330.0 L595.1 330.0" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="48" y2="48" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="52">asked for 45°</text>
+<path d="M96.9 230.0 L132.5 237.8 L168.1 237.6 L203.7 237.7 L239.2 237.7 L274.8 237.7 L310.4 237.7 L346.0 237.7 L381.6 237.7 L417.2 237.7 L452.8 237.7 L488.3 237.7 L523.9 237.7 L559.5 237.7 L595.1 237.7" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">asked for 90°</text>
+<path d="M96.9 50.0 L132.5 137.8 L168.1 132.1 L203.7 132.2 L239.2 133.4 L274.8 132.8 L310.4 133.0 L346.0 133.0 L381.6 133.0 L417.2 133.0 L452.8 133.0 L488.3 133.0 L523.9 133.0 L559.5 133.0 L595.1 133.0" fill="none" stroke="#2a9d57" stroke-width="2"/>
+<line x1="430" x2="450" y1="84" y2="84" stroke="#2a9d57" stroke-width="2"/>
+<text x="458" y="88">asked for 135°</text>
+</svg>
