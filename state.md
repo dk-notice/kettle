@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Kettle's K1a built on a branch, waiting for the owner's judgment)
+Updated: 2026-12-18 (Kettle's K1a built on a branch; the owner judges it next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
