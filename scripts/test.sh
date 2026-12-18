@@ -65,12 +65,24 @@ else
     filter="$2"
 fi
 
+# The code a validation run reads: the committed src/ and tests/ (their tree ids, which change
+# with a commit), what differs from them, and new files not yet added.
+code_state() {
+    git rev-parse HEAD:src HEAD:tests
+    git diff HEAD -- src tests
+    git ls-files --others --exclude-standard src tests
+}
+
 perms="--allow-read"
 case "$1" in validation*)
     perms="--allow-read --allow-write=docs/validation --allow-env=KETTLE_RUN"
-    changes=$(git status --porcelain --untracked-files=no | grep -q . && echo "with uncommitted changes" || echo "with no uncommitted changes")
+    if [ -n "$(git status --porcelain --untracked-files=no)$(git ls-files --others --exclude-standard src tests)" ]; then
+        changes="with uncommitted changes"
+    else
+        changes="with no uncommitted changes"
+    fi
     export KETTLE_RUN="commit $(git rev-parse --short HEAD), $changes"
-    before=$( (git diff HEAD -- src tests; git ls-files --others --exclude-standard src tests) | shasum)
+    before=$(code_state | shasum)
     ;;
 esac
 
@@ -90,7 +102,7 @@ if [ $status -ne 0 ]; then
     echo "Full log: $log"
 fi
 if [ -n "${before:-}" ]; then
-    after=$( (git diff HEAD -- src tests; git ls-files --others --exclude-standard src tests) | shasum)
+    after=$(code_state | shasum)
     [ "$before" != "$after" ] && echo "Warning: src/ or tests/ changed during this run; its reports may mix two versions."
 fi
 

@@ -37,8 +37,11 @@ fn studio(d: vec3f) -> vec3f {
 
 // The Khronos PBR Neutral tone mapper, as Lepine and Antikythera use it: colors below about 0.76
 // pass nearly unchanged, brighter ones roll off towards white. Ported from the Khronos Group's
-// reference code (Apache 2.0 licence):
+// reference code, PBR_Neutral/pbrNeutral.glsl:
 // https://github.com/KhronosGroup/ToneMapping/tree/main/PBR_Neutral
+// Copyright 2024 The Khronos Group, Inc. (as that repository's .reuse/dep5 states).
+// SPDX-License-Identifier: Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0); this function
+// only is under it, changed from GLSL to WGSL.
 fn pbr_neutral(input: vec3f) -> vec3f {
   let start_compression = 0.8 - 0.04;
   let desaturation = 0.15;

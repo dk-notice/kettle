@@ -21,8 +21,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   layer table in `CLAUDE.md`, and nothing is imported from outside the repository. Doesn't check
   what a layer does with what it imports (that the renderer never writes simulation buffers, say).
 - **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
-  buffer (checks the machine, not the code); `openGpu` asks for as many storage buffers per
-  shader as the GPU allows; a project file the server answers 404 for fails with an error naming
+  buffer (checks the machine, not the code); `openGpu` asks for more storage buffers per
+  shader than WebGPU's default 8; a project file the server answers 404 for fails with an error naming
   it. Not tested: the pages' message when the GPU is lost (`watchGpu`), which needs a real
   driver reset.
 - **Collide and stream** (`tests/collide_stream_test.js`): each scheme matches the CPU copy on an
