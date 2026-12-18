@@ -172,9 +172,9 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
-- Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18, not yet agreed: step
-  7). Step 6a found that a bubble under a free surface lasts only if heat keeps it open, so a
-  rise measured without heat, in a small sealed box, says little about the kettle's bubbles.
+- Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18: step
+  7; engineer agrees, owner to say). Step 6a found that a bubble under a free surface lasts
+  only if heat keeps it open, so a rise measured without heat, in a small sealed box, says little about the kettle's bubbles.
   And what box 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
