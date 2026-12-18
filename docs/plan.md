@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 5c done; step 5d is next.
+**Status:** steps 0 to 5c done; step 5d is next (5d and 5e).
 
 # Part 1 — a boiling kettle
 
@@ -29,17 +29,32 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
 ### 5 — Walls, gravity, contact angle, hysteresis
 
-Split into four sub-steps (recommended, owner OK'd, 2026-12-17): four features, three
+Split into five sub-steps (four at first; 5d split again, below) (recommended, owner OK'd, 2026-12-17): four features, three
 validation suites and new drawing are too much for one session. 5a (walls and gravity), 5b
 (contact angle) and 5c (hysteresis) are done ([walls-and-gravity.md](features/walls-and-gravity.md),
 [contact-angle.md](features/contact-angle.md)).
 
-#### 5d — The column drawn
+#### 5d — The walls drawn
 
-- The glass column and metal block drawn; droplets clinging to the glass.
+5d as first written (the column drawn, droplets clinging to the glass) is split in two
+(recommended, owner OK'd, 2026-12-17): drawing solids is rendering work, droplets clinging under
+gravity in a sealed column is physics work, and each can fail in its own way.
+
+- Solid cells drawn from the simulation's own solid map, as glass or metal: light followed from
+  vapor through glass and liquid and out again. The floor scenes' floor becomes visible.
+- A "Column" scene: a sealed glass column, square in cross-section, with a metal block on its
+  floor and droplets resting on the glass and the block. No gravity yet.
 - With the column on screen, compare studio photographs by eye with the owner: the one in use
   against "Monochrome Studio 02" (Poly Haven, CC0), whose tall strip lights may suit a tall
-  column ([renderer.md](features/renderer.md), "Decisions").
+  column ([renderer.md](features/renderer.md), "Decisions"). Downloading it agreed (owner,
+  2026-12-17).
+
+#### 5e — Droplets clinging to the glass
+
+- Gravity on in the column; droplets on the vertical glass held by hysteresis, or sliding down
+  when too heavy for it.
+- Check that the sealed column survives gravity: step 5a found the vapor condensing under a
+  sealed ceiling at g = 6×10⁻⁵ over 90 cells (step 8's note below).
 
 ### 6 — Bubble rise
 
