@@ -23,7 +23,23 @@ gravity 3×10⁻⁵:
 
 Bubbles depart at about 46 cells (4.6 cm with 1 mm cells, 9.2 cm with 2 mm). At lattice viscosity
 0.1 the liquid's kinematic viscosity is 1,800 mm²/s with 1 mm cells and 5,100 mm²/s with 2 mm,
-thousands of times boiling water's 0.29 mm²/s, closer to glycerine. A grid big enough to boil in
+thousands of times boiling water's 0.29 mm²/s, closer to glycerine.
+
+The same table measured in Chrome 159 on the RTX 4090 under Linux (CachyOS, NVIDIA driver 620,
+2026-12-17), with the simulation's own kernels (Esoteric Pull with the Peng-Robinson force and
+the cascaded collision, plus the finite-difference temperature update), lattice gravity 3×10⁻⁵:
+
+| Grid | Cell | Cube edge | Full steps / s | Needed / s | Real speed | Bubbles across |
+|---|---|---|---|---|---|---|
+| 64³ | 1 mm | 6.4 cm | 43,169 | 18,083 | 239% | 1.4 |
+| 128³ | 1 mm | 12.8 cm | 1,657 | 18,083 | 9.2% | 2.8 |
+| 128³ | 2 mm | 25.6 cm | 1,657 | 12,787 | 13% | 2.8 |
+| 192³ | 1 mm | 19.2 cm | 448 | 18,083 | 2.5% | 4.2 |
+| 256³ | 2 mm | 51.2 cm | 192 | 12,787 | 1.5% | 5.5 |
+
+From 128³ up the 4090 is about 1.8 times the M4 Max, close to the ratio of their memory
+bandwidths (about 1 TB/s against 546 GB/s). At 64³ it is 3.4 times: the whole grid fits in the
+4090's 72 MB on-chip cache. A grid big enough to boil in
 (several bubbles across) runs at a few percent of real speed, or less.
 
 ## How to use it
@@ -67,8 +83,8 @@ The conversions are in `src/physics/lattice_units.js`.
   and the Peng-Robinson force (step 3a) each ran at the speed of what they replaced.
 - Lattice viscosity 0.1 is the papers' value; the lowest stable value is measured in step 6, and
   lowering it brings the viscosity down in proportion.
-- Not measured on the Windows RTX 4090 machine yet. Its memory bandwidth is about 1 TB/s against
-  the M4 Max's 546 GB/s, so roughly twice the speed is expected (an estimate).
+- The RTX 4090 was measured under Linux, not Windows, where Chrome's WebGPU runs on a different
+  graphics layer (Vulkan, not Direct3D 12); Windows numbers may differ.
 
 ## Decisions
 

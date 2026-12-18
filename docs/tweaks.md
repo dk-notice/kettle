@@ -14,3 +14,8 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **Pinch to zoom on the app page** (2026-12-17, from the owner's try on an iPhone): dragging
   turns the view on a touch screen, but zoom is on the scroll wheel only. Only worth doing if
   phones become a target.
+
+- **The benchmark page calls the force a stand-in** (seen 2026-12-17): its intro in
+  `web/benchmark.html` says the force and temperature kernels are cost stand-ins. Since step 3a
+  the force is the real Peng-Robinson one; only the temperature kernel is still a stand-in
+  (`docs/features/temperature.md`). Reword the intro.
