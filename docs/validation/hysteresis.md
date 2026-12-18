@@ -93,8 +93,6 @@ steps; the droplet leans in the first few thousand, so only the last 12,000 are 
 | pushed 1.8×, 70°–110° | 2.70e-5 | 13.10 cells | 28.27 cells | 39 |
 | pushed 2×, 70°–110° | 3.00e-5 | 50.75 cells | 91.18 cells | 37 |
 | pushed 3×, 70°–110° | 4.50e-5 | 135.13 cells | 265.44 cells | 35 |
-| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 7.01e-6 | 0.00 cells | 1.52 cells | 47 |
-| pushed 1× from Maxwell's ρ_v, 70°–110° | 1.40e-5 | 0.00 cells | 3.58 cells | 47 |
 | pushed 1.1× from Maxwell's ρ_v, 70°–110° | 1.54e-5 | 0.00 cells | 4.80 cells | 47 |
 | pushed 1.2× from Maxwell's ρ_v, 70°–110° | 1.68e-5 | 8.19 cells | 18.71 cells | 43 |
 | pushed 1.3× from Maxwell's ρ_v, 70°–110° | 1.82e-5 | 45.91 cells | 69.92 cells | 37 |
@@ -113,7 +111,7 @@ steps; the droplet leans in the first few thousand, so only the last 12,000 are 
 At the end of each run, in the plane through the droplet's middle along the push
 (`tests/validation/edge_angles.js`). **Shape:** a parabola through the edge's place in each
 layer from 3 to 12 cells above the wall, followed down to the
-wall; on droplets that are not pushed it reads about 2° above the fitted sphere's angle.
+wall; on the three droplets that are not pushed it reads 1.0° to 3.3° above the fitted sphere's angle.
 **Wall:** what the wall pass measures at the contact line, −(the density's change from the first
 fluid layer to the second) / (its gradient along the wall on the first). **Lined up:** the same
 with the gradient taken as the mean of the two layers', so that both are centred between them.
@@ -131,8 +129,6 @@ The front is the edge the push points to. A droplet that slid is read while movi
 | pushed 1.8×, 70°–110° | 113.9° | 110.2° | 110.2° | 67.9° | 65.4° | 65.2° |
 | pushed 2×, 70°–110° | 114.3° | 110.3° | 110.1° | 66.5° | 65.0° | 64.7° |
 | pushed 3×, 70°–110° | 114.3° | 110.2° | 109.6° | 61.7° | 63.4° | 62.8° |
-| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 102.9° | 99.4° | 99.2° | 80.7° | 75.4° | 75.4° |
-| pushed 1× from Maxwell's ρ_v, 70°–110° | 111.1° | 108.1° | 108.0° | 70.4° | 67.6° | 66.6° |
 | pushed 1.1× from Maxwell's ρ_v, 70°–110° | 113.0° | 109.6° | 109.7° | 69.8° | 67.8° | 66.5° |
 | pushed 1.2× from Maxwell's ρ_v, 70°–110° | 113.2° | 110.1° | 109.7° | 68.7° | 67.4° | 66.2° |
 | pushed 1.3× from Maxwell's ρ_v, 70°–110° | 114.4° | 110.4° | 110.4° | 66.8° | 65.3° | 64.8° |
@@ -163,8 +159,6 @@ the largest speed anywhere, and where: cells ahead of the droplet's middle and a
 | pushed 1.8×, 70°–110° | -1.83e-2 | 4.82e-2 | -12 | 23.5 |
 | pushed 2×, 70°–110° | -1.98e-2 | 5.22e-2 | -13 | 23.5 |
 | pushed 3×, 70°–110° | -2.88e-2 | 7.37e-2 | -17 | 23.5 |
-| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 2.55e-3 | 6.18e-3 | 27 | 12.5 |
-| pushed 1× from Maxwell's ρ_v, 70°–110° | 5.15e-3 | 1.24e-2 | 27 | 13.5 |
 | pushed 1.1× from Maxwell's ρ_v, 70°–110° | 5.68e-3 | 1.38e-2 | 28 | 12.5 |
 | pushed 1.2× from Maxwell's ρ_v, 70°–110° | 6.46e-3 | 1.54e-2 | 28 | 14.5 |
 | pushed 1.3× from Maxwell's ρ_v, 70°–110° | 7.50e-3 | 1.75e-2 | 28 | 15.5 |
@@ -176,7 +170,7 @@ the largest speed anywhere, and where: cells ahead of the droplet's middle and a
 | pushed 1.6× from the vapor's density, 70°–110° | 5.00e-3 | 1.90e-2 | 28 | 15.5 |
 | pushed 0.5×, fixed 90° | -5.05e-3 | 1.41e-2 | -7 | 23.5 |
 
-Not pushed, the fastest speed in the three runs above is 1.7e-3, in the first layer of fluid.
+In the three runs that are not pushed, the fastest speed is 1.7e-3, in the first layer of fluid.
 
 ## Not covered here
 
@@ -190,4 +184,4 @@ Not pushed, the fastest speed in the three runs above is 1.7e-3, in the first la
 
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 01d2db8, with no uncommitted changes, on Apple M4 Max.*
