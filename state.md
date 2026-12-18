@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5d done; light session after Gemini's review)
+Updated: 2026-12-17 (step 5e begun, unfinished, on its branch)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,9 +25,20 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e next**: droplets clinging to the
-  column's glass under gravity (`docs/plan.md`; 5d was split, owner OK'd 2026-12-17). Start it
-  with `/next-step`.
+- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e is begun and unfinished**:
+  droplets clinging to the column's glass under gravity. It was split (recommended, owner OK'd,
+  2026-12-17): 5e is the column under gravity, 5f the question of why droplets cling too hard
+  (`docs/plan.md`). Continue it with `/next-step` on the branch `step-5e-column-gravity`
+  (pushed; two commits, not in `main`): merge `main` into it first.
+- Done on that branch: a lattice option, `buoyancyReference` (buoyancy measured from a given
+  density in place of the fluid's mean), and the suite `tests/validation/sealed_column_test.js`
+  with its report, `docs/validation/sealed-column.md`: with the mean, the vapor under a sealed
+  ceiling is 47% denser than next to the liquid at g = 3×10⁻⁵ and the run breaks down at
+  6×10⁻⁵; from the vapor's density it is within 0.2% up to 6×10⁻⁵.
+- **Waiting for the owner** (asked 2026-12-17, not answered; the owner chose "measure both, then
+  decide"): which rule the Glass column scene uses. Recommended: the vapor's density. Ask
+  again, with those numbers, before building the scene. What is left to build: `docs/plan.md`,
+  step 5e.
 - Step 5d: walls drawn as glass or steel; a "Glass column" scene whose droplets ripen into one
   in about 16,000 steps, a finding noted under step 5e (`docs/features/renderer.md`, `app.md`).
   Not yet checked by the owner in Chrome on the RTX 4090.

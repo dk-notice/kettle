@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 5d done; step 5e is next.
+**Status:** steps 0 to 5d done; step 5e is begun (`state.md`), 5f follows it.
 
 # Part 1 — a boiling kettle
 
@@ -38,8 +38,15 @@ under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact a
 
 #### 5e — Droplets clinging to the glass
 
-- Gravity on in the column; droplets on the vertical glass held by hysteresis, or sliding down
-  when too heavy for it.
+Split from 5f (recommended, owner OK'd, 2026-12-17): the investigation below may change the
+wall pass, so it gets a session of its own.
+
+- Gravity on in the column, set by a Gravity slider that runs past the point where droplets
+  break free (recommended, owner OK'd, 2026-12-17); droplets on the vertical glass held by
+  hysteresis, or sliding down when too heavy for it.
+- Buoyancy measured from the vapor's density in place of the fluid's mean is built as an option
+  and measured in a sealed column; which the column scene uses is the owner's call, asked and
+  not yet answered (`state.md`).
 - Check that the sealed column survives gravity: step 5a found the vapor condensing under a
   sealed ceiling at g = 6×10⁻⁵ over 90 cells (step 8's note below).
 - From step 5d: the column's droplets (volume radius 16) ripen into one in about 16,000 steps
@@ -49,6 +56,22 @@ under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact a
   volume is tracked with its position, and the force at which a droplet breaks free is measured
   on a single droplet: one that shrinks is feeding another through the vapor, not sliding
   (ChatGPT's review, 2026-12-17).
+- From the same review: a contact angle on a side wall, not only the floor (the column's glass is
+  vertical); the sealed column's numbers in step 8's note below; a render test of the surface's
+  direction where liquid meets a wall, while clinging droplets are on screen.
+- Left to build (the option and the sealed-column suite are on the branch): the scene, with a
+  hysteresis window on the glass; a suite for a contact angle on a vertical wall and a single
+  droplet held and sliding under gravity; the render test; the `offset_index` rewrite
+  (`bugs.md`); the docs, with the sealed column's *proposed* marks in `testing.md` (vapor under
+  the ceiling within 1% of the vapor next to the liquid, liquid dp/dz within 1%, at
+  g = 3×10⁻⁵ from the vapor's density). In that suite's half-full column the same g pulls the
+  liquid about 1.7 times harder from the vapor's density than from the mean.
+- An estimate, not measured: a radius-16 droplet on glass with a 70°–110° window weighs about
+  3.1 at g = 3×10⁻⁵ against a hold of 3.3–4.0 (1.5–1.8 times Furmidge's 2.2), so it just
+  clings; a narrower window (60°–80°, hold about 1.8) lets it slide.
+
+#### 5f — Why droplets cling too hard
+
 - **Why droplets cling too hard** (owner, 2026-12-17; moved here from `ideas.md`): step 5c's
   droplet breaks free at 1.5–1.8 times Furmidge's force, where real drops do at about 0.79–1
   ([contact-angle.md](features/contact-angle.md), "Known limits"). Two suspects from Gemini's
@@ -58,10 +81,7 @@ under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact a
   vapor carries a push equal and opposite to the droplet's, so in its closed channel it flows
   back past the droplet and may drag on it (rerun the push with ρ_v as the buoyancy reference,
   which leaves the vapor without a force). Qin et al. 2021's averaging over the contact line is
-  a third thing to try.
-- From the same review: a contact angle on a side wall, not only the floor (the column's glass is
-  vertical); the sealed column's numbers in step 8's note below; a render test of the surface's
-  direction where liquid meets a wall, while clinging droplets are on screen.
+  a third thing to try. Step 5e's `buoyancyReference` option is what the rerun needs.
 
 ### 6 — Bubble rise
 
