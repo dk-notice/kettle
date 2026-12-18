@@ -570,7 +570,7 @@ Deno.test("light leaves a flat glass slab parallel to how it came in, and bounce
   }
 });
 
-Deno.test("the glass column's droplets cling to the glass under gravity, are drawn meeting it inside its window, and slide down at the largest gravity", async () => {
+Deno.test("the droplets in the glass column cling to the glass under gravity, are drawn meeting it inside its window, and slide down at the largest gravity", async () => {
   // Takes a few seconds: the 64 × 64 × 112 column settles 4,000 steps, then runs 3,000 at Furmidge's
   // weight, where a single droplet clings (docs/validation/clinging-droplet.md), and 4,000 at the
   // page's largest gravity, where it slid 50 cells or more in that time when the scene was built.
