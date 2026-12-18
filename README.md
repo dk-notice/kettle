@@ -36,6 +36,10 @@ shows the latest `main`.
 - **WebGPU:** the simulation runs in WGSL compute shaders and the picture in a WGSL fragment
   shader, with no libraries.
 
+A second engine, Kettle, is being tried beside this one: a liquid and a gas that do not mix,
+which can hold small bubbles ([docs/features/phase-field.md](docs/features/phase-field.md)). Its
+pool of rising bubbles is the app's last scene.
+
 The research behind it (similar projects, methods, benchmarks) is in [research/](research/).
 
 ## Build and run

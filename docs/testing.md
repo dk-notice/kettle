@@ -87,6 +87,13 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
   parallel at any index), the page's controls and frame loop (both by hand in the browser, step
   4a), or Chrome's shader compiler beyond that hand check.
+- **Phase field and pool** (`tests/phase_field_test.js`): Kettle's kernels have no CPU copy
+  (`CLAUDE.md`, "Two engines"). At equal densities a still bubble keeps its volume, stays
+  within 0 to 1 and builds a pressure within 15% of Laplace's; a pool at rest under gravity
+  stays at rest; a 10-cell bubble rises, keeps its volume within 5% on the way, and bursts,
+  with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
+  speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
+  failed run's message, and how the pool is drawn.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler

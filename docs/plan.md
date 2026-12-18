@@ -7,8 +7,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-6a done; step 6b is next. Kettle: not begun; K1 is its first
-experiment (below, "Kettle").
+6a done; step 6b is next. Kettle: experiment K1a built on a
+branch, waiting for the owner's judgment (below, "Kettle").
 
 # Part 1 — a boiling kettle
 
@@ -180,7 +180,7 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 
 # Kettle — the visual engine
 
-Not begun. The owner's direction for it, and the rules that differ from Kettle Lab's, are in
+Its first experiment, K1a, is built and unmerged. The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
 droplets (droplets of radius 13 are gone in 6,000 steps), its gravity is capped near 3×10⁻⁵,
 which makes bubbles about 46 cells across, and its spurious currents reach 4×10⁻² at viscosity
@@ -215,14 +215,38 @@ measured yet: every number is an estimate until an experiment replaces it.
 
 ### K1 — Does the phase-field core work, and is its motion lively enough?
 
-On a throwaway branch, without heat: density ratio 100, 96×96×192, a 60-cell pool with a free
-surface, gravity 1–5×10⁻⁴, viscosity 0.01 or lower (a Smagorinsky eddy viscosity if it helps),
-drawn live in the glass view. Pass marks (*proposed* by Claude and Gemini):
+Split in two (recommended, owner OK'd, 2026-12-18). **K1a is built, on the branch
+`k1-phase-field`, not merged: the owner watches it and decides whether it is kept** (merged as
+Kettle's first piece) or dropped (the branch tagged, these findings kept). What was built and
+measured is on [phase-field.md](features/phase-field.md); what the literature says, in
+[research/phase-field.md](../research/phase-field.md).
 
-- at least 600 steps a second in Chrome on the M4 Max;
-- the liquid's volume within 0.1% over 50,000 steps;
-- single bubbles 8, 10 and 12 cells across each keep their volume within 5% over a full rise;
-- the owner watches it and judges the motion.
+K1a's pass marks (*proposed* by Claude and Gemini), on a 96 × 96 × 192 box with a 60-cell pool,
+density ratio 100, gravity 1×10⁻⁴, viscosity 0.01:
+
+- at least 600 steps a second in Chrome on the M4 Max: **not settled** (460 to 640 for the
+  kernel alone in Deno, typically near 480; about 640 with drawing in the desktop app's
+  browser);
+- the liquid's volume within 0.1% over 50,000 steps: **met** (0.007%);
+- single bubbles 8, 10 and 12 cells across each keep their volume within 5% over a full rise:
+  **met** (under 1% each without larger bubbles in the pool; up to 4.8% with them);
+- the owner watches it and judges the motion: **open**.
+
+Found on the way, for the rest of Kettle's design:
+
+- The gas compresses, far more than a real gas at these pressures: gravity can only be applied
+  as buoyancy from a reference that leaves a resting pool without pressure, and bubbles swell
+  and shrink with each other. The design's "gravity is set independently" holds only within
+  that.
+- Fast settings fail: 20-cell bubbles at viscosity 0.003 and gravity 3×10⁻⁴, flow near 0.1
+  cells a step.
+- One bubble released in a 60-cell pool surfaces before it could wobble (Tripathi et al. 2015).
+- Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
+  model.
+
+**K1b, only if the owner finds K1a's motion too slow or dull:** a D3Q7 phase lattice for
+speed, compared bubble for bubble with D3Q19; lower viscosity with an eddy viscosity; a deeper
+pool or a stream of bubbles, so wakes can set bubbles wobbling.
 
 ### K2 — A plume of particle bubbles
 

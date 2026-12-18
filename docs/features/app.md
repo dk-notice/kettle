@@ -3,7 +3,7 @@
 ## What it does
 
 The page a visitor opens first. It runs the simulation live and shows it, with no heat yet, in
-one of six scenes:
+one of seven scenes:
 
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
@@ -21,6 +21,13 @@ one of six scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
+- **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
+  a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
+  to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
+  **Surface tension** and **Viscosity** sliders change the simulation as it runs, in its own
+  units. The readout adds three checks: the liquid's volume since the start, the range of the
+  field that tells liquid from gas, and the fastest flow. Settings too fast for the method make
+  the run fail; the readout says so, and Reset starts it again.
 
 ## How to use it
 
@@ -29,8 +36,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 <http://127.0.0.1:8000/>.
 
 - **Drag** turns the view; **scroll** zooms.
-- **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet or
-  the glass column; the new scene starts from the beginning.
+- **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
+  the glass column or the pool; the new scene starts from the beginning.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
