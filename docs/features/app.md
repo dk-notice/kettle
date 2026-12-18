@@ -43,8 +43,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
 - **Reset** puts the droplet back to its start; the step count starts again (in the pushed
-  scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out until a reset's steps are done,
-  and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
+  scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
+  until a reset's steps are done, and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.
 - If the GPU is lost or reports an error, the simulation stops and the page says so in red.
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
@@ -75,8 +75,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   GPU 500 steps at a time, and only then gets its window and its push; started from its profile
   it would lose liquid and flatten ([contact-angle.md](contact-angle.md), "Known limits"). The
   push is gravity along x; Furmidge's force for the slider is worked out from the settled
-  droplet's base width and mass when the scene starts. Column: each droplet a hemisphere with the volume of a sphere of radius 16, which
-  settles for 4,000 steps on glass at a fixed 90°, without gravity, before the glass gets its
+  droplet's base width and mass when the scene starts. Column: each droplet a hemisphere with
+  the volume of a sphere of radius 16, which settles for 4,000 steps on glass at a fixed 90°, without gravity, before the glass gets its
   window and the slider's gravity.
 - **Gravity in the column** is buoyancy measured from the vapor's density, −(ρ − ρ_v)g, which
   leaves the vapor without a force ([walls-and-gravity.md](walls-and-gravity.md)). The slider's
@@ -129,7 +129,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
-- The page shows steps a second, not a fraction of real speed: only the column has gravity, and
+- The page shows steps a second, not a fraction of real speed: only the column has gravity downwards, and
   the real-time scale is chosen with the kettle's (step 8).
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones
   through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),

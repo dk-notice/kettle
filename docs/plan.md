@@ -147,7 +147,8 @@ the thermal coupling.
   temperatures. Found in step 5a: gravity as buoyancy, −(ρ − ρ̄)g, pushes the vapor
   up, so in a sealed column the vapor's pressure rises with height by (ρ̄ − ρ_v)g a cell; at
   g = 6×10⁻⁵ over 90 cells of vapor it condenses under the ceiling and the run fails
-  ([hydrostatic report](validation/hydrostatic.md)). Measured from the vapor's density (ρ_v in place of ρ̄), the vapor feels no force: in step 5e's
+  ([hydrostatic report](validation/hydrostatic.md)). Measured from the vapor's density (ρ_v in
+  place of ρ̄), the vapor feels no force: in step 5e's
   sealed column it stayed even within 0.2% up to g = 6×10⁻⁵
   ([sealed-column report](validation/sealed-column.md)), and the app's glass column uses it
   (recommended, owner OK'd, 2026-12-18). The kettle's vapor density follows the lid's

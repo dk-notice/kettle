@@ -305,7 +305,7 @@ profile ${START_WIDTH} cells wide, and run ${STEPS.toLocaleString("en-US")} step
 ## Not covered here
 
 - A column with heat: the vapor's density then follows the lid's temperature (step 8).
-- Droplets on the column's glass under gravity: the clinging-droplet page, once step 5e has it.
+- Droplets on the column's glass under gravity: the [clinging-droplet report](clinging-droplet.md).
 `;
 
   await writeReport("sealed-column", md, {

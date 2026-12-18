@@ -41,7 +41,8 @@ Keeping it short without losing anything:
 - Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
   OK'd, 2026-12-17; `docs/features/contact-angle.md`).
 - Step 5a: walls and gravity as buoyancy (`docs/features/walls-and-gravity.md`); its finding on
-  a sealed column's vapor is under steps 5e and 8 in `docs/plan.md`.
+  a sealed column's vapor was settled in step 5e for a fixed vapor density; with heat it is
+  step 8's (`docs/plan.md`).
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
   `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
@@ -134,8 +135,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
 - `scripts/test.sh validation` now takes about seventeen minutes (the static droplet's 160³
-  boxes, the contact angle's droplets and the clinging droplet's); run it in the background, and don't edit `src/` while
-  it runs: each suite reads the shader files as it starts.
+  boxes, the contact angle's droplets and the clinging droplet's); run it in the background,
+  and don't edit `src/` while it runs: each suite reads the shader files as it starts.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - The studio photograph is loaded as plain floats the project converted itself
