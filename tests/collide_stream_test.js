@@ -170,6 +170,8 @@ function wallAngles({ nx, ny, nz }) {
 const GRAVITY = 1e-3;
 /** Gravity tilted, as a vector: pushes along x and y as well as down. */
 const TILTED = [4e-4, -3e-4, -1e-3];
+/** A density for buoyancy to be measured from, away from the test fluid's mean. */
+const BUOYANCY_REFERENCE = 0.5;
 
 /**
  * Hysteresis windows round wallAngles' angles, 25° either way (at most 170° at the top end): the
@@ -266,7 +268,11 @@ for (const scheme of SCHEMES) {
         phase: forced ? PHASE : undefined,
         external: field?.map((v) => v / 2),
         gravity: gravity ? GRAVITY : tilted ? TILTED : undefined,
-        rhoMean: fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
+        // The tilted case measures buoyancy from a density of its own, not the fluid's mean, so
+        // the option is checked too (and that upload() doesn't put the mean back).
+        rhoMean: tilted
+          ? BUOYANCY_REFERENCE
+          : fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
         solid,
         contactAngle: angles ? wallAngles(DIMS) : windows ? wallWindows(DIMS) : undefined,
         // The solid cells' psi, kept from step to step inside a window, as the GPU keeps it.
@@ -276,6 +282,7 @@ for (const scheme of SCHEMES) {
       const lattice = await createCollideStream(device, DIMS, scheme, {
         ...options,
         gravity: tilted ? 0 : options.gravity,
+        buoyancyReference: tilted ? BUOYANCY_REFERENCE : undefined,
         external: field,
         precision,
       });
@@ -283,7 +290,7 @@ for (const scheme of SCHEMES) {
       if (field) lattice.setExternalScale(0.5);
       if (tilted) lattice.setGravity(TILTED);
       if (Math.abs(lattice.rhoMean - options.rhoMean) > 1e-6) {
-        throw new Error(`mean density ${lattice.rhoMean}, expected ${options.rhoMean}`);
+        throw new Error(`buoyancy from ${lattice.rhoMean}, expected ${options.rhoMean}`);
       }
       let cpu = start;
       for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, options);

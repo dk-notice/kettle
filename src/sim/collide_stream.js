@@ -83,6 +83,9 @@ export function gravityVector(gravity) {
  * @property {Gravity} [gravity] applied as buoyancy, (rho - rho_mean) g, with rho_mean the mean
  *   density of the fluid cells when the state was uploaded; can be changed later (setGravity);
  *   leave out for none
+ * @property {number} [buoyancyReference] the density buoyancy is measured from, in place of the
+ *   fluid's mean: with the vapor's density, the vapor feels no gravity and a sealed column's
+ *   vapor is not pressed against its ceiling (docs/features/walls-and-gravity.md)
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid, 0 where it is fluid; leave out
  *   for no walls. Walls are halfway bounce-back.
  * @property {ContactAngle} [contactAngle] the angle, in degrees, at which a liquid-vapor
@@ -211,6 +214,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     phase,
     external,
     gravity,
+    buoyancyReference,
     solid,
     contactAngle = 90,
     precision = "f32",
@@ -400,8 +404,8 @@ export async function createCollideStream(device, dims, scheme, options) {
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
      * temperature update and the renderer to read; null without a force, which writes none. */
     flow: anyForce ? flow : null,
-    /** The mean density of the fluid cells, which gravity's buoyancy is measured from: set by
-     * upload() and fillRest(). */
+    /** The density gravity's buoyancy is measured from: the mean density of the fluid cells, set
+     * by upload() and fillRest(), or the `buoyancyReference` option. */
     get rhoMean() {
       return rhoMean;
     },
@@ -475,7 +479,7 @@ export async function createCollideStream(device, dims, scheme, options) {
           mass += f[i * cells + n];
         }
       }
-      setRhoMean(fluidCells ? mass / fluidCells : 1);
+      setRhoMean(buoyancyReference ?? (fluidCells ? mass / fluidCells : 1));
       device.queue.writeBuffer(current(), 0, encodeValues(memory));
     },
 
@@ -484,7 +488,7 @@ export async function createCollideStream(device, dims, scheme, options) {
       steps = 0;
       this.setExternalScale(1);
       forgetHeld();
-      setRhoMean(1);
+      setRhoMean(buoyancyReference ?? 1);
       // At rest each population equals its weight, and a direction and its reverse share a
       // weight, so every layout is the same: slot i holds W[i] in every cell. Written a direction
       // at a time where the 4-byte copy alignment allows, so a big grid needs no big CPU array.
