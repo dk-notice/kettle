@@ -422,7 +422,20 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
     const stiffness = (p(rhoL + h) - p(rhoL - h)) / (2 * h);
     return 3 * share(r) * (rhoL - rhoV) * stiffness * (diameter / 2) / (2 * GAMMA);
   };
-  const sorted = sealed.every((r) => (stability(r) > 1) === (r.fate === "holds"));
+  /**
+   * How far a bubble ended from the diameter it started at, as a fraction: at step SETTLE_STEPS,
+   * or at its last look if it didn't get there.
+   * @param {Sealed} r @returns {number}
+   */
+  const moved = (r) =>
+    Math.abs((r.settled ?? /** @type {Look} */ (r.looks.at(-1))).diameter / r.start.diameter - 1);
+  const NEAR = 0.1;
+  // The lowest stability number at and above which every bubble stayed near its size, and the
+  // least any bubble below 1 moved.
+  const byStability = [...sealed].sort((a, b) => stability(b) - stability(a));
+  const firstFar = byStability.findIndex((r) => moved(r) >= NEAR);
+  const nearDownTo = firstFar > 0 ? stability(byStability[firstFar - 1]) : NaN;
+  const leastBelowOne = Math.min(...sealed.filter((r) => stability(r) < 1).map(moved));
   /** @param {Sealed} r @returns {string} what became of the bubble, in words */
   const outcome = (r) => {
     const last = /** @type {Look} */ (r.looks.at(-1));
@@ -441,7 +454,11 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
       r.nu,
       percent(share(r)),
       stability(r).toFixed(2),
-      r.settled ? r.settled.diameter.toFixed(2) : "—",
+      r.settled
+        ? `${r.settled.diameter.toFixed(2)} (${r.settled.diameter >= r.start.diameter ? "+" : "−"}${
+          percent(moved(r))
+        })`
+        : "—",
       outcome(r),
     ]);
   const sealedHead = [
@@ -450,7 +467,7 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
     "Viscosity ν",
     "Bubble's share of the box",
     "Stability number",
-    `Diameter at step ${count(SETTLE_STEPS)}`,
+    `Diameter at step ${count(SETTLE_STEPS)} (against its start)`,
     `Over the next ${count(HOLD_STEPS)} steps (largest change of volume)`,
   ];
 
@@ -475,8 +492,7 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
   const holdingAt = (k) =>
     SIZES.filter((d0) => {
       const r = sealedAt(d0, k);
-      return r.fate === "holds" && r.settled !== null &&
-        Math.abs(r.settled.diameter / r.start.diameter - 1) < 0.1;
+      return r.fate === "holds" && moved(r) < NEAR;
     });
   /** @param {number[]} sizes @returns {string} */
   const listed = (sizes) => sizes.length > 0 ? sizes.join(", ") : "none";
@@ -571,11 +587,11 @@ bubble's share of the box, the densities and the liquid's stiffness at the start
 ${table(sealedHead, sealedRows(sealed))}
 
 A bubble that holds is not always the bubble that was started: the diameter column shows where
-it settled. ${
-    sorted
-      ? "In every run here the stability number sorts the two outcomes: above 1 the bubble holds, below 1 it is lost."
-      : "The stability number does not sort every run here: a bubble lost above 1 may have been held, but too weakly to outlast its own start, which is never exactly the model's balance."
-  }
+it settled, and how far that is from where it started. Roughly, the lower the stability number,
+the further: every bubble with a number of ${nearDownTo.toFixed(1)} or more stayed within
+${percent(NEAR)} of its diameter, and none below 1 stayed within ${
+    percent(Math.floor(100 * leastBelowOne) / 100)
+  }.
 
 ![A 20-cell bubble in four boxes](still-bubble-boxes.svg)
 
