@@ -443,9 +443,9 @@ const FREED_PUSH = 1.5;
 
 Deno.test("the pushed scene's droplet holds still unpushed and slides along the floor when pushed hardest", async () => {
   // Takes a few seconds: the scene settles 8,000 steps of the 96 × 96 × 48 floor scene, then runs
-  // 3,000 steps unpushed, 4,000 at FREED_PUSH and 4,000 at the page's largest push, MAX_PUSH times Furmidge's force,
-  // which the hysteresis suite (docs/validation/hysteresis.md) saw slide at 3 cells a thousand
-  // steps or more.
+  // 3,000 steps unpushed, 4,000 at FREED_PUSH and 4,000 at the page's largest push, MAX_PUSH times
+  // Furmidge's force, which the hysteresis suite (docs/validation/hysteresis.md) saw slide at 3
+  // cells a thousand steps or more.
   const gpu = await openGpu();
   const scene = await startDroplet(gpu, { pushed: true });
   const { nx, ny, nz } = scene.lattice.dims;
