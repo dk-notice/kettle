@@ -19,3 +19,16 @@ export function wettingSlope(degrees) {
   if (!(degrees > 0 && degrees < 180)) throw new Error("a contact angle lies between 0° and 180°");
   return degrees === 90 ? 0 : 1 / Math.tan(degrees * Math.PI / 180);
 }
+
+/**
+ * The spherical cap with the volume of a sphere of radius `volumeRadius` that meets a flat wall
+ * at `degrees`: its sphere's radius, and how far the sphere's centre lies above the wall
+ * (negative below it). A cap of sphere radius R at angle θ holds π R³ (2 − 3 cos θ + cos³ θ) / 3.
+ * @param {number} volumeRadius @param {number} degrees
+ * @returns {{ radius: number, lift: number }}
+ */
+export function sphericalCap(volumeRadius, degrees) {
+  const cos = Math.cos(degrees * Math.PI / 180);
+  const radius = volumeRadius * Math.cbrt(4 / (2 - 3 * cos + cos ** 3));
+  return { radius, lift: -radius * cos };
+}

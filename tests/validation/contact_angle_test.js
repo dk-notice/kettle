@@ -27,6 +27,7 @@ import { Q } from "../../src/physics/d3q19.js";
 import { coexistence } from "../../src/physics/maxwell.js";
 import { criticalPoint, PAPERS_FLUID } from "../../src/physics/peng_robinson.js";
 import { SIGMA } from "../../src/physics/pseudopotential.js";
+import { sphericalCap } from "../../src/physics/wetting.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
@@ -218,18 +219,6 @@ function outline(flow) {
 const startAngle = (target) => target + (target < 90 ? START_OFFSET : -START_OFFSET);
 
 /**
- * The spherical cap of VOLUME_RADIUS's volume that meets the wall at `degrees`: its sphere's
- * radius and its centre's height above the wall (negative below it). A cap of sphere radius R at
- * angle θ holds π R³ (2 − 3 cos θ + cos³ θ) / 3.
- * @param {number} degrees @returns {{ radius: number, lift: number }}
- */
-function capOf(degrees) {
-  const cos = Math.cos(degrees * Math.PI / 180);
-  const radius = VOLUME_RADIUS * Math.cbrt(4 / (2 - 3 * cos + cos ** 3));
-  return { radius, lift: -radius * cos };
-}
-
-/**
  * Start a cap on the floor and run it with walls at the given angle.
  * @param {GPUDevice} device @param {number} target degrees
  * @returns {Promise<Run>}
@@ -241,7 +230,7 @@ async function runDroplet(device, target) {
   solid.fill(1, 0, NX * NY * FLOOR);
   const rest = cascadedEquilibrium(1, 0, 0, 0);
   const start = new Float32Array(cells * Q);
-  const cap = capOf(startAngle(target));
+  const cap = sphericalCap(VOLUME_RADIUS, startAngle(target));
   for (let z = FLOOR; z < NZ; z++) {
     for (let y = 0; y < NY; y++) {
       for (let x = 0; x < NX; x++) {

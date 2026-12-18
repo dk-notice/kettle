@@ -2,7 +2,13 @@
 // off-screen float texture and read back, and the debug views' numbers are compared with geometry
 // worked out on the CPU.
 
-import { DROPLET_STRETCH, endDroplet, startDroplet, stepDroplet } from "../src/commands/droplet.js";
+import {
+  DROPLET_STRETCH,
+  endDroplet,
+  FLOOR_ANGLES,
+  startDroplet,
+  stepDroplet,
+} from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
 import { createView, drawView, endView, orbitView, setViewMode } from "../src/commands/view.js";
 import {
@@ -329,5 +335,39 @@ Deno.test("the droplet scene starts stretched, pulls itself round, and is drawn 
     throw new Error(
       `the surface is drawn ${drawn} cells from the camera; the field has it at ${expected}`,
     );
+  }
+});
+
+Deno.test("a droplet on a floor spreads wider and sits lower the smaller the floor's contact angle", async () => {
+  // Takes a few seconds: 3,000 steps of the 96 × 96 × 48 floor scene at each angle the app offers,
+  // enough for each droplet to have spread or beaded up most of the way from its start.
+  const gpu = await openGpu();
+  /** @type {Array<{ angle: number, footprint: number, height: number }>} */
+  const seen = [];
+  for (const angle of FLOOR_ANGLES) {
+    const scene = await startDroplet(gpu, { contactAngle: angle });
+    stepDroplet(scene, 3000);
+    const flow = await readFloats(gpu.device, scene.density);
+    const { nx, ny, nz } = scene.lattice.dims;
+    endDroplet(scene);
+    /** @param {number} x @param {number} y @param {number} z */
+    const liquid = (x, y, z) => flow[4 * (x + nx * (y + ny * z)) + 3] > scene.surfaceDensity;
+    // Cells of liquid in the first fluid layer above the floor (z = 2), and the liquid's top over
+    // the middle of the floor.
+    let footprint = 0, height = 0;
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (liquid(x, y, 2)) footprint++;
+    for (let z = 2; z < nz; z++) if (liquid(nx / 2, ny / 2, z)) height = z;
+    seen.push({ angle, footprint, height });
+  }
+  gpu.device.destroy();
+  for (let k = 1; k < seen.length; k++) {
+    const flatter = seen[k - 1], taller = seen[k];
+    if (!(flatter.footprint > taller.footprint && flatter.height < taller.height)) {
+      throw new Error(
+        `at ${flatter.angle}° the droplet covers ${flatter.footprint} cells of floor and is ` +
+          `${flatter.height} tall; at ${taller.angle}°, ${taller.footprint} and ${taller.height}: ` +
+          "expected the smaller angle wider and lower",
+      );
+    }
   }
 });
