@@ -23,6 +23,14 @@ worth keeping goes in the feature page's "Decisions".
   solid ones next to fluid. A list of those cells would make it a small dispatch. Worth it only
   if speed becomes the limit at the kettle's grid.
 
+- **A faster GPU** (asked 2026-12-17; advice, nothing decided): the kernels are limited by memory
+  bandwidth, so speed scales with it. The fastest card on sale is the RTX 5090 (1,792 GB/s, about
+  1.8× the RTX 4090's 1,008 and 3.3× the M4 Max's 546), which by that scaling (a guess) would reach
+  about 16% of real speed at 128³, against about 5% measured on the M4 Max. Its street price in
+  2026 ran from about $2,500 to over $5,000 against a $1,999 launch price. Advice given: buy
+  nothing yet; first measure the RTX 4090 on the benchmark page, which shows what NVIDIA gains
+  on this code. Bears on the real-speed open question in `state.md`.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,
