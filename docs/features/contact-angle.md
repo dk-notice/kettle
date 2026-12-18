@@ -161,3 +161,9 @@ advancing one. In the app, the scenes "On a floor at
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the
   small droplet's 5° error at 135° shrank to under 2° at twice the size, so it is resolution,
   not the method. Large droplets can't run at small angles (200 cells wide at 30°).
+- **Wrapped offsets take the remainder of the offset's size, then its sign** (step 5e):
+  `offset_index` in `src/sim/wetting.wgsl` writes `sign(d) * (abs(d) % size)` where it had
+  `d % size`. The two mean the same in WGSL, but on Mesa's llvmpipe (a software GPU; ChatGPT's
+  review, 2026-12-17, not reproduced here) the kernels with contact angles differed from the CPU
+  copy by up to 12.7% with the short form and matched with the long one. No cost measured: 1,400
+  against 1,400–1,435 MLUPS at 45° in a closed 128³ box, within the runs' scatter.

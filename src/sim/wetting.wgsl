@@ -30,10 +30,13 @@
 // wall_mask, wall_cot, psi_of, SELF_SOLID and the Cell helpers; from unrolled.js (wallDirections):
 // FACE_DIRS, FACE_BITS, EDGE_DIRS and EDGE_BITS, the velocity set's directions and wall-mask bits.
 
-// The cell at an offset from (x, y, z), wrapped round the grid.
+// The cell at an offset from (x, y, z), wrapped round the grid. The offset can be negative and
+// longer than the grid (a shallow angle reads far along the wall). Its remainder is taken of its
+// size and given its sign back, which is what `d % size` means in WGSL: a software GPU (Mesa's
+// llvmpipe) got the remainder of a negative vector wrong (docs/features/contact-angle.md).
 fn offset_index(x: u32, y: u32, z: u32, d: vec3i) -> u32 {
   let size = vec3i(i32(params.nx), i32(params.ny), i32(params.nz));
-  let p = (vec3i(i32(x), i32(y), i32(z)) + d % size + size) % size;
+  let p = (vec3i(i32(x), i32(y), i32(z)) + sign(d) * (abs(d) % size) + size) % size;
   return index(u32(p.x), u32(p.y), u32(p.z));
 }
 
