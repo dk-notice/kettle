@@ -41,9 +41,11 @@ density over the same cells.
 | 3e-5 | 2.8584 | -1.0990e-4 | -0.002% | 7.1150e-5 | -0.022% | 62.48 | 1.4e-4 | 4.4e-6 |
 
 "Gradient change" is the largest relative change of either fitted gradient over the run's last
-20,000 steps: a check that the column had come to rest.
+20,000 steps: a check that the column had come to rest. The
+marked run must be at rest for its result to count: gradient change below 0.001 and no speed
+above 0.0001 (it was).
 
-At g = 6e-5 the run failed (no interface found: the pool did not stay two-phase). The vapor is lighter than the mean density, so
+At g = 6e-5 the run failed (the density stopped being finite). The vapor is lighter than the mean density, so
 buoyancy pushes it up, and its pressure rises with height, by (ρ̄ − ρ_v)g per cell. Over a tall
 vapor column that compresses the vapor under the ceiling past the density where it must condense,
 and the run breaks down. The papers' columns are open at the top (constant pressure there), so

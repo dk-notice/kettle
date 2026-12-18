@@ -32,7 +32,9 @@ uses ([one-phase flow](one-phase-flow.md)). The velocity is (j + F/2)/ρ, as the
 A parabola fitted to the simulated profile crosses zero where the flow "sees" the wall. Halfway
 bounce-back aims for 0.5 cells outside the last fluid cell's centre. How close it lands depends on
 Ginzburg's Λ = (1/s_ν − ½)(1/s_3 − ½): at Λ = 3/16 = 0.1875 it is exactly halfway for this flow
-(Ginzburg & d'Humières 2003).
+(Ginzburg & d'Humières 2003, for the two-relaxation-time model, where the odd rate stands in
+s_3's place). The table shows the cascaded collision following it: past halfway where Λ is above
+3/16, short of it below.
 
 | ν | Rates | s_3 | Λ | Wall (cells out) | Relative L2 error |
 | --- | --- | --- | --- | --- | --- |
