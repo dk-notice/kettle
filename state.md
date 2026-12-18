@@ -28,12 +28,11 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
-- **Kettle's experiment K1a is built on the branch `k1-phase-field`, not merged** (the main
-  checkout is on it): a phase-field fluid and a pool with rising bubbles, the app's last scene
-  (`docs/features/phase-field.md`). Two of its three number marks are met, speed is not
-  settled, and the owner has yet to watch it and say whether it is kept. If kept, it still
-  needs its review and fact-check before merging; if dropped, the branch is tagged and the
-  findings in `docs/plan.md` and `research/phase-field.md` go to `main` on their own.
+- **Kettle's K1a is built on the branch `k1-phase-field`, unmerged** (the main checkout is on
+  it): a phase-field fluid and a pool of rising bubbles (`docs/features/phase-field.md`).
+  The owner has yet to watch it and say whether it is kept; kept, it needs its review and
+  fact-check before merging; dropped, the branch is tagged and `docs/plan.md`'s findings and
+  `research/phase-field.md` go to `main` on their own.
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
   `docs/plan.md`), or step 7 ("Open questions").
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
@@ -41,14 +40,12 @@ Keeping it short without losing anything:
   as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
   (`docs/features/liquid-vapor-force.md`). The box planned for 6b cannot hold a bubble
   (`docs/plan.md`, 6b).
-- Step 5f: why droplets cling too hard (`docs/features/contact-angle.md`; what is left,
-  `docs/ideas.md`).
+- Step 5f: what is left of why droplets cling too hard, `docs/ideas.md`.
 - Step 5e: the glass column's droplets cling and run down under a Gravity slider
   (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
   checked by the owner in Chrome on the RTX 4090, nor step 5d's walls.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
-- Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
-  `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
+- Steps 4a and 4b ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
