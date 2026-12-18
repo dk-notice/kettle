@@ -49,9 +49,9 @@ validation suites and new drawing are too much for one session.
 
 - Contact angle by the geometric method, at three angles (e.g. 45°, 90°, 135°), measured with the
   spherical-cap fit without gravity (*proposed:* within 3°).
-- Open question for the owner: the column's cross-section, square (flat walls, exact angles) or
-  round (a staircase of cells, where droplets slide spuriously and the angle needs a curved-wall
-  method). Recommended: square. Settle before 5b is built.
+- The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls, so the
+  angle needs no curved-wall method and droplets don't slide on a staircase of cells. A round
+  tube was weighed and turned down for those reasons.
 - The owner sees: droplets sitting on a floor at the three angles.
 
 #### 5c — Hysteresis
@@ -66,7 +66,7 @@ validation suites and new drawing are too much for one session.
 - The glass column and metal block drawn; droplets clinging to the glass.
 - With the column on screen, compare studio photographs by eye with the owner: the one in use
   against "Monochrome Studio 02" (Poly Haven, CC0), whose tall strip lights may suit a tall
-  cylinder ([renderer.md](features/renderer.md), "Decisions").
+  column ([renderer.md](features/renderer.md), "Decisions").
 
 ### 6 — Bubble rise
 
