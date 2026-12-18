@@ -56,13 +56,16 @@ what it describes.
 - **Unrolled code:** WGSL written out direction by direction by `src/sim/unrolled.js` instead of a
   loop over the directions; about twice as fast.
 - **Raymarching:** drawing by stepping along each pixel's line of sight through the density field
-  until it crosses the surface ([renderer.md](features/renderer.md)).
+  and the walls until it crosses a surface ([renderer.md](features/renderer.md)).
 - **Debug view:** a picture of one of the renderer's own quantities (the surface's direction, its
-  distance, the light's path inside the liquid) in place of the glass look.
-- **Studio:** the light arriving at the liquid from every direction, taken from a photograph of
+  distance, the light's path inside the liquid, where the light came from) in place of the glass
+  look.
+- **Studio:** the light arriving at the scene from every direction, taken from a photograph of
   a real photo studio ([renderer.md](features/renderer.md)).
-- **Scene:** a simulation set up to be looked at: its lattice, its starting state and the density
-  the renderer reads ([app.md](features/app.md)).
+- **Material map:** what each cell is made of, for the renderer: fluid, glass or metal. The
+  simulation sees glass and metal alike, as solid cells.
+- **Scene:** a simulation set up to be looked at: its lattice, its starting state, its material
+  map and the density the renderer reads ([app.md](features/app.md)).
 - **Command:** a function in `src/commands/` for one thing a user can do. The page and the tests
   both call it.
 
@@ -73,7 +76,7 @@ what it describes.
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
-| `src/render/` | The surface renderer, the studio's light and photograph, and the orbit camera |
+| `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites, which write `docs/validation/` |

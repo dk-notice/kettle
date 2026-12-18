@@ -1,5 +1,5 @@
 // Turns the studio photograph (a Radiance .hdr) into the plain numbers the page loads:
-//   swift scripts/convert-studio.swift <studio_small_09_2k.hdr> src/render/studio_small_09.rgba16f
+//   swift scripts/convert-studio.swift <monochrome_studio_02_2k.hdr> src/render/monochrome_studio_02.rgba16f
 // Run once, by hand, on a Mac; the result is committed (ASSETS.md). macOS's own ImageIO reads
 // the .hdr, so the project holds no decoder of its own, and the page reads no outside format:
 // the output is nothing but 16-bit floats, red, green, blue and alpha for each pixel, rows from
@@ -16,8 +16,8 @@ guard arguments.count == 3 else {
 }
 guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: arguments[1]) as CFURL, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-      // Extended linear sRGB keeps values above 1: the lamps are hundreds of times brighter
-      // than the walls.
+      // Extended linear sRGB keeps values above 1: the lamps are tens to hundreds of times
+      // brighter than the walls (brightest 52 in Monochrome Studio 02, 524 in Studio Small 09).
       let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) else {
     print("could not read \(arguments[1])")
     exit(1)

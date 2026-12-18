@@ -30,8 +30,8 @@ const TURN_PER_PIXEL = 0.006;
 const MAX_PIXEL_RATIO = 2;
 
 /**
- * The scenes the page offers: the floating droplet, one on a floor at each angle, and one held on
- * a floor by hysteresis and pushed along it.
+ * The scenes the page offers: the floating droplet, one on a floor at each angle, one held on a
+ * floor by hysteresis and pushed along it, and droplets in the glass column.
  */
 const SCENES = [
   { name: "Floating droplet", options: {} },
@@ -43,6 +43,7 @@ const SCENES = [
     name: `Pushed along a floor, ${PUSH_WINDOW.receding}°–${PUSH_WINDOW.advancing}°`,
     options: { pushed: true },
   },
+  { name: "Glass column", options: { column: true } },
 ];
 
 /** @param {string} text @param {boolean} [error] */

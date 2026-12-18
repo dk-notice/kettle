@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-17 (step 5c done)
+Updated: 2026-12-17 (step 5d done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -25,30 +25,25 @@ Keeping it short without losing anything:
 
 ## Now
 
-- Part 1 (a boiling kettle). Steps 1a to 5c are done; **step 5d next**: the glass column and
-  block drawn (`docs/plan.md`; step 5 is split into 5a–5d). Start it with `/next-step`.
-- Step 5c: contact-angle hysteresis by Zhang et al. 2024's rule (a wall cell keeps its ψ while
-  the interface meets it inside the window), after two rules that let a pushed droplet slide at
-  any push (`docs/features/contact-angle.md`, "Decisions"). A droplet holds still in its window,
-  settles at the window's ends within 1.4°, and breaks free between 1.5 and 1.8 times
-  Furmidge's force: about twice as hard as real drops (0.79–1), a finding for the engineer and
-  an idea in `docs/ideas.md`. Gravity now takes a vector. The app has a "Pushed along a floor"
-  scene with a push slider (owner chose the slider, 2026-12-17).
+- Part 1 (a boiling kettle). Steps 1a to 5d are done; **step 5e next**: droplets clinging to the
+  column's glass under gravity (`docs/plan.md`; 5d was split, owner OK'd 2026-12-17). Start it
+  with `/next-step`.
+- Step 5d: walls drawn as glass or steel; a "Glass column" scene whose droplets ripen into one
+  in about 16,000 steps, a finding noted under step 5e (`docs/features/renderer.md`, `app.md`).
+  Not yet checked by the owner in Chrome on the RTX 4090.
+- Step 5c: contact-angle hysteresis (Zhang et al. 2024); droplets hold about twice as hard as
+  real drops, a finding for the engineer (`docs/features/contact-angle.md`, `docs/ideas.md`).
 - Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
   OK'd, 2026-12-17; `docs/features/contact-angle.md`).
-- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.05%
-  (`docs/features/walls-and-gravity.md`). Finding for step 8, noted there in `docs/plan.md`:
-  buoyancy pushes the vapor up and compresses it under a sealed column's ceiling (at
-  g = 6×10⁻⁵ over 90 cells of vapor it condenses and the run fails).
+- Step 5a: walls and gravity as buoyancy (`docs/features/walls-and-gravity.md`); its finding on
+  a sealed column's vapor is under steps 5e and 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
-- Steps 4a and 4b: the app page shows the simulated droplet live as clear glass lit by a studio
-  photograph, with an orbit camera and shaded, normals, depth and thickness debug views; the
-  benchmark has its own page (`docs/features/renderer.md`, `app.md`). Runs without errors in
-  Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
-- The studio photograph is "Studio Small 09", as in the owner's Lepine and Antikythera (owner,
-  2026-12-17). Step 5d compares it by eye with "Monochrome Studio 02" on the glass column
-  (`docs/plan.md`). Whether a column of clear boiling liquid needs a lighter backdrop than the
-  flat dark gray is to be judged at step 8, with bubbles on screen.
+- Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
+  `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
+- The studio photograph is "Monochrome Studio 02", chosen by the owner on the glass column over
+  Lepine's "Studio Small 09" (owner, 2026-12-17); the old file is still committed, unused, until
+  the owner says whether to delete it. Whether a column of boiling liquid needs a lighter
+  backdrop than the flat dark gray is to be judged at step 8, with bubbles on screen.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
@@ -145,6 +140,11 @@ Only what a step in any area must respect, one line each, with who decided and w
 - The renderer reads the simulation's flow field and never writes it; its debug views carry
   numbers the tests read back (`tests/render_test.js`), so a change to their encoding changes
   the tests too.
+- A scene's material map (fluid, glass, metal a cell) is what the renderer draws; the solid cells
+  given to the simulation must be the same cells (`src/commands/droplet.js` derives one from the
+  other). The renderer samples a 3D texture it fills each picture (`src/render/field.wgsl`),
+  clamped at the box's faces: a surface's direction on a face comes from the face, not the
+  field.
 - The flow field holds the density only after a step has run: a scene runs one step before its
   first picture (`src/commands/droplet.js`).
 - Code over the lattice directions is generated, written out direction by direction

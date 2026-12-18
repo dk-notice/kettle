@@ -1,8 +1,9 @@
-// The studio: the light that reaches the liquid from every direction, and how that light becomes
+// The studio: the light that reaches the scene from every direction, and how that light becomes
 // a picture. The light is a photograph of a real photo studio, taken in every direction at once
-// ("Studio Small 09", ASSETS.md), the one the owner's Lepine and Antikythera projects light their
-// scenes with. As in those projects the studio lights the scene but is not drawn behind it: the
-// picture's own backdrop is a flat dark gray.
+// ("Monochrome Studio 02", ASSETS.md), chosen with the glass column on screen over "Studio Small
+// 09", the one the owner's Lepine and Antikythera projects use. As in those projects the studio
+// lights the scene but is not drawn behind it: the picture's own backdrop is a flat dark gray.
+// Seen through the glass walls, though, it shows: the room is what lies behind them.
 
 const PI: f32 = 3.14159265358979;
 
@@ -16,10 +17,11 @@ const EXPOSURE: f32 = 1.15;
 @group(0) @binding(2) var studio_image: texture_2d<f32>;
 @group(0) @binding(3) var studio_sampler: sampler;
 
-// How far the studio is turned round the vertical, in radians, chosen by eye: from the default
-// camera the rays bent through the liquid look at the edge of the studio's white backdrop, so
-// the droplet shows the room's bright half and its dark half, with a softbox, side by side.
-// Facing the white backdrop squarely (-0.73) the droplet was one pale patch, like porcelain.
+// How far the studio is turned round the vertical, in radians, chosen by eye for "Studio Small
+// 09": from the default camera the rays bent through the liquid looked at the edge of its white
+// backdrop, so the droplet showed the room's bright half and its dark half side by side. Facing
+// that backdrop squarely (-0.73) the droplet was one pale patch, like porcelain. Kept for
+// "Monochrome Studio 02", which looked right at it without retuning.
 const STUDIO_TURN: f32 = 0.59;
 
 // The light arriving from direction d (unit length, in the grid's axes, z up), linear.

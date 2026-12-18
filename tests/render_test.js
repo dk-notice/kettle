@@ -21,7 +21,14 @@ import {
   rayThrough,
   zoom,
 } from "../src/render/camera.js";
-import { createSurfaceRenderer, depthRange, REFRACTIVE_INDEX } from "../src/render/surface.js";
+import { COLUMN_DROPLETS } from "../src/commands/column.js";
+import {
+  createSurfaceRenderer,
+  depthRange,
+  GLASS_INDEX,
+  MATERIAL,
+  REFRACTIVE_INDEX,
+} from "../src/render/surface.js";
 import { readBytes, readFloats } from "../src/sim/readback.js";
 
 /**
@@ -93,6 +100,57 @@ async function sphereRenderer(device, n, R) {
       density.destroy();
     },
   };
+}
+
+/**
+ * A renderer for a box of vapor with walls: no liquid anywhere, solid cells as `materialOf` says.
+ * @param {GPUDevice} device
+ * @param {number} n the box's edge in cells
+ * @param {(x: number, y: number, z: number) => number} materialOf a cell's MATERIAL
+ */
+async function wallRenderer(device, n, materialOf) {
+  const dims = { nx: n, ny: n, nz: n };
+  const field = new Float32Array(4 * n ** 3);
+  const materials = new Uint8Array(n ** 3);
+  for (let z = 0; z < n; z++) {
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const k = x + n * (y + n * z);
+        materials[k] = materialOf(x, y, z);
+        // Solid cells hold nothing, as the simulation leaves them.
+        field[4 * k + 3] = materials[k] === MATERIAL.fluid ? 0.38 : 0;
+      }
+    }
+  }
+  const density = device.createBuffer({
+    size: field.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(density, 0, field);
+  const renderer = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 3.44,
+    format: "rgba32float",
+    materials,
+  });
+  return {
+    dims,
+    renderer,
+    end() {
+      renderer.destroy();
+      density.destroy();
+    },
+  };
+}
+
+/**
+ * The ray through the middle of pixel (col, row) of a square picture `size` across.
+ * @param {import("../src/render/camera.js").Camera} camera @param {number} size
+ * @param {number} col @param {number} row
+ */
+function pixelRay(camera, size, col, row) {
+  return rayThrough(camera, (col + 0.5) / size * 2 - 1, 1 - (row + 0.5) / size * 2, 1);
 }
 
 Deno.test("the orbit camera keeps its distance, looks at its target, and stops short of the poles and the zoom limits", () => {
@@ -415,4 +473,130 @@ Deno.test("the pushed scene's droplet holds still unpushed and slides along the 
   gpu.device.destroy();
   if (!(still < 0.5)) throw new Error(`unpushed, the droplet moved ${still} cells`);
   if (!(moved > 5)) throw new Error(`pushed at ${MAX_PUSH}×, it moved only ${moved} cells`);
+});
+
+Deno.test("a metal wall is drawn where the simulation's bounce-back puts it, halfway between the last fluid cell and the first solid one, facing out", async () => {
+  // Metal fills the cells below z = 10, so the fluid's first cell is z = 10, whose centre sits at
+  // 10.5, and the wall lies at z = 10 exactly: a ray from above meets it at (10 - o_z) / d_z.
+  const { device } = await openGpu();
+  const n = 32, top = 10;
+  const { dims, renderer, end } = await wallRenderer(
+    device,
+    n,
+    (_x, _y, z) => z < top ? MATERIAL.metal : MATERIAL.fluid,
+  );
+  const camera = orbit(cameraFor(dims), 0.4, 0.6);
+  const size = 64;
+  const depth = await picture(device, size, size, (t) => renderer.draw(t, camera, "depth", 1));
+  const normals = await picture(device, size, size, (t) => renderer.draw(t, camera, "normals", 1));
+  end();
+  device.destroy();
+
+  const { near, far } = depthRange(camera, dims);
+  let onTop = 0, worstDepth = 0, worstNormal = 1;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin: o, direction: d } = pixelRay(camera, size, col, row);
+      if (d[2] >= 0) continue;
+      const t = (top - o[2]) / d[2];
+      const x = o[0] + t * d[0], y = o[1] + t * d[1];
+      // Leave out a cell round the edges, where the ray may meet the box's side face instead.
+      if (!(x > 1 && x < n - 1 && y > 1 && y < n - 1)) continue;
+      if (depth(col, row)[3] !== 1) throw new Error(`pixel ${col},${row}: no wall drawn`);
+      onTop++;
+      const drawn = near + (1 - depth(col, row)[0]) * (far - near);
+      worstDepth = Math.max(worstDepth, Math.abs(drawn - t));
+      worstNormal = Math.min(worstNormal, 2 * normals(col, row)[2] - 1);
+    }
+  }
+  if (onTop < 600) throw new Error(`only ${onTop} pixels look at the wall's top`);
+  if (worstDepth > 0.05) throw new Error(`the wall is drawn ${worstDepth} cells off, expected 0`);
+  if (worstNormal < 0.9999) {
+    throw new Error(`the wall's direction has cosine ${worstNormal} with straight up, expected 1`);
+  }
+});
+
+Deno.test("light leaves a flat glass slab parallel to how it came in, and bounces off flat metal as off a mirror", async () => {
+  // A glass slab from z = 12 to 16 over a metal floor below z = 4. A ray from above bends into
+  // the glass and back out parallel, mirrors off the metal, and passes the glass again on its
+  // way up: it leaves heading (dx, dy, -dz), whatever the glass's index. The path is worked out
+  // on the CPU by Snell's law, to keep only rays that stay clear of the box's sides.
+  const { device } = await openGpu();
+  const n = 32, glassLow = 12, glassHigh = 16, metalTop = 4;
+  const { dims, renderer, end } = await wallRenderer(
+    device,
+    n,
+    (_x, _y, z) =>
+      z < metalTop
+        ? MATERIAL.metal
+        : z >= glassLow && z < glassHigh
+        ? MATERIAL.glass
+        : MATERIAL.fluid,
+  );
+  const camera = orbit(cameraFor(dims), 0.4, 0.6);
+  const size = 64;
+  const rays = await picture(device, size, size, (t) => renderer.draw(t, camera, "rays", 1));
+  end();
+  device.destroy();
+
+  let checked = 0, worst = 1;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin: o, direction: d } = pixelRay(camera, size, col, row);
+      if (d[2] >= 0) continue;
+      // Horizontal distance the ray covers per cell of height, in vapor and in glass.
+      const across = Math.hypot(d[0], d[1]);
+      const inVapor = across / -d[2];
+      const sinGlass = across / GLASS_INDEX;
+      const inGlass = sinGlass / Math.sqrt(1 - sinGlass ** 2);
+      // Where it meets the top of the glass, and where it is back there after the mirror.
+      const t = (glassHigh - o[2]) / d[2];
+      const start = [o[0] + t * d[0], o[1] + t * d[1]];
+      const reach = 2 * ((glassHigh - glassLow) * inGlass + (glassLow - metalTop) * inVapor);
+      const back = [start[0] + reach * d[0] / across, start[1] + reach * d[1] / across];
+      if (![...start, ...back].every((v) => v > 1 && v < n - 1)) continue;
+      const pixel = rays(col, row);
+      if (pixel[3] !== 1) throw new Error(`pixel ${col},${row}: the ray met nothing`);
+      const left = [0, 1, 2].map((k) => 2 * pixel[k] - 1);
+      worst = Math.min(worst, left[0] * d[0] + left[1] * d[1] - left[2] * d[2]);
+      checked++;
+    }
+  }
+  if (checked < 300) throw new Error(`only ${checked} rays stay clear of the box's sides`);
+  if (worst < 0.9995) {
+    throw new Error(`a ray left at cosine ${worst} to the mirror image of its start, expected 1`);
+  }
+});
+
+Deno.test("the glass column starts with a droplet on each of its walls and on the block, and the debug views look through the glass", async () => {
+  // Takes about a second: 500 steps of the 64 × 64 × 112 column, short of the time its droplets
+  // take to ripen into one (about 4,000 steps for the block's droplet to evaporate).
+  const gpu = await openGpu();
+  const scene = await startDroplet(gpu, { column: true });
+  stepDroplet(scene, 500);
+  const flow = await readFloats(gpu.device, scene.density);
+  const view = await createView(scene, "rgba32float");
+  // From straight above (as near as the camera goes), through the glass lid.
+  orbitView(view, 0, Math.PI);
+  setViewMode(view, "normals");
+  const size = 33, middle = 16;
+  const normals = await picture(gpu.device, size, size, (t) => drawView(view, t, size, size));
+  const { nx, ny } = scene.lattice.dims;
+  endView(view);
+  endDroplet(scene);
+  gpu.device.destroy();
+
+  for (const { at, normal } of COLUMN_DROPLETS) {
+    // The first fluid cell off the wall, under the droplet's middle.
+    const [x, y, z] = at.map((v, k) => Math.floor(v + 0.5 * normal[k]));
+    const rho = flow[4 * (x + nx * (y + ny * z)) + 3];
+    if (!(rho > scene.surfaceDensity)) {
+      throw new Error(`no liquid at ${x},${y},${z}, where a droplet rests: density ${rho}`);
+    }
+  }
+  // Seen from above, the middle of the picture is the block's droplet, its top facing up.
+  const [r, g, b, a] = normals(middle, middle);
+  if (a !== 1 || !(2 * b - 1 > 0.95)) {
+    throw new Error(`the middle shows ${[r, g, b, a]}, not the droplet's top through the lid`);
+  }
 });

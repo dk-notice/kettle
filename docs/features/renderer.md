@@ -2,139 +2,172 @@
 
 ## What it does
 
-Draws the liquid's surface straight from the simulated density field. Nothing is modelled or
-drawn by hand: where the picture shows a surface, the field has one.
+Draws the simulation straight from its own fields: the liquid's surface from the simulated
+density, and the walls from the simulation's solid cells, each drawn as glass or as steel.
+Nothing is modelled or drawn by hand: where the picture shows a surface, the fields have one.
 
-Five views:
+Six views:
 
-- **glass:** the liquid as a clear, faintly tinted glass in a photo studio. Its surface mirrors
-  the studio's lights, and the room shows through it, bent and upside down as through a lens. The
-  backdrop is a flat dark gray, with the simulated box in outline.
-- **shaded:** the surface lit from one side on a plain light backdrop.
+- **glass:** the scene as a physical object in a photo studio. The liquid is a clear, faintly
+  tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
+  the studio's lights, and the room shows through the liquid and the glass, bent as a lens bends
+  it. Around the object the backdrop is a flat dark gray, with the simulated box in outline.
+- **shaded:** the liquid and the steel lit from one side on a plain light backdrop.
 - **normals:** each point colored by the direction the surface faces (red, green, blue for x, y,
   z).
 - **depth:** each point shaded by its distance from the camera, white nearest.
-- **thickness:** each point shaded by how far its ray runs inside the liquid, white being the
-  box's diagonal.
+- **thickness:** each point of liquid shaded by how far its ray runs inside the liquid, white
+  being the box's diagonal.
+- **rays:** each pixel colored by the direction the glass view's light finally came from (red,
+  green, blue for x, y, z): where the ray headed after its last surface.
 
-The last four are debug views. The liquid's glass look is a look only: the model fluid has no
-refractive index or color of its own, so the page borrows water's index and a faint tint.
+The last five are debug views. Shaded, normals, depth and thickness look through glass: they show
+the liquid and the steel, so a droplet behind a glass wall is seen. Glass and rays follow the
+light through everything. The looks are looks only: the model fluid has no refractive index or
+color of its own, so the page borrows water's index and a faint tint, and the walls are glass or
+steel only in the picture (the simulation knows only solid or not).
 
 ## How to use it
 
 On the app page ([app.md](app.md)): drag to turn the view, scroll to zoom, and pick the view from
 the list. From code, the commands in `src/commands/view.js`: `createView`, `orbitView`,
-`zoomView`, `setViewMode`, `drawView`, `endView`.
+`zoomView`, `setViewMode`, `drawView`, `endView`. A scene says what its cells are made of with a
+material map, one byte a cell (`MATERIAL` in `src/render/surface.js`: fluid, glass, metal); the
+solid cells in it should be the simulation's.
 
 ## How it works
 
+- **The field the renderer samples.** Once a picture, a compute pass (`src/render/field.wgsl`)
+  writes a 3D texture with a texel a cell: the density, 1 where a cell is solid, and 1 where it
+  is metal, as half floats. The raymarch then reads all three at a point with one hardware
+  trilinear sample. Cell n's value sits at n + 0.5; past the box's faces the nearest cell's value
+  is used.
+- **Solid cells hold no density** (the simulation skips them), so the pass gives each the mean
+  density of its fluid face neighbours (with none, of its fluid edge neighbours, as at the edge
+  of an inside corner), as the simulation gives a 90° wall its ψ. Without it the liquid would
+  show a thin gap of vapor along every wall. Views that look through glass treat it as empty,
+  not as that density.
 - **Raymarching.** One triangle covers the picture. For each pixel the fragment shader casts a
-  ray from the camera, finds where it crosses the grid's box, and steps along it 0.7 cells at a
-  time, reading the density. When the density passes the threshold, eight bisections between the
-  last two points place the surface to about 0.003 cells.
-- **The threshold** is halfway between the vapor's and the liquid's density at the scene's
-  temperature (the Maxwell construction's values).
-- **The density between cells** is interpolated from the eight cells round the point (trilinear);
-  cell n's value sits at n + 0.5. Past the box's faces the nearest cell's value is used.
-- **The surface's direction** is against the density's gradient, by central differences one cell
-  either way.
+  ray from the camera and steps along it 0.7 cells at a time, from two cells before the box to
+  two cells past it, asking what each point lies in: steel where the metal value is 0.5 or more,
+  glass where the solid value is (glass and rays views only), liquid where the density passes the
+  threshold, vapor otherwise. Outside the box is vapor. When the answer changes, eight bisections
+  place the surface to about 0.003 cells.
+- **The surfaces.** The liquid's is at the density threshold, halfway between the vapor's and the
+  liquid's density at the scene's temperature (the Maxwell construction's values). A wall's is at
+  the solid value's half level: on a flat wall exactly halfway between the last fluid cell and
+  the first solid one, where the simulation's bounce-back puts it. Liquid reaching a face of the
+  box is cut flat there.
+- **A surface's direction** is against the gradient of the density, or of the solid or metal
+  value at a wall, by central differences one cell either way. On the box's faces it is the
+  face's own direction: the texture is clamped there, so the gradient says nothing across it.
 - **The camera** orbits the box's centre with the grid's z axis up. Its elevation stops at 85°,
   short of the poles, where "up" has no direction. It starts 1.6 box diagonals away, 20° above
   the horizontal, with a 36° field of view; zoom stops between a quarter of the diagonal and
   four times it.
-- **The field is read where the simulation wrote it:** the flow field, vec4f(u, ρ) a cell, bound
-  as a read-only storage buffer. The renderer copies nothing and writes nothing to it.
-- **The debug views carry numbers.** Alpha is 1 on the surface and 0 off it; normals are stored
-  as 0.5 + 0.5 n; depth runs linearly from white at the nearest the box can be to black at the
-  farthest (`depthRange`); thickness is the path's length over the box's diagonal. Drawn into a
-  float picture, a test reads them back exactly.
+- **The simulation's buffer is only read.** The renderer copies the density into its own texture
+  and writes nothing back.
+- **The debug views carry numbers.** Alpha is 1 on a surface and 0 off it; normals and rays are
+  stored as 0.5 + 0.5 n; depth runs linearly from white at the nearest the box can be to black at
+  the farthest (`depthRange`); thickness is the path's length over the box's diagonal. Drawn
+  into a float picture, a test reads them back.
 
 ### The glass view
 
-- **At the surface the light splits.** A share is mirrored, by Schlick's approximation to
-  Fresnel's equations: 2% head on for an index of 1.33, rising to all of it at a grazing angle.
-  The rest bends into the liquid by Snell's law.
-- **Inside, the ray is marched again** until the density falls back below the threshold, and the
-  light is tinted by the distance travelled (Beer-Lambert: what is left after L cells is
-  exp(−a L), with a = 0.011, 0.003 and 0.0018 a cell for red, green and blue).
-- **At the far surface it splits again:** part bends out into the studio, part is mirrored back
-  in. Past 49° to the surface's direction all of it is mirrored (total internal reflection).
-  Three stretches inside the liquid are followed; what is still inside after the third is taken
-  from the direction it is heading.
-- **The studio is a photograph** of a real photo studio in every direction at once: "Studio Small
-  09" by Sergej Majboroda (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that leaves the
-  liquid, or is mirrored off it, takes the photograph's light in its direction. The studio lights
-  the liquid but is not drawn behind it.
+- **At each surface the light splits.** A clear surface (liquid or glass) mirrors a share by
+  Schlick's approximation to Fresnel's equations: 2% head on between vapor and liquid (index
+  1.33), 4% between vapor and glass (1.5), rising to all of it at a grazing angle. The rest bends
+  through by Snell's law. Past the critical angle (49° from liquid into vapor, 42° from glass)
+  everything is mirrored.
+- **The larger share is followed,** the smaller takes the studio's light in its direction
+  (Whitted-style ray tracing, one branch deep). Up to ten surfaces are followed; what is still
+  carried after the last takes the studio's light where it heads.
+- **Steel only mirrors,** tinted by Schlick's approximation with stainless steel's reflectance
+  head on (0.56, 0.57, 0.58), the value real-time rendering's tables of F0 give.
+- **Inside the liquid and the glass the light is tinted** by the distance travelled
+  (Beer-Lambert: what is left after L cells is exp(−a L)). The liquid's a is 0.011, 0.003 and
+  0.0018 a cell for red, green and blue; the glass's 0.03, 0.008 and 0.02, green as window glass
+  is, which shows most along the walls' edges.
+- **The studio is a photograph** of a real photo studio in every direction at once: "Monochrome
+  Studio 02" by Grzegorz Wronkowski (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
+  leaves the box, or a share split off it, takes the photograph's light in its direction. The
+  studio is not drawn round the object, but it shows through the glass walls: the room is what
+  lies behind them.
 - **The photograph is stored as plain numbers:** 1024 × 512 pixels of 16-bit floats (4.2 MB),
   written once by `scripts/convert-studio.swift`, which reads the original Radiance `.hdr` with
-  macOS's own image reader and averages each four pixels into one. Its brightest value is 524,
-  against a white backdrop near 1 and walls well under it.
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 52.
 - **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
-  Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled off
-  towards white) and encoded as sRGB.
+  Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
+  off towards white) and encoded as sRGB.
 
 ## Files
 
-- `src/render/surface.wgsl`, `src/render/surface.js`: the shader and the code that runs it
+- `src/render/surface.wgsl`, `src/render/surface.js`: the raymarch and the code that runs it
+- `src/render/field.wgsl`: the pass that writes the sampled field
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
-- `src/render/studio_small_09.rgba16f`, `scripts/convert-studio.swift`: the photograph and the
-  script that converted it
+- `src/render/monochrome_studio_02.rgba16f`, `scripts/convert-studio.swift`: the photograph and
+  the script that converted it (`studio_small_09.rgba16f`, the one used before, is kept but not
+  loaded)
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
 - `tests/render_test.js`
 
 ## Known limits
 
-- Liquid touching a face of the box is drawn cut flat at the face, and the box's wrap-round is
-  not shown: a droplet that drifted across a face would appear in two pieces.
-- With the camera inside the liquid, the picture shows the box's face as the surface, not the
-  liquid's inside.
-- The glass and shaded views' looks are checked by eye only; the tests read the debug views,
-  and of the glass view only that it draws colors on one flat backdrop.
-- In the glass view a ray that has left the liquid is not followed further: it takes the
-  studio's light even if more liquid lies in its way, so a second droplet behind the first would
-  not show through it, and the box's outline is not seen through the liquid.
+- The box's wrap-round is not shown: liquid touching a face is drawn cut flat there, and a
+  droplet that drifted across a face would appear in two pieces.
+- With the camera inside the liquid, the debug views show where its line of sight leaves the
+  liquid, as if it were the surface in front.
+- The glass and shaded views' looks are checked by eye only; the tests read the debug views, and
+  of the glass view only that it draws colors on one flat backdrop.
+- Each surface splits the light, but only the larger share is followed: a faint second image (the
+  far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
+  polished, not brushed: a rough finish needs many rays a pixel.
+- Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
+- The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
+- The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few
+  thousandths of a cell where the surface lies. A ray through a flat glass slab and off a steel
+  mirror leaves within 1.8° of its exact direction (the test's mark, not a measurement): the
+  interpolation and the bisection place each wall only so finely.
+- Where glass and steel touch, the steel's half level parts them; a ray between the two is not
+  followed through a glass-to-steel surface.
 - Every view needs the studio photograph: if it fails to load, the page shows the error and no
   picture, the debug views included.
-- The tint is set per cell, not per millimetre: a bigger grid gives a deeper color.
-- The softboxes in the photograph have honeycomb diffusers, a grid of fine cells. Refraction
-  magnifies them, most near the droplet's rim, so they show as patches of stripes and
-  cross-hatching even at the default view (owner, 2026-12-17, in Chrome on the RTX 4090). They
-  are in the photograph, not a fault of the shader. With the photograph at half its size and no
-  antialiasing, they also shimmer as the view moves.
-- There is no CPU copy of the shader. It is checked against exact geometry (a sphere) and against
-  the simulated field instead.
-- Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max, and by
-  the owner in Chrome on the RTX 4090 under Linux (2026-12-17: no errors).
+- There is no CPU copy of the shader. It is checked against exact geometry (a sphere, a flat
+  wall, a glass slab over a mirror) and against the simulated field instead.
+- Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max; the
+  walls and the column are not yet checked in Chrome on the RTX 4090 (step 4b's droplet was, by
+  the owner, 2026-12-17).
 
 ## Decisions
 
-- **The studio is the photograph the owner's Lepine and Antikythera projects use** (owner,
-  2026-12-17, step 4b), with their flat dark gray backdrop (sRGB 30, 30, 32), exposure (1.15)
-  and tone mapper. A studio drawn in code was built first and looked clean but computer-made:
-  five tidy shapes where the photograph has a room. Other Poly Haven studios were looked at;
-  "Monochrome Studio 02", with tall strip lights, is the one to try on the glass column.
+- **The studio is "Monochrome Studio 02"** (owner, 2026-12-17, step 5d), chosen by eye on the
+  glass column over "Studio Small 09", the photograph of the owner's Lepine and Antikythera
+  projects: through the glass walls its darker room lets the walls read as clear glass, where the
+  bright studio made the column look like a lit display case. The flat dark gray backdrop (sRGB
+  30, 30, 32), exposure (1.15) and tone mapper are Lepine's and Antikythera's.
+- **The studio is turned 0.59 radians** (by eye, step 4b, for "Studio Small 09"): turned to face
+  its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02",
+  which looked right at it (step 5d).
 - **The photograph is stored converted and at half size** (step 4b): the page reads plain floats
-  and decodes no image format, and 4.2 MB is a quarter of the full size's 16.8 MB. The surfaces
-  are curved and shrink the room, so the loss shows only very close up.
-- **The studio is turned 0.59 radians** (by eye, step 4b), so the opening view shows the room's
-  bright and dark halves through the droplet. Turned to face the white backdrop squarely, the
-  droplet looked like porcelain.
-- **Water's refractive index, 1.33, and a faint blue-green tint** (recommended, owner OK'd,
-  2026-12-17, step 4b): looks, since the model fluid has neither.
-- **Drawing the glass view takes 1.8 ms** for 1954 × 1222 pixels of the 96³ droplet scene on the
-  M4 Max, against 1.2 ms for the shaded view in the same run (Deno, GPU work awaited, step 4b;
-  step 4a's run, below, measured the shaded view at 1.5 ms).
-
-- **The density is read from the simulation's buffer, not copied to a 3D texture** (step 4a). A
-  texture would give hardware interpolation, but drawing 1954 × 1222 pixels of the 96³ droplet
-  scene took 1.5 ms on the M4 Max (Deno, GPU work awaited), against 4.2 ms for eight simulation
-  steps. Worth revisiting if a bigger grid or the glass look's extra rays make drawing the larger
-  share.
+  and decodes no image format, and 4.2 MB is a quarter of the full size's 16.8 MB.
+- **Water's refractive index, 1.33, and a faint blue-green tint for the liquid** (recommended,
+  owner OK'd, 2026-12-17, step 4b); **window glass's 1.5 and a green tint for the walls, steel
+  for the block** (recommended, owner OK'd, 2026-12-17, step 5d). Looks: the simulation has
+  neither.
+- **The fields are copied into a 3D texture once a picture** (step 5d; step 4a read the density
+  from the simulation's buffer). Reading walls from buffers took 8 to 24 reads a march step:
+  the floor scene's glass view went from 4.9 ms to 40 ms and the column's took 82 ms. With the
+  texture the column's glass view takes 3.2–3.8 ms and the floating droplet's 2.0–2.4 ms, against
+  2.5–2.7 ms before (1954 × 1222 pixels, M4 Max, Deno, GPU work awaited).
+- **The larger share of light is followed at each surface** (step 5d). Step 4b followed the ray
+  into the liquid and then its mirror images inside; with glass round the liquid, a ray must get
+  out of the liquid and through the glass, so it follows what carries the most light.
+- **The debug views look through glass** (step 5d): inside the column they would otherwise show
+  only the glass.
 - **The surface is the half-density level** (`docs/plan.md`, step 4): the same level the
   static-droplet validation measures radii at.
-- **z is up**, as in the plan's hydrostatic test (dp/dz), so the camera needs no change when
-  gravity arrives in step 5.
+- **z is up**, as in the plan's hydrostatic test (dp/dz).
 - **Step 4 was split** into 4a (the surface, the camera, the debug views, the app page) and 4b
   (glass and studio): the first is checked with numbers, the second by eye (recommended, owner
   OK'd, 2026-12-17).

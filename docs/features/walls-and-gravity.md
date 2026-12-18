@@ -102,8 +102,8 @@ all six faces. `read()` gives zeros in solid cells.
   and 1,966 → 1,762 MLUPS), from the mask reads and the wall pass over every cell. Step 5b's
   contact angle adds a little at 90° and about 8% at other angles
   ([contact-angle.md](contact-angle.md), "Known limits").
-- The flow field holds zeros in solid cells, so the renderer sees them as empty; drawing the walls
-  is step 5d's.
+- The flow field holds nothing in solid cells; the renderer gives them their fluid neighbours'
+  density, so the liquid meets a wall without a gap ([renderer.md](renderer.md)).
 
 ## Decisions
 
