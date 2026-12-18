@@ -24,12 +24,13 @@ worth keeping goes in the feature page's "Decisions".
   if speed becomes the limit at the kettle's grid.
 
 - **A faster GPU** (asked 2026-12-17; advice, nothing decided): the kernels are limited by memory
-  bandwidth, so speed scales with it. The fastest card on sale is the RTX 5090 (1,792 GB/s, about
-  1.8× the RTX 4090's 1,008 and 3.3× the M4 Max's 546), which by that scaling (a guess) would reach
-  about 16% of real speed at 128³, against about 5% measured on the M4 Max. Its street price in
-  2026 ran from about $2,500 to over $5,000 against a $1,999 launch price. Advice given: buy
-  nothing yet; first measure the RTX 4090 on the benchmark page, which shows what NVIDIA gains
-  on this code. Bears on the real-speed open question in `state.md`.
+  bandwidth, and the RTX 4090 bore that out: 1.8 times the M4 Max from 128³ up, the ratio of their
+  bandwidths (`docs/features/real-speed.md`). The fastest card on sale is the RTX 5090 (1,792 GB/s,
+  1.78 times the 4090); by the same scaling (an estimate) it would reach about 16% of real speed at
+  128³ with 1 mm cells and 23% with 2 mm, against the 4090's measured 9.2% and 13%. Its street
+  price in 2026 ran from about $2,500 to over $5,000 against a $1,999 launch price. Advice given:
+  no card on sale reaches real speed, so a new one doesn't settle the real-speed open question in
+  `state.md`; the slow-motion and video options do.
 
 ## Not taken
 
