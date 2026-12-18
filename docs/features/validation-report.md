@@ -9,7 +9,8 @@ settings, the measured numbers against theory, the pass marks and whether each p
 
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
 flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
-pool, the contact angle and hysteresis.
+pool, the contact angle, hysteresis, the sealed column, the clinging droplet and the still
+bubble.
 
 ## How to use it
 
@@ -57,6 +58,11 @@ pool, the contact angle and hysteresis.
 - `tests/validation/contact_angle_test.js`: droplets on a floor at set contact angles
 - `tests/validation/hysteresis_test.js`: a droplet held and pushed on a floor with a hysteresis
   window
+- `tests/validation/sealed_column_test.js`: a still pool in a sealed column, with buoyancy from
+  two densities
+- `tests/validation/clinging_droplet_test.js`: a droplet on a vertical wall under gravity
+- `tests/validation/still_bubble_test.js`: a bubble at rest, sealed in liquid and under a free
+  surface
 - `tests/validation/cap_fit.js`: the spherical-cap fit both floor suites read angles with;
   `tests/cap_fit_test.js` checks it on droplets drawn exactly
 - `docs/validation/`: the report (written by the suites)

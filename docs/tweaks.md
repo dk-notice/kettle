@@ -23,3 +23,8 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   scene's droplet holds…" is read as "the pushed scene", and a rename to a name with an
   apostrophe isn't found under "Renamed". Two tests whose names share their words before an
   apostrophe would also count as one. Match the name up to the quote mark that opened it.
+
+- **The validation report's page gives an old run time** (seen 2026-12-18, step 6a):
+  `docs/features/validation-report.md`, "How to use it", says all suites take about fourteen
+  minutes (measured 2026-12-17); `docs/testing.md` says about twenty-four. Keep the time in one
+  of them and point to it from the other.

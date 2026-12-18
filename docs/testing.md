@@ -94,9 +94,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about twenty minutes on the M4 Max
-  (the static droplet takes about six and a half, the contact angle about seven, the clinging
-  droplet about three, hysteresis about two and a half; the others a few seconds each).
+- **Physics validation:** `scripts/test.sh validation`, about twenty-four minutes on the M4 Max
+  (the static droplet takes about six and a half, the contact angle about seven, the still
+  bubble about four, the clinging droplet about three, hysteresis about two and a half; the
+  others a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -175,6 +176,17 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     where it breaks free (between 1.1 and 1.3) and the liquid each keeps. Not checked: several
     droplets in one box, buoyancy from the mean under gravity, other windows and sizes, walls
     that meet.
+  - **Still bubble** (`tests/validation/still_bubble_test.js`): a vapor bubble at rest at
+    0.86 Tc, without gravity or walls. *Proposed*: bubbles started 20 and 32 cells across, in a
+    cube of liquid 3 diameters across at viscosity 0.1, settle within 10% of the diameter they
+    started at and then keep their volume within 5% over 20,000 steps (the mark of the visual
+    engine's K1). Reported without a mark: bubbles
+    of 12 to 32 cells in cubes 2, 3, 4 and 6 diameters across, with the stability number
+    thermodynamics gives each; the marked bubbles at viscosities 0.05 and 0.02; the pressure
+    jump and the densities either side beside thermodynamics'; and how long bubbles of 12 to 64
+    cells last in a layer of liquid under a free surface, beside an estimate of the time to
+    rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b), heat
+    (step 7), walls.
 
 
 ## Removed with the owner's OK

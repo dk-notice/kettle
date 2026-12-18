@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (step 5f done; step 6 next)
+Updated: 2026-12-18 (step 6a done; step 6b or step 7 next, the owner's choice)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,19 +28,18 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
   Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
-- Part 1 (a boiling kettle). Steps 1a to 5f are done; **step 6 is next** (bubble rise:
-  `docs/plan.md`).
-- Step 5f: why droplets cling too hard. Most of it was a headwind of vapor in step 5c's test;
-  without it a droplet breaks free at 1.2–1.3 times Furmidge's force. The wall rule is
-  unchanged (recommended, owner OK'd, 2026-12-18); the app's pushed scene now pushes from the
-  vapor's density (recommended, owner OK'd, 2026-12-18; `docs/features/contact-angle.md`). What is left is in
-  `docs/ideas.md`.
+- Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
+  `docs/plan.md`), or step 7 ("Open questions").
+- Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
+  bubble last? Only sealed in liquid, with about 2% of the box or more (1% at 32 cells); under a free surface,
+  as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
+  (`docs/features/liquid-vapor-force.md`). The box planned for 6b cannot hold a bubble
+  (`docs/plan.md`, 6b).
+- Step 5f: why droplets cling too hard (`docs/features/contact-angle.md`; what is left,
+  `docs/ideas.md`).
 - Step 5e: the glass column's droplets cling and run down under a Gravity slider
   (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
   checked by the owner in Chrome on the RTX 4090, nor step 5d's walls.
-- Step 5a: walls and gravity as buoyancy (`docs/features/walls-and-gravity.md`); its finding on
-  a sealed column's vapor was settled in step 5e for a fixed vapor density; with heat it is
-  step 8's (`docs/plan.md`).
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
   `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
@@ -48,17 +47,8 @@ Keeping it short without losing anything:
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
-- Step 2a: the cascaded collision is the simulation's collision, at BGK's speed in Chrome.
-- Steps 2b and 3a: Peng-Robinson and its Maxwell construction, and the real liquid-vapor force,
-  which settles a flat slab at Maxwell's densities with σ = 0.111
-  (`docs/features/equation-of-state.md`, `liquid-vapor-force.md`).
-- Step 3b: surface tension 0.068; three findings for later steps under "Known limits" in
-  `docs/features/liquid-vapor-force.md` (mass drift, small droplets evaporate, spurious currents
-  grow below viscosity 0.1; step 6 picks the viscosity).
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
   video (`docs/plan.md`).
-- Gemini's review (2026-12-17) is triaged into `docs/plan.md` (steps 5e to 8) and
-  `docs/ideas.md`.
 - A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
 - Real speed at 128³: about 5% on the M4 Max, 9% on the RTX 4090
@@ -121,8 +111,10 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Two-phase runs use σ = 0.111 (`SIGMA`) and Fei et al. 2020's rates (s_b 0.8, s_3 = s_4 = 1.2),
   and start from a smooth profile near Maxwell's densities; a change to the force or the fluid
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).
-- A droplet or bubble needs enough mass for its box: in a 160³ box, droplets started at radius
-  26 or less evaporated completely (`docs/features/liquid-vapor-force.md`, "Known limits").
+- A droplet needs enough mass for its box: in a 160³ box, droplets started at radius 26 or
+  less evaporated completely. A bubble needs about 2% of a sealed box of liquid (1% at 32
+  cells) and a start near the model's own balance, not Maxwell's densities; under a free
+  surface it does not last without heat (`docs/features/liquid-vapor-force.md`, "Known limits").
 - The wall pass (`src/sim/wetting.wgsl`) loops over the face and edge directions from tables
   `wallDirections` in `src/sim/unrolled.js` writes from the velocity set; at 90° it takes the
   neighbour's ψ straight away (without that shortcut, walls cost 14% at 128³).
@@ -134,8 +126,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   to −1 (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
-- `scripts/test.sh validation` now takes about twenty minutes (the static droplet's 160³
-  boxes, the contact angle's droplets and the clinging droplet's); run it in the background,
+- `scripts/test.sh validation` now takes about twenty-four minutes (the static droplet's 160³
+  boxes, the contact angle's droplets, the still bubbles and the clinging droplet's); run it in
+  the background,
   and don't edit `src/` while it runs: each suite reads the shader files as it starts.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
@@ -179,6 +172,10 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
+- Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18, not yet agreed: step
+  7). Step 6a found that a bubble under a free surface lasts only if heat keeps it open, so a
+  rise measured without heat, in a small sealed box, says little about the kettle's bubbles.
+  And what box 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
 - The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
@@ -190,7 +187,9 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   breaks free at 1.2–1.3 times Furmidge's force, somewhat harder than real drops, though it
   meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
   Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
-  (`docs/testing.md`).
+  (`docs/testing.md`). Step 6a adds the still bubble's mark and three findings: bubbles need a
+  sealed box, none lasts under a free surface, and the liquid round a bubble is stretched more
+  than thermodynamics predicts (`docs/validation/still-bubble.md`).
   Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
   beside each proposed mark; do they want tighter regression guards beside the marks too, as
   Gemini's review suggested?
