@@ -38,11 +38,11 @@ Keeping it short without losing anything:
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
   (`docs/plan.md`, 6b).
-- Step 5f: what is left of why droplets cling too hard, `docs/ideas.md`.
+- Step 5f: what is left open is in `docs/ideas.md`.
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
-- Steps 4a and 4b ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
+- Steps 4a and 4b ran without errors in Chrome on the RTX 4090 (owner, 2026-12-17).
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
