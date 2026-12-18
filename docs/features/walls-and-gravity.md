@@ -9,8 +9,8 @@
   ([contact-angle.md](contact-angle.md)).
 - **Gravity:** a force along −z, applied as buoyancy, F = −(ρ − ρ̄)g, with ρ̄ the mean density of
   the fluid: denser-than-average fluid sinks, lighter rises. This is how the boiling papers apply
-  it (Li et al. 2015, Fei et al. 2020). It can point any way, which the hysteresis suite uses to
-  push a droplet along a floor ([contact-angle.md](contact-angle.md)).
+  it (Li et al. 2015, Fei et al. 2020). It can point any way, which the hysteresis suite and the
+  app's pushed scene use to push a droplet along a floor ([contact-angle.md](contact-angle.md)).
 
 Checked against exact answers ([Poiseuille report](../validation/poiseuille.md),
 [hydrostatic report](../validation/hydrostatic.md)):

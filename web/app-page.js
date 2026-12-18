@@ -94,8 +94,9 @@ async function main() {
   const switchScene = async () => {
     shown = choice.value;
     readout("Starting the simulation…");
-    // Reset would reach the old scene, destroyed below, until the new one is in place.
+    // Reset and the push would reach the old scene, destroyed below, until the new one is in place.
     reset.disabled = true;
+    byId("push-control").hidden = true;
     endView(view);
     endDroplet(scene);
     scene = await startDroplet(gpu, SCENES[Number(shown)].options);

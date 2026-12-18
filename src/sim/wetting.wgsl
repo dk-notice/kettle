@@ -14,12 +14,14 @@
 //
 // At 90° (cot θ = 0) each face gives its neighbour's own psi: the fluid mirrored across the wall.
 //
-// Hysteresis (Ding & Spelt 2008; Wang, Huang & Lu 2013, Phys. Rev. E 87, 013301): each solid cell
-// has a window (θR, θA). At each face the angle the interface meets the wall at now is measured,
-// cot θ' = -(density's change out from the wall) / (its gradient along the wall), and used if it
-// lies in the window: the wall then holds the interface where it is, and the contact line stays
-// pinned. Outside the window the nearer end is used, and the line moves. A fixed angle is a window
-// with both ends at it, which needs no measuring.
+// Hysteresis (the window of Ding & Spelt 2008 and Wang, Huang & Lu 2013, Phys. Rev. E 87, 013301,
+// held as in Zhang et al. 2024, Phys. Fluids 36, 012130, Sec. II C): each solid cell has a window
+// (θR, θA). At each face the angle the interface meets the wall at now is measured, cot θ' =
+// -(density's change out from the wall) / (its gradient along the wall). If the faces that can be
+// judged all measure inside the window, the cell keeps its psi from the step before, and the
+// contact line can't move across it. Otherwise psi is worked out again at the measured angle
+// clamped into the window, and the line moves. A fixed angle is a window with both ends at it,
+// which needs no measuring.
 //
 // Written as loops, not generated direction by direction as the collision is: this runs only in
 // solid cells, a thin layer of the grid, in a pass of its own.
@@ -75,6 +77,11 @@ fn along_gradient(c: Cell, face: vec3i, a: vec3i, rho_f: f32) -> f32 {
   return (fluid_rho(plus, rho_f) - fluid_rho(minus, rho_f)) * select(1.0, 0.5, both);
 }
 
+// Below this gradient along the wall (density per cell), a face is in a still bulk region, not an
+// interface: its measured angle is a ratio of rounding errors, so it neither holds nor releases.
+// Across the interface the gradient is about 1.
+const JUDGED_GRADIENT: f32 = 1e-3;
+
 // `walls` is the cell's own wall mask: which neighbours are solid, read once.
 fn wall_psi(c: Cell, walls: u32) -> f32 {
   // x: cot θR, y: cot θA; cot falls as the angle grows, so x >= y.
@@ -110,10 +117,12 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
       if (!fixed) {
         let measured = -outward_change(c, face, rho_f) / size;
         cot = clamp(measured, window.y, window.x);
-        if (cot == measured) {
-          inside++;
-        } else {
-          outside++;
+        if (size > JUDGED_GRADIENT) {
+          if (cot == measured) {
+            inside++;
+          } else {
+            outside++;
+          }
         }
       }
       let reach = abs(cot) * gradient / size;
@@ -127,9 +136,11 @@ fn wall_psi(c: Cell, walls: u32) -> f32 {
   // the wall inside the window, the wall keeps the psi it had (negative until it has one), and
   // the contact line stays where it is; only where an angle leaves the window is it worked out
   // again, at the nearer end, and the line moves.
-  let held = psi_out[c.n];
-  if (inside > 0u && outside == 0u && held >= 0.0) {
-    return held;
+  if (inside > 0u && outside == 0u) {
+    let held = psi_out[c.n];
+    if (held >= 0.0) {
+      return held;
+    }
   }
   if (faces > 0.0) {
     return face_sum / faces;

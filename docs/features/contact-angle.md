@@ -46,7 +46,8 @@ contactAngle: { receding: 70, advancing: 110 },
 `lattice.setContactAngle(angle)` changes either on a running lattice, for the steps submitted
 after it. Without `contactAngle`, walls are at 90°, as in step 5a. An array needs one value a cell; only
 solid cells' values are read, and each must lie strictly between 0° and 180°. A contact angle
-without `solid` and `phase` is refused. In the app, the scenes "On a floor at
+without `solid` and `phase` is refused, and so is a window whose receding angle exceeds its
+advancing one. In the app, the scenes "On a floor at
 45°", "90°" and "135°" show it, and "Pushed along a floor" shows hysteresis ([app.md](app.md)).
 
 ## How it works
@@ -70,17 +71,18 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
 - **On the GPU** (`src/sim/wetting.wgsl`): with walls, the density pass also writes every fluid
   cell's density (`wall_rho`), and the wall pass, between the density pass and the collision,
   works out each solid cell's ψ from it. The pass runs as plain loops, not code written out
-  direction by direction like the collision: it does work only in solid cells. The cot θ of every
-  cell is kept in one buffer (`wall_cot`); with walls and the force, it and the density buffer
-  (`wall_rho`) take 4 bytes a cell each. At 90° it skips the lines and takes the neighbour's ψ
+  direction by direction like the collision: it does work only in solid cells. Each cell's
+  window, as cot θ at both ends, is kept in one buffer (`wall_cot`, 8 bytes a cell), and the
+  density in another (`wall_rho`, 4 bytes a cell). At 90° it skips the lines and takes the neighbour's ψ
   straight away, as step 5a did.
 - **Hysteresis** (the hysteresis window of Ding & Spelt 2008 and Wang, Huang & Lu 2013, held as
   in Zhang et al. 2024, Phys. Fluids 36, 012130, Sec. II C): each solid cell holds a window,
   `wall_cot` = (cot θR, cot θA); a fixed angle is a window with both ends at it, which takes the
-  path above unchanged. With a window, each fluid face measures the angle the interface meets
+  path above. With a window, each fluid face measures the angle the interface meets
   the wall at now, cot θ' = −(density one cell further out − the face neighbour's) / (its
-  gradient along the wall). If every face with a gradient measures inside the window, the solid
-  cell keeps its ψ from the step before: the wall's pattern of ψ stays where it is, and a
+  gradient along the wall). If at least one face measures inside the window, none outside it
+  (faces whose gradient along the wall is too small to judge don't count), and the cell has a ψ
+  from the step before, it keeps that ψ: the wall's pattern of ψ stays where it is, and a
   contact line can't move across it. Otherwise ψ is worked out again by characteristic lines at
   the measured angle clamped into the window, and the line moves. ψ is kept in the solid cell's
   own entry of the ψ buffer, which the density pass never writes; `upload()` and `fillRest()`
@@ -150,12 +152,12 @@ without `solid` and `phase` is refused. In the app, the scenes "On a floor at
   88.5° at a 90° wall, crept the edge towards θR. Giving solid cells θR under liquid and θA
   under vapor didn't hold either: the step between them moved with the droplet.
 - **A fixed angle is a window with both ends at it** (step 5c): one wall pass and one buffer
-  (`wall_cot`, 8 bytes a cell), and step 5b's walls take exactly the path they took before.
+  (`wall_cot`, 8 bytes a cell), and step 5b's walls compute what they did before.
 - **The push is gravity turned sideways** (step 5c): gravity takes a vector and is applied as
   buoyancy, so the droplet is pushed one way and the vapor, slightly, the other. The external
   force field would push the vapor as hard per unit of mass and drive it round the box.
-- **The angle is per cell** (recommended, owner OK'd, 2026-12-17): hysteresis (step 5c) changes
-  it cell by cell, and step 8 may want different angles on the heater and the glass.
+- **The angle is per cell** (recommended, owner OK'd, 2026-12-17): step 8 may want different
+  angles or windows on the heater and the glass, and a hysteresis window is kept per cell too.
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the
   small droplet's 5° error at 135° shrank to under 2° at twice the size, so it is resolution,
   not the method. Large droplets can't run at small angles (200 cells wide at 30°).

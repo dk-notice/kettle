@@ -27,7 +27,7 @@
 // PINNED_PUSH times Furmidge's force it moves less than HELD_DRIFT cells, and at SLIDING_PUSH
 // times it moves more than SLID cells, over the last PUSH_WATCH steps.
 //
-// Takes about three minutes: ten runs of up to 24,000 steps on a 128 × 96 × 48 grid.
+// Takes about a minute: ten runs of up to 24,000 steps on a 128 × 96 × 48 grid.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -69,7 +69,7 @@ const VOLUME_RADIUS = 20;
 const START_WIDTH = 5;
 const SETTLE_STEPS = 8000;
 const LOOK_EVERY = 1000;
-/** Steps of a run that isn't pushed, and how long its last stretch is that's judged. */
+/** Steps of a run that isn't pushed; the whole run is judged. */
 const STILL_STEPS = 16000;
 /** Steps of a pushed run; the last PUSH_WATCH of them are judged, after the droplet has leant. */
 const PUSH_STEPS = 24000;
@@ -137,7 +137,7 @@ function step(device, lattice, count) {
  * @property {Array<[number, number]>} angles [steps, fitted angle], for runs not pushed
  * @property {import("./cap_fit.js").Look | null} end the fitted cap at the end (not pushed)
  * @property {number} lastMove distance moved over the judged last stretch
- * @property {number} width the base's width across x at the end
+ * @property {number} width the base's width along y, across the push, at the end
  */
 
 /**
@@ -249,7 +249,8 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
 
   /** @type {Run[]} */
   const runs = [];
-  const still = { push: 0, steps: STILL_STEPS, judged: STILL_STEPS / 2, g: 0, from };
+  // Not pushed: judged on the whole run, so `judged` is unused.
+  const still = { push: 0, steps: STILL_STEPS, judged: 0, g: 0, from };
   runs.push(await run(device, settled, solid, { ...still, name: "held, 70°–110°", angle: HELD }));
   runs.push(
     await run(device, settled, solid, {
@@ -397,7 +398,7 @@ It takes ${onset} Furmidge's force with k = 1 to move it. Furmidge's relation, F
 cos θA), leaves the factor k to the droplet's shape; reviewed by De Coninck et al. 2017 (arXiv
 1707.06061, Eq. 2, which writes it k/2 and gives π/2 to 2), it lies between π/4 ≈ 0.79 and 1 in
 this form. A guess at why: the wall judges the angle on the first layer of fluid, inside the
-interface's width, where it differs from the droplet's shape further out. The pass marks below
+interface's width, where it differs from the droplet's shape further out. The pass marks above
 check only that the droplet holds well below the force and slides well above it.
 Without a window, at a fixed 90°, the push of ${PUSHES[0]}× moved the droplet ${
     free.lastMove.toFixed(1)

@@ -53,6 +53,9 @@ import { wettingSlope } from "../physics/wetting.js";
  *   the GPU keeps psi in solid cells from step to step
  */
 
+/** As JUDGED_GRADIENT in src/sim/wetting.wgsl: the smallest gradient along a wall that is judged. */
+const JUDGED_GRADIENT = 1e-3;
+
 /**
  * A contact angle in degrees, as createCollideStream's in src/sim/collide_stream.js: fixed, or a
  * hysteresis window; one for every wall or one a cell.
@@ -189,8 +192,11 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
           // In float32, as the GPU works it out, so the test for inside the window agrees.
           const measured = Math.fround(-Math.fround(out) / Math.fround(size));
           cot = Math.min(cotR, Math.max(cotA, measured));
-          if (cot === measured) inside++;
-          else outside++;
+          // Only an interface is judged: below this the angle is a ratio of rounding errors.
+          if (Math.fround(size) > JUDGED_GRADIENT) {
+            if (cot === measured) inside++;
+            else outside++;
+          }
         }
         if (cot !== 0 && size > 0) {
           /** @param {number} sign @returns {number} the layer's density, sign · |cot θ| along */
