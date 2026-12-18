@@ -21,7 +21,7 @@
 //   by the floor, it blows back past the droplet: a headwind. So the pushes are repeated with
 //   buoyancy measured from Maxwell's vapor density, as the clinging-droplet suite's is (a slight
 //   tailwind: the vapor here is denser than Maxwell's), and from the vapor's own density in this
-//   box, which leaves it nearly still (step 5f).
+//   box, which leaves the least wind (step 5f).
 // - **Angles at the edges:** every run ends with the angles at the droplet's front and back, read
 //   from its shape and as the wall pass measures them (edge_angles.js).
 //
@@ -91,7 +91,7 @@ const PUSHES = [0.5, 1, 1.5, 1.7, 1.8, 2, 3];
 const MAXWELL_PUSHES = [0.5, 1, 1.1, 1.2, 1.3];
 /**
  * Pushes with buoyancy measured from the density the vapor has in this box, far from the droplet:
- * neither a headwind nor a tailwind (step 5f).
+ * the least wind (step 5f).
  */
 const VAPOR_PUSHES = [1, 1.2, 1.3, 1.4, 1.5, 1.6];
 /** Heights above the wall, in cells, between which a droplet's edge is fitted (edge_angles.js). */
@@ -546,7 +546,9 @@ on what the push's buoyancy is measured from (step 5f; "Pushed" below):
   } (its mean speed half a box away, at the hardest push held);
 - from Maxwell's vapor density: ${onsetOf("maxwell")}, as on a vertical wall
   ([clinging-droplet report](clinging-droplet.md)), so the wall's direction makes no difference;
-- from the vapor's own density in this box, which leaves it nearly still: ${onsetOf("vapor")}.
+- from the vapor's own density in this box, which leaves the least wind (a slight tailwind): ${
+    onsetOf("vapor")
+  }.
 
 At the hardest push it held against without the wind, the droplet's shape meets the floor at ${
     deg(windFree?.edges?.plus.shape)
@@ -614,7 +616,7 @@ ${
           "the vapor's own density, read half a box from the settled droplet",
           references.vapor.toFixed(4),
           gFurmidgeFrom.vapor.toExponential(3),
-          "nearly still",
+          "the least wind: a slight tailwind is left",
         ],
       ],
     )
@@ -692,7 +694,7 @@ ${
 
 Not pushed, the fastest speed in the three runs above is ${
     Math.max(...runs.filter((r) => r.push === 0).map((r) => r.round.fastest)).toExponential(1)
-  }, at the contact line.
+  }, in the first layer of fluid.
 
 ## Not covered here
 
