@@ -45,7 +45,10 @@ under gravity were split again at step 5d. 5a (walls and gravity), 5b (contact a
 - From step 5d: the column's droplets (volume radius 16) ripen into one in about 16,000 steps
   without gravity, and droplets of radius 13 evaporated in 6,000; droplets that touch merge and
   take the rest ([app.md](features/app.md), "Known limits"). Watching droplets cling needs them
-  to last, so their size, number and the window are chosen with that in mind.
+  to last, so their size, number and the window are chosen with that in mind. Each droplet's
+  volume is tracked with its position, and the force at which a droplet breaks free is measured
+  on a single droplet: one that shrinks is feeding another through the vapor, not sliding
+  (ChatGPT's review, 2026-12-17).
 - **Why droplets cling too hard** (owner, 2026-12-17; moved here from `ideas.md`): step 5c's
   droplet breaks free at 1.5–1.8 times Furmidge's force, where real drops do at about 0.79–1
   ([contact-angle.md](features/contact-angle.md), "Known limits"). Two suspects from Gemini's
@@ -95,6 +98,13 @@ the thermal coupling.
   at 16; it needs to exceed 1). So: start the liquid at the shifted density, measure how fast
   each size shrinks or grows against how long it takes to rise, and keep surface-tension tuning
   ready.
+- **How wide the kettle must be** (ChatGPT's review, 2026-12-17). A bubble leaving the heater is
+  estimated at 46 cells across at g = 3×10⁻⁵ ([real-speed.md](features/real-speed.md)); step 5d's
+  column is 60 cells inside, and this step's bubbles are 16–20. The estimate goes as √(γ/g):
+  lowering g to 2×10⁻⁵ for the sealed column (step 8) makes it about 56 cells, tuning the surface
+  tension down shrinks it. Once γ and g are settled here, rise one bubble of that size in the
+  60-cell column and a wider one (speed, shape, clearance from the walls), so step 8 can choose
+  the column's width, or a confined bubble on purpose, from a measurement.
 - Also from that review: a drifting droplet at U ≈ 0.05 (Galilean invariance: every two-phase
   check so far is at rest); a viscosity that depends on density, ν(ρ), as an option if the vapor's
   spurious currents limit the liquid's viscosity (no extra memory read, but the CPU copy must
@@ -166,7 +176,8 @@ the thermal coupling.
   30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
   step or the "RTX 4090 and quality" batch; how the file is written without a library (Chrome's
   built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
-  be checked, not yet looked up).
+  be checked, not yet looked up). Frames would be stamped from simulated time, so the video
+  plays at the same speed whatever GPU made it (ChatGPT's review, 2026-12-17).
 - The owner sees: the kettle. Tag `v1.0`.
 
 # Part 2 — improving a working version
