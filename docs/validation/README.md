@@ -15,7 +15,7 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Poiseuille flow](poiseuille.md) | 5a | Bounce-back walls: the velocity profile between two plates against the exact parabola, and where the wall lands |
 | [Hydrostatic pool](hydrostatic.md) | 5a | Gravity as buoyancy: the pressure gradient in a still liquid pool and its vapor, between a floor and a ceiling |
 | [Contact angle](contact-angle.md) | 5b | Droplets on a floor at angles from 30° to 150°: the angle each settles at against the angle asked for, at two droplet sizes |
-| [Hysteresis](hysteresis.md) | 5c | A droplet on a floor with a hysteresis window: held, settled at the window's ends, and pushed sideways against Furmidge's force |
+| [Hysteresis](hysteresis.md) | 5c, 5f | A droplet on a floor with a hysteresis window: held, settled at the window's ends, and pushed sideways against Furmidge's force three ways, with the angles at its front and back and the vapor's wind |
 | [Sealed column](sealed-column.md) | 5e | A still pool under its vapor between a floor and a ceiling, with buoyancy measured from the fluid's mean density and from the vapor's: how much denser the vapor is under the ceiling |
 | [Clinging droplet](clinging-droplet.md) | 5e | A droplet on a vertical wall: the angle it settles at, and with a hysteresis window under gravity, where it clings, where it slides and how much liquid it keeps |
 

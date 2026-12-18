@@ -17,6 +17,13 @@
 //   multiples of that force with k = 1, from w measured on the settled droplet and the surface
 //   tension of step 3b. The same push, at the smallest multiple, without a window shows that the
 //   hold is the window's and not the lattice's.
+//   Buoyancy from the mean pushes the vapor the other way, and in this box, closed above and below
+//   by the floor, it blows back past the droplet: a headwind. So the pushes are repeated with
+//   buoyancy measured from Maxwell's vapor density, as the clinging-droplet suite's is (a slight
+//   tailwind: the vapor here is denser than Maxwell's), and from the vapor's own density in this
+//   box, which leaves the least wind (step 5f).
+// - **Angles at the edges:** every run ends with the angles at the droplet's front and back, read
+//   from its shape and as the wall pass measures them (edge_angles.js).
 //
 // Settings as the other two-phase suites: 0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2,
 // σ = SIGMA. No gravity downwards: it would flatten the cap.
@@ -27,7 +34,8 @@
 // PINNED_PUSH times Furmidge's force it moves less than HELD_DRIFT cells, and at SLIDING_PUSH
 // times it moves more than SLID cells, over the last PUSH_WATCH steps.
 //
-// Takes about a minute: ten runs of up to 24,000 steps on a 128 × 96 × 48 grid.
+// Takes about two and a half minutes: runs of up to 24,000 steps on a 128 × 96 × 48 grid, most of
+// them pushes.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -40,6 +48,7 @@ import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { measureCap } from "./cap_fit.js";
+import { edgeAngles } from "./edge_angles.js";
 import { table, writeReport } from "./report.js";
 
 /** Proposed pass marks (step 5c; docs/testing.md, "Opt-in tests"). */
@@ -74,7 +83,20 @@ const STILL_STEPS = 16000;
 /** Steps of a pushed run; the last PUSH_WATCH of them are judged, after the droplet has leant. */
 const PUSH_STEPS = 24000;
 const PUSH_WATCH = 12000;
-const PUSHES = [0.5, 1, 1.5, 1.8, 2, 3];
+const PUSHES = [0.5, 1, 1.5, 1.7, 1.8, 2, 3];
+/**
+ * Pushes with buoyancy measured from Maxwell's vapor density, as the clinging-droplet suite pulls
+ * (step 5f): only round where the droplet breaks free, to compare the floor with that suite's
+ * wall. The vapor in this box is denser than Maxwell's, so it gets a slight tailwind.
+ */
+const MAXWELL_PUSHES = [1.1, 1.2, 1.3];
+/**
+ * Pushes with buoyancy measured from the density the vapor has in this box, far from the droplet:
+ * the least wind (step 5f).
+ */
+const VAPOR_PUSHES = [1, 1.2, 1.3, 1.4, 1.5, 1.6];
+/** Heights above the wall, in cells, between which a droplet's edge is fitted (edge_angles.js). */
+const EDGE_FIT = { fitFrom: 3, fitTo: 12 };
 const HELD = { receding: 70, advancing: 110 };
 
 /**
@@ -102,6 +124,40 @@ function place(flow) {
   return {
     x: ((Math.atan2(sin, cos) / (2 * Math.PI)) * nx + nx) % nx,
     width: high >= low ? high - low + 1 : 0,
+  };
+}
+
+/**
+ * The flow away from the droplet: the mean speed along x over the fluid cells of the plane across
+ * x half a box from the droplet's middle, where there is only vapor; and the largest speed
+ * anywhere, with where it is. A push applied as buoyancy from the mean density pushes the vapor
+ * the other way, and in this box, closed above and below by the floor, it blows back past the
+ * droplet (step 5f).
+ * @param {Float32Array} flow @param {number} centre the droplet's middle along x
+ * @returns {{ wind: number, fastest: number, fastestAt: { ahead: number, height: number } }}
+ *   fastestAt: cells ahead of the droplet's middle along x, and above the wall
+ */
+function flowRound(flow, centre) {
+  const { nx, ny, nz } = BOX;
+  const far = (Math.round(centre) + nx / 2) % nx;
+  let sum = 0, count = 0, fastest = 0, at = 0;
+  for (let z = FLOOR; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      sum += flow[4 * (far + nx * (y + ny * z))];
+      count++;
+      for (let x = 0; x < nx; x++) {
+        const n = x + nx * (y + ny * z);
+        const speed = Math.hypot(flow[4 * n], flow[4 * n + 1], flow[4 * n + 2]);
+        if (speed > fastest) fastest = speed, at = n;
+      }
+    }
+  }
+  let ahead = at % nx - centre;
+  ahead -= nx * Math.round(ahead / nx);
+  return {
+    wind: sum / count,
+    fastest,
+    fastestAt: { ahead, height: Math.floor(at / (nx * ny)) - WALL },
   };
 }
 
@@ -138,6 +194,12 @@ function step(device, lattice, count) {
  * @property {import("./cap_fit.js").Look | null} end the fitted cap at the end (not pushed)
  * @property {number} lastMove distance moved over the judged last stretch
  * @property {number} width the base's width along y, across the push, at the end
+ * @property {ReturnType<typeof flowRound>} round the vapor's flow far from the droplet, and the
+ *   largest speed, at the end
+ * @property {"mean" | "maxwell" | "vapor"} buoyancy the density buoyancy is measured from: the
+ *   fluid's mean, Maxwell's vapor density, or the vapor's own in this box
+ * @property {number} g the push as lattice gravity
+ * @property {ReturnType<typeof edgeAngles>} edges the angles at the droplet's front (+x) and back
  */
 
 /**
@@ -145,8 +207,10 @@ function step(device, lattice, count) {
  * @param {GPUDevice} device @param {Float32Array} settled post-stream populations
  * @param {Uint8Array} solid
  * @param {{ name: string, angle: import("../../src/sim/collide_stream.js").ContactAngle,
- *   push: number, steps: number, judged: number, g: number, from: number }} spec g: the push as
- *   lattice gravity; from: where the settled droplet's middle lies along x
+ *   push: number, steps: number, judged: number, g: number, from: number,
+ *   buoyancy?: "maxwell" | "vapor", reference?: number }} spec g: the push as lattice gravity;
+ *   from: where the settled droplet's middle lies along x; buoyancy and reference: the density
+ *   buoyancy is measured from, in place of the mean
  * @returns {Promise<Run>}
  */
 async function run(device, settled, solid, spec) {
@@ -157,6 +221,7 @@ async function run(device, settled, solid, spec) {
     solid,
     contactAngle: spec.angle,
     gravity: [spec.g, 0, 0],
+    buoyancyReference: spec.reference,
   });
   lattice.upload(settled);
   if (!lattice.flow) throw new Error("no flow field with the force on");
@@ -198,6 +263,16 @@ async function run(device, settled, solid, spec) {
       : null,
     lastMove: Math.abs(moved - judgedFrom),
     width: place(flow).width,
+    round: flowRound(flow, place(flow).x),
+    buoyancy: spec.buoyancy ?? "mean",
+    g: spec.g,
+    edges: edgeAngles(flow, BOX, {
+      mid: MID,
+      floor: FLOOR,
+      ...EDGE_FIT,
+      centre: place(flow).x,
+      y: BOX.ny / 2,
+    }),
   };
 }
 
@@ -246,6 +321,23 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
   const furmidge = SURFACE_TENSION * width * (cosR - cosA);
   /** Lattice gravity that pushes the droplet with Furmidge's force (k = 1). */
   const gFurmidge = furmidge / mass;
+  // The vapor's own density in this box, far from the droplet: above Maxwell's, as the vapor round
+  // a curved surface is.
+  const far = (Math.round(from) + nx / 2) % nx;
+  let vaporSum = 0;
+  for (let z = FLOOR; z < nz; z++) {
+    for (let y = 0; y < ny; y++) vaporSum += settledFlow[4 * (far + nx * (y + ny * z)) + 3];
+  }
+  const rhoVapor = vaporSum / (ny * (nz - FLOOR));
+  /** The densities buoyancy is measured from, and the gravity that gives Furmidge's force. */
+  const references = {
+    maxwell: MAXWELL.rhoV,
+    vapor: rhoVapor,
+  };
+  const gFurmidgeFrom = {
+    maxwell: furmidge / excessMass(settledFlow, references.maxwell),
+    vapor: furmidge / excessMass(settledFlow, references.vapor),
+  };
 
   /** @type {Run[]} */
   const runs = [];
@@ -278,6 +370,30 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
         from,
       }),
     );
+  }
+  for (
+    const [buoyancy, pushes] of /** @type {Array<["maxwell" | "vapor", number[]]>} */ ([
+      ["maxwell", MAXWELL_PUSHES],
+      ["vapor", VAPOR_PUSHES],
+    ])
+  ) {
+    for (const push of pushes) {
+      runs.push(
+        await run(device, settled, solid, {
+          name: `pushed ${push}× from ${
+            buoyancy === "maxwell" ? "Maxwell's ρ_v" : "the vapor's density"
+          }, 70°–110°`,
+          angle: HELD,
+          push,
+          steps: PUSH_STEPS,
+          judged: PUSH_WATCH,
+          g: push * gFurmidgeFrom[buoyancy],
+          from,
+          buoyancy,
+          reference: references[buoyancy],
+        }),
+      );
+    }
   }
   runs.push(
     await run(device, settled, solid, {
@@ -350,13 +466,40 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
       ok: sliding.lastMove > SLID,
     },
   ];
-  const lastPinned = runs.filter((r) => r.push > 0 && r.angle === HELD && r.lastMove < HELD_DRIFT)
-    .map((r) => r.push);
-  const firstSliding = runs.filter((r) => r.push > 0 && r.angle === HELD && r.lastMove > SLID)
-    .map((r) => r.push);
-  const onset = lastPinned.length && firstSliding.length
-    ? `between ${Math.max(...lastPinned)} and ${Math.min(...firstSliding)} times`
-    : "outside the pushes tried at";
+  /**
+   * Between which pushes the droplet breaks free, as multiples of Furmidge's force.
+   * @param {Run["buoyancy"]} buoyancy @returns {string}
+   */
+  const onsetOf = (buoyancy) => {
+    const pushed = runs.filter((r) => r.push > 0 && r.angle === HELD && r.buoyancy === buoyancy);
+    const pinnedAt = pushed.filter((r) => r.lastMove < HELD_DRIFT).map((r) => r.push);
+    const slidingAt = pushed.filter((r) => r.lastMove > SLID).map((r) => r.push);
+    return pinnedAt.length && slidingAt.length
+      ? `between ${Math.max(...pinnedAt)} and ${Math.min(...slidingAt)} times`
+      : "outside the pushes tried at";
+  };
+  const onset = onsetOf("mean");
+  /** The hardest push the droplet held against, by what buoyancy is measured from. */
+  const lastHeld = (/** @type {Run["buoyancy"]} */ buoyancy) =>
+    runs.filter((r) =>
+      r.push > 0 && r.angle === HELD && r.buoyancy === buoyancy && r.lastMove < HELD_DRIFT
+    ).at(-1);
+  const windFree = lastHeld("vapor"), headwind = lastHeld("mean");
+  const cosOf = (/** @type {number | undefined} */ degrees) =>
+    Math.cos((degrees ?? NaN) * Math.PI / 180);
+  /** Furmidge's force from the shape's own angles at the hardest push held, over the window's. */
+  const shapeRatio = (cosOf(windFree?.edges?.minus.shape) - cosOf(windFree?.edges?.plus.shape)) /
+    (cosR - cosA);
+  /** The most the wall's measured angle changes when its two differences are lined up. */
+  const offsetCost = Math.max(
+    ...runs.flatMap((r) =>
+      r.edges ? [r.edges.plus, r.edges.minus].map((e) => Math.abs(e.wall - e.linedUp)) : []
+    ),
+  );
+  /** How far the edge fit reads above the fitted sphere's angle on the droplets not pushed. */
+  const fitGaps = [held, low, high].map((r) => (r.edges?.plus.shape ?? NaN) - angleOf(r));
+  /** @param {number | undefined} degrees @returns {string} */
+  const deg = (degrees) => degrees === undefined ? "–" : `${degrees.toFixed(1)}°`;
 
   const md = `# Contact-angle hysteresis: a droplet held and pushed on a floor
 
@@ -393,14 +536,37 @@ ${
     )
   }
 
-**A finding for the reviewing engineer: the droplet holds about twice as hard as real drops.**
-It takes ${onset} Furmidge's force with k = 1 to move it. Furmidge's relation, F = k σ w (cos θR −
-cos θA), leaves the factor k to the droplet's shape; reviewed by De Coninck et al. 2017 (arXiv
+**A finding for the reviewing engineer: the droplet holds somewhat harder than real drops, and
+most of what step 5c found was this test's own headwind.** Furmidge's relation, F = k σ w (cos θR
+− cos θA), leaves the factor k to the droplet's shape; reviewed by De Coninck et al. 2017 (arXiv
 1707.06061, Eq. 2, which writes it k/2 and gives π/2 to 2), it lies between π/4 ≈ 0.79 and 1 in
-this form. A guess at why: the wall judges the angle on the first layer of fluid, inside the
-interface's width, where it differs from the droplet's shape further out. The pass marks above
-check only that the droplet holds well below the force and slides well above it.
-Without a window, at a fixed 90°, the push of ${PUSHES[0]}× moved the droplet ${
+this form. What it takes to move the droplet here, in multiples of that force with k = 1, depends
+on what the push's buoyancy is measured from (step 5f; "Pushed" below):
+
+- from the fluid's mean density, as step 5c pushed it: ${onset}. The vapor is pushed the other
+  way and blows back past the droplet at ${
+    Math.abs(headwind?.round.wind ?? NaN).toExponential(1)
+  } (its mean speed half a box away, at the hardest push held);
+- from Maxwell's vapor density: ${onsetOf("maxwell")}, as on a vertical wall
+  ([clinging-droplet report](clinging-droplet.md)), so the wall's direction makes no difference;
+- from the vapor's own density in this box, which leaves the least wind (a slight tailwind): ${
+    onsetOf("vapor")
+  }.
+
+At the hardest push it held against without the wind, the droplet's shape meets the floor at ${
+    deg(windFree?.edges?.plus.shape)
+  } in front and ${deg(windFree?.edges?.minus.shape)} behind, where the window is ${HELD.advancing}°
+and ${HELD.receding}°: the wall pass reads the front ${
+    ((windFree?.edges?.plus.shape ?? NaN) - (windFree?.edges?.plus.wall ?? NaN)).toFixed(1)
+  }° lower than the shape is. Furmidge's force from the shape's own angles is ${
+    shapeRatio.toFixed(2)
+  } times the window's, which accounts for part of what is left. The wall pass takes the density's
+change out from the wall half a cell further out than its gradient along it; lining the two up
+changes the angle it measures by ${offsetCost.toFixed(1)}° at most over every run here, so that
+offset is not the cause ("Angles at the droplet's edges" below).
+
+The pass marks above check only that the droplet holds well below the force and slides well above
+it. Without a window, at a fixed 90°, the push of ${PUSHES[0]}× moved the droplet ${
     free.lastMove.toFixed(1)
   } cells over the last ${PUSH_WATCH.toLocaleString("en-US")} steps: the hold is the window's,
 not the lattice's.
@@ -426,16 +592,42 @@ ${
 
 ## Pushed
 
-A sideways gravity g along x, applied as buoyancy, (ρ − ρ̄) g, so the droplet is pushed one way
-and the vapor round it, slightly, the other. Furmidge's force with k = 1 is σ w (cos θR − cos θA)
-= ${SURFACE_TENSION} × ${width} × ${(cosR - cosA).toFixed(4)} = ${
+A sideways gravity g along x, applied as buoyancy, (ρ − ρ_ref) g. Furmidge's force with k = 1 is
+σ w (cos θR − cos θA) = ${SURFACE_TENSION} × ${width} × ${(cosR - cosA).toFixed(4)} = ${
     furmidge.toFixed(3)
   }, with σ = ${SURFACE_TENSION} the surface tension of a flat surface (step 3b) and w the settled
-base's width across the push; the droplet's Σ(ρ − ρ̄) is ${
-    mass.toFixed(0)
-  }, so that force takes g = ${gFurmidge.toExponential(3)}. Each push runs ${
-    PUSH_STEPS.toLocaleString("en-US")
-  } steps; the droplet leans in the first few thousand, so only the last ${
+base's width across the push. The push on the droplet is g Σ(ρ − ρ_ref) over its cells, so the g
+that gives Furmidge's force depends on ρ_ref, and so does what the vapor feels:
+
+${
+    table(
+      ["Buoyancy measured from", "ρ_ref", "g for Furmidge's force", "The vapor"],
+      [
+        [
+          "the fluid's mean density",
+          rhoMean.toFixed(4),
+          gFurmidge.toExponential(3),
+          "pushed against the droplet: a headwind",
+        ],
+        [
+          "Maxwell's vapor density",
+          references.maxwell.toFixed(4),
+          gFurmidgeFrom.maxwell.toExponential(3),
+          "denser than ρ_ref here, so pushed with the droplet: a slight tailwind",
+        ],
+        [
+          "the vapor's own density, read half a box from the settled droplet",
+          references.vapor.toFixed(4),
+          gFurmidgeFrom.vapor.toExponential(3),
+          "the least wind: a slight tailwind is left",
+        ],
+      ],
+    )
+  }
+
+The box wraps round along x and is closed above and below by the floor, so vapor that is pushed
+has nowhere to go but past the droplet. Each push runs ${PUSH_STEPS.toLocaleString("en-US")}
+steps; the droplet leans in the first few thousand, so only the last ${
     PUSH_WATCH.toLocaleString("en-US")
   } are judged.
 
@@ -444,7 +636,7 @@ ${
       ["Floor and push", "g", "Moved, last stretch", "Moved, all", "Base width (y) at the end"],
       runs.filter((r) => r.push > 0).map((r) => [
         r.name,
-        (r.push * gFurmidge).toExponential(2),
+        r.g.toExponential(2),
         `${r.lastMove.toFixed(2)} cells`,
         `${Math.abs(r.travel.at(-1)?.[1] ?? NaN).toFixed(2)} cells`,
         r.width,
@@ -454,6 +646,61 @@ ${
 
 ![Distance moved against steps](hysteresis-pushed.svg)
 
+## Angles at the droplet's edges
+
+At the end of each run, in the plane through the droplet's middle along the push
+(\`tests/validation/edge_angles.js\`). **Shape:** a parabola through the edge's place in each
+layer from ${EDGE_FIT.fitFrom} to ${EDGE_FIT.fitTo} cells above the wall, followed down to the
+wall; on the three droplets that are not pushed it reads ${Math.min(...fitGaps).toFixed(1)}° to ${
+    Math.max(...fitGaps).toFixed(1)
+  }° above the fitted sphere's angle.
+**Wall:** what the wall pass measures at the contact line, −(the density's change from the first
+fluid layer to the second) / (its gradient along the wall on the first). **Lined up:** the same
+with the gradient taken as the mean of the two layers', so that both are centred between them.
+The front is the edge the push points to. A droplet that slid is read while moving.
+
+${
+    table(
+      ["Run", "Front: shape", "wall", "lined up", "Back: shape", "wall", "lined up"],
+      runs.map((r) => [
+        r.name,
+        deg(r.edges?.plus.shape),
+        deg(r.edges?.plus.wall),
+        deg(r.edges?.plus.linedUp),
+        deg(r.edges?.minus.shape),
+        deg(r.edges?.minus.wall),
+        deg(r.edges?.minus.linedUp),
+      ]),
+    )
+  }
+
+Pushed, the back edge reaches the window's lower end first and gives way a few cells; the droplet
+breaks free once the wall measures the front at ${HELD.advancing}°.
+
+## The vapor's flow
+
+At the end of each pushed run. **Wind:** the mean speed along the push over the plane half a box
+from the droplet's middle, where there is only vapor; negative is against the push. **Fastest:**
+the largest speed anywhere, and where: cells ahead of the droplet's middle and above the wall
+(the settled droplet's radius is ${(width / 2).toFixed(1)}).
+
+${
+    table(
+      ["Run", "Wind", "Fastest", "Ahead", "Above the wall"],
+      runs.filter((r) => r.push > 0).map((r) => [
+        r.name,
+        r.round.wind.toExponential(2),
+        r.round.fastest.toExponential(2),
+        r.round.fastestAt.ahead.toFixed(0),
+        r.round.fastestAt.height.toFixed(1),
+      ]),
+    )
+  }
+
+In the three runs that are not pushed, the fastest speed is ${
+    Math.max(...runs.filter((r) => r.push === 0).map((r) => r.round.fastest)).toExponential(1)
+  }, in the first layer of fluid.
+
 ## Not covered here
 
 - Drying: a droplet that loses liquid on a pinned base flattens until it reaches θR, and then its
@@ -461,6 +708,8 @@ ${
   its angle fell to 80°), not measured here.
 - Walls that meet, other temperatures, and gravity downwards as well as along the floor.
 - How the onset depends on the window's width and the droplet's size.
+- What is left once the wind is gone: the droplet still holds harder than Furmidge's force from
+  its shape's own angles. Not looked into.
 `;
 
   await writeReport("hysteresis", md, {

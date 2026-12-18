@@ -26,9 +26,9 @@ listed in `docs/testing.md`, "Opt-in tests".
 | Pulled at 0.5× Furmidge's weight: liquid kept over the run | 99.95% | within 2% of the start | pass |
 | Pulled at 2× Furmidge's weight: distance moved over the last 12,000 steps | 140.2 cells | above 10 cells | pass |
 
-Under gravity the droplet breaks free between 1 and 1.5 times Furmidge's weight with k = 1; pushed along a floor
-by buoyancy from the fluid's mean density it did between 1.5 and 1.8 times
-([hysteresis report](hysteresis.md)).
+Under gravity the droplet breaks free between 1.1 and 1.3 times Furmidge's weight with k = 1, as it does pushed
+along a floor by the same buoyancy; pushed from the fluid's mean density it holds harder, against
+a headwind of vapor ([hysteresis report](hysteresis.md), step 5f).
 
 ## The contact angle on a wall across x
 
@@ -61,8 +61,10 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
 | 0× | 0.00e+0 | 0.00 cells | 0.00 cells | 100.06% | 47 |
 | 0.5× | 7.01e-6 | 0.00 cells | 1.52 cells | 99.95% | 47 |
 | 1× | 1.40e-5 | 0.00 cells | 3.58 cells | 99.97% | 47 |
+| 1.1× | 1.54e-5 | 0.00 cells | 4.80 cells | 99.92% | 47 |
+| 1.2× | 1.68e-5 | 8.18 cells | 18.70 cells | 99.08% | 43 |
+| 1.3× | 1.82e-5 | 45.90 cells | 69.91 cells | 98.29% | 37 |
 | 1.5× | 2.10e-5 | 78.04 cells | 133.97 cells | 98.08% | 35 |
-| 1.8× | 2.52e-5 | 116.52 cells | 212.01 cells | 98.00% | 35 |
 | 2× | 2.81e-5 | 140.15 cells | 259.15 cells | 97.82% | 35 |
 | 3× | 4.21e-5 | 229.92 cells | 442.90 cells | 96.64% | 31 |
 
@@ -80,4 +82,4 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
 
 ---
 
-*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*

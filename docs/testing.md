@@ -74,7 +74,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when
-  pushed at 3 times Furmidge's force. The orbit camera keeps its distance and aim and stops at its limits.
+  pushed at 1.5 and at 3 times Furmidge's force (at 1.5 it would hold against the headwind of a
+  push measured from the mean density). The orbit camera keeps its distance and aim and stops at its limits.
   Walls (step 5d): a steel wall is drawn where the simulation's bounce-back puts it, within
   0.05 cells, facing straight out; in the rays view, light through a flat glass slab and off a
   steel mirror leaves within 1.8° of the mirror image of its start. The glass column (step 5e)
@@ -93,9 +94,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about seventeen minutes on the M4 Max
+- **Physics validation:** `scripts/test.sh validation`, about twenty minutes on the M4 Max
   (the static droplet takes about six and a half, the contact angle about seven, the clinging
-  droplet about three, hysteresis about one; the others a few seconds each).
+  droplet about three, hysteresis about two and a half; the others a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -150,10 +151,12 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     and 100°–140° it settles within 3° of 80° and 100°; pushed sideways by gravity along the
     floor, with the 70°–110° window, it moves less than a cell over the last 12,000 of 24,000
     steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 2
-    times (the marks agreed for the step). Reported without a mark: pushes of 1, 1.5, 1.8 and 3
-    times, where it breaks free (between 1.5 and 1.8, about twice what real drops hold), and the 0.5 push on a floor without
-    a window, which slides. Not checked: the angles of a sliding droplet's front and back, other
-    windows and droplet sizes, drying, walls that meet.
+    times (the marks agreed for the step). Reported without a mark (step 5f): where it breaks
+    free, pushed by buoyancy from the mean density (between 1.7 and 1.8 times, against a
+    headwind of vapor), from Maxwell's vapor density (1.1 to 1.3) and from the vapor's own
+    density in the box (1.2 to 1.3); the angles at each droplet's front and back, from its shape
+    and as the wall pass measures them; the vapor's wind; and the 0.5 push on a floor without a
+    window, which slides. Not checked: other windows and droplet sizes, drying, walls that meet.
   - **Sealed column** (`tests/validation/sealed_column_test.js`): a still pool under its vapor
     between a floor and a ceiling, 158 cells of fluid, with buoyancy measured from the fluid's
     mean density and from the vapor's, at g = 1, 3 and 6×10⁻⁵. Both *proposed*, on the run from
@@ -168,8 +171,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     of the one asked for; settled at 90°, then given a 70°–110° window and gravity down the wall
     as buoyancy from the vapor's density, it moves less than a cell over the last 12,000 of
     24,000 steps at 0.5 times Furmidge's weight and keeps its liquid within 2%, and moves more
-    than 10 cells at 2 times. Reported without a mark: pulls of 0, 1, 1.5, 1.8 and 3 times,
-    where it breaks free (between 1 and 1.5) and the liquid each keeps. Not checked: several
+    than 10 cells at 2 times. Reported without a mark: pulls from 0 to 3 times,
+    where it breaks free (between 1.1 and 1.3) and the liquid each keeps. Not checked: several
     droplets in one box, buoyancy from the mean under gravity, other windows and sizes, walls
     that meet.
 

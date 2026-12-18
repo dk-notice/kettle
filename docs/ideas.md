@@ -36,6 +36,11 @@ worth keeping goes in the feature page's "Decisions".
   `state.md`; slow motion settles it (owner, 2026-12-17), and the video idea would show real
   speed.
 
+- **The last of the over-clinging** (from step 5f, 2026-12-18): without a wind the pushed
+  droplet still breaks free at 1.2–1.3 times Furmidge's force, where its shape's own angles
+  account for 1.08 and real drops let go at 0.79–1. Untried: Qin et al. 2021's averaging over
+  the contact line; other windows and droplet sizes. Recommended against as a step of its own
+  (owner OK'd leaving the wall rule alone, 2026-12-18).
 - **Hysteresis for drying droplets** (from step 5c, 2026-12-17): Qin et al. 2021 also track which
   way the contact line moves, because the simpler rule lets a drying liquid sit at θA instead of
   receding at θR. Untried with this project's hold rule; worth a look at step 7, when droplets
