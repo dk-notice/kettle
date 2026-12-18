@@ -102,9 +102,10 @@ ${lines.join("\n")}
  * other parity. Solid cells don't run, and only this cell writes the slots it reads, so cells
  * still never race.
  * @param {VelocitySet} C @param {string} lattice storage array name
+ * @param {string} [suffix] added to the two functions' names, for a shader with two lattices
  * @returns {string}
  */
-export function esotericPull(C, lattice) {
+export function esotericPull(C, lattice, suffix = "") {
   const q = C.length;
   const load = [`  f[0] = f32(${lattice}[c.n]);`];
   const store = [`  ${lattice}[c.n] = Pop(f[0]);`];
@@ -127,13 +128,13 @@ export function esotericPull(C, lattice) {
       `  else { ${theirs(i + 1)} = Pop(f[${i}]); ${own(i)} = Pop(f[${i + 1}]); }`,
     );
   }
-  return `fn load_esoteric(c: Cell, walls: u32) -> array<f32, ${q}> {
+  return `fn load_esoteric${suffix}(c: Cell, walls: u32) -> array<f32, ${q}> {
   var f: array<f32, ${q}>;
 ${load.join("\n")}
   return f;
 }
 
-fn store_esoteric(c: Cell, f: array<f32, ${q}>) {
+fn store_esoteric${suffix}(c: Cell, f: array<f32, ${q}>) {
 ${store.join("\n")}
 }`;
 }
@@ -337,5 +338,111 @@ ${third.join("\n")}
 ${shift("p", "c", 1).join("\n")}
   // Populations, M⁻¹ p.
 ${rebuild.join("\n")}
+}`;
+}
+
+// The phase-field model (phase_field.wgsl): Kettle's two fluids that do not mix. Equation numbers
+// are Fakhari, Mitchell, Leonardi & Bolster, Phys. Rev. E 96, 053301 (2017), unless another paper
+// is named; research/phase-field.md has the scheme in one place.
+
+/**
+ * The gradient and Laplacian of the phase field by isotropic central differences over the
+ * lattice's own neighbours and weights (Eqs. 34-35), as vec4f(grad, laplacian). A solid
+ * neighbour counts as the cell's own value: no gradient into a wall, which is a 90-degree contact
+ * angle.
+ * @param {VelocitySet} C @param {ReadonlyArray<number>} W
+ * @returns {string}
+ */
+export function phiStencil(C, W) {
+  const cs2 = 1 / 3;
+  const lines = C.flatMap((dir, i) =>
+    i === 0 ? [] : [
+      `  { let p = select(phi[${neighbourIndex(dir, 1)}], here, ${solid(i)});
+    grad += ${float(W[i] / cs2)} * p * vec3f(${dir.map((d) => `${d}.0`).join(", ")});
+    lap += ${float(2 * W[i] / cs2)} * (p - here); }`,
+    ]
+  );
+  return `fn phi_stencil(c: Cell, walls: u32, here: f32) -> vec4f {
+  var grad = vec3f(0.0);
+  var lap = 0.0;
+${lines.join("\n")}
+  return vec4f(grad, lap);
+}`;
+}
+
+/**
+ * The second moments of the populations, sum_i c_ia c_ib f_i, as the diagonal (xx, yy, zz) and
+ * the off-diagonal (xy, xz, yz).
+ * @param {VelocitySet} C
+ * @returns {string}
+ */
+export function secondMoments(C) {
+  /** @param {number} a @param {number} b @returns {string} */
+  const sum = (a, b) =>
+    C.flatMap((dir, i) => {
+      const v = dir[a] * dir[b];
+      return v === 0 ? [] : [`${v > 0 ? "+" : "-"} f[${i}]`];
+    }).join(" ").replace(/^\+ /, "");
+  return `struct SecondMoments { diagonal: vec3f, off: vec3f }
+
+fn second_moments(f: array<f32, ${C.length}>) -> SecondMoments {
+  return SecondMoments(
+    vec3f(${sum(0, 0)}, ${sum(1, 1)}, ${sum(2, 2)}),
+    vec3f(${sum(0, 1)}, ${sum(0, 2)}, ${sum(1, 2)}),
+  );
+}`;
+}
+
+/**
+ * The phase-field model's flow collision, for the velocity-based populations that carry the
+ * normalized pressure p* and the velocity (Eqs. 14-17): the weighted multiple-relaxation-time
+ * collision of Mitchell, Leonardi & Fakhari, Int. J. Multiphase Flow 107 (2018), Eq. 17, whose
+ * shear moments relax at s and every other moment at 1. With every other rate at 1 the
+ * populations after collision are the equilibrium, plus what is left of the traceless second
+ * moment of the non-equilibrium (`shear`: its diagonal and off-diagonal parts), plus half the
+ * forcing term w_i c_i.F / (rho cs²). `accel` is F / rho.
+ * @param {VelocitySet} C @param {ReadonlyArray<number>} W
+ * @returns {string}
+ */
+export function relaxPhaseFieldFlow(C, W) {
+  const lines = C.map((dir, i) => {
+    const [x, y, z] = dir;
+    const diag = [x * x, y * y, z * z].flatMap((v, k) => v ? [`sd.${"xyz"[k]}`] : []);
+    const off = [x * y, x * z, y * z].flatMap((v, k) =>
+      v ? [`${v > 0 ? "+" : "-"} 2.0 * so.${"xyz"[k]}`] : []
+    );
+    const shear = [diag.join(" + "), ...off].filter(Boolean).join(" ") || "0.0";
+    return `  { let cu = ${dot(dir, "u")};
+    (*f)[${i}] = ${float(W[i])} * (p + 3.0 * cu + 4.5 * cu * cu - 1.5 * uu
+      + 4.5 * keep * (${shear}) + 1.5 * (${dot(dir, "accel")})); }`;
+  });
+  return `fn relax_flow(f: ptr<function, array<f32, ${C.length}>>, p: f32, u: vec3f, accel: vec3f,
+  sd: vec3f, so: vec3f, keep: f32) {
+  let uu = dot(u, u);
+${lines.join("\n")}
+}`;
+}
+
+/**
+ * The phase-field model's own collision (Eqs. 6-10), with only the first moments relaxing at the
+ * mobility's rate and the rest set to equilibrium (Mitchell et al., Phys. Fluids 33, 083325,
+ * 2021, Sec. IV). The populations are stored less their weights, so a cell of pure liquid holds
+ * zeros and single precision loses no liquid to round-off (Lehmann et al., Phys. Rev. E 106,
+ * 015308, 2022, Sec. 2.2): `excess` is phi - 1. `push` is what is left of the first moment's
+ * non-equilibrium plus the sharpening flux, divided by cs².
+ * @param {VelocitySet} C @param {ReadonlyArray<number>} W
+ * @returns {string}
+ */
+export function relaxPhaseField(C, W) {
+  const lines = C.map((dir, i) =>
+    `  { let cu = ${dot(dir, "u")};
+    (*f)[${i}] = ${float(W[i])} * (excess + phi_here * (3.0 * cu + 4.5 * cu * cu - 1.5 * uu) + ${
+      dot(dir, "push")
+    }); }`
+  );
+  return `fn relax_phase(f: ptr<function, array<f32, ${C.length}>>, excess: f32, phi_here: f32,
+  u: vec3f, push: vec3f) {
+  let uu = dot(u, u);
+${lines.join("\n")}
 }`;
 }

@@ -152,7 +152,7 @@ function neighbour({ nx, ny, nz }, n, i) {
  * @param {Uint32Array | null} mask wall masks (walls.js), or null without walls
  * @returns {number} index into the buffer's values
  */
-function memoryIndex(scheme, dims, steps, n, i, mask) {
+export function memoryIndex(scheme, dims, steps, n, i, mask) {
   const cells = dims.nx * dims.ny * dims.nz;
   // Is the cell that sends population i (the neighbour opposite direction i) solid?
   const bounced = i !== 0 && mask !== null && (mask[n] & (1 << OPPOSITE[i])) !== 0;

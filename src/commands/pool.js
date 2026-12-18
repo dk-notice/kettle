@@ -1,0 +1,264 @@
+// The pool: Kettle's first scene, an experiment (docs/plan.md, K1). A sealed glass box holding a
+// pool of liquid under gas, two fluids that do not mix (src/sim/phase_field.js), with bubbles of
+// gas started near its floor. Gravity lifts them through the pool and they burst at its surface.
+// There is no heat: no bubble forms on its own, and a reset starts them again.
+
+import { MATERIAL } from "../render/surface.js";
+import { createPhaseField } from "../sim/phase_field.js";
+
+/** The pool's box, walls included, and the pool's depth in cells (docs/plan.md, K1). */
+export const POOL_BOX = { nx: 96, ny: 96, nz: 192 };
+export const POOL_DEPTH = 60;
+/** The glass's thickness, in cells, on every side, floor and lid included. */
+const GLASS_LAYERS = 2;
+/** The boundary's width between liquid and gas, in cells, and the liquid's density over the gas's. */
+const WIDTH = 4;
+const DENSITY_RATIO = 100;
+/** How far above the floor a bubble's lowest point starts, in cells. */
+const BUBBLE_CLEARANCE = 4;
+
+/**
+ * The bubbles the pool starts with: diameter in cells, and where the centre lies across the box,
+ * as fractions of its inside width. K1's marks are on the three smallest.
+ * @type {ReadonlyArray<{ diameter: number, x: number, y: number }>}
+ */
+export const POOL_BUBBLES = [
+  { diameter: 8, x: 0.2, y: 0.25 },
+  { diameter: 10, x: 0.5, y: 0.2 },
+  { diameter: 12, x: 0.8, y: 0.25 },
+  { diameter: 16, x: 0.3, y: 0.72 },
+  { diameter: 20, x: 0.7, y: 0.72 },
+];
+
+/** What the page's sliders start at and may reach, in lattice units. */
+export const POOL_GRAVITY = { start: 1e-4, max: 5e-4 };
+export const POOL_SURFACE_TENSION = { start: 5e-3, min: 5e-4, max: 2e-2 };
+export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
+/** The gas's kinematic viscosity, whatever the liquid's (air's is about 15 times water's). */
+const GAS_VISCOSITY = 0.05;
+
+/**
+ * @typedef {object} PoolScene
+ * @property {GPUDevice} device
+ * @property {import("../sim/phase_field.js").PhaseField} lattice
+ * @property {GPUBuffer} density the flow field, vec4f(u, phi) a cell, for the renderer to read
+ * @property {number} surfaceDensity the phase field's value drawn as the surface
+ * @property {Uint8Array} materials what each cell is made of, for the renderer (MATERIAL)
+ * @property {number} depth the pool's depth in cells
+ * @property {ReadonlyArray<{ diameter: number, x: number, y: number }>} bubbles
+ * @property {number} gravity @property {number} surfaceTension @property {number} viscosity
+ *   as last set
+ * @property {number} gasViscosity
+ */
+
+/**
+ * Create the pool with its bubbles at the start.
+ * @param {import("./gpu.js").Gpu} gpu
+ * @param {{ box?: import("../sim/collide_stream.js").Dims, depth?: number,
+ *   bubbles?: ReadonlyArray<{ diameter: number, x: number, y: number }>, gravity?: number,
+ *   surfaceTension?: number, viscosity?: number, gasViscosity?: number }} [options] K1's box, pool and bubbles and the
+ *   sliders' starting values unless given
+ * @returns {Promise<PoolScene>}
+ */
+export async function startPool(gpu, options = {}) {
+  const {
+    box = POOL_BOX,
+    depth = POOL_DEPTH,
+    bubbles = POOL_BUBBLES,
+    gravity = POOL_GRAVITY.start,
+    surfaceTension = POOL_SURFACE_TENSION.start,
+    viscosity = POOL_VISCOSITY.start,
+    gasViscosity = GAS_VISCOSITY,
+  } = options;
+  const { nx, ny, nz } = box;
+  const materials = new Uint8Array(nx * ny * nz);
+  const g = GLASS_LAYERS;
+  for (let z = 0; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        if (x < g || y < g || z < g || x >= nx - g || y >= ny - g || z >= nz - g) {
+          materials[x + nx * (y + ny * z)] = MATERIAL.glass;
+        }
+      }
+    }
+  }
+  const lattice = await createPhaseField(gpu.device, box, {
+    viscosity,
+    gasViscosity,
+    surfaceTension,
+    width: WIDTH,
+    rhoGas: 1 / DENSITY_RATIO,
+    gravity,
+    surfaceZ: surfaceHeight(depth),
+    solid: materials.map((m) => m === MATERIAL.fluid ? 0 : 1),
+  });
+  /** @type {PoolScene} */
+  const scene = {
+    device: gpu.device,
+    lattice,
+    density: lattice.flow,
+    surfaceDensity: 0.5,
+    materials,
+    depth,
+    bubbles,
+    gravity,
+    surfaceTension,
+    viscosity,
+    gasViscosity,
+  };
+  resetPool(scene);
+  return scene;
+}
+
+/**
+ * The height of the pool's surface at rest, in cell coordinates: halfway between the top layer of
+ * liquid and the first of gas.
+ * @param {number} depth @returns {number}
+ */
+function surfaceHeight(depth) {
+  return GLASS_LAYERS + depth - 0.5;
+}
+
+/**
+ * Where a bubble of the scene starts: its centre in cell coordinates and its radius.
+ * @param {PoolScene} scene @param {{ diameter: number, x: number, y: number }} bubble
+ * @returns {{ x: number, y: number, z: number, radius: number }}
+ */
+export function bubbleStart(scene, bubble) {
+  const { nx, ny } = scene.lattice.dims;
+  const radius = bubble.diameter / 2;
+  return {
+    x: GLASS_LAYERS - 0.5 + bubble.x * (nx - 2 * GLASS_LAYERS),
+    y: GLASS_LAYERS - 0.5 + bubble.y * (ny - 2 * GLASS_LAYERS),
+    z: GLASS_LAYERS - 0.5 + BUBBLE_CLEARANCE + radius,
+    radius,
+  };
+}
+
+/**
+ * Put the pool back to its start, at rest: a flat surface, and each bubble a sphere near the
+ * floor, holding the pressure surface tension gives it.
+ * @param {PoolScene} scene
+ */
+export function resetPool(scene) {
+  const { lattice, materials, depth, surfaceTension } = scene;
+  const { nx, ny, nz } = lattice.dims;
+  const surface = surfaceHeight(depth);
+  const starts = scene.bubbles.map((b) => bubbleStart(scene, b));
+  const phi = new Float32Array(lattice.cells);
+  const pressure = new Float32Array(lattice.cells);
+  /** @param {number} outside cells outside a boundary @returns {number} the profile at rest */
+  const profile = (outside) => 0.5 + 0.5 * Math.tanh(2 * outside / WIDTH);
+  for (let z = 0; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const n = x + nx * (y + ny * z);
+        if (materials[n] !== MATERIAL.fluid) continue;
+        let value = profile(surface - z);
+        for (const b of starts) {
+          const inBubble = 1 - profile(Math.hypot(x - b.x, y - b.y, z - b.z) - b.radius);
+          value = Math.min(value, 1 - inBubble);
+          // Laplace's pressure, 2 sigma / R, and the pressure that carries the gas's buoyancy,
+          // rising with height: without it the gas starts with nothing to hold it, at 99 times
+          // gravity, and a large bubble under strong gravity blows up within 200 steps. As the
+          // kernel carries pressure: over rho cs².
+          const rho = (1 + (DENSITY_RATIO - 1) * value) / DENSITY_RATIO;
+          const buoyancy = (1 - 1 / DENSITY_RATIO) * scene.gravity * (z - b.z);
+          pressure[n] += inBubble * (2 * surfaceTension / b.radius + buoyancy) / (rho / 3);
+        }
+        phi[n] = value;
+      }
+    }
+  }
+  lattice.upload(phi, pressure);
+}
+
+/**
+ * Run the simulation `count` steps on.
+ * @param {PoolScene} scene @param {number} count
+ */
+export function stepPool(scene, count) {
+  const encoder = scene.device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  scene.lattice.encode(pass, count);
+  pass.end();
+  scene.device.queue.submit([encoder.finish()]);
+}
+
+/** @param {PoolScene} scene @param {number} gravity downwards, in lattice units */
+export function setPoolGravity(scene, gravity) {
+  scene.gravity = gravity;
+  scene.lattice.setGravity(gravity);
+}
+
+/** @param {PoolScene} scene @param {number} surfaceTension in lattice units */
+export function setPoolSurfaceTension(scene, surfaceTension) {
+  scene.surfaceTension = surfaceTension;
+  scene.lattice.setSurfaceTension(surfaceTension);
+}
+
+/** @param {PoolScene} scene @param {number} viscosity of the liquid, in lattice units */
+export function setPoolViscosity(scene, viscosity) {
+  scene.viscosity = viscosity;
+  scene.lattice.setViscosity(viscosity, scene.gasViscosity);
+}
+
+/**
+ * @typedef {object} PoolMeasurement
+ * @property {number} liquid the liquid's volume in cells, the sum of the phase field
+ * @property {number} lowest @property {number} highest the phase field's extremes: outside 0 to
+ *   1 it has overshot, the first sign of an unstable run
+ * @property {number} speed the fastest flow, in cells a step
+ * @property {number[]} bubbles the gas, in cells, under the pool's surface in each bubble's
+ *   column: a square about its starting place, twice its diameter wide
+ * @property {number[]} heights the height of that gas's centre above the floor, in cells; NaN
+ *   with no gas there
+ */
+
+/**
+ * Measure the pool as of its last step.
+ * @param {PoolScene} scene
+ * @returns {Promise<PoolMeasurement>}
+ */
+export async function measurePool(scene) {
+  const flow = await scene.lattice.readFlow();
+  const { nx, ny, nz } = scene.lattice.dims;
+  // Below the surface by more than its own width, so the surface's gas side isn't counted.
+  const top = Math.floor(surfaceHeight(scene.depth) - WIDTH);
+  const starts = scene.bubbles.map((b) => bubbleStart(scene, b));
+  const bubbles = starts.map(() => 0);
+  const moments = starts.map(() => 0);
+  let liquid = 0, lowest = Infinity, highest = -Infinity, speed = 0;
+  for (let z = GLASS_LAYERS; z < nz - GLASS_LAYERS; z++) {
+    for (let y = GLASS_LAYERS; y < ny - GLASS_LAYERS; y++) {
+      for (let x = GLASS_LAYERS; x < nx - GLASS_LAYERS; x++) {
+        const at = 4 * (x + nx * (y + ny * z));
+        const phi = flow[at + 3];
+        liquid += phi;
+        lowest = Math.min(lowest, phi);
+        highest = Math.max(highest, phi);
+        speed = Math.max(speed, Math.hypot(flow[at], flow[at + 1], flow[at + 2]));
+        if (z > top) continue;
+        starts.forEach((b, k) => {
+          if (Math.abs(x - b.x) <= 2 * b.radius && Math.abs(y - b.y) <= 2 * b.radius) {
+            bubbles[k] += 1 - phi;
+            moments[k] += (1 - phi) * (z - GLASS_LAYERS + 0.5);
+          }
+        });
+      }
+    }
+  }
+  return {
+    liquid,
+    lowest,
+    highest,
+    speed,
+    bubbles,
+    heights: moments.map((m, k) => bubbles[k] > 1e-6 ? m / bubbles[k] : NaN),
+  };
+}
+
+/** @param {PoolScene} scene */
+export function endPool(scene) {
+  scene.lattice.destroy();
+}
