@@ -20,14 +20,15 @@ about 5° too steep; one of radius 48 settles at 136.7° (see "Known limits").
 Hysteresis is checked on a droplet with the volume of a sphere of radius 20, settled at 90°
 ([hysteresis report](../validation/hysteresis.md)): in a 70°–110° window it holds still (it moved
 0.000 cells and its angle 0.20° in 16,000 steps); in 40°–80° it spreads to 81.35°, and in
-100°–140° beads up to 99.13°. Pushed sideways, it holds at 1.5 times Furmidge's force (with his
-factor of 1) and slides at 1.8 times; without a window the push of 0.5 times moves it 41 cells.
+100°–140° beads up to 99.13°. Pushed sideways without a wind in the vapor, it holds at 1.2 times Furmidge's
+force (with his factor of 1) and slides at 1.3 times; without a window the push of 0.5 times
+moves it 41 cells. The report also gives the angles at the pushed droplet's front and back.
 
 On a vertical wall ([clinging-droplet report](../validation/clinging-droplet.md)) droplets settle
 at 59.73°, 90.03° and 120.02° for 60°, 90° and 120°. Under gravity down the wall, as buoyancy
-from the vapor's density, a droplet of the same size in a 70°–110° window clings at Furmidge's
-weight (g = 1.4×10⁻⁵), sagging 3.6 cells, and slides at 1.5 times it, keeping 98% of its liquid
-or more.
+from the vapor's density, a droplet of the same size in a 70°–110° window clings at 1.1 times
+Furmidge's weight (g = 1.54×10⁻⁵), sagging 4.8 cells, and slides at 1.3 times it, keeping 98% of
+its liquid or more.
 
 ## How to use it
 
@@ -110,7 +111,8 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
   with hysteresis windows), `tests/render_test.js` (the floor scenes spread or bead by angle; the
   pushed scene holds and slides; the column's droplets cling and slide),
   `tests/validation/contact_angle_test.js`, `tests/validation/hysteresis_test.js`,
-  `tests/validation/clinging_droplet_test.js`
+  `tests/validation/clinging_droplet_test.js`; `tests/validation/edge_angles.js` reads the
+  angles at a pushed droplet's front and back
 
 ## Known limits
 
@@ -125,20 +127,27 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
   flat side wall are checked.
 - **Thin walls:** a solid cell with fluid on both sides takes the mean of both. Walls in the
   checks are two cells thick.
-- **Hysteresis holds harder than real drops.** Pushed along a floor by buoyancy from the
-  fluid's mean density, the droplet breaks free between 1.5 and 1.8 times Furmidge's force
-  σ w (cos θR − cos θA); pulled down a wall by buoyancy from the vapor's density, which leaves
-  the vapor without a force, between 1 and 1.5 times. For real drops the factor lies between
-  about 0.79 and 1 (De Coninck et al. 2017, arXiv 1707.06061, Eq. 2, written there as k/2 with k
-  from π/2 to 2). The two runs differ in the wall's direction as well as the buoyancy's
-  reference, so which accounts for the difference is not settled (`docs/plan.md`, step 5f).
-  Checked on one window (70°–110°) and one droplet size only.
+- **Hysteresis holds somewhat harder than real drops.** Pushed along a floor by buoyancy from
+  the vapor's own density in the box, which leaves the least wind in the vapor, the droplet
+  breaks free between 1.2 and 1.3 times Furmidge's force σ w (cos θR − cos θA). For real drops
+  the factor lies between about 0.79 and 1 (De Coninck et al. 2017, arXiv 1707.06061, Eq. 2,
+  written there as k/2 with k from π/2 to 2). At the hardest push it holds, the droplet's shape
+  meets the floor at 113° in front and 70° behind, which is worth 1.08 times the force of a
+  70°–110° window; the rest is not explained
+  ([hysteresis report](../validation/hysteresis.md)). Checked on one window and one droplet
+  size only.
+- **How a droplet is pushed changes where it breaks free.** In a box closed above and below,
+  buoyancy from the fluid's mean density pushes the vapor the other way, and it blows back past
+  the droplet at about 0.018: the droplet then holds to 1.7 times Furmidge's force. From
+  Maxwell's vapor density the vapor, which is denser than that round a droplet (0.447 against
+  0.380), gets a slight tailwind, and the droplet holds to 1.1 times, on a floor and on a
+  vertical wall alike.
 - **Start from a settled droplet.** A droplet started from its starting profile loses about a
   tenth of its liquid in its first thousand steps while its densities settle; held, it flattens
   as it shrinks, to θR (a 90° droplet in an 80°–100° window kept its base and fell to 80°). The
   suite and the app's pushed scene settle it at a fixed 90° first.
-- **Moving contact lines** are not checked: the report gives how far a pushed droplet slides,
-  without a mark, and the angles of a sliding droplet's front and back are not measured.
+- **Moving contact lines** are not checked: the report gives how far a pushed droplet slides
+  and the angles at its front and back as it does, without a mark.
 - **Speed:** in a closed 128³ box with the force and gravity (Deno on the M4 Max, a script of
   its own), walls at 45° ran at about 1,650 MLUPS against 1,800 at 90°: the wall pass reads up to about 30 cells for
   each solid cell next to fluid, and nearly every group of 64 threads holds one. At 90° the
@@ -166,8 +175,17 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
 - **A fixed angle is a window with both ends at it** (step 5c): one wall pass and one buffer
   (`wall_cot`, 8 bytes a cell), and step 5b's walls compute what they did before.
 - **The push is gravity turned sideways** (step 5c): gravity takes a vector and is applied as
-  buoyancy, so the droplet is pushed one way and the vapor, slightly, the other. The external
-  force field would push the vapor as hard per unit of mass and drive it round the box.
+  buoyancy. The external force field would push the vapor as hard per unit of mass and drive it
+  round the box.
+- **The app's push is measured from Maxwell's vapor density, not the mean** (owner, 2026-12-18;
+  step 5f): from the mean the vapor is pushed the other way, hard enough in the closed box to
+  hold the droplet to 1.7 times Furmidge's force. The glass column's gravity already used it.
+- **The wall pass's two differences are left half a cell apart** (step 5f): it takes the
+  density's change out from the wall between the first and second fluid layers, and its
+  gradient along the wall on the first. Lining them up (the gradient as the mean of both
+  layers') changed the angle the wall measures by 1.4° at most over every run of the hysteresis suite,
+  worked out from the fields; the shader was not changed. Qin et al. 2021's averaging over the
+  contact line was not tried: what is left to explain is 0.1 to 0.2 of Furmidge's force.
 - **The angle is per cell** (recommended, owner OK'd, 2026-12-17): step 8 may want different
   angles or windows on the heater and the glass, and a hysteresis window is kept per cell too.
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the

@@ -33,13 +33,13 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   the glass column; the new scene starts from the beginning.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
-  size in the suite's wider box held at 1.5 and slid at 1.8
-  ([hysteresis report](../validation/hysteresis.md)). A new scene starts
+  size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
+  ([hysteresis report](../validation/hysteresis.md)); here it slides at 1.5. A new scene starts
   unpushed; Reset keeps the push.
 - **Gravity** (the glass column only) sets gravity from 0 to 3 times the weight the upper
   droplet is estimated to hold: Furmidge's force, with his factor of 1, on its settled base. At 1
   both droplets cling; at 1.5 the lower one runs down and the upper sags and stays; from 2 both
-  run. A single droplet on a wall held at 1 and slid at 1.5
+  run. A single droplet on a wall held at 1.1 and slid at 1.3
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
 - **Reset** puts the droplet back to its start; the step count starts again (in the pushed
@@ -74,7 +74,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   hemisphere of the same volume settles for 8,000 steps on a floor at a fixed 90°, sent to the
   GPU 500 steps at a time, and only then gets its window and its push; started from its profile
   it would lose liquid and flatten ([contact-angle.md](contact-angle.md), "Known limits"). The
-  push is gravity along x; Furmidge's force for the slider is worked out from the settled
+  push is gravity along x, as buoyancy from Maxwell's vapor density
+  ([contact-angle.md](contact-angle.md), "Decisions"); Furmidge's force for the slider is worked out from the settled
   droplet's base width and mass when the scene starts. Column: each droplet a hemisphere with
   the volume of a sphere of radius 16, which settles for 4,000 steps on glass at a fixed 90°, without gravity, before the glass gets its
   window and the slider's gravity.

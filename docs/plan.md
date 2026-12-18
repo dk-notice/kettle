@@ -7,7 +7,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-5e done; step 5f is next. Kettle: not begun; K1 is its first
+5f done; step 6 is next. Kettle: not begun; K1 is its first
 experiment (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -28,39 +28,6 @@ Pass marks marked *proposed* come from `research/validation.md` and are for the 
 reviewing the physics to approve. Until then, steps are built and tested with the proposed marks,
 and the report labels them proposed (recommended, owner OK'd, 2026-12-16). Sources are in `research/`. The plan
 was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
-
-### 5 — Walls, gravity, contact angle, hysteresis
-
-Split into sub-steps (recommended, owner OK'd, 2026-12-17): four features, three validation
-suites and new drawing are too much for one session, and the column's drawing and its droplets
-under gravity were split again at step 5d, and step 5e's investigation from its scene. 5a
-(walls and gravity), 5b (contact angle), 5c (hysteresis), 5d (walls drawn, the glass column) and
-5e (droplets clinging to the glass under gravity) are done
-([walls-and-gravity.md](features/walls-and-gravity.md), [contact-angle.md](features/contact-angle.md),
-[renderer.md](features/renderer.md), [app.md](features/app.md)).
-
-#### 5f — Why droplets cling too hard
-
-- **Why droplets cling too hard** (owner, 2026-12-17; moved here from `ideas.md`): step 5c's
-  droplet breaks free at 1.5–1.8 times Furmidge's force, where real drops do at about 0.79–1
-  ([contact-angle.md](features/contact-angle.md), "Known limits"). Two suspects from Gemini's
-  review (2026-12-17), each to be measured before anything is changed: the wall pass judges the
-  angle from a change out from the wall centred 1.5 cells out but a gradient along it 1 cell out
-  (`outward_change` and `along_gradient` in `src/sim/wetting.wgsl`); and in the pushed suite the
-  vapor carries a push equal and opposite to the droplet's, so in its closed channel it flows
-  back past the droplet and may drag on it (rerun the push with ρ_v as the buoyancy reference,
-  which leaves the vapor without a force). Qin et al. 2021's averaging over the contact line is
-  a third thing to try. Step 5e's `buoyancyReference` option is what the rerun needs.
-- From step 5e ([clinging-droplet report](validation/clinging-droplet.md)): pulled down a
-  vertical wall with ρ_v as the reference, the same droplet in the same box broke free between 1
-  and 1.5 times Furmidge's force, against 1.5–1.8 pushed along the floor from the mean. That
-  points at the second suspect but changes two things at once (the wall's direction too): rerun
-  the floor push with ρ_v, and narrow 1–1.5 down.
-- Also from step 5e, not looked into: in the column, a held droplet under gravity at Furmidge's
-  weight showed speeds near 1.1×10⁻² somewhere in the box, against 1.5×10⁻³ without gravity
-  (read headless when the scene was built; where, and whether it is the falling vapor round the
-  droplets, is not known). And under gravity the higher droplet feeds the lower through the
-  vapor ([app.md](features/app.md), "Known limits"), which the kettle's condensate will do too.
 
 ### 6 — Bubble rise
 
@@ -160,6 +127,16 @@ the thermal coupling.
   0.957 Tc, close to a 0.96 Tc heater; a pool of about 30–40 cells at g ≈ 2×10⁻⁵ keeps it near
   0.947 Tc. A fixed-temperature heater and lid let the pressure settle as a heat pipe does. Condensate must get back to the pool (an overflow from the side pocket, say), or
   the pool boils dry. The design is settled with the owner at this step.
+- From step 5f ([hysteresis report](validation/hysteresis.md)): the vapor round a droplet is
+  denser than Maxwell's ρ_v (0.447 against 0.380 in the suite's box), so buoyancy from Maxwell's
+  ρ_v still pushes it a little, and buoyancy from the mean, in a closed box, drives a wind that
+  held a droplet to 1.7 times Furmidge's force where it lets go at 1.2–1.3 without. Whatever the
+  kettle's reference is, check what it does to the vapor.
+- From step 5e, not looked into: under gravity the higher of the column's droplets feeds the
+  lower through the vapor ([app.md](features/app.md), "Known limits"), which the kettle's
+  condensate will do too. The speeds near 1.1×10⁻² seen there at Furmidge's weight match what
+  step 5f found on a floor: the fastest flow is at the pushed droplet's own leading surface and
+  grows with the push (not checked in the column itself).
 - From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
   wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
   [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
