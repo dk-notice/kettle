@@ -7,6 +7,7 @@ tested.
 |---|---|
 | [prior-art.md](prior-art.md) | Similar projects and code, and what can be borrowed |
 | [methods.md](methods.md) | How published work builds each part of the physics, with its parameters |
+| [phase-field.md](phase-field.md) | The phase-field model for Kettle, the visual engine: equations, published settings, limits |
 | [validation.md](validation.md) | Published benchmarks and proposed pass marks for each step |
 | [../docs/plan.md](../docs/plan.md) | The build plan that this research led to |
 | `papers/` | PDFs of the papers below, kept locally: git ignores the folder, since most papers may not be redistributed |
@@ -85,6 +86,59 @@ Full citations checked against Crossref (December 2026). "Have" means the PDF is
     inclined channel considering contact angle hysteresis using the cascade lattice Boltzmann
     method", Phys. Fluids 36, 012130 (2024). doi 10.1063/5.0185681. Paywalled. (step 5c: the
     hold rule, Sec. II C) Have. [`zhang2024-hysteresis.pdf`]
+
+### Kettle (phase field)
+
+Gathered 2026-12-18 for [phase-field.md](phase-field.md); none is in `papers/` yet. "Open" was
+read online; "not read" could not be opened.
+
+19. M. Holzer, M. Bauer, H. Köstler, U. Rüde, "Highly efficient lattice Boltzmann multiphase
+    simulations of immiscible fluids at high-density ratios on CPUs and GPUs through code
+    generation", Int. J. High Perform. Comput. Appl. 35 (2021). doi 10.1177/10943420211016525;
+    arXiv 2012.06144. Open.
+20. M. Holzer, T. Mitchell, C. R. Leonardi, U. Rüde, J. Comput. Phys. (2024); arXiv 2401.03041.
+    Open.
+21. T. Mitchell, C. Leonardi, M. Firouzi, B. Towler, 21st Australasian Fluid Mechanics
+    Conference (2018), contribution 591. Open.
+22. Begmohammadi, Haghani-Hassan-Abadi, Fakhari, Bolster, Phys. Rev. E 102, 023305 (2020).
+    doi 10.1103/PhysRevE.102.023305. Open (par.nsf.gov).
+23. Hajabdollahi, Premnath, Welch, J. Comput. Phys. 425, 109893 (2021).
+    doi 10.1016/j.jcp.2020.109893; arXiv 1909.04166. Open.
+24. Schwarzmeier, Holzer, Mitchell, Lehmann, Häusl, Rüde, "Comparison of free-surface and
+    conservative Allen-Cahn phase-field lattice Boltzmann method", J. Comput. Phys. 473, 111753
+    (2023). doi 10.1016/j.jcp.2022.111753; arXiv 2206.11637. Open.
+25. Liang, Xu, Chen, Wang, Chai, Shi, Phys. Rev. E 97, 033309 (2018).
+    doi 10.1103/PhysRevE.97.033309; arXiv 1710.09541. Open.
+26. P. Yue, C. Zhou, J. J. Feng, "Spontaneous shrinkage of drops and mass conservation in
+    phase-field simulations", J. Comput. Phys. 223, 1–9 (2007). doi 10.1016/j.jcp.2006.11.020.
+    Open (author's page).
+27. Mirjalili, Ivey, Mani, J. Comput. Phys. (2020). doi 10.1016/j.jcp.2019.109006;
+    arXiv 1803.01262. Open.
+28. Lehmann, Krause, Amati, Sega, Harting, Gekle, "Accuracy and performance of the lattice
+    Boltzmann method with 64-bit, 32-bit, and customized 16-bit number formats", Phys. Rev. E
+    106, 015308 (2022). arXiv 2112.08926. Open.
+29. Sharaf, Premlata, Tripathi, Karri, Sahu, Phys. Fluids 29 (2017). doi 10.1063/1.5006726;
+    arXiv 1810.08757. Open.
+30. Preprints, open: arXiv 2511.11360 (a comparison of phase-field lattice Boltzmann models),
+    2602.03065 (a volume correction), 2607.25444 (wetting), 2501.00846, 2505.01126 and
+    2609.09160 (finite-difference phase field on GPUs), 2603.17481 (bubble swarms),
+    2101.06769 (Hosseini et al., cumulant), comp-gas/9401004 (Hou et al., Smagorinsky).
+31. Fakhari, Mitchell, Leonardi, Bolster, "Improved locality of the phase-field
+    lattice-Boltzmann model for immiscible fluids at high density ratios", Phys. Rev. E 96,
+    053301 (2017). doi 10.1103/PhysRevE.96.053301. **Not read.**
+32. Mitchell, Leonardi, Fakhari, "Development of a three-dimensional phase-field lattice
+    Boltzmann method for the study of immiscible fluids at high density ratios", Int. J.
+    Multiphase Flow 107, 1–15 (2018). Paywalled. **Not read.**
+33. Gruszczyński, Mitchell, Leonardi, Łaniewski-Wołłk, Barber, "A cascaded phase-field lattice
+    Boltzmann model for the simulation of incompressible, immiscible fluids with high density
+    contrast", Comput. Math. Appl. 79(4), 1049–1071 (2020). doi 10.1016/j.camwa.2019.08.018.
+    Paywalled. **Not read.**
+34. Fakhari, Geier, Bolster, "A simple phase-field model for interface tracking in three
+    dimensions", Comput. Math. Appl. doi 10.1016/j.camwa.2016.08.021. **Not read.**
+35. Mitchell, Holzer, Schwarzmeier, Bauer, Rüde, Leonardi, Phys. Fluids 33(8) (2021).
+    doi 10.1063/5.0061694. Paywalled. **Not read.**
+36. Tripathi, Sahu, Govindarajan, "Dynamics of an initially spherical bubble rising in quiescent
+    liquid", Nat. Commun. 6 (2015). doi 10.1038/ncomms7268. Open access. **Not read.**
 
 Book for the bubble regimes: Clift, Grace & Weber, *Bubbles, Drops, and Particles* (1978;
 Dover reprint 2005).
