@@ -1,0 +1,109 @@
+# Walls and gravity
+
+## What it does
+
+- **Walls:** any cell can be marked solid. Fluid doesn't pass through a solid cell, and it doesn't
+  slip along one: what flows into a wall comes straight back (halfway bounce-back), so the wall
+  sits halfway between the last fluid cell and the first solid one. Next to two-phase fluid a
+  wall is neutral: the liquid-vapor interface meets it at 90° (other angles are step 5b's).
+- **Gravity:** a force along −z, applied as buoyancy, F = −(ρ − ρ̄)g, with ρ̄ the mean density of
+  the fluid: denser-than-average fluid sinks, lighter rises. This is how the boiling papers apply
+  it (Li et al. 2015, Fei et al. 2020).
+
+Checked against exact answers ([Poiseuille report](../validation/poiseuille.md),
+[hydrostatic report](../validation/hydrostatic.md)):
+
+| | Measured | Exact | Difference |
+|---|---|---|---|
+| Flow between two walls at ν = 0.1, Fei et al. 2020's rates: profile | — | parabola | 0.06% (L2) |
+| Wall position the flow sees, same run | 0.496 cells out | 0.5 | 0.004 cells |
+| Still pool at g = 3×10⁻⁵: dp/dz in the liquid | −1.0990×10⁻⁴ | −1.0991×10⁻⁴ | −0.002% |
+| Same pool: dp/dz in the vapor | 7.1150×10⁻⁵ | 7.1165×10⁻⁵ | −0.022% |
+
+## How to use it
+
+Two options of the collide-and-stream kernels ([collide-and-stream.md](collide-and-stream.md)):
+
+```js
+const solid = new Uint8Array(nx * ny * nz); // 1 where a cell is solid
+for (let n = 0; n < nx * ny; n++) solid[n] = 1; // a floor at z = 0
+const lattice = await createCollideStream(device, { nx, ny, nz }, "esoteric-pull", {
+  omega: omegaFor(0.1),
+  phase, // as on liquid-vapor-force.md
+  gravity: 3e-5, // g along -z, in lattice units
+  solid,
+});
+lattice.upload(start); // also sets rho_mean, the fluid cells' mean density: lattice.rhoMean
+```
+
+The grid still wraps round wherever there is no solid cell, so a closed box needs solid cells on
+all six faces. `read()` gives zeros in solid cells.
+
+## How it works
+
+- **The wall mask:** `src/sim/walls.js` packs, for every cell, which of its 18 neighbours are solid
+  into one 32-bit number (bit i for direction i, bit 31 for the cell itself). A cell reads its own
+  mask once a step and never a neighbour's: 4 bytes a cell, against 76 bytes of populations.
+- **Bounce-back:** a population whose sender is solid is the cell's own, sent the opposite way
+  last step. Two buffers: read it from the cell's own slot for the opposite direction. Esoteric
+  Pull: last step's store put it in the other slot of the same pair, so the load reads the slot
+  of the other parity. Solid cells skip the step, and only the fluid cell next to a solid one
+  touches the slots it reads, so cells still never race.
+- **Walls and the liquid-vapor force:** the force sums ψ over a cell's neighbours, so a solid
+  neighbour needs a ψ too. A third pass between the density pass and the collision gives each
+  solid cell the mean ψ of its fluid face neighbours (or, at the edge of an inside corner, of its
+  fluid diagonal neighbours). On a flat wall that mirrors the fluid across the wall, so the
+  density has no gradient through it: the geometric contact-angle condition of Ding & Spelt
+  2007 at θ = 90°.
+- **Gravity** is added to the force in the collision, F_z −= (ρ − ρ̄)g, like the other forces
+  (Guo-consistent in either collision). ρ̄ is computed once, on upload: the mass of a closed box
+  doesn't change.
+- **Compiled out when unused:** walls and gravity are pipeline constants (`WALLS`, `GRAVITY`), so
+  a run without them pays nothing.
+- **The CPU copy** applies bounce-back straight from the solid map while streaming, and works out
+  the wall ψ cell by cell, not from the packed masks, so a mistake in the masks shows.
+
+## Files
+
+- `src/sim/walls.js`: the wall masks
+- `src/sim/unrolled.js` (`gatherTwoBuffer`, `esotericPull`, `wallPsi`), `src/sim/collide_stream.wgsl`,
+  `src/sim/collide_stream.js`: the kernels
+- `src/reference/collide_stream.js`: the CPU copy
+- Tests: `tests/collide_stream_test.js` (GPU against CPU with walls and gravity, mass in a closed
+  box); `tests/validation/poiseuille_test.js`, `tests/validation/hydrostatic_test.js`
+
+## Known limits
+
+- **Gravity as buoyancy compresses the vapor in a sealed column.** The vapor is lighter than the
+  mean, so it is pushed up, and its pressure rises with height by (ρ̄ − ρ_v)g a cell. At
+  g = 3×10⁻⁵ over 90 cells of vapor the pressure under the ceiling is about 30% above the vapor
+  pressure, and the vapor there about 50% denser than next to the liquid; at 6×10⁻⁵ the vapor under the ceiling condenses
+  and the run breaks down ([hydrostatic report](../validation/hydrostatic.md)). The papers'
+  columns are open at the top, at constant pressure, and don't meet this. Step 8's sealed column
+  must (`docs/plan.md`, step 8).
+- **Walls are at 90° only** to a liquid-vapor interface; other angles and hysteresis are steps 5b
+  and 5c.
+- **Walls conduct no heat** and don't move: heat through the floor is step 7's and 8's.
+- **The wall's position depends on the rates**, slightly: 0.493 to 0.503 cells out across
+  ν = 1/6 to 0.01 and both rate sets tried, following Ginzburg's Λ (Poiseuille report).
+- **Speed:** walls and gravity cost 4.5% at 128³ and 10% at 256³ (Chrome, M4 Max: 2,023 → 1,931
+  and 1,966 → 1,762 MLUPS), from the mask reads and the wall pass over every cell.
+- The flow field holds zeros in solid cells, so the renderer sees them as empty; drawing the walls
+  is step 5d's.
+
+## Decisions
+
+- **A per-cell mask of solid neighbours** (step 5a), not a solid flag read from each neighbour:
+  one read a cell, where flags would be 18.
+- **Bounce-back done explicitly, by the slot a load reads** (step 5a). Leaving solid cells out of
+  Esoteric Pull is not enough by itself: worked through by hand, a population would come back
+  one step late. The CPU copy, with plain bounce-back, agrees with the kernels to 6×10⁻⁷ in
+  Chrome.
+- **Neutral walls by mirroring ψ** (step 5a): the 90° case of the geometric method that step 5b
+  builds on, so 5b changes what the wall pass computes, not where.
+- **Gravity as buoyancy with ρ̄ the fluid's mean density** (recommended, owner OK'd, 2026-12-16),
+  as the papers do; its effect on a sealed column is under "Known limits".
+- **The column is square in cross-section** (owner, 2026-12-17): every wall flat and along the
+  grid's axes, so bounce-back and the contact angle need no curved-wall method.
+- **Poiseuille is checked at both rate sets** (step 5a): Fei et al. 2020's third-moment rate (1.2)
+  moves the wall slightly off halfway; 0.06% at ν = 0.1 was small enough to keep it.

@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 4b done; step 5a is next.
+**Status:** steps 0 to 5a done; step 5b is next.
 
 # Part 1 — a boiling kettle
 
@@ -30,20 +30,8 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 ### 5 — Walls, gravity, contact angle, hysteresis
 
 Split into four sub-steps (recommended, owner OK'd, 2026-12-17): four features, three
-validation suites and new drawing are too much for one session.
-
-#### 5a — Walls and gravity
-
-- Bounce-back walls: a solid/fluid marker per cell. Next to two-phase fluid a wall acts as a
-  neutral (about 90°) surface until 5b. The benchmark measures what reading the marker costs.
-- Gravity as buoyancy, −(ρ − ρ̄)g, as the boiling papers apply it. The hydrostatic test checks
-  what that force gives: dp/dz = −(ρ − ρ̄)g in a still liquid pool under its vapor, between a
-  floor and a ceiling (*proposed:* within 1%).
-- Force-driven Poiseuille flow between two walls: the velocity profile against the exact
-  parabola, with no slip at the walls (*proposed:* within 1%). Moved here from step 2, which has
-  no walls (recommended, owner OK'd, 2026-12-16). Fei et al. 2020's third-moment rate (1.2)
-  puts a bounce-back wall slightly off halfway; the report shows by how much.
-- The owner sees: two new report pages, and benchmark rows with walls.
+validation suites and new drawing are too much for one session. 5a (walls and gravity) is done
+([walls-and-gravity.md](features/walls-and-gravity.md)); walls are neutral (90°) until 5b.
 
 #### 5b — Contact angle
 
@@ -111,7 +99,12 @@ the thermal coupling.
   high enough (Li, Yu & Wen 2020); onset compared with Li et al. 2015.
 - **A sealed column** differs from the papers, which hold the top at constant pressure: here the
   cold lid sets the pressure, as in a heat pipe, and the pressure moves with the heater and lid
-  temperatures. Condensate must get back to the pool (an overflow from the side pocket, say), or
+  temperatures. Found in step 5a: gravity as buoyancy, −(ρ − ρ̄)g, pushes the vapor
+  up, so in a sealed column the vapor's pressure rises with height by (ρ̄ − ρ_v)g a cell; at
+  g = 6×10⁻⁵ over 90 cells of vapor it condenses under the ceiling and the run fails
+  ([hydrostatic report](validation/hydrostatic.md)). The column's height and g are chosen with
+  that in mind; measuring buoyancy from the vapor's density (ρ_v in place of ρ̄), which leaves
+  the vapor without a force, is an option to weigh then. Condensate must get back to the pool (an overflow from the side pocket, say), or
   the pool boils dry. The design is settled with the owner at this step.
 - Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
   Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation

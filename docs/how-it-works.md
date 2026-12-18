@@ -38,6 +38,13 @@ what it describes.
   CPU copy keeps the lattice in this form, and both GPU kernels read back to it.
 - **Esoteric Pull:** streaming in place in one copy of the lattice (Lehmann 2022), against two
   copies swapped every step ("two-buffer").
+- **Bounce-back:** the wall rule: a population that streams into a solid cell comes back to the
+  cell it left, reversed, so the fluid has no velocity at the wall ("halfway": the wall sits
+  halfway between the two cells).
+- **Wall mask:** one 32-bit number per cell saying which of its neighbours are solid
+  (`src/sim/walls.js`).
+- **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
+  boiling papers do.
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
 - **Real speed:** one second on screen for one second of physics ([real-speed.md](features/real-speed.md)).
 - **Unrolled code:** WGSL written out direction by direction by `src/sim/unrolled.js` instead of a

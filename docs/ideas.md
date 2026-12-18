@@ -18,6 +18,11 @@ worth keeping goes in the feature page's "Decisions".
   random (dithering) would turn the steady drift into a much smaller random walk. Worth a step
   only if a long kettle run shows the drift.
 
+- **Run the wall pass over wall cells only** (from step 5a, 2026-12-17): walls and gravity cost
+  10% at 256³ in Chrome, partly from a third dispatch that visits every cell to update the few
+  solid ones next to fluid. A list of those cells would make it a small dispatch. Worth it only
+  if speed becomes the limit at the kettle's grid.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,

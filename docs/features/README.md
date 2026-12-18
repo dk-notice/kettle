@@ -20,6 +20,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 |---|---|
 | [collide-and-stream.md](collide-and-stream.md) | The D3Q19 collide-and-stream kernels, two-buffer and Esoteric Pull, with the cascaded or BGK collision, the pseudopotential force and an external force, and their CPU copy |
 | [liquid-vapor-force.md](liquid-vapor-force.md) | The pseudopotential force built from the Peng-Robinson equation of state, with the term that brings the liquid and vapor densities to the Maxwell construction's |
+| [walls-and-gravity.md](walls-and-gravity.md) | Solid cells with bounce-back, neutral to a liquid-vapor interface, and gravity as buoyancy |
 | [temperature.md](temperature.md) | The temperature update, as a finite-difference field or a D3Q7 lattice, and its CPU copy |
 | [renderer.md](renderer.md) | The surface renderer: raymarching the simulated density, the glass look and the studio, the orbit camera, the debug views |
 | [app.md](app.md) | The app page and its droplet scene: a stretched blob that pulls itself round, live |
