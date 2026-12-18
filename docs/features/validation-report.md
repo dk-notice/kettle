@@ -21,7 +21,7 @@ pool, the contact angle and hysteresis.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows
   what failed.
 - Each page ends with what produced it: the commit, whether the checkout had uncommitted changes,
-  and the GPU (for example "commit 7017167, with no uncommitted changes, on Apple M4 Max").
+  and the GPU (for example "commit 58cb0d8, with no uncommitted changes, on Apple M4 Max").
 - The run keeps its own log, `build/validation.log` (and `build/validation-junit.xml`), so a
   fast run started while it works in the background doesn't overwrite it. If `src/` or `tests/`
   change while it runs, it ends with a warning: each suite reads the shaders as it starts, so

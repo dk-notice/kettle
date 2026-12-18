@@ -398,7 +398,7 @@ export async function createCollideStream(device, dims, scheme, options) {
       (external ? externalField.size : 0) + (mask ? walls.size : 0) +
       (mask && forced ? wallCot.size + wallRho.size : 0),
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
-     * temperature update to read; null without a force, which writes none. */
+     * temperature update and the renderer to read; null without a force, which writes none. */
     flow: anyForce ? flow : null,
     /** The mean density of the fluid cells, which gravity's buoyancy is measured from: set by
      * upload() and fillRest(). */
