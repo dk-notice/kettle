@@ -14,7 +14,7 @@ pool and the contact angle.
 ## How to use it
 
 - `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. All of them take about fourteen minutes on the M4 Max,
+  validation/one_phase_flow` runs one. All of them take about thirteen minutes on the M4 Max,
   nearly all of it the static droplet's (about six and a half: its 160³ boxes run at 2 ms a step)
   and the contact angle's (about seven); the others take seconds each.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows

@@ -73,7 +73,7 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about fourteen minutes on the M4 Max
+- **Physics validation:** `scripts/test.sh validation`, about thirteen minutes on the M4 Max
   (the static droplet takes about six and a half, the contact angle about seven; the step 5a
   suites a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
