@@ -38,7 +38,7 @@ Keeping it short without losing anything:
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
   (`docs/plan.md`, 6b).
-- Step 5f: what is left open is in `docs/ideas.md`.
+- Step 5f's open points: `docs/ideas.md`.
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
