@@ -191,10 +191,11 @@ table and to the test in the same commit, with the owner's OK.
 
 - A local web server for the page (`Deno.serve`, built into Deno), bound to 127.0.0.1 only and
   serving only the repository's own files (recommended, owner OK'd, 2026-12-16).
-- One file made by someone else: the studio photograph that lights the liquid ("Studio Small
-  09", CC0, `ASSETS.md`), chosen by us and committed. It was converted once, by hand, with
-  macOS's own image reader (`scripts/convert-studio.swift`) into plain 16-bit floats; the page
-  checks only its size and decodes no outside format (owner, 2026-12-17).
+- Files made by someone else: the studio photographs that light the scene ("Monochrome Studio
+  02", in use since step 5d, owner, 2026-12-17; "Studio Small 09", kept but not loaded; both
+  CC0, `ASSETS.md`), chosen by us and committed. Each was converted once, by hand, with macOS's
+  own image reader (`scripts/convert-studio.swift`) into plain 16-bit floats; the page checks
+  only its size and decodes no outside format (owner, 2026-12-17).
 - Nothing else so far: the project opens no files a visitor or anyone else supplies, stores
   nothing and runs no outside code. Adding any of these is the owner's call (recommended, owner OK'd, 2026-12-16;
   reworded with the owner, 2026-12-17: it describes the project, it is not a ban).

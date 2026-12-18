@@ -65,10 +65,16 @@ The full log is `build/test.log`.
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when
-  pushed at 3 times Furmidge's force. The orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
-  shaded views' looks (the mirrored share, the tint, the studio's light and the tone mapping
-  are judged by eye), the page's controls and frame loop (both by hand in the browser, step 4a), or
-  Chrome's shader compiler beyond that hand check.
+  pushed at 3 times Furmidge's force. The orbit camera keeps its distance and aim and stops at its limits.
+  Walls (step 5d): a steel wall is drawn where the simulation's bounce-back puts it, within
+  0.05 cells, facing straight out; in the rays view, light through a flat glass slab and off a
+  steel mirror leaves within 1.8° of the mirror image of its start; the glass column starts with
+  liquid on each droplet's wall, and from above the normals view sees the block's droplet through
+  the glass lid. Not checked: the glass and
+  shaded views' looks (the mirrored share, the tint, the glass and steel, the studio's light and
+  the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
+  parallel at any index), the page's controls and frame loop (both by hand in the browser, step
+  4a), or Chrome's shader compiler beyond that hand check.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
