@@ -93,7 +93,43 @@ function flowKernels(scheme) {
           collision: "cascaded",
         }),
     },
+    {
+      // The kernel as a closed column will run it: what reading the wall masks, the wall pass
+      // and gravity cost. Fluid at rest at density 1 feels no gravity, but pays for it.
+      name: `${scheme} + force, cascaded, walls and gravity`,
+      part: "flow",
+      largestBufferPerCell: Q * 4,
+      create: (device, dims) =>
+        createCollideStream(device, dims, scheme, {
+          omega: OMEGA,
+          phase: PHASE,
+          collision: "cascaded",
+          gravity: GRAVITY,
+          solid: closedBox(dims),
+        }),
+    },
   ];
+}
+
+/** Gravity for the walls rows, in the range the kettle will use (state.md). */
+const GRAVITY = 3e-5;
+
+/**
+ * A closed box: every cell on the grid's faces solid.
+ * @param {{ nx: number, ny: number, nz: number }} dims @returns {Uint8Array}
+ */
+function closedBox({ nx, ny, nz }) {
+  const solid = new Uint8Array(nx * ny * nz);
+  for (let z = 0; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const face = x === 0 || y === 0 || z === 0 || x === nx - 1 || y === ny - 1 ||
+          z === nz - 1;
+        if (face) solid[x + nx * (y + ny * z)] = 1;
+      }
+    }
+  }
+  return solid;
 }
 
 /** Every kernel the benchmark offers, in the page's order. @type {ReadonlyArray<Kernel>} */
@@ -216,19 +252,18 @@ export async function runBenchmark({ device, timestamps, f16 }, { kernel, size, 
  * @returns {Promise<BenchmarkRow>}
  */
 async function timeRun(device, timestamps, kernel, size, steps) {
+  // Created now, before the lattice, so a failure here leaves nothing to clean up.
+  const querySet = timestamps ? timestampQueries(device) : null;
   const dims = { nx: size, ny: size, nz: size };
   const lattice = await kernel.create(device, dims);
   const cells = lattice.cells;
   const total = Math.min(steps ?? stepsFor(cells), MAX_STEPS);
-  /** @type {GPUQuerySet | null} */
-  let querySet = null;
   try {
     lattice.fillRest();
     submitSteps(device, lattice, WARMUP, null, 0);
     await device.queue.onSubmittedWorkDone();
     const perPass = Math.max(CHUNK, Math.ceil(PASS_UPDATES / cells));
     const passes = Math.ceil(total / perPass);
-    querySet = timestamps ? device.createQuerySet({ type: "timestamp", count: 2 * passes }) : null;
     const started = performance.now();
     for (let p = 0; p < passes; p++) {
       submitSteps(device, lattice, Math.min(perPass, total - p * perPass), querySet, 2 * p);
@@ -249,9 +284,29 @@ async function timeRun(device, timestamps, kernel, size, steps) {
       mlups: cells * total / seconds / 1e6,
     };
   } finally {
-    querySet?.destroy();
     lattice.destroy();
   }
+}
+
+/** Timed passes in a row at most: every pass holds at least CHUNK steps. */
+const MAX_PASSES = Math.ceil(MAX_STEPS / CHUNK);
+/** One timestamp query set per device, shared by every row. */
+const querySets = new WeakMap();
+
+/**
+ * The device's timestamp query set, big enough for any row. Shared rather than made per row: on
+ * macOS each query set takes one of Metal's counter sample buffers, of which a process gets about
+ * 32, and Deno's WebGPU did not hand them back when a query set was destroyed (seen in step 5a: a
+ * full test run's 32nd row failed with "Cannot allocate sample buffer").
+ * @param {GPUDevice} device @returns {GPUQuerySet}
+ */
+function timestampQueries(device) {
+  let set = querySets.get(device);
+  if (!set) {
+    set = device.createQuerySet({ type: "timestamp", count: 2 * MAX_PASSES });
+    querySets.set(device, set);
+  }
+  return set;
 }
 
 /**
