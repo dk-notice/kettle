@@ -52,8 +52,8 @@ profile 5 cells wide, and run 100,000 steps.
 ## Not covered here
 
 - A column with heat: the vapor's density then follows the lid's temperature (step 8).
-- Droplets on the column's glass under gravity: the clinging-droplet page, once step 5e has it.
+- Droplets on the column's glass under gravity: the [clinging-droplet report](clinging-droplet.md).
 
 ---
 
-*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 7b4fd48, with no uncommitted changes, on Apple M4 Max.*
