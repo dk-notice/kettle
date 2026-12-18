@@ -81,6 +81,10 @@ Full citations checked against Crossref (December 2026). "Have" means the PDF is
 17. S. A. Hosseini, I. V. Karlin, "Lattice Boltzmann for non-ideal fluids: Fundamentals and
     practice", Physics Reports 1030, 1–137 (2023). doi 10.1016/j.physrep.2023.07.003;
     arXiv 2301.02011. Have, preprint. [`hosseini2023-review.pdf`]
+18. S. Zhang, J. Li, Q. Zhu, K. Wu, Z. Chen, Z. Wang, "Simulation of droplet dynamics in an
+    inclined channel considering contact angle hysteresis using the cascade lattice Boltzmann
+    method", Phys. Fluids 36, 012130 (2024). doi 10.1063/5.0185681. Paywalled. (step 5c: the
+    hold rule, Sec. II C) Have. [`zhang2024-hysteresis.pdf`]
 
 Book for the bubble regimes: Clift, Grace & Weber, *Bubbles, Drops, and Particles* (1978;
 Dover reprint 2005).

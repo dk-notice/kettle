@@ -46,6 +46,9 @@ what it describes.
 - **Contact angle:** the angle at which a liquid-vapor surface meets a wall, measured through the
   liquid: below 90° the liquid wets the wall, above it shuns it
   ([contact-angle.md](features/contact-angle.md)).
+- **Hysteresis window:** a range of contact angles, from the receding angle θR to the advancing
+  angle θA, inside which a contact line stays put; it moves forward only past θA and back only
+  past θR ([contact-angle.md](features/contact-angle.md)).
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
   boiling papers do.
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.

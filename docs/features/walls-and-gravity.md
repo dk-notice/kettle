@@ -9,7 +9,8 @@
   ([contact-angle.md](contact-angle.md)).
 - **Gravity:** a force along −z, applied as buoyancy, F = −(ρ − ρ̄)g, with ρ̄ the mean density of
   the fluid: denser-than-average fluid sinks, lighter rises. This is how the boiling papers apply
-  it (Li et al. 2015, Fei et al. 2020).
+  it (Li et al. 2015, Fei et al. 2020). It can point any way, which the hysteresis suite uses to
+  push a droplet along a floor ([contact-angle.md](contact-angle.md)).
 
 Checked against exact answers ([Poiseuille report](../validation/poiseuille.md),
 [hydrostatic report](../validation/hydrostatic.md)):
@@ -31,11 +32,14 @@ for (let n = 0; n < nx * ny; n++) solid[n] = 1; // a floor at z = 0
 const lattice = await createCollideStream(device, { nx, ny, nz }, "esoteric-pull", {
   omega: omegaFor(0.1),
   phase, // as on liquid-vapor-force.md
-  gravity: 3e-5, // g along -z, in lattice units
+  gravity: 3e-5, // g along -z, in lattice units; or a vector, [gx, gy, gz]
   solid,
 });
 lattice.upload(start); // also sets rho_mean, the fluid cells' mean density: lattice.rhoMean
+lattice.setGravity([1e-5, 0, 0]); // a new gravity for the steps submitted after this
 ```
+
+`setGravity` needs a lattice created with gravity: `gravity: 0` is enough.
 
 The grid still wraps round wherever there is no solid cell, so a closed box needs solid cells on
 all six faces. `read()` gives zeros in solid cells.
@@ -56,7 +60,8 @@ all six faces. `read()` gives zeros in solid cells.
   ([contact-angle.md](contact-angle.md)). At 90°, the default, that is the mean ψ of its fluid
   face neighbours (or, at the edge of an inside corner, of its fluid edge neighbours): on a flat
   wall, the fluid mirrored across it, so the density has no gradient through it.
-- **Gravity** is added to the force in the collision, F_z −= (ρ − ρ̄)g, like the other forces
+- **Gravity** is added to the force in the collision, F += (ρ − ρ̄)g with g the acceleration as a
+  vector ((0, 0, −g) for a number g), like the other forces
   (Guo-consistent in either collision). ρ̄ is computed once, by `upload()` (`fillRest()` sets it to 1):
   the mass of a closed box doesn't change.
 - **Compiled out when unused:** walls and gravity are pipeline constants (`WALLS`, `GRAVITY`), so

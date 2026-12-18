@@ -85,6 +85,11 @@ Yu & Wen 2020 explain why).
   (2020), abstract only. Qin et al., Transp. Porous Media 140, 395 (2021, open access, method
   read) give a 2D pseudopotential version that measures the angle automatically along lines at
   π/2 − θ from the wall normal.
+- **What this project uses (step 5c):** measuring and setting back the angle each step held a
+  shrinking droplet's base but not a pushed droplet, which slid at any push. Zhang et al., Phys.
+  Fluids 36, 012130 (2024, Sec. II C), only rewrite the wall's value where the measured angle
+  leaves the window and keep it elsewhere; that holds a pushed droplet until about 1.5–1.8 times
+  Furmidge's force ([contact-angle.md](../docs/features/contact-angle.md)).
 - **Known problem:** droplets can slide spuriously on stair-stepped walls (arXiv 2009.12584).
   Walls in this project are axis-aligned, which avoids it except at the trays' holes.
 

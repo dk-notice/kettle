@@ -24,6 +24,7 @@ in `docs/plan.md`.
 | 4b | The glass look: light mirrored off the liquid's surface, bent through it and tinted inside, lit by a photograph of a studio (the one Lepine and Antikythera use) on their dark backdrop; a thickness debug view checked against Snell's law |
 | 5a | Walls (halfway bounce-back, neutral to a liquid-vapor interface) and gravity as buoyancy, in both kernels and the CPU copy; Poiseuille and hydrostatic validation suites (0.06% and 0.02%); walls cost 4.5–10% in speed. Step 5 split into 5a–5d; the column is square |
 | 5b | Contact angle at walls, per solid cell, by the geometric wetting condition with characteristic lines (Li, Yu & Luo 2019, Eq. 11); contact-angle validation suite (30°–120° within 1.4°; 135° within 2° only on a droplet twice the size); the app's droplet on a floor at 45°, 90° or 135° |
+| 5c | Contact-angle hysteresis: a window (θR, θA) per solid cell, whose cells keep their ψ while the interface meets them inside it (Zhang et al. 2024); gravity in any direction; hysteresis validation suite (holds still in its window, settles at its ends within 1.4°, breaks free between 1.5 and 1.8 times Furmidge's force, about twice real drops); the app's droplet pushed along a floor with a slider |
 
 ## Batch-end checks
 

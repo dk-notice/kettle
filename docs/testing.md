@@ -28,14 +28,16 @@ The full log is `build/test.log`.
   with both forces (the pseudopotential, with its consistency term, and an external field at half
   scale), with its bulk, third and fourth rates set apart from 1; BGK with walls, and cascaded
   with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
-  corners) at a different contact angle on each (30°, 135°, 60°). With a force, the flow field
-  matches too. The
+  corners) at a different contact angle on each (30°, 135°, 60°); and cascaded with the force,
+  gravity tilted sideways (set after creation) and the same walls with hysteresis windows 25°
+  either side of those angles, whose solid cells keep ψ between steps (the CPU copy keeps them in
+  `held`). With a force, the flow field matches too. The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
   without the force, and both keep mass in a closed box with walls, gravity and the force. Runs
   only in Deno's WebGPU: Chrome's shader compiler was checked by hand, once each in steps 1a, 1b,
-  2a, 3a, 5a and 5b. Not checked: speed, or grids larger than 24×20×16. That
+  2a, 3a, 5a, 5b and 5c. Not checked: speed, or grids larger than 24×20×16. That
   the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
@@ -62,7 +64,8 @@ The full log is `build/test.log`.
   backdrop. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
-  the angle, after 3,000 steps. The orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
+  the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when
+  pushed at 3 times Furmidge's force. The orbit camera keeps its distance and aim and stops at its limits. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the studio's light and the tone mapping
   are judged by eye), the page's controls and frame loop (both by hand in the browser, step 4a), or
   Chrome's shader compiler beyond that hand check.
@@ -73,9 +76,9 @@ The full log is `build/test.log`.
 
 ## Opt-in tests
 
-- **Physics validation:** `scripts/test.sh validation`, about thirteen minutes on the M4 Max
-  (the static droplet takes about six and a half, the contact angle about seven; the step 5a
-  suites a few seconds each).
+- **Physics validation:** `scripts/test.sh validation`, about fourteen minutes on the M4 Max
+  (the static droplet takes about six and a half, the contact angle about seven, hysteresis about
+  one; the step 5a suites a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -122,8 +125,18 @@ The full log is `build/test.log`.
     and 90° on a droplet with the volume of a sphere of radius 24, and at 135° on one of radius
     48 (owner OK'd, 2026-12-17), each no longer changing (by less than 0.2° over the last 2,000
     steps). Reported without a mark: 30°, 60°, 120°, 135° and 150° on the small droplet, 150° on
-    the large one. Not checked: edges and corners where walls meet, gravity, moving contact lines
-    and hysteresis (step 5c), other temperatures.
+    the large one. Not checked: edges and corners where walls meet, gravity, moving contact lines,
+    other temperatures.
+  - **Hysteresis** (`tests/validation/hysteresis_test.js`): a droplet with the volume of a
+    sphere of radius 20, settled on a floor at a fixed 90°, then given a window. All
+    *proposed*: in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
+    and 100°–140° it settles within 3° of 80° and 100°; pushed sideways by gravity along the
+    floor, with the 70°–110° window, it moves less than a cell over the last 12,000 of 24,000
+    steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 3
+    times. Reported without a mark: pushes of 1, 1.5, 1.8 and 2 times, where it breaks free
+    (between 1.5 and 1.8, about twice what real drops hold), and the 0.5 push on a floor without
+    a window, which slides. Not checked: the angles of a sliding droplet's front and back, other
+    windows and droplet sizes, drying, walls that meet.
 
 
 ## Removed with the owner's OK
