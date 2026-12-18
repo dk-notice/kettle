@@ -72,6 +72,10 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
   (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps
   and one picture took 5.3 ms.
+- **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
+  radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
+  floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that
+  steep or steeper (not measured). 45° and 90° are within a degree at radius 24.
 - Reset rebuilds the starting state on the page's main thread: about 85 ms on the M4 Max, during
   which the view doesn't turn.
 - The published site is the whole repository at its latest `main`, docs included, and changes

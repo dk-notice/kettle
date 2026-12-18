@@ -67,7 +67,8 @@ all six faces. `read()` gives zeros in solid cells.
 ## Files
 
 - `src/sim/walls.js`: the wall masks
-- `src/sim/unrolled.js` (`gatherTwoBuffer`, `esotericPull`, `wallPsi`), `src/sim/collide_stream.wgsl`,
+- `src/sim/unrolled.js` (`gatherTwoBuffer`, `esotericPull`, `wallDirections`), `src/sim/wetting.wgsl`
+  (the wall pass's ψ, [contact-angle.md](contact-angle.md)), `src/sim/collide_stream.wgsl`,
   `src/sim/collide_stream.js`: the kernels
 - `src/reference/collide_stream.js`: the CPU copy
 - Tests: `tests/collide_stream_test.js` (GPU against CPU with walls and gravity, mass in a closed
@@ -87,7 +88,9 @@ all six faces. `read()` gives zeros in solid cells.
 - **The wall's position depends on the rates**, slightly: 0.493 to 0.503 cells out across
   ν = 1/6 to 0.01 and both rate sets tried, following Ginzburg's Λ (Poiseuille report).
 - **Speed:** walls and gravity cost 4.5% at 128³ and 10% at 256³ (Chrome, M4 Max: 2,023 → 1,931
-  and 1,966 → 1,762 MLUPS), from the mask reads and the wall pass over every cell.
+  and 1,966 → 1,762 MLUPS), from the mask reads and the wall pass over every cell. Step 5b's
+  contact angle adds a little at 90° and about 8% at other angles
+  ([contact-angle.md](contact-angle.md), "Known limits").
 - The flow field holds zeros in solid cells, so the renderer sees them as empty; drawing the walls
   is step 5d's.
 

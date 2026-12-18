@@ -30,7 +30,7 @@ const START_WIDTH = 5;
 export const FLOOR_ANGLES = [45, 90, 135];
 /**
  * The floor scene's box: wide enough that the flattest droplet's base (about 73 cells across at
- * 45°) stays clear of its copies across the wrapped edges, tall enough for the tallest (about 30
+ * 45°) stays clear of its copies across the wrapped edges, tall enough for the tallest (about 35
  * cells at 135°). The floor is the bottom two layers, as in tests/validation/contact_angle_test.js.
  */
 export const FLOOR_BOX = { nx: 96, ny: 96, nz: 48 };

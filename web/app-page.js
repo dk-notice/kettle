@@ -84,12 +84,15 @@ async function main() {
   const switchScene = async () => {
     shown = choice.value;
     readout("Starting the simulation…");
+    // Reset would reach the old scene, destroyed below, until the new one is in place.
+    reset.disabled = true;
     endView(view);
     endDroplet(scene);
     scene = await startDroplet(gpu, SCENES[Number(shown)].options);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
     showBox();
+    reset.disabled = false;
     countedFrom = performance.now();
     countedSteps = 0;
     rate = null;

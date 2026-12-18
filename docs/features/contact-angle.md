@@ -26,7 +26,9 @@ const lattice = await createCollideStream(device, dims, "esoteric-pull", {
 });
 ```
 
-Without `contactAngle`, walls are at 90°, as in step 5a. In the app, the scenes "On a floor at
+Without `contactAngle`, walls are at 90°, as in step 5a. An array needs one value a cell; only
+solid cells' values are read, and each must lie strictly between 0° and 180°. A contact angle
+without `solid` and `phase` is refused. In the app, the scenes "On a floor at
 45°", "90°" and "135°" show it ([app.md](app.md)).
 
 ## How it works
@@ -50,8 +52,9 @@ Without `contactAngle`, walls are at 90°, as in step 5a. In the app, the scenes
 - **On the GPU** (`src/sim/wetting.wgsl`): with walls, the density pass also writes every fluid
   cell's density (`wall_rho`), and the wall pass, between the density pass and the collision,
   works out each solid cell's ψ from it. The pass runs as plain loops, not code written out
-  direction by direction like the collision: it does work only in solid cells. Each cell's cot θ
-  is a buffer of its own (`wall_cot`). At 90° it skips the lines and takes the neighbour's ψ
+  direction by direction like the collision: it does work only in solid cells. The cot θ of every
+  cell is kept in one buffer (`wall_cot`); with walls and the force, it and the density buffer
+  (`wall_rho`) take 4 bytes a cell each. At 90° it skips the lines and takes the neighbour's ψ
   straight away, as step 5a did.
 - **The CPU copy** (`src/reference/collide_stream.js`) works the same rule out separately, from
   the solid map rather than the GPU's wall masks.
@@ -82,8 +85,8 @@ Without `contactAngle`, walls are at 90°, as in step 5a. In the app, the scenes
   checks are two cells thick.
 - **Static angles only:** a moving contact line, and hysteresis (a droplet pinned until pushed
   hard enough), are step 5c's.
-- **Speed:** in a closed 128³ box with the force and gravity (Deno on the M4 Max), walls at 45°
-  ran at about 1,650 MLUPS against 1,800 at 90°: the wall pass reads up to about 30 cells for
+- **Speed:** in a closed 128³ box with the force and gravity (Deno on the M4 Max, a script of
+  its own), walls at 45° ran at about 1,650 MLUPS against 1,800 at 90°: the wall pass reads up to about 30 cells for
   each solid cell next to fluid, and nearly every group of 64 threads holds one. At 90° the
   benchmark's walls rows run within 3% of step 5a's (1,834 against 1,884 MLUPS at 128³, 1,685
   against 1,708 at 256³, Esoteric Pull).

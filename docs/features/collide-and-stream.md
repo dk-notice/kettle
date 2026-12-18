@@ -81,7 +81,7 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - **The force pass:** the force on a cell, F = −G ψ(x) Σ wᵢ ψ(x + cᵢ) cᵢ (Li et al. 2016 review,
   Eq. 75), needs the neighbours' density after streaming, which no single pass has. So a forced step
   is two dispatches (three with walls: a wall pass between them,
-  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ); then the
+  [walls-and-gravity.md](walls-and-gravity.md)): a density pass gathers each cell's populations and writes ψ(ρ) (with walls, also ρ itself, for the wall pass); then the
   collide-and-stream pass reads the neighbours' ψ and adds the force to the collision (BGK: Guo's
   term, Eq. 25), with the velocity u = (j + F/2)/ρ (Eq. 26). What ψ is, and the consistency term
   the cascaded collision adds, are on [liquid-vapor-force.md](liquid-vapor-force.md). The

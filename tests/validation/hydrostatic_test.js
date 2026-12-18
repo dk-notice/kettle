@@ -349,7 +349,7 @@ under the ceiling than next to the liquid.
 - The size of gravity the kettle will use, and whether the hydrostatic pressure at the bottom of
   a deep pool stays below the vapor pressure (the reason for g near 2–4×10⁻⁵): step 8, with the
   column's height.
-- Walls at angles other than 90°: step 5b.
+- Walls at angles other than 90°: the [contact angle](contact-angle.md) page.
 `;
 
   // Dots in the bulk of each phase; the expected gradient as a line through each fit's mean.

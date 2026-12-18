@@ -17,6 +17,7 @@ import {
   relaxCascaded,
   relaxFlow,
   storeTwoBuffer,
+  wallDirections,
 } from "./unrolled.js";
 import { SELF_SOLID, wallMask } from "./walls.js";
 
@@ -83,6 +84,7 @@ async function shaderSource(precision, collision) {
     moments(C),
     collision === "cascaded" ? relaxCascaded(C) : relaxFlow(C, W),
     interaction(C, W),
+    wallDirections(C),
   ].join("\n\n");
   return [prelude, await wgsl("collide_stream.wgsl"), await wgsl("wetting.wgsl")].join("\n\n");
 }
@@ -142,15 +144,17 @@ function memoryIndex(scheme, dims, steps, n, i, mask) {
 }
 
 /**
- * cot θ for every cell, from one contact angle or one a cell (wetting.js). Every cell's angle is
- * checked, solid or not, so a mistake shows wherever it is.
- * @param {number} cells @param {number | ArrayLike<number>} angle degrees
+ * cot θ for every cell, from one contact angle or one a cell (wetting.js); read in solid cells
+ * only, so fluid cells' entries are left 0 and their angles unchecked.
+ * @param {ArrayLike<number>} solid @param {number | ArrayLike<number>} angle degrees
  * @returns {Float32Array<ArrayBuffer>}
  */
-function wallSlopes(cells, angle) {
-  if (typeof angle === "number") return new Float32Array(cells).fill(wettingSlope(angle));
-  if (angle.length !== cells) throw new Error("the contact angle needs one value a cell");
-  return Float32Array.from(angle, wettingSlope);
+function wallSlopes(solid, angle) {
+  if (typeof angle === "number") return new Float32Array(solid.length).fill(wettingSlope(angle));
+  if (angle.length !== solid.length) throw new Error("the contact angle needs one value a cell");
+  const slopes = new Float32Array(solid.length);
+  for (let n = 0; n < solid.length; n++) if (solid[n]) slopes[n] = wettingSlope(angle[n]);
+  return slopes;
 }
 
 /** @param {number} bytes @returns {number} rounded up to WebGPU's 4-byte copy alignment */
@@ -199,7 +203,7 @@ export async function createCollideStream(device, dims, scheme, options) {
   const wallCot = storage(mask && forced ? cells * 4 : 4);
   // The density of the fluid cells, from the density pass to the wall pass.
   const wallRho = storage(mask && forced ? cells * 4 : 4);
-  if (mask && forced) device.queue.writeBuffer(wallCot, 0, wallSlopes(cells, contactAngle));
+  if (solid && forced) device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, contactAngle));
   else if (options.contactAngle !== undefined) {
     throw new Error("a contact angle needs walls and the pseudopotential force");
   }

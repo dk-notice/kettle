@@ -41,7 +41,7 @@ import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { table, writeReport } from "./report.js";
 
-/** Proposed pass mark (docs/plan.md, step 5b), in degrees, at the marked runs. */
+/** Proposed pass mark (step 5b; docs/testing.md, "Opt-in tests"), in degrees, at the marked runs. */
 const PASS_MARK = 3;
 
 const NU = 0.1;

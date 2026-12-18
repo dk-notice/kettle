@@ -56,7 +56,9 @@ import { wettingSlope } from "../physics/wetting.js";
  */
 function shifted({ nx, ny, nz }, n, dx, dy, dz) {
   const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
-  return (x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz));
+  // Wrapped for any offset: the wall rule reaches |cot θ| cells, which can exceed a small grid.
+  const wrap = (/** @type {number} */ v, /** @type {number} */ n) => ((v % n) + n) % n;
+  return wrap(x + dx, nx) + nx * (wrap(y + dy, ny) + ny * wrap(z + dz, nz));
 }
 
 /**

@@ -139,6 +139,27 @@ ${store.join("\n")}
 }
 
 /**
+ * The face and edge directions of a velocity set as WGSL constant tables, for the wall pass
+ * (wetting.wgsl), which loops over them: FACE_DIRS and FACE_BITS (the bit of a cell's wall mask,
+ * src/sim/walls.js, that says the neighbour that way is solid), EDGE_DIRS and EDGE_BITS. Written
+ * from the velocity set, so they follow its order.
+ * @param {VelocitySet} C
+ * @returns {string}
+ */
+export function wallDirections(C) {
+  /** @param {number} nonzero @returns {string} */
+  const table = (nonzero) => {
+    const picked = C.flatMap((d, i) => (d.filter((v) => v !== 0).length === nonzero ? [i] : []));
+    const dirs = picked.map((i) => `vec3i(${C[i].join(", ")})`).join(", ");
+    const bits = picked.map((i) => `${1 << i}u`).join(", ");
+    const name = nonzero === 1 ? "FACE" : "EDGE";
+    return `const ${name}_DIRS = array<vec3i, ${picked.length}>(${dirs});
+const ${name}_BITS = array<u32, ${picked.length}>(${bits});`;
+  };
+  return `${table(1)}\n${table(2)}`;
+}
+
+/**
  * The dot product of direction `dir` with a vec3f expression, as WGSL with the zeros left out.
  * @param {readonly [number, number, number]} dir @param {string} v
  * @returns {string}
