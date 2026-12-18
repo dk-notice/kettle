@@ -66,9 +66,12 @@
       class="note">A droplet of liquid in its own vapor, simulated live on your GPU. Floating, it starts
 stretched and surface tension pulls it round. On a floor, it spreads or beads up until its surface
 meets the floor at the contact angle chosen: 45° wets the floor like water on clean glass, 135°
-shuns it like water on wax. The floor itself isn't drawn yet. The fluid is a model fluid, not
+shuns it like water on wax. Pushed along a floor, it is held in place, as raindrops cling to a
+window, until the push is strong enough: the floor accepts any angle between 70° and 110°, and
+the droplet breaks free once its front edge passes 110° or its back edge 70°. The floor itself
+isn't drawn yet. The fluid is a model fluid, not
 water: its liquid is about 17 times denser than its vapor and as thick as glycerin. There is no
-gravity or heat yet.</p>
+gravity downwards and no heat yet; the push is a sideways pull, applied as gravity is.</p>
 
     <canvas id="view"></canvas>
 
@@ -76,6 +79,8 @@ gravity or heat yet.</p>
       <label>Scene <select id="scene" disabled></select></label>
       <button id="reset" disabled>Reset</button>
       <button id="pause" disabled>Pause</button>
+      <label id="push-control" hidden>Push <input id="push" type="range" min="0" max="3" step="0.1"
+    value="0"> <span id="push-value">0.0</span>× Furmidge's force</label>
       <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
     <span id="steps-value">3</span></label>
       <label>View <select id="mode"></select></label>

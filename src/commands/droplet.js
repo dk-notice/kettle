@@ -1,7 +1,7 @@
 // The droplet scene: a blob of the model fluid's liquid in its vapor, in a box whose edges wrap
 // round, stepped by the simulation's own kernel, either floating, where surface tension alone
-// pulls it into a sphere, or resting on a floor that meets its surface at a chosen contact angle.
-// No gravity yet.
+// pulls it into a sphere, or resting on a floor that meets its surface at a chosen contact angle,
+// or held on a floor by contact-angle hysteresis and pushed along it. No gravity downwards.
 
 import { omegaFor } from "../physics/cascaded.js";
 import { Q, W } from "../physics/d3q19.js";
@@ -9,6 +9,7 @@ import { coexistence } from "../physics/maxwell.js";
 import { criticalPoint, PAPERS_FLUID } from "../physics/peng_robinson.js";
 import { SIGMA } from "../physics/pseudopotential.js";
 import { sphericalCap } from "../physics/wetting.js";
+import { readFloats } from "../sim/readback.js";
 import { createCollideStream } from "../sim/collide_stream.js";
 
 /**
@@ -42,6 +43,23 @@ export const FLOOR_VOLUME_RADIUS = 20;
 const FLOOR_START_OFFSET = 15;
 
 /**
+ * The pushed scene's floor: a hysteresis window, as in tests/validation/hysteresis_test.js, whose
+ * droplet held at 1.5 times Furmidge's force and slid at 1.8 times.
+ */
+export const PUSH_WINDOW = { receding: 70, advancing: 110 };
+/** The largest push the page offers, in multiples of Furmidge's force. */
+export const MAX_PUSH = 3;
+/**
+ * Steps the pushed scene's droplet settles at a fixed 90° before the window is set: started
+ * straight from its profile, it loses liquid while its densities settle and, held, flattens.
+ */
+const PUSH_SETTLE_STEPS = 8000;
+/** Steps per GPU submission while settling. */
+const SETTLE_CHUNK = 500;
+/** Surface tension of a flat surface at these settings (step 3b, liquid-vapor-force.md). */
+const SURFACE_TENSION = 0.068;
+
+/**
  * @typedef {object} DropletScene
  * @property {GPUDevice} device
  * @property {import("../sim/collide_stream.js").CollideStream} lattice
@@ -51,20 +69,27 @@ const FLOOR_START_OFFSET = 15;
  * @property {number} stretch how many times longer than that sphere the blob starts along x
  *   (floating only)
  * @property {number | null} contactAngle the floor's angle in degrees, or null for no floor
+ * @property {boolean} pushed held by PUSH_WINDOW and pushed along the floor (setPush)
+ * @property {number} push the push along x, in multiples of Furmidge's force
+ * @property {number} furmidgeGravity the sideways lattice gravity that pushes the settled droplet
+ *   with Furmidge's force, σ w (cos θR − cos θA); 0 unless pushed
  */
 
 /**
  * Create the scene with its droplet at the start.
  * @param {import("./gpu.js").Gpu} gpu
- * @param {{ size?: number, radius?: number, stretch?: number, contactAngle?: number }} [options]
- *   floating: the box's edge in cells, the radius of the sphere with the blob's volume, and its
- *   stretch along x (1: a sphere). With `contactAngle` (degrees), the droplet rests on a floor
- *   at that angle in FLOOR_BOX instead, and the other options are ignored.
+ * @param {{ size?: number, radius?: number, stretch?: number, contactAngle?: number,
+ *   pushed?: boolean }} [options] floating: the box's edge in cells, the radius of the sphere with
+ *   the blob's volume, and its stretch along x (1: a sphere). With `contactAngle` (degrees), the
+ *   droplet rests on a floor at that angle in FLOOR_BOX instead, and the other options are
+ *   ignored. With `pushed`, it rests on a floor with PUSH_WINDOW, unpushed at first (setPush).
  * @returns {Promise<DropletScene>}
  */
 export async function startDroplet(gpu, options = {}) {
   const { rhoL, rhoV } = coexistence(TEMPERATURE, PAPERS_FLUID);
-  const floor = options.contactAngle;
+  const pushed = options.pushed ?? false;
+  // The pushed droplet settles at 90° (resetDroplet) before its window is set.
+  const floor = pushed ? 90 : options.contactAngle;
   const { size = DROPLET_BOX, stretch = DROPLET_STRETCH } = options;
   const radius = floor === undefined ? options.radius ?? DROPLET_RADIUS : FLOOR_VOLUME_RADIUS;
   const dims = floor === undefined ? { nx: size, ny: size, nz: size } : FLOOR_BOX;
@@ -80,6 +105,7 @@ export async function startDroplet(gpu, options = {}) {
     phase: { fluid: PAPERS_FLUID, temperature: TEMPERATURE, sigma: SIGMA },
     solid,
     contactAngle: floor,
+    gravity: pushed ? 0 : undefined,
   });
   if (!lattice.flow) throw new Error("no flow field with the force on");
   /** @type {DropletScene} */
@@ -91,20 +117,68 @@ export async function startDroplet(gpu, options = {}) {
     radius,
     stretch: floor === undefined ? stretch : 1,
     contactAngle: floor ?? null,
+    pushed,
+    push: 0,
+    furmidgeGravity: 0,
   };
   resetDroplet(scene);
+  if (pushed) scene.furmidgeGravity = await furmidgeGravity(scene);
   return scene;
+}
+
+/**
+ * The sideways lattice gravity that pushes the settled droplet with Furmidge's force, σ w (cos θR
+ * − cos θA) (Furmidge 1962, with his factor of 1): w is the base's width across the push on the
+ * first fluid layer, and the push per unit of g is the droplet's Σ(ρ − ρ̄), as gravity is applied
+ * as buoyancy. As tests/validation/hysteresis_test.js works it out.
+ * @param {DropletScene} scene
+ * @returns {Promise<number>}
+ */
+async function furmidgeGravity(scene) {
+  const flow = await readFloats(scene.device, scene.density);
+  const { nx, ny, nz } = scene.lattice.dims;
+  let low = ny, high = -1, excess = 0;
+  for (let z = FLOOR_LAYERS; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const rho = flow[4 * (x + nx * (y + ny * z)) + 3];
+        if (rho <= scene.surfaceDensity) continue;
+        excess += rho - scene.lattice.rhoMean;
+        if (z === FLOOR_LAYERS) {
+          low = Math.min(low, y);
+          high = Math.max(high, y);
+        }
+      }
+    }
+  }
+  const cos = (/** @type {number} */ deg) => Math.cos(deg * Math.PI / 180);
+  const force = SURFACE_TENSION * (high - low + 1) *
+    (cos(PUSH_WINDOW.receding) - cos(PUSH_WINDOW.advancing));
+  if (!(excess > 0 && high >= low)) throw new Error("the pushed droplet is gone");
+  return force / excess;
+}
+
+/**
+ * Push the pushed scene's droplet along x, in multiples of Furmidge's force: it holds below about
+ * 1.5 and slides above about 1.8 (docs/validation/hysteresis.md). Kept across resets.
+ * @param {DropletScene} scene @param {number} multiple
+ */
+export function setPush(scene, multiple) {
+  if (!scene.pushed) throw new Error("only the pushed scene can be pushed");
+  scene.push = multiple;
+  scene.lattice.setGravity([multiple * scene.furmidgeGravity, 0, 0]);
 }
 
 /**
  * Put the scene's droplet back to its start, at rest: floating, an ellipsoid stretched along x;
  * on a floor, a spherical cap meeting it FLOOR_START_OFFSET degrees from the floor's angle,
- * towards 90°.
+ * towards 90°; pushed, a hemisphere settled at a fixed 90° for PUSH_SETTLE_STEPS, unpushed, then
+ * given PUSH_WINDOW and its push again.
  * @param {DropletScene} scene
  */
 export function resetDroplet(scene) {
   const { rhoL, rhoV } = coexistence(TEMPERATURE, PAPERS_FLUID);
-  const { lattice, radius, stretch, contactAngle } = scene;
+  const { lattice, radius, stretch, contactAngle, pushed } = scene;
   const { nx, ny, nz } = lattice.dims;
   const cells = lattice.cells;
   // An ellipsoid of the sphere's volume: `stretch` times longer along x, thinner across.
@@ -114,7 +188,7 @@ export function resetDroplet(scene) {
   const wall = FLOOR_LAYERS - 0.5;
   const cap = contactAngle === null ? null : sphericalCap(
     radius,
-    contactAngle + (contactAngle < 90 ? FLOOR_START_OFFSET : -FLOOR_START_OFFSET),
+    pushed ? 90 : contactAngle + (contactAngle < 90 ? FLOOR_START_OFFSET : -FLOOR_START_OFFSET),
   );
   const rho = new Float32Array(cells);
   for (let z = cap ? FLOOR_LAYERS : 0; z < nz; z++) {
@@ -138,6 +212,17 @@ export function resetDroplet(scene) {
     for (let n = 0; n < cells; n++) row[n] = W[i] * rho[n];
   }
   lattice.upload(start);
+  if (pushed) {
+    lattice.setContactAngle(90);
+    lattice.setGravity(0);
+    // In pieces: one long submission can be cut short by a browser's GPU watchdog.
+    for (let done = 0; done < PUSH_SETTLE_STEPS; done += SETTLE_CHUNK) {
+      stepDroplet(scene, SETTLE_CHUNK);
+    }
+    // Written after the settling steps were submitted, so they take effect after them.
+    lattice.setContactAngle(PUSH_WINDOW);
+    if (scene.furmidgeGravity > 0) setPush(scene, scene.push);
+  }
   // The flow field holds the density only once a step has run, and the renderer reads it there.
   stepDroplet(scene, 1);
 }

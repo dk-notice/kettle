@@ -436,6 +436,16 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     /**
+     * Change the walls' contact angle or window, for the steps submitted after this call. A
+     * wall cell keeps the psi it has until its interface leaves the new window.
+     * @param {ContactAngle} angle
+     */
+    setContactAngle(angle) {
+      if (!solid || !forced) throw new Error("a contact angle needs walls and the force");
+      device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, angle));
+    },
+
+    /**
      * Change gravity, for the steps submitted after this call. Only on a lattice created with
      * gravity (0 is enough): without, the kernels leave it out.
      * @param {Gravity} value
