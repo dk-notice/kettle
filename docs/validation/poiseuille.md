@@ -1,0 +1,56 @@
+# Poiseuille flow
+
+Step 5a's validation of the walls: flow driven by a uniform force between two flat walls, with
+halfway bounce-back, the D3Q19 cascaded collision (Fei, Luo & Li 2018) and Esoteric Pull, in
+float32 on the GPU. Written by `tests/validation/poiseuille_test.js` (`scripts/test.sh
+validation`); all values in lattice units.
+
+## Summary
+
+The pass mark is *proposed* (step 5a) and awaits the reviewing engineer's approval; it is listed
+in `docs/testing.md`, "Opt-in tests".
+
+| Test | Viscosity | Rates | Relative L2 error | Pass mark (proposed) | Result |
+| --- | --- | --- | --- | --- | --- |
+| Poiseuille profile | 0.1 | all 1 | 0.029% | within 1% | pass |
+| Poiseuille profile | 0.1 | Fei et al. 2020 | 0.063% | within 1% | pass |
+
+## The flow
+
+32 fluid cells between solid cells at y = 0 and y = 33; one cell along x and z, which
+wrap round. A uniform force F along x, chosen so the exact steady profile
+u(y) = F (y − ½)(32 + ½ − y) / (2ρν) peaks at 0.01: the walls are taken to sit halfway
+between the last fluid cell and the first solid one, at y = ½ and y = 32 + ½. Started at rest,
+run for twelve e-folds of the slowest decaying mode (ν(π/32)²), then compared with the exact
+profile by the relative L2 error √(Σ(u − u_exact)² / Σu_exact²), the measure the Kolmogorov flow
+uses ([one-phase flow](one-phase-flow.md)). The velocity is (j + F/2)/ρ, as the collision uses it.
+
+![Velocity profile at ν = 0.1](poiseuille-profile.svg)
+
+## Where the wall lands
+
+A parabola fitted to the simulated profile crosses zero where the flow "sees" the wall. Halfway
+bounce-back aims for 0.5 cells outside the last fluid cell's centre. How close it lands depends on
+Ginzburg's Λ = (1/s_ν − ½)(1/s_3 − ½): at Λ = 3/16 = 0.1875 it is exactly halfway for this flow
+(Ginzburg & d'Humières 2003).
+
+| ν | Rates | s_3 | Λ | Wall (cells out) | Relative L2 error |
+| --- | --- | --- | --- | --- | --- |
+| 1/6 | all 1 | 1 | 0.2500 | 0.5026 | 0.039% |
+| 0.1 | all 1 | 1 | 0.1500 | 0.4985 | 0.029% |
+| 0.03 | all 1 | 1 | 0.0450 | 0.4942 | 0.105% |
+| 0.01 | all 1 | 1 | 0.0150 | 0.4930 | 0.125% |
+| 1/6 | Fei et al. 2020 | 1.2 | 0.1667 | 0.4991 | 0.012% |
+| 0.1 | Fei et al. 2020 | 1.2 | 0.1000 | 0.4964 | 0.063% |
+| 0.03 | Fei et al. 2020 | 1.2 | 0.0300 | 0.4935 | 0.116% |
+| 0.01 | Fei et al. 2020 | 1.2 | 0.0100 | 0.4929 | 0.142% |
+
+Only ν = 0.1 carries the mark: it is the viscosity the two-phase runs use. Lower viscosities
+show the trend toward what real speed would need (`docs/features/real-speed.md`); step 6 picks
+the operating viscosity.
+
+## Not covered here
+
+- Walls next to two phases (the contact angle) are step 5b's.
+- Walls that aren't flat or aren't along the grid's axes: the column is square
+  (`docs/plan.md`, step 5b), so every wall is flat and axis-aligned.

@@ -12,5 +12,7 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Equation of state](equation-of-state.md) | 2b | Peng-Robinson coexistence curve from the Maxwell construction, against the papers' values at 0.86 Tc and the mean-field critical exponent |
 | [Flat slab](flat-slab.md) | 3a | Liquid and vapor densities either side of a flat interface against the Maxwell construction, 0.65 to 0.95 Tc, and the choice of σ |
 | [Static droplet](static-droplet.md) | 3b | The Laplace law and the surface tension, spurious currents, roundness and mass drift of a droplet at rest, against Fei et al. 2020 |
+| [Poiseuille flow](poiseuille.md) | 5a | Bounce-back walls: the velocity profile between two plates against the exact parabola, and where the wall lands |
+| [Hydrostatic pool](hydrostatic.md) | 5a | Gravity as buoyancy: the pressure gradient in a still liquid pool and its vapor, between a floor and a ceiling |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).
