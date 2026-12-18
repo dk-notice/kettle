@@ -27,6 +27,7 @@ import {
   interactionWeight,
   psi as psiOf,
 } from "../physics/pseudopotential.js";
+import { wallPsiRange, wettingSlope } from "../physics/wetting.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
@@ -44,6 +45,8 @@ import {
  * @property {number} [gravity] g along -z, applied as -(rho - rhoMean) g
  * @property {number} [rhoMean] the density gravity's buoyancy is measured from; 1 unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
+ * @property {number | ArrayLike<number>} [contactAngle] degrees, for every wall or one a cell;
+ *   90 unless given
  */
 
 /**
@@ -76,7 +79,7 @@ function densityAndForce(f, dims, options) {
   const eta = new Float64Array(cells);
   if (phase) {
     const psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
-    if (solid) wallPsi(psi, dims, solid);
+    if (solid) wallPsi(psi, dims, solid, options.contactAngle ?? 90, wallPsiRange(phase));
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
@@ -110,27 +113,48 @@ function densityAndForce(f, dims, options) {
 }
 
 /**
- * Give each solid cell the mean psi of its fluid face neighbours, or failing those of its fluid
- * diagonal neighbours, or 0: on a flat wall, the fluid mirrored across it, so the interface meets
- * the wall at 90° (Ding & Spelt 2007's geometric condition at θ = 90°).
+ * Give each solid cell its psi by the geometric wetting condition (src/physics/wetting.js), as
+ * wall_psi in src/sim/unrolled.js: for each fluid face neighbour, its psi plus cot θ times the
+ * size of psi's gradient along the wall there (central differences, one-sided next to a solid
+ * cell), kept between the coexisting vapor's and liquid's psi or the neighbour's own; the mean
+ * over the fluid faces. Failing those, the mean psi of the fluid diagonal neighbours, or 0.
  * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
  * @param {Dims} dims @param {ArrayLike<number>} solid
+ * @param {number | ArrayLike<number>} angle degrees, for every cell or one a cell
+ * @param {{ psiVapor: number, psiLiquid: number }} range
  */
-function wallPsi(psi, dims, solid) {
+function wallPsi(psi, dims, solid, angle, range) {
   const cells = dims.nx * dims.ny * dims.nz;
+  // psi is read from fluid cells only, so filling in solid cells in turn changes nothing.
   for (let n = 0; n < cells; n++) {
     if (!solid[n]) continue;
+    const cot = wettingSlope(typeof angle === "number" ? angle : angle[n]);
     let face = 0, faces = 0, edge = 0, edges = 0;
     for (let i = 1; i < Q; i++) {
       const m = shifted(dims, n, ...C[i]);
       if (solid[m]) continue;
-      if (C[i].filter((v) => v !== 0).length === 1) {
-        face += psi[m];
-        faces++;
-      } else {
+      if (C[i].filter((v) => v !== 0).length !== 1) {
         edge += psi[m];
         edges++;
+        continue;
       }
+      // The gradient along the wall at the face neighbour m, axis by axis.
+      let along2 = 0;
+      for (let k = 0; k < 3; k++) {
+        if (C[i][k] !== 0) continue;
+        const step = [0, 0, 0];
+        step[k] = 1;
+        const plus = shifted(dims, m, step[0], step[1], step[2]);
+        const minus = shifted(dims, m, -step[0], -step[1], -step[2]);
+        const p = solid[plus] ? psi[m] : psi[plus];
+        const q = solid[minus] ? psi[m] : psi[minus];
+        const g = (p - q) * (!solid[plus] && !solid[minus] ? 0.5 : 1);
+        along2 += g * g;
+      }
+      const wet = psi[m] + cot * Math.sqrt(along2);
+      const low = Math.min(psi[m], range.psiVapor), high = Math.max(psi[m], range.psiLiquid);
+      face += Math.min(high, Math.max(low, wet));
+      faces++;
     }
     psi[n] = faces ? face / faces : edges ? edge / edges : 0;
   }

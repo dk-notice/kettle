@@ -142,6 +142,26 @@ function wallsWithCorners({ nx, ny, nz }) {
   return solid;
 }
 
+/**
+ * A contact angle a cell for wallsWithCorners: 45° on the floor, 135° on the side wall and 60° on
+ * the post, so a wall that reads another cell's angle, or a sign slip in cot θ, shows.
+ * @param {{ nx: number, ny: number, nz: number }} dims @returns {Float32Array}
+ */
+function wallAngles({ nx, ny, nz }) {
+  const angle = new Float32Array(nx * ny * nz).fill(90);
+  for (let z = 0; z < nz; z++) {
+    for (let y = 0; y < ny; y++) {
+      for (let x = 0; x < nx; x++) {
+        const n = x + nx * (y + ny * z);
+        if (x === 4 && y === 2 && z <= 2 && z > 0) angle[n] = 60;
+        else if (x === 0) angle[n] = 135;
+        else if (z === 0) angle[n] = 45;
+      }
+    }
+  }
+  return angle;
+}
+
 // Strong enough that a sign or a missing rho_mean shows after ten steps.
 const GRAVITY = 1e-3;
 
@@ -161,7 +181,8 @@ function fluidMeanDensity(f, solid, cells) {
 
 /**
  * @type {Array<{ collision: "bgk" | "cascaded", forced?: boolean, external?: boolean,
- *   precision?: "f32" | "f16", walls?: boolean, gravity?: boolean, name: string }>}
+ *   precision?: "f32" | "f16", walls?: boolean, angles?: boolean, gravity?: boolean,
+ *   name: string }>}
  */
 const VARIANTS = [
   { collision: "bgk", name: ", BGK," },
@@ -180,12 +201,13 @@ const VARIANTS = [
     forced: true,
     gravity: true,
     walls: true,
-    name: ", cascaded, with the force, gravity and walls",
+    angles: true,
+    name: ", cascaded, with the force, gravity and walls at three contact angles",
   },
 ];
 
 for (const scheme of SCHEMES) {
-  for (const { collision, forced, external, precision, walls, gravity, name } of VARIANTS) {
+  for (const { collision, forced, external, precision, walls, angles, gravity, name } of VARIANTS) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
       if (precision === "f16" && !device.features.has("shader-f16")) {
@@ -215,6 +237,7 @@ for (const scheme of SCHEMES) {
         gravity: gravity ? GRAVITY : undefined,
         rhoMean: fluidMeanDensity(start, solid ?? new Uint8Array(cells), cells),
         solid,
+        contactAngle: angles ? wallAngles(DIMS) : undefined,
       };
       const lattice = await createCollideStream(device, DIMS, scheme, {
         ...options,

@@ -11,7 +11,8 @@
 // With the force on, a step is two dispatches: a density pass writes psi for every cell from its
 // post-stream populations, then the collide-and-stream pass reads the neighbours' psi. The force
 // needs the neighbours' density after streaming, which no single pass has. With walls as well, a
-// third pass between them gives the solid cells next to fluid a psi of their own (wall_psi).
+// third pass between them gives the solid cells next to fluid a psi of their own (wall_psi), which
+// sets the contact angle.
 //
 // Walls: each cell reads its wall mask (src/sim/walls.js), which says which neighbours are solid.
 // Solid cells don't collide; populations sent into them come back the opposite way (halfway
@@ -43,6 +44,9 @@ struct Params {
   // cells (Fei et al. 2020, Eq. 21; Li et al. 2015, Eq. 9).
   gravity: f32,
   rho_mean: f32,
+  // The coexisting vapor's and liquid's psi, between which a wall's psi is kept (wall_psi).
+  psi_vapor: f32,
+  psi_liquid: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -58,6 +62,9 @@ struct Params {
 // Wall mask per cell (src/sim/walls.js): bit i, the neighbour in direction i is solid; bit 31,
 // the cell is.
 @group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
+// cot θ per cell, for the contact angle θ a solid cell gives the interface (wall_psi); read in
+// solid cells only.
+@group(0) @binding(9) var<storage, read> wall_cot: array<f32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
@@ -194,7 +201,8 @@ fn esoteric_pull_density(
 }
 
 // The wall pass, after either density pass: each solid cell takes a psi from its fluid neighbours
-// (wall_psi), so the force on the fluid next to it sees a wall at 90°. Fluid cells only read here.
+// (wall_psi), so the force on the fluid next to it sees a wall at the cell's contact angle. Fluid
+// cells only read here.
 @compute @workgroup_size(WORKGROUP)
 fn wall_psi_pass(
   @builtin(global_invocation_id) gid: vec3u,
