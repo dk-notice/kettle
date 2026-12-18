@@ -1,6 +1,8 @@
 // Creates and runs the surface renderer (surface.wgsl, with the studio's light from studio.wgsl
 // and the studio photograph): one full-picture triangle whose fragment shader raymarches a density
-// field the simulation wrote. It reads that buffer and never writes it.
+// field the simulation wrote, and the scene's walls from a map of what each cell is made of. Once a
+// picture, a compute pass (field.wgsl) gathers both into one 3D texture the raymarch samples. It
+// reads the simulation's buffer and never writes it.
 
 import { cameraFrame } from "./camera.js";
 
@@ -9,19 +11,31 @@ import { cameraFrame } from "./camera.js";
  * "shaded" is the surface plainly lit; "normals" colors each point by the surface's direction
  * (red, green, blue for x, y, z, as 0.5 + 0.5 n); "depth" by its distance from the camera (white
  * nearest; depthRange gives the scale); "thickness" by how far the ray runs inside the liquid, as
- * a share of the grid's diagonal.
- * @typedef {"glass" | "shaded" | "normals" | "depth" | "thickness"} ViewMode
+ * a share of the grid's diagonal; "rays" by the direction the glass view's light finally came
+ * from (as 0.5 + 0.5 d). The debug views and "shaded" see the liquid and metal and look through
+ * glass; "glass" and "rays" follow light through all of them.
+ * @typedef {"glass" | "shaded" | "normals" | "depth" | "thickness" | "rays"} ViewMode
  */
 
 /** The order is the shader's: a mode's place here is its MODE_ number in surface.wgsl. */
 /** @type {ReadonlyArray<ViewMode>} */
-export const VIEW_MODES = ["glass", "shaded", "normals", "depth", "thickness"];
+export const VIEW_MODES = ["glass", "shaded", "normals", "depth", "thickness", "rays"];
 
 /**
  * The liquid's refractive index: water's. A look, not a property of the model fluid, which has
  * none.
  */
 export const REFRACTIVE_INDEX = 1.33;
+
+/** The glass walls' refractive index: ordinary window glass's. */
+export const GLASS_INDEX = 1.5;
+
+/**
+ * What a cell is made of, as the renderer's material map holds it: fluid (liquid or vapor, as
+ * the density says), or a solid cell drawn as glass or as metal. The simulation only knows solid
+ * or not; the material is a look.
+ */
+export const MATERIAL = { fluid: 0, glass: 1, metal: 2 };
 
 /**
  * The distances the depth view shows as white and as black: the nearest and farthest the grid
@@ -39,7 +53,7 @@ export function depthRange(camera, { nx, ny, nz }) {
  * The studio photograph as scripts/convert-studio.swift wrote it: 16-bit floats, red, green, blue
  * and alpha a pixel, rows from the top.
  */
-const STUDIO_FILE = "studio_small_09.rgba16f";
+const STUDIO_FILE = "monochrome_studio_02.rgba16f";
 const STUDIO_WIDTH = 1024, STUDIO_HEIGHT = 512;
 
 /**
@@ -73,8 +87,13 @@ async function loadStudio(device) {
  *   field), cell (x, y, z) at x + nx (y + ny z)
  * @param {number} scene.threshold the density drawn as the surface
  * @param {GPUTextureFormat} scene.format the format of the pictures drawn into
+ * @param {Uint8Array} [scene.materials] what each cell is made of (MATERIAL), cell (x, y, z) at
+ *   x + nx (y + ny z); leave out for no walls. Solid cells here should be the simulation's.
  */
-export async function createSurfaceRenderer(device, { dims, density, threshold, format }) {
+export async function createSurfaceRenderer(
+  device,
+  { dims, density, threshold, format, materials },
+) {
   const wgsl = async (/** @type {string} */ file) =>
     await (await fetch(new URL(file, import.meta.url))).text();
   const code = await wgsl("studio.wgsl") + "\n\n" + await wgsl("surface.wgsl");
@@ -84,11 +103,51 @@ export async function createSurfaceRenderer(device, { dims, density, threshold, 
     vertex: { module, entryPoint: "vertex" },
     fragment: { module, entryPoint: "fragment", targets: [{ format }] },
   });
+  const fillModule = device.createShaderModule({ code: await wgsl("field.wgsl") });
+  const fillPipeline = await device.createComputePipelineAsync({
+    layout: "auto",
+    compute: { module: fillModule, entryPoint: "fill" },
+  });
   const uniforms = device.createBuffer({
     size: 96,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const studio = await loadStudio(device);
+  // One byte a cell, four to a 32-bit word, as field.wgsl reads them; all fluid without walls.
+  const cells = dims.nx * dims.ny * dims.nz;
+  if (materials && materials.length !== cells) {
+    throw new Error("the material map needs one value a cell");
+  }
+  const packed = new Uint8Array(Math.ceil(cells / 4) * 4);
+  if (materials) packed.set(materials);
+  const materialBuffer = device.createBuffer({
+    size: packed.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(materialBuffer, 0, packed);
+  // Half floats: filterable, so the hardware interpolates between cells. Density near 6.5 keeps
+  // about 0.004 of precision, a few thousandths of a cell where the surface lies.
+  const field = device.createTexture({
+    dimension: "3d",
+    size: [dims.nx, dims.ny, dims.nz],
+    format: "rgba16float",
+    usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
+  });
+  const fillBindGroup = device.createBindGroup({
+    layout: fillPipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: density } },
+      { binding: 1, resource: { buffer: materialBuffer } },
+      { binding: 2, resource: field.createView() },
+    ],
+  });
+  const fieldSampler = device.createSampler({
+    magFilter: "linear",
+    minFilter: "linear",
+    addressModeU: "clamp-to-edge",
+    addressModeV: "clamp-to-edge",
+    addressModeW: "clamp-to-edge",
+  });
   // The photograph's left and right edges meet, so it repeats across; its top and bottom don't.
   const sampler = device.createSampler({
     magFilter: "linear",
@@ -100,9 +159,10 @@ export async function createSurfaceRenderer(device, { dims, density, threshold, 
     layout: pipeline.getBindGroupLayout(0),
     entries: [
       { binding: 0, resource: { buffer: uniforms } },
-      { binding: 1, resource: { buffer: density } },
+      { binding: 1, resource: field.createView() },
       { binding: 2, resource: studio.createView() },
       { binding: 3, resource: sampler },
+      { binding: 4, resource: fieldSampler },
     ],
   });
 
@@ -126,9 +186,19 @@ export async function createSurfaceRenderer(device, { dims, density, threshold, 
       floats.set(forward, 12);
       new Uint32Array(data)[15] = VIEW_MODES.indexOf(mode);
       floats.set([dims.nx, dims.ny, dims.nz, near, far, REFRACTIVE_INDEX], 16);
+      floats[23] = GLASS_INDEX;
       device.queue.writeBuffer(uniforms, 0, data);
 
       const encoder = device.createCommandEncoder();
+      const fill = encoder.beginComputePass();
+      fill.setPipeline(fillPipeline);
+      fill.setBindGroup(0, fillBindGroup);
+      fill.dispatchWorkgroups(
+        Math.ceil(dims.nx / 4),
+        Math.ceil(dims.ny / 4),
+        Math.ceil(dims.nz / 4),
+      );
+      fill.end();
       const pass = encoder.beginRenderPass({
         colorAttachments: [{ view: target, loadOp: "clear", storeOp: "store" }],
       });
@@ -142,6 +212,8 @@ export async function createSurfaceRenderer(device, { dims, density, threshold, 
     destroy() {
       uniforms.destroy();
       studio.destroy();
+      materialBuffer.destroy();
+      field.destroy();
     },
   };
 }

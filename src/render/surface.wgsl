@@ -1,9 +1,10 @@
-// Draws the liquid's surface by raymarching the simulated density: each pixel's ray steps through
-// the grid until the density crosses the threshold (halfway between vapor and liquid), and the
-// surface's direction there is the density's gradient. Nothing is drawn that is not in the field.
-// The glass view then follows the light as a clear liquid would pass it: part mirrors off the
-// surface, the rest bends in, is tinted by the distance it travels inside, and bends out again
-// into the studio (studio.wgsl, joined to this file by surface.js).
+// Draws the simulation by raymarching its own fields: the liquid where the density passes the
+// threshold (halfway between vapor and liquid), and the walls where the solid map has solid cells,
+// each solid cell glass or metal. Nothing is drawn that is not in the fields.
+// The glass view follows light as it would pass through the scene: at each surface it meets
+// (vapor, liquid, glass, metal) part is mirrored and part bends through, it is tinted by the
+// distance it travels inside liquid or glass, and once it leaves the box it takes the studio's
+// light (studio.wgsl, joined to this file by surface.js).
 
 struct View {
   eye: vec3f,
@@ -17,33 +18,49 @@ struct View {
   dims: vec3f,
   depth_near: f32,
   depth_far: f32,
-  // The liquid's refractive index (the vapor's is taken as 1).
-  ior: f32,
+  // The liquid's and the glass's refractive indices (the vapor's is taken as 1).
+  liquid_ior: f32,
+  pad: u32,
+  glass_ior: f32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
-// The simulation's flow field, vec4f(u, rho) a cell: only rho is read.
-@group(0) @binding(1) var<storage, read> flow: array<vec4f>;
+// The field the renderer samples (field.wgsl): density in r, solid in g, metal in b, a texel a
+// cell, read with hardware trilinear interpolation.
+@group(0) @binding(1) var field: texture_3d<f32>;
+@group(0) @binding(4) var field_sampler: sampler;
 
 const MODE_GLASS: u32 = 0u;
 const MODE_SHADED: u32 = 1u;
 const MODE_NORMALS: u32 = 2u;
 const MODE_DEPTH: u32 = 3u;
 const MODE_THICKNESS: u32 = 4u;
+const MODE_RAYS: u32 = 5u;
 
-// Ray step in cells. The interface is about 4 cells wide, so a step under one cell can't jump it.
+// What a point lies in: a solid's material, or the fluid's phase.
+const GLASS: u32 = 1u;
+const METAL: u32 = 2u;
+const VAPOR: u32 = 10u;
+const LIQUID: u32 = 11u;
+
+// Ray step in cells. The interface is about 4 cells wide and the thinnest wall 2, so a step under
+// one cell can't jump either.
 const STEP: f32 = 0.7;
 const REFINEMENTS: i32 = 8;
-// A ray inside the liquid starts looking for the way out this far in, in cells: its starting
-// point sits on the threshold itself, where "inside" has no clear answer.
-const INSIDE_START: f32 = 0.5;
-// How many stretches of a ray's path inside the liquid are followed: the first crossing, then
-// its mirror images off the inside of the surface.
-const INSIDE_STRETCHES: i32 = 3;
-// How strongly the liquid takes red, green and blue out of light passing through it, per cell
-// (Beer-Lambert: what is left after a distance L is exp(-ABSORPTION L)). A look, chosen by eye:
-// the model fluid has no color of its own.
-const ABSORPTION: vec3f = vec3f(0.011, 0.003, 0.0018);
+// A ray that has just crossed a surface starts looking for the next this far on, in cells: its
+// starting point lies on the surface itself, where which side it is on has no clear answer.
+const NUDGE: f32 = 0.1;
+// How many surfaces a ray in the glass view is followed through. A droplet takes two; looking
+// through a glass wall at a droplet on the far wall takes eight.
+const SURFACES: i32 = 10;
+// How strongly the liquid and the glass take red, green and blue out of light passing through
+// them, per cell (Beer-Lambert: what is left after a distance L is exp(-a L)). Looks, chosen by
+// eye: the model fluid has no color of its own, and the glass is tinted green as window glass is.
+const LIQUID_ABSORPTION: vec3f = vec3f(0.011, 0.003, 0.0018);
+const GLASS_ABSORPTION: vec3f = vec3f(0.03, 0.008, 0.02);
+// The share of light polished steel mirrors head on, red, green and blue (linear): stainless
+// steel's from measured optical constants, as listed in real-time rendering's tables of F0.
+const METAL_F0: vec3f = vec3f(0.56, 0.57, 0.58);
 
 struct VertexOut {
   @builtin(position) position: vec4f,
@@ -60,40 +77,62 @@ fn vertex(@builtin(vertex_index) i: u32) -> VertexOut {
   return out;
 }
 
-fn rho_at(c: vec3i) -> f32 {
-  let top = vec3i(view.dims) - vec3i(1);
-  let q = vec3u(clamp(c, vec3i(0), top));
-  let nx = u32(view.dims.x);
-  let ny = u32(view.dims.y);
-  return flow[q.x + nx * (q.y + ny * q.z)].w;
+// The field at a point, in cells: cell n's value sits at n + 0.5, and past the box's faces the
+// nearest cell's value is used.
+fn field_at(p: vec3f) -> vec4f {
+  return textureSampleLevel(field, field_sampler, p / view.dims, 0.0);
 }
 
-// The density at a point, in cells, by trilinear interpolation: cell n's value sits at n + 0.5.
 fn density(p: vec3f) -> f32 {
-  let q = p - vec3f(0.5);
-  let base = floor(q);
-  let f = q - base;
-  let c = vec3i(base);
-  let x00 = mix(rho_at(c), rho_at(c + vec3i(1, 0, 0)), f.x);
-  let x10 = mix(rho_at(c + vec3i(0, 1, 0)), rho_at(c + vec3i(1, 1, 0)), f.x);
-  let x01 = mix(rho_at(c + vec3i(0, 0, 1)), rho_at(c + vec3i(1, 0, 1)), f.x);
-  let x11 = mix(rho_at(c + vec3i(0, 1, 1)), rho_at(c + vec3i(1, 1, 1)), f.x);
-  return mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z);
+  return field_at(p).r;
 }
 
-// A surface direction turned to face the ray that met it. At the liquid's outline the gradient's
-// direction can face a little away from the camera, and refract needs it on the ray's side.
-fn facing_ray(n: vec3f, dir: vec3f) -> vec3f {
-  return select(n, -n, dot(n, dir) > 0.0);
+// How solid a point is: its half level is the walls' surface. The debug views look through glass,
+// so for them only metal counts.
+fn solidity(p: vec3f, see_glass: bool) -> f32 {
+  let f = field_at(p);
+  return select(f.b, f.g, see_glass);
 }
 
-// The surface's outward direction: against the density's gradient, by central differences.
-fn normal_at(p: vec3f) -> vec3f {
-  let g = vec3f(
-    density(p + vec3f(1.0, 0.0, 0.0)) - density(p - vec3f(1.0, 0.0, 0.0)),
-    density(p + vec3f(0.0, 1.0, 0.0)) - density(p - vec3f(0.0, 1.0, 0.0)),
-    density(p + vec3f(0.0, 0.0, 1.0)) - density(p - vec3f(0.0, 0.0, 1.0)),
-  );
+// Whether a point lies outside the box (by more than a hair: points on its faces are inside).
+fn outside_box(p: vec3f) -> bool {
+  return any(p < vec3f(-1e-4)) || any(p > view.dims + vec3f(1e-4));
+}
+
+// What a point lies in. Outside the box it is vapor: what lies past the box's faces isn't shown,
+// so liquid reaching a face is drawn cut flat there.
+fn medium(p: vec3f, see_glass: bool) -> u32 {
+  if (outside_box(p)) {
+    return VAPOR;
+  }
+  let f = field_at(p);
+  // Where glass and metal meet inside a solid, the metal's half level parts them.
+  if (f.b >= 0.5) {
+    return METAL;
+  }
+  if (see_glass && f.g >= 0.5) {
+    return GLASS;
+  }
+  return select(VAPOR, LIQUID, f.r >= view.threshold);
+}
+
+fn is_solid(m: u32) -> bool {
+  return m == GLASS || m == METAL;
+}
+
+// A field's outward direction from its gradient, by central differences one cell either way:
+// against the gradient of what grows inwards.
+fn gradient_normal(p: vec3f, of_solid: bool, see_glass: bool) -> vec3f {
+  var g = vec3f(0.0);
+  for (var k = 0; k < 3; k++) {
+    var e = vec3f(0.0);
+    e[k] = 1.0;
+    if (of_solid) {
+      g[k] = solidity(p + e, see_glass) - solidity(p - e, see_glass);
+    } else {
+      g[k] = density(p + e) - density(p - e);
+    }
+  }
   let size = length(g);
   if (size < 1e-12) {
     return vec3f(0.0, 0.0, 1.0);
@@ -101,93 +140,194 @@ fn normal_at(p: vec3f) -> vec3f {
   return -g / size;
 }
 
-// Whether a point on the grid's outer faces lies on one of the box's twelve edges.
+// The direction a surface faces at p, between media a and b: the box's face, where the surface
+// lies on it (the field is clamped there, so its gradient says nothing across the face); else a
+// wall's, where a solid is one of them; otherwise the liquid's.
+fn surface_normal(p: vec3f, a: u32, b: u32, see_glass: bool) -> vec3f {
+  let low = p;
+  let high = view.dims - p;
+  let nearest = min(min(low, high).x, min(min(low, high).y, min(low, high).z));
+  if (nearest < 0.01) {
+    for (var k = 0; k < 3; k++) {
+      if (low[k] == nearest) {
+        var n = vec3f(0.0);
+        n[k] = -1.0;
+        return n;
+      }
+      if (high[k] == nearest) {
+        var n = vec3f(0.0);
+        n[k] = 1.0;
+        return n;
+      }
+    }
+  }
+  return gradient_normal(p, is_solid(a) || is_solid(b), see_glass);
+}
+
+// A surface direction turned to face the ray that met it, as refract and reflect need it.
+fn facing_ray(n: vec3f, dir: vec3f) -> vec3f {
+  return select(n, -n, dot(n, dir) > 0.0);
+}
+
+// Whether a point on the box's outer faces lies on one of its twelve edges.
 fn on_box_edge(p: vec3f) -> bool {
   let d = min(p, view.dims - p);
   let near = select(vec3f(0.0), vec3f(1.0), d < vec3f(0.4));
   return near.x + near.y + near.z >= 2.0;
 }
 
-// How far along a ray that starts inside the grid its far face is.
-fn box_exit(origin: vec3f, dir: vec3f) -> f32 {
+// Where a ray meets the box grown by `margin` cells on every side: x the distance in, y the
+// distance out (x >= y: it misses).
+fn box_span(origin: vec3f, dir: vec3f, margin: f32) -> vec2f {
   // A component of dir that is exactly zero is nudged off it: it would give 0 / 0.
   let along = select(dir, vec3f(1e-20), abs(dir) < vec3f(1e-20));
-  let t0 = (vec3f(0.0) - origin) / along;
-  let t1 = (view.dims - origin) / along;
-  return min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
+  let t0 = (vec3f(-margin) - origin) / along;
+  let t1 = (view.dims + vec3f(margin) - origin) / along;
+  let t_in = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), min(t0.z, t1.z));
+  let t_out = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
+  return vec2f(t_in, t_out);
 }
 
-// Where a ray first crosses the surface between t_from and t_to: into the liquid if `inward`,
-// out of it if not. x is the distance; y is 1 if it crossed and 0 if it reached t_to without
-// (x is then t_to). A ray that starts on the wanted side has crossed at t_from.
-fn crossing(origin: vec3f, dir: vec3f, t_from: f32, t_to: f32, inward: bool) -> vec2f {
-  if ((density(origin + t_from * dir) >= view.threshold) == inward) {
-    return vec2f(t_from, 1.0);
+struct Crossing {
+  t: f32,
+  crossed: bool,
+  // What lies past the surface.
+  next: u32,
+}
+
+// Where a ray in medium `inside` first meets another, between t_from and t_to. Not crossed: it
+// reached t_to without (t is then t_to). A ray whose start already lies in another medium has
+// crossed at t_from.
+fn crossing(origin: vec3f, dir: vec3f, t_from: f32, t_to: f32, inside: u32, see_glass: bool) -> Crossing {
+  let first = medium(origin + t_from * dir, see_glass);
+  if (first != inside) {
+    return Crossing(t_from, true, first);
   }
   var t_before = t_from;
-  // The longest way through the box is its diagonal.
-  let most = i32(ceil(length(view.dims) / STEP)) + 1;
+  // The longest way through the box is its diagonal, and the margin round it.
+  let most = i32(ceil((length(view.dims) + 4.0) / STEP)) + 1;
   for (var k = 0; k < most; k++) {
     let t = min(t_before + STEP, t_to);
-    if ((density(origin + t * dir) >= view.threshold) == inward) {
-      // Bisect between the last point on the old side and this one on the new.
+    let here = medium(origin + t * dir, see_glass);
+    if (here != inside) {
+      // Bisect between the last point in `inside` and this one past it.
       var lo = t_before;
       var hi = t;
+      var past = here;
       for (var r = 0; r < REFINEMENTS; r++) {
         let mid = 0.5 * (lo + hi);
-        if ((density(origin + mid * dir) >= view.threshold) == inward) {
+        let m = medium(origin + mid * dir, see_glass);
+        if (m != inside) {
           hi = mid;
+          past = m;
         } else {
           lo = mid;
         }
       }
-      return vec2f(0.5 * (lo + hi), 1.0);
+      return Crossing(0.5 * (lo + hi), true, past);
     }
     if (t >= t_to) {
       break;
     }
     t_before = t;
   }
-  return vec2f(t_to, 0.0);
+  return Crossing(t_to, false, inside);
 }
 
-// The share of light a surface mirrors, by Schlick's approximation to Fresnel's equations
-// (Schlick 1994). `cosine` is of the angle to the surface's direction on the vapor's side.
-fn mirrored(cosine: f32) -> f32 {
-  let head_on = pow((view.ior - 1.0) / (view.ior + 1.0), 2.0);
+fn index_of(m: u32) -> f32 {
+  if (m == LIQUID) {
+    return view.liquid_ior;
+  }
+  if (m == GLASS) {
+    return view.glass_ior;
+  }
+  return 1.0;
+}
+
+fn absorption_of(m: u32) -> vec3f {
+  if (m == LIQUID) {
+    return LIQUID_ABSORPTION;
+  }
+  if (m == GLASS) {
+    return GLASS_ABSORPTION;
+  }
+  return vec3f(0.0);
+}
+
+// The share of light a clear surface mirrors, by Schlick's approximation to Fresnel's equations
+// (Schlick 1994), for light going from index n1 into n2; `cosine` is of the angle on the side of
+// the lower index (the light's own angle going in, its bent angle coming out).
+fn mirrored(n1: f32, n2: f32, cosine: f32) -> f32 {
+  let head_on = pow((n1 - n2) / (n1 + n2), 2.0);
   return head_on + (1.0 - head_on) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
 }
 
-// The light a ray gathers on meeting the liquid at p, where the surface faces n: mirrored studio
-// light, plus what comes through the liquid.
-fn glass(p: vec3f, dir: vec3f, n: vec3f) -> vec3f {
-  let share = mirrored(dot(n, -dir));
-  var light = share * studio(reflect(dir, n));
-  // What is still to be accounted for, tinted by the liquid passed through so far.
-  var carried = vec3f(1.0 - share);
-  var start = p;
-  var d = refract(dir, n, 1.0 / view.ior);
-  for (var s = 0; s < INSIDE_STRETCHES; s++) {
-    let out = crossing(start, d, INSIDE_START, max(box_exit(start, d), INSIDE_START), false);
-    carried *= exp(-ABSORPTION * out.x);
-    start += out.x * d;
-    // Liquid all the way to the grid's face: the light is taken from straight on.
-    if (out.y == 0.0) {
-      break;
-    }
-    let facing = normal_at(start);
-    let leaving = refract(d, -facing, view.ior);
-    d = reflect(d, -facing);
-    // refract gives no direction when the surface mirrors everything back in (total internal
-    // reflection, past 49 degrees for water's index).
-    if (dot(leaving, leaving) > 0.0) {
-      let back = mirrored(dot(leaving, facing));
-      light += carried * (1.0 - back) * studio(leaving);
-      carried *= back;
-    }
+struct Path {
+  light: vec3f,
+  // The direction the light finally came from, reversed: where the ray last headed.
+  dir: vec3f,
+  // Whether it met anything at all.
+  hit: bool,
+}
+
+// The light a ray from `eye` gathers in the glass view. At each surface it splits: the larger
+// share is followed, the smaller takes the studio's light in its direction (Whitted-style
+// raytracing, one branch deep). Metal only mirrors, tinted by Schlick's approximation with
+// steel's F0.
+fn follow(eye: vec3f, start_dir: vec3f) -> Path {
+  var p = eye;
+  var d = start_dir;
+  var light = vec3f(0.0);
+  var carried = vec3f(1.0);
+  var hit = false;
+  // The box grown by two cells: outside it there is only vapor, and room to see a surface that
+  // lies on a face.
+  var span = box_span(p, d, 2.0);
+  if (span.x >= span.y || span.y <= 0.0) {
+    return Path(vec3f(0.0), d, false);
   }
-  // Whatever is still inside after the last stretch is taken from where it is heading.
-  return light + carried * studio(d);
+  var here = medium(p, true);
+  var t_from = max(span.x, 0.0);
+  for (var s = 0; s < SURFACES; s++) {
+    let c = crossing(p, d, t_from, span.y, here, true);
+    carried *= exp(-absorption_of(here) * (c.t - t_from));
+    if (!c.crossed) {
+      // Out of the box, into the studio.
+      return Path(light + carried * studio(d), d, hit);
+    }
+    hit = true;
+    p += c.t * d;
+    let n = facing_ray(surface_normal(p, here, c.next, true), d);
+    let cosine = dot(n, -d);
+    if (c.next == METAL) {
+      carried *= METAL_F0 + (vec3f(1.0) - METAL_F0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
+      d = reflect(d, n);
+    } else {
+      let n1 = index_of(here);
+      let n2 = index_of(c.next);
+      let through = refract(d, n, n1 / n2);
+      // refract gives no direction when the surface mirrors everything back (total internal
+      // reflection: past 49 degrees from liquid into vapor, 42 from glass).
+      var share = 1.0;
+      if (dot(through, through) > 0.0) {
+        share = mirrored(n1, n2, select(cosine, dot(-n, through), n1 > n2));
+      }
+      if (share >= 0.5) {
+        light += carried * (1.0 - share) * select(vec3f(0.0), studio(through), share < 1.0);
+        carried *= share;
+        d = reflect(d, n);
+      } else {
+        light += carried * share * studio(reflect(d, n));
+        carried *= 1.0 - share;
+        d = through;
+        here = c.next;
+      }
+    }
+    t_from = NUDGE;
+    span = box_span(p, d, 2.0);
+  }
+  // Whatever is still carried after the last surface is taken from where it is heading.
+  return Path(light + carried * studio(d), d, hit);
 }
 
 @fragment
@@ -197,30 +337,56 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       in.screen.y * view.tan_half_fov * view.up,
   );
 
-  // Where the ray is inside the grid (the slab method). A component of dir that is exactly zero
-  // is nudged off it: for a camera lying in a face's plane it would give 0 / 0.
-  let along = select(dir, vec3f(1e-20), abs(dir) < vec3f(1e-20));
-  let t0 = (vec3f(0.0) - view.eye) / along;
-  let t1 = (view.dims - view.eye) / along;
-  let t_in = max(max(min(t0.x, t1.x), min(t0.y, t1.y)), max(min(t0.z, t1.z), 0.0));
-  let t_out = min(min(max(t0.x, t1.x), max(t0.y, t1.y)), max(t0.z, t1.z));
+  // Where the ray is inside the grid: the box's outline is drawn from these.
+  let grid = box_span(view.eye, dir, 0.0);
+  let t_in = max(grid.x, 0.0);
+  let t_out = grid.y;
 
+  if (view.mode == MODE_GLASS || view.mode == MODE_RAYS) {
+    let path = follow(view.eye, dir);
+    if (view.mode == MODE_RAYS) {
+      // Where the light finally came from, as 0.5 + 0.5 d; alpha 1 where the ray met anything.
+      return select(vec4f(0.0), vec4f(0.5 * path.dir + vec3f(0.5), 1.0), path.hit);
+    }
+    // The studio lights the scene but is not drawn behind it: the backdrop is flat.
+    var color = BACKDROP;
+    if (t_in < t_out) {
+      if (on_box_edge(view.eye + t_out * dir)) {
+        color = mix(color, vec3f(0.42, 0.44, 0.47), 0.35);
+      }
+      if (path.hit) {
+        color = on_screen(path.light);
+      }
+      if (on_box_edge(view.eye + t_in * dir) && grid.x > 0.0) {
+        color = mix(color, vec3f(0.42, 0.44, 0.47), 0.5);
+      }
+    }
+    return vec4f(color, 1.0);
+  }
+
+  // The debug views and the shaded one see the first surface straight ahead, looking through
+  // glass: the liquid, or metal.
   var hit = false;
   var t_hit = 0.0;
-  if (t_in < t_out) {
-    // Liquid at the grid's face (or the camera in liquid): the surface drawn is the face.
-    let into = crossing(view.eye, dir, t_in, t_out, true);
-    hit = into.y == 1.0;
-    t_hit = into.x;
+  var met = VAPOR;
+  let span = box_span(view.eye, dir, 2.0);
+  if (span.x < span.y && span.y > 0.0) {
+    let start = medium(view.eye, false);
+    let c = crossing(view.eye, dir, max(span.x, 0.0), span.y, start, false);
+    // From inside liquid or metal, the first surface is the one in front of the camera.
+    hit = c.crossed || start != VAPOR;
+    t_hit = select(max(span.x, 0.0), c.t, c.crossed);
+    met = select(start, c.next, c.crossed);
   }
   let at = view.eye + t_hit * dir;
+  let n = surface_normal(at, VAPOR, met, false);
 
-  // The debug views carry numbers a test can read back: alpha is 1 on the surface, 0 off it.
+  // The debug views carry numbers a test can read back: alpha is 1 on a surface, 0 off it.
   if (view.mode == MODE_NORMALS) {
     if (!hit) {
       return vec4f(0.0, 0.0, 0.0, 0.0);
     }
-    return vec4f(0.5 * normal_at(at) + vec3f(0.5), 1.0);
+    return vec4f(0.5 * n + vec3f(0.5), 1.0);
   }
   if (view.mode == MODE_DEPTH) {
     if (!hit) {
@@ -234,28 +400,14 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
     if (!hit) {
       return vec4f(0.0, 0.0, 0.0, 0.0);
     }
-    // How far the ray, bent on its way in, runs through the liquid before it first meets the
-    // surface again: white is the box's diagonal.
-    let d = refract(dir, facing_ray(normal_at(at), dir), 1.0 / view.ior);
-    let out = crossing(at, d, INSIDE_START, max(box_exit(at, d), INSIDE_START), false);
-    return vec4f(vec3f(out.x / length(view.dims)), 1.0);
-  }
-
-  if (view.mode == MODE_GLASS) {
-    // The studio lights the liquid but is not drawn behind it: the backdrop is flat.
-    var color = BACKDROP;
-    if (t_in < t_out) {
-      if (on_box_edge(view.eye + t_out * dir)) {
-        color = mix(color, vec3f(0.42, 0.44, 0.47), 0.35);
-      }
-      if (hit) {
-        color = on_screen(glass(at, dir, facing_ray(normal_at(at), dir)));
-      }
-      if (on_box_edge(view.eye + t_in * dir) && t_in > 0.0) {
-        color = mix(color, vec3f(0.42, 0.44, 0.47), 0.5);
-      }
+    if (met != LIQUID) {
+      return vec4f(0.0, 0.0, 0.0, 1.0);
     }
-    return vec4f(color, 1.0);
+    // How far the ray, bent on its way in, runs through the liquid before it first meets another
+    // surface: white is the box's diagonal.
+    let d = refract(dir, facing_ray(n, dir), 1.0 / view.liquid_ior);
+    let out = crossing(at, d, NUDGE, box_span(at, d, 2.0).y, LIQUID, false);
+    return vec4f(vec3f(out.t / length(view.dims)), 1.0);
   }
 
   // Shaded: a plain backdrop, the grid's box in outline, and the surface lit from one side.
@@ -265,16 +417,16 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       color = mix(color, vec3f(0.35, 0.38, 0.42), 0.6);
     }
     if (hit) {
-      let n = normal_at(at);
       let to_light = normalize(vec3f(0.45, -0.35, 0.82));
       let diffuse = max(dot(n, to_light), 0.0);
       let half_way = normalize(to_light - dir);
       let shine = pow(max(dot(n, half_way), 0.0), 60.0);
       let rim = pow(1.0 - max(dot(n, -dir), 0.0), 3.0);
-      color = vec3f(0.10, 0.42, 0.62) * (0.30 + 0.70 * diffuse) + vec3f(0.55) * shine +
-        vec3f(0.25, 0.32, 0.38) * rim;
+      // Liquid blue, metal gray.
+      let base = select(vec3f(0.10, 0.42, 0.62), vec3f(0.55, 0.56, 0.58), met == METAL);
+      color = base * (0.30 + 0.70 * diffuse) + vec3f(0.55) * shine + vec3f(0.25, 0.32, 0.38) * rim;
     }
-    if (on_box_edge(view.eye + t_in * dir) && t_in > 0.0) {
+    if (on_box_edge(view.eye + t_in * dir) && grid.x > 0.0) {
       color = mix(color, vec3f(0.25, 0.28, 0.32), 0.7);
     }
   }

@@ -26,6 +26,7 @@ export async function createView(scene, format) {
     density: scene.density,
     threshold: scene.surfaceDensity,
     format,
+    materials: scene.materials ?? undefined,
   });
   return {
     camera: cameraFor(dims),
