@@ -4,6 +4,7 @@
 // picture, a compute pass (field.wgsl) gathers both into one 3D texture the raymarch samples. It
 // reads the simulation's buffer and never writes it.
 
+import { fetchOwnFile } from "../sim/own_file.js";
 import { cameraFrame } from "./camera.js";
 
 /**
@@ -62,7 +63,7 @@ const STUDIO_WIDTH = 1024, STUDIO_HEIGHT = 512;
  * @returns {Promise<GPUTexture>}
  */
 async function loadStudio(device) {
-  const bytes = await (await fetch(new URL(STUDIO_FILE, import.meta.url))).arrayBuffer();
+  const bytes = await (await fetchOwnFile(new URL(STUDIO_FILE, import.meta.url))).arrayBuffer();
   if (bytes.byteLength !== STUDIO_WIDTH * STUDIO_HEIGHT * 8) {
     throw new Error(`${STUDIO_FILE} is ${bytes.byteLength} bytes, not the studio photograph`);
   }
@@ -95,7 +96,7 @@ export async function createSurfaceRenderer(
   { dims, density, threshold, format, materials },
 ) {
   const wgsl = async (/** @type {string} */ file) =>
-    await (await fetch(new URL(file, import.meta.url))).text();
+    await (await fetchOwnFile(new URL(file, import.meta.url))).text();
   const code = await wgsl("studio.wgsl") + "\n\n" + await wgsl("surface.wgsl");
   const module = device.createShaderModule({ code });
   const pipeline = await device.createRenderPipelineAsync({

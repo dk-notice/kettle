@@ -21,7 +21,10 @@ The full log is `build/test.log`.
   layer table in `CLAUDE.md`, and nothing is imported from outside the repository. Doesn't check
   what a layer does with what it imports (that the renderer never writes simulation buffers, say).
 - **GPU** (`tests/gpu_test.js`): a WebGPU device is available headless with a large enough storage
-  buffer. Checks the machine, not the code.
+  buffer (checks the machine, not the code); `openGpu` asks for as many storage buffers per
+  shader as the GPU allows; a project file the server answers 404 for fails with an error naming
+  it. Not tested: the pages' message when the GPU is lost (`watchGpu`), which needs a real
+  driver reset.
 - **Collide and stream** (`tests/collide_stream_test.js`): each scheme matches the CPU copy on an
   uneven 7×5×4 grid after an odd and an even number of steps (both halves of Esoteric Pull's
   pattern): BGK plain, with the force and with the force in 16-bit storage; cascaded plain and

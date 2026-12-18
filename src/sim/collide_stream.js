@@ -8,6 +8,7 @@ import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
 import { G, pressureConstants } from "../physics/pseudopotential.js";
 import { wettingSlope } from "../physics/wetting.js";
+import { fetchOwnFile } from "./own_file.js";
 import { readBytes } from "./readback.js";
 import {
   esotericPull,
@@ -114,7 +115,7 @@ async function shaderSource(precision, collision) {
 
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
 async function wgsl(file) {
-  return await (await fetch(new URL(file, import.meta.url))).text();
+  return await (await fetchOwnFile(new URL(file, import.meta.url))).text();
 }
 
 /**

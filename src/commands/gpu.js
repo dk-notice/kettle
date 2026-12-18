@@ -9,8 +9,9 @@
  */
 
 /**
- * Open the GPU with the largest buffers it allows (one lattice can take gigabytes), and GPU
- * timestamps and 16-bit storage when available.
+ * Open the GPU with the largest buffers it allows (one lattice can take gigabytes), as many storage
+ * buffers per shader as it allows (WebGPU's default is 8, and the flow kernel declares 10; step 7's
+ * temperature coupling adds more), and GPU timestamps and 16-bit storage when available.
  * @returns {Promise<Gpu>}
  */
 export async function openGpu() {
@@ -29,6 +30,7 @@ export async function openGpu() {
     requiredLimits: {
       maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
       maxBufferSize: adapter.limits.maxBufferSize,
+      maxStorageBuffersPerShaderStage: adapter.limits.maxStorageBuffersPerShaderStage,
     },
   });
   // The description names the chip ("Apple M4 Max"); some platforms leave it empty, and Deno
@@ -37,4 +39,20 @@ export async function openGpu() {
   const adapterName = info?.description || info?.device ||
     [info?.vendor, info?.architecture].filter(Boolean).join(" ") || "unknown GPU";
   return { device, adapterName, timestamps, f16 };
+}
+
+/**
+ * Tell `report` when the GPU stops working: the device lost (a driver reset, the browser taking
+ * the GPU back) or an error that no code was waiting for. Without this a page just freezes, with
+ * nothing on screen to say why.
+ * @param {Gpu} gpu
+ * @param {(message: string) => void} report
+ */
+export function watchGpu(gpu, report) {
+  gpu.device.lost.then((info) =>
+    report(`The GPU stopped working (${info.reason}): ${info.message || "no reason given"}.`)
+  );
+  gpu.device.addEventListener("uncapturederror", (event) => {
+    report(`GPU error: ${/** @type {GPUUncapturedErrorEvent} */ (event).error.message}`);
+  });
 }

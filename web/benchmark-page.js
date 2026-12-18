@@ -1,6 +1,6 @@
 // The benchmark page's controls. Everything it does is a command in src/commands/.
 
-import { openGpu } from "../src/commands/gpu.js";
+import { openGpu, watchGpu } from "../src/commands/gpu.js";
 import { kernelsFor, runBenchmarkSuite, SIZES } from "../src/commands/benchmark.js";
 import { DEFAULT_GRAVITY, realSpeedTable } from "../src/commands/real_speed.js";
 
@@ -150,6 +150,15 @@ async function main() {
   run.disabled = false;
   /** @type {AbortController | null} */
   let controller = null;
+  // The first GPU failure ends the run and stays on screen: rows after it would mean nothing.
+  /** @type {string | null} */
+  let failure = null;
+  watchGpu(gpu, (message) => {
+    failure ??= `${message} Reload the page to start again.`;
+    controller?.abort();
+    run.disabled = stop.disabled = true;
+    status(failure, true);
+  });
   stop.onclick = () => {
     controller?.abort();
     status("Stopping after this row…");
@@ -174,11 +183,13 @@ async function main() {
           showRealSpeed(measured);
         },
       });
-      status(controller.signal.aborted ? `Stopped after ${rows.length} rows.` : "Done.");
+      if (!failure) {
+        status(controller.signal.aborted ? `Stopped after ${rows.length} rows.` : "Done.");
+      }
     } catch (e) {
-      status(String(e instanceof Error ? e.message : e), true);
+      status(failure ?? String(e instanceof Error ? e.message : e), true);
     } finally {
-      run.disabled = false;
+      run.disabled = failure !== null;
       stop.disabled = true;
     }
   };
