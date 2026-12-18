@@ -59,3 +59,7 @@ models struggle.
 - Whether the simulated liquid and vapor reach these densities: the flat-slab coexistence test
   in step 3, against this curve.
 - Latent heat against Clausius-Clapeyron, and the simulated saturation pressure: step 7.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

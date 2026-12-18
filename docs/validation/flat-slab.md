@@ -93,3 +93,7 @@ and 0.114 in their own tests, with another equation of state.
   [static droplet](static-droplet.md) page.
 - A temperature that varies across the grid: step 7. Here it is one value for the whole box.
 - Lower viscosities, and below 0.65 Tc.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

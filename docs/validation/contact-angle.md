@@ -44,30 +44,34 @@ squares to the upper surface, where the density crosses 3.4394, the mean of the 
 phases' (one point a column of cells, found by interpolating between cells). Points less than
 4 cells above the wall are left out: there the wall's own density shapes the interface.
 H is the fitted cap's height above the wall and L its base where it meets the wall; θ = 2
-atan(2H/L). A droplet that "left the floor" beaded up into a ball that lifted off it.
+atan(2H/L). A droplet that "left the floor" beaded up into a ball that lifted off it. The fit
+residual is the points' root-mean-square distance from the fitted sphere, in cells: a measure of
+how spherical the droplet is. Above 90° only the part above the droplet's widest point is
+fitted; on droplets drawn exactly, the fit gives the angle back within 0.05° from 45° to 150°
+(`tests/cap_fit_test.js`), so a difference below is the simulation's, not the measurement's.
 
 ### Small droplet
 
-| Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Change over last look | max \|u\| | Mass change |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 30° (no mark) | 31.36° | +1.36° | 13.60 | 96.94 | 93.14 | 5353 | 0.000° | 2.7×10⁻³ | 3.7×10⁻⁶ |
-| 45° | 45.80° | +0.80° | 17.32 | 81.98 | 57.17 | 4233 | 0.000° | 2.8×10⁻³ | 6.6×10⁻⁶ |
-| 60° (no mark) | 59.72° | −0.28° | 20.43 | 71.17 | 41.20 | 3397 | 0.000° | 2.2×10⁻³ | 1.4×10⁻⁶ |
-| 90° | 90.03° | +0.03° | 26.34 | 52.65 | 26.33 | 2129 | 0.000° | 1.5×10⁻³ | 2.0×10⁻⁵ |
-| 120° (no mark) | 119.80° | −0.20° | 31.70 | 36.75 | 21.18 | 1417 | 0.001° | 1.4×10⁻³ | 5.6×10⁻⁸ |
-| 135° (no mark) | 140.23° | +5.23° | 35.24 | 25.49 | 19.92 | 1245 | 0.000° | 2.1×10⁻³ | 2.6×10⁻⁶ |
-| 150° (no mark) | left the floor |  |  |  | 19.53 | 1201 |  |  |  |
+| Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Fit residual | Change over last look | max \|u\| | Mass change |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 30° (no mark) | 31.36° | +1.36° | 13.60 | 96.94 | 93.14 | 5353 | 0.02 | 0.000° | 2.7×10⁻³ | 3.9×10⁻⁶ |
+| 45° | 45.80° | +0.80° | 17.32 | 81.98 | 57.17 | 4233 | 0.02 | 0.000° | 2.8×10⁻³ | 6.9×10⁻⁶ |
+| 60° (no mark) | 59.72° | −0.28° | 20.43 | 71.17 | 41.20 | 3397 | 0.02 | 0.000° | 2.2×10⁻³ | 1.7×10⁻⁶ |
+| 90° | 90.03° | +0.03° | 26.34 | 52.65 | 26.33 | 2129 | 0.01 | 0.000° | 1.5×10⁻³ | 2.0×10⁻⁵ |
+| 120° (no mark) | 119.80° | −0.20° | 31.70 | 36.75 | 21.18 | 1417 | 0.01 | 0.001° | 1.4×10⁻³ | 2.2×10⁻⁷ |
+| 135° (no mark) | 140.23° | +5.23° | 35.24 | 25.49 | 19.92 | 1245 | 0.01 | 0.000° | 2.1×10⁻³ | 2.8×10⁻⁶ |
+| 150° (no mark) | left the floor |  |  |  | 19.53 | 1201 | 0.01 |  |  |  |
 
 ### Large droplet
 
-| Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Change over last look | max \|u\| | Mass change |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 135° | 136.71° | +1.71° | 83.43 | 66.22 | 48.28 | 7334 | 0.008° | 2.1×10⁻³ | 1.4×10⁻⁵ |
-| 150° (no mark) | 155.50° | +5.50° | 90.78 | 39.42 | 47.53 | 7117 | 0.054° | 2.4×10⁻³ | 1.1×10⁻⁵ |
+| Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Fit residual | Change over last look | max \|u\| | Mass change |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 135° | 136.71° | +1.71° | 83.43 | 66.22 | 48.28 | 7334 | 0.02 | 0.008° | 2.1×10⁻³ | 1.4×10⁻⁵ |
+| 150° (no mark) | 155.50° | +5.50° | 90.78 | 39.42 | 47.53 | 7117 | 0.02 | 0.054° | 2.4×10⁻³ | 1.1×10⁻⁵ |
 
 The last columns: how much the angle still moved over the last 2,000 steps, the largest speed anywhere (a still droplet should have none; the spurious currents of
 the [static droplet](static-droplet.md) are the comparison), and how much the total mass changed
-between the first look and the last.
+from the start (the mass uploaded) to the last look.
 
 ![Settled angle against the angle asked for](contact-angle-angles.svg)
 
@@ -82,3 +86,7 @@ between the first look and the last.
   cells there take the mean of their fluid neighbours, as at 90°;
   [contact angle](../features/contact-angle.md)).
 - Gravity, other temperatures, and moving contact lines.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

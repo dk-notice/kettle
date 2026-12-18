@@ -48,8 +48,8 @@ s_3's place). The table shows the cascaded collision following it: past halfway 
 | 0.01 | Fei et al. 2020 | 1.2 | 0.0100 | 0.4929 | 0.142% |
 
 Only ν = 0.1 carries the mark: it is the viscosity the two-phase runs use. Lower viscosities
-show the trend toward what real speed would need (`docs/features/real-speed.md`); step 6 picks
-the operating viscosity.
+show the trend toward lower viscosity, nearer water's (how viscosity maps to real units:
+`docs/features/real-speed.md`); step 6 picks the operating viscosity.
 
 ## Not covered here
 
@@ -57,3 +57,7 @@ the operating viscosity.
 - Walls that aren't flat or aren't along the grid's axes: the column is square
   ([walls and gravity](../features/walls-and-gravity.md), "Decisions"), so every wall is flat
   and axis-aligned.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

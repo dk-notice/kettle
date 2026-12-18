@@ -38,8 +38,9 @@ times to settle.
 
 ![Viscosity error against set viscosity](one-phase-viscosity.svg)
 
-Below ν = 0.1 there is no pass mark: these rows show how far toward the viscosity real speed needs
-(about 0.002–0.008, `docs/features/real-speed.md`) the solver stays accurate. This is a smooth,
+Below ν = 0.1 there is no pass mark: these rows show how far toward lower viscosity, nearer
+water's, the solver stays accurate (how viscosity maps to real units:
+`docs/features/real-speed.md`). This is a smooth,
 slow flow (Reynolds number u0·64/ν up to 320), so it says little
 about stability where the flow is sharp: that is measured on moving bubbles in step 6.
 
@@ -64,3 +65,7 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 - Walls: Poiseuille flow between plates, with no slip at the walls, is step 5's.
 - Two phases: the pseudopotential force with the Peng-Robinson equation of state is step 3's.
 - Stability where the flow is sharp, at low viscosity: step 6, on rising bubbles.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*

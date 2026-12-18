@@ -62,3 +62,7 @@ under the ceiling than next to the liquid.
   a deep pool stays below the vapor pressure (the reason for g near 2–4×10⁻⁵): step 8, with the
   column's height.
 - Walls at angles other than 90°: the [contact angle](contact-angle.md) page.
+
+---
+
+*Produced at commit 58cb0d8, with no uncommitted changes, on Apple M4 Max.*
