@@ -35,9 +35,9 @@ Keeping it short without losing anything:
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b: the app page shows the simulated droplet live as clear glass lit by a studio
   photograph, with an orbit camera and shaded, normals, depth and thickness debug views; the
-  benchmark has its own page (`docs/features/renderer.md`, `app.md`). Still to check by hand:
-  the app in Chrome on the RTX 4090 machine, where the glass shader's nested loops have never
-  been compiled (watch the load time and the console).
+  benchmark has its own page (`docs/features/renderer.md`, `app.md`). Runs without errors in
+  Chrome on the RTX 4090 under Linux (owner, 2026-12-17); stripes show in the glass there
+  (`docs/bugs.md`).
 - The studio photograph is "Studio Small 09", as in the owner's Lepine and Antikythera (owner,
   2026-12-17). Step 5d compares it by eye with "Monochrome Studio 02" on the glass column
   (`docs/plan.md`). Whether a column of clear boiling liquid needs a lighter backdrop than the
@@ -62,15 +62,15 @@ Keeping it short without losing anything:
   video (`docs/plan.md`). Agreed for step 8 on 2026-12-17: the speed control stops at real speed.
 - A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
-- Real speed: about 5% of real speed at 128³ on the M4 Max (`docs/features/real-speed.md`);
-  what to aim for is an open question below.
+- Real speed at 128³: about 5% on the M4 Max, 9% on the RTX 4090 under Linux (about 1.8 times,
+  measured 2026-12-17; `docs/features/real-speed.md`); what to aim for is an open question below.
 - The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
   trying on other hardware.
   Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
   the owner on an iPhone 18 Pro (Safari, not a target): the app runs; the benchmark page stalls
   (`docs/bugs.md`).
-- Waiting on the owner: the benchmark page (now `/web/benchmark.html`) and the app run by hand
-  on the RTX 4090 machine in Chrome.
+- The RTX 4090 machine now runs Linux (CachyOS), where it was measured; the decisions below
+  still say Windows. Whether Linux replaces Windows as the 4090's platform is the owner's call.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, for step 5c (Qin et al. 2021 and Wang, Huang & Lu
   2013 are enough to build from).
@@ -207,7 +207,8 @@ Changes to how we work that aren't specific to this project, to copy back into
 
 ## Machine setup
 
-- Deno 2.9.8 (`brew install deno`), Python 3 for the workflow scripts, `gh` for GitHub.
+- Deno 2.9 (`brew install deno` on the Mac, `sudo pacman -S deno` on the 4090's CachyOS), Python
+  3 for the workflow scripts, `gh` for GitHub.
 - The desktop app's built-in browser has WebGPU with timestamps; `preview_start` with the name
   `kettle-page` (`.claude/launch.json`) starts the local server and opens the app page. While
   the pane is hidden its frames are throttled: speeds read there mean nothing.
