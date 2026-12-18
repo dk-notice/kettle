@@ -21,7 +21,7 @@
 <circle cx="96.9" cy="65.8" r="3.5" fill="#1f6fb4"/>
 <circle cx="100.3" cy="71.4" r="3.5" fill="#1f6fb4"/>
 <circle cx="103.8" cy="77.0" r="3.5" fill="#1f6fb4"/>
-<circle cx="107.2" cy="82.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="107.2" cy="82.6" r="3.5" fill="#1f6fb4"/>
 <circle cx="110.7" cy="88.3" r="3.5" fill="#1f6fb4"/>
 <circle cx="114.1" cy="93.9" r="3.5" fill="#1f6fb4"/>
 <circle cx="117.5" cy="99.5" r="3.5" fill="#1f6fb4"/>
@@ -36,7 +36,7 @@
 <circle cx="148.4" cy="150.0" r="3.5" fill="#1f6fb4"/>
 <circle cx="151.9" cy="155.6" r="3.5" fill="#1f6fb4"/>
 <circle cx="155.3" cy="161.2" r="3.5" fill="#1f6fb4"/>
-<circle cx="158.8" cy="166.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="158.8" cy="166.9" r="3.5" fill="#1f6fb4"/>
 <circle cx="162.2" cy="172.5" r="3.5" fill="#1f6fb4"/>
 <circle cx="165.6" cy="178.1" r="3.5" fill="#1f6fb4"/>
 <circle cx="169.1" cy="183.7" r="3.5" fill="#1f6fb4"/>
@@ -45,23 +45,23 @@
 <circle cx="179.4" cy="200.5" r="3.5" fill="#1f6fb4"/>
 <circle cx="182.8" cy="206.1" r="3.5" fill="#1f6fb4"/>
 <circle cx="186.2" cy="211.7" r="3.5" fill="#1f6fb4"/>
-<circle cx="189.7" cy="217.2" r="3.5" fill="#1f6fb4"/>
-<circle cx="193.1" cy="222.8" r="3.5" fill="#1f6fb4"/>
-<circle cx="196.5" cy="228.4" r="3.5" fill="#1f6fb4"/>
-<circle cx="200.0" cy="234.0" r="3.5" fill="#1f6fb4"/>
-<circle cx="203.4" cy="239.6" r="3.5" fill="#1f6fb4"/>
-<circle cx="206.9" cy="245.2" r="3.5" fill="#1f6fb4"/>
-<circle cx="210.3" cy="250.8" r="3.5" fill="#1f6fb4"/>
-<circle cx="213.7" cy="256.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="189.7" cy="217.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="193.1" cy="222.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="196.5" cy="228.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="200.0" cy="234.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="203.4" cy="239.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="206.9" cy="245.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="210.3" cy="250.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="213.7" cy="256.5" r="3.5" fill="#1f6fb4"/>
 <circle cx="217.2" cy="262.0" r="3.5" fill="#1f6fb4"/>
 <circle cx="220.6" cy="267.6" r="3.5" fill="#1f6fb4"/>
-<circle cx="224.0" cy="273.1" r="3.5" fill="#1f6fb4"/>
-<circle cx="227.5" cy="278.7" r="3.5" fill="#1f6fb4"/>
-<circle cx="230.9" cy="284.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="224.0" cy="273.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="227.5" cy="278.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="230.9" cy="284.4" r="3.5" fill="#1f6fb4"/>
 <circle cx="234.3" cy="289.9" r="3.5" fill="#1f6fb4"/>
 <circle cx="237.8" cy="295.5" r="3.5" fill="#1f6fb4"/>
 <circle cx="241.2" cy="301.1" r="3.5" fill="#1f6fb4"/>
-<circle cx="244.6" cy="306.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="244.6" cy="306.7" r="3.5" fill="#1f6fb4"/>
 <circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
 <text x="458" y="52">simulation, liquid bulk</text>
 <circle cx="330.5" cy="330.0" r="3.5" fill="#d1661f"/>
@@ -77,7 +77,7 @@
 <circle cx="364.9" cy="293.6" r="3.5" fill="#d1661f"/>
 <circle cx="368.3" cy="289.9" r="3.5" fill="#d1661f"/>
 <circle cx="371.8" cy="286.2" r="3.5" fill="#d1661f"/>
-<circle cx="375.2" cy="282.5" r="3.5" fill="#d1661f"/>
+<circle cx="375.2" cy="282.4" r="3.5" fill="#d1661f"/>
 <circle cx="378.6" cy="278.7" r="3.5" fill="#d1661f"/>
 <circle cx="382.1" cy="275.0" r="3.5" fill="#d1661f"/>
 <circle cx="385.5" cy="271.3" r="3.5" fill="#d1661f"/>
@@ -147,7 +147,7 @@
 <path d="M96.9 66.0 L244.6 306.8" fill="none" stroke="#2a9d57" stroke-width="2"/>
 <line x1="430" x2="450" y1="84" y2="84" stroke="#2a9d57" stroke-width="2"/>
 <text x="458" y="88">dp/dz = −(ρ − ρ̄)g</text>
-<path d="M330.5 329.3 L595.1 50.0" fill="none" stroke="#7a4fb5" stroke-width="2"/>
+<path d="M330.5 329.2 L595.1 50.0" fill="none" stroke="#7a4fb5" stroke-width="2"/>
 <line x1="430" x2="450" y1="102" y2="102" stroke="#7a4fb5" stroke-width="2"/>
 <text x="458" y="106">dp/dz = −(ρ − ρ̄)g, vapor</text>
 </svg>

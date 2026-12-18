@@ -19,8 +19,8 @@ Checked against exact answers ([Poiseuille report](../validation/poiseuille.md),
 |---|---|---|---|
 | Flow between two walls at ν = 0.1, Fei et al. 2020's rates: profile | — | parabola | 0.06% (L2) |
 | Wall position the flow sees, same run | 0.496 cells out | 0.5 | 0.004 cells |
-| Still pool at g = 3×10⁻⁵: dp/dz in the liquid | −1.0990×10⁻⁴ | −1.0991×10⁻⁴ | −0.002% |
-| Same pool: dp/dz in the vapor | 7.1150×10⁻⁵ | 7.1165×10⁻⁵ | −0.022% |
+| Still pool at g = 3×10⁻⁵: dp/dz in the liquid | −1.0995×10⁻⁴ | −1.0991×10⁻⁴ | +0.043% |
+| Same pool: dp/dz in the vapor | 7.1149×10⁻⁵ | 7.1165×10⁻⁵ | −0.022% |
 
 ## How to use it
 
@@ -81,6 +81,12 @@ all six faces. `read()` gives zeros in solid cells.
 
 ## Known limits
 
+- **The still pool's last digits follow the compiler.** Rewriting gravity as a vector (step 5c),
+  the same sum done another way, moved the liquid's dp/dz from −0.002% to +0.043% of exact and
+  how much it still changes over the last 20,000 steps from 1.4×10⁻⁴ to 6.4×10⁻⁴ (mark: below
+  10⁻³). Writing only z the old way restored step 5a's digits; adding the x and y lines beside
+  it did not, so the shader compiler's arrangement of the arithmetic, not the formula, sets
+  them. The pool settles slowly enough for rounding to show.
 - **Gravity as buoyancy compresses the vapor in a sealed column.** The vapor is lighter than the
   mean, so it is pushed up, and its pressure rises with height by (ρ̄ − ρ_v)g a cell. At
   g = 3×10⁻⁵ over 90 cells of vapor the pressure under the ceiling is about a third above the

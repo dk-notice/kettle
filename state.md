@@ -36,7 +36,7 @@ Keeping it short without losing anything:
   scene with a push slider (owner chose the slider, 2026-12-17).
 - Step 5b: a contact angle per solid cell; 135° is marked on a droplet twice the size (owner
   OK'd, 2026-12-17; `docs/features/contact-angle.md`).
-- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.02%
+- Step 5a: bounce-back walls and gravity as buoyancy; Poiseuille within 0.06% and a hydrostatic pool within 0.05%
   (`docs/features/walls-and-gravity.md`). Finding for step 8, noted there in `docs/plan.md`:
   buoyancy pushes the vapor up and compresses it under a sealed column's ceiling (at
   g = 6×10⁻⁵ over 90 cells of vapor it condenses and the run fails).
