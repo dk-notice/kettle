@@ -14,8 +14,8 @@
 //
 // Pass marks are *proposed* (docs/plan.md, step 6a; docs/testing.md until the engineer approves
 // them): bubbles started 20 and 32 cells across, in a box 3 diameters across at viscosity 0.1,
-// keep their volume within 5% over HOLD_STEPS steps once settled, longer than either would take
-// to rise through the kettle's pool. Everything else is reported without a mark.
+// settle within 10% of the diameter they started at and then keep their volume within 5% over
+// HOLD_STEPS steps, longer than either would take to rise through the kettle's pool. Everything else is reported without a mark.
 //
 // Takes about four minutes: 24 sealed bubbles of up to 30,000 steps (the largest box is 192³,
 // but a bubble that balloons or collapses stops its run), and 13 short runs under a free
@@ -240,7 +240,8 @@ async function runSealed(device, { d0, edge, nu, start }) {
     looks,
     settled,
     drift,
-    fate: ended ?? (drift <= VOLUME_MARK ? "holds" : "drifts"),
+    // No look after the settling step (drift is then -Infinity) is not a bubble that held.
+    fate: ended ?? (drift >= 0 && drift <= VOLUME_MARK ? "holds" : "drifts"),
   };
 }
 
@@ -400,18 +401,6 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
   /** @param {Sealed} r @returns {number} the bubble's share of its box at the start */
   const share = (r) => Math.PI * r.start.diameter ** 3 / 6 / r.edge ** 3;
 
-  const marks = MARKED_SIZES.map((d0) => {
-    const run = sealedAt(d0, MARKED_EDGE);
-    return {
-      name: `A ${d0}-cell bubble in a ${run.edge}³ box: largest change of volume over ${
-        count(HOLD_STEPS)
-      } steps`,
-      found: run.settled ? percent(run.drift) : run.fate,
-      mark: `within ${percent(VOLUME_MARK)}`,
-      ok: run.drift <= VOLUME_MARK,
-    };
-  });
-
   /**
    * The plan's stability number for a bubble at its start: above 1, thermodynamics has the
    * liquid's stiffness hold it.
@@ -430,6 +419,22 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
   const moved = (r) =>
     Math.abs((r.settled ?? /** @type {Look} */ (r.looks.at(-1))).diameter / r.start.diameter - 1);
   const NEAR = 0.1;
+  const marks = MARKED_SIZES.map((d0) => {
+    const run = sealedAt(d0, MARKED_EDGE);
+    return {
+      name: `A ${d0}-cell bubble in a ${run.edge}³ box: largest change of volume over ${
+        count(HOLD_STEPS)
+      } steps`,
+      // A run that ended early, or a bubble that settled far from the size it started at, is
+      // not the bubble the mark is about, however little it moved afterwards.
+      found: run.fate !== "holds"
+        ? run.fate
+        : `${percent(run.drift)}, settled ${percent(moved(run))} from its starting diameter`,
+      mark: `within ${percent(VOLUME_MARK)}, settled within ${percent(NEAR)} of its diameter`,
+      ok: run.fate === "holds" && run.drift <= VOLUME_MARK && moved(run) < NEAR,
+    };
+  });
+
   // The lowest stability number at and above which every bubble stayed near its size, and the
   // least any bubble below 1 moved.
   const byStability = [...sealed].sort((a, b) => stability(b) - stability(a));
