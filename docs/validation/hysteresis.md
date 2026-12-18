@@ -31,14 +31,27 @@ listed in `docs/testing.md`, "Opt-in tests".
 | Pushed at 0.5× Furmidge's force: distance moved over the last 12,000 steps | 0.001 cells | below 1 cell | pass |
 | Pushed at 2× Furmidge's force: distance moved over the last 12,000 steps | 50.7 cells | above 10 cells | pass |
 
-**A finding for the reviewing engineer: the droplet holds about twice as hard as real drops.**
-It takes between 1.5 and 1.8 times Furmidge's force with k = 1 to move it. Furmidge's relation, F = k σ w (cos θR −
-cos θA), leaves the factor k to the droplet's shape; reviewed by De Coninck et al. 2017 (arXiv
+**A finding for the reviewing engineer: the droplet holds somewhat harder than real drops, and
+most of what step 5c found was this test's own headwind.** Furmidge's relation, F = k σ w (cos θR
+− cos θA), leaves the factor k to the droplet's shape; reviewed by De Coninck et al. 2017 (arXiv
 1707.06061, Eq. 2, which writes it k/2 and gives π/2 to 2), it lies between π/4 ≈ 0.79 and 1 in
-this form. A guess at why: the wall judges the angle on the first layer of fluid, inside the
-interface's width, where it differs from the droplet's shape further out. The pass marks above
-check only that the droplet holds well below the force and slides well above it.
-Without a window, at a fixed 90°, the push of 0.5× moved the droplet 40.9 cells over the last 12,000 steps: the hold is the window's,
+this form. What it takes to move the droplet here, in multiples of that force with k = 1, depends
+on what the push's buoyancy is measured from (step 5f; "Pushed" below):
+
+- from the fluid's mean density, as step 5c pushed it: between 1.7 and 1.8 times. The vapor is pushed the other
+  way and blows back past the droplet at 1.8e-2 (its mean speed half a box away, at the hardest push held);
+- from Maxwell's vapor density: between 1.1 and 1.3 times, as on a vertical wall
+  ([clinging-droplet report](clinging-droplet.md)), so the wall's direction makes no difference;
+- from the vapor's own density in this box, which leaves it nearly still: between 1.2 and 1.3 times.
+
+At the hardest push it held against without the wind, the droplet's shape meets the floor at 113.3° in front and 69.7° behind, where the window is 110°
+and 70°: the wall pass reads the front 3.6° lower than the shape is. Furmidge's force from the shape's own angles is 1.08 times the window's, which accounts for part of what is left. The wall pass takes the density's
+change out from the wall half a cell further out than its gradient along it; lining the two up
+changes the angle it measures by 1.4° at most over every run here, so that
+offset is not the cause ("Angles at the droplet's edges" below).
+
+The pass marks above check only that the droplet holds well below the force and slides well above
+it. Without a window, at a fixed 90°, the push of 0.5× moved the droplet 40.9 cells over the last 12,000 steps: the hold is the window's,
 not the lattice's.
 
 ## Held and at the window's ends
@@ -56,22 +69,114 @@ The angle is read from a sphere fitted to the droplet's upper surface, as in the
 
 ## Pushed
 
-A sideways gravity g along x, applied as buoyancy, (ρ − ρ̄) g, so the droplet is pushed one way
-and the vapor round it, slightly, the other. Furmidge's force with k = 1 is σ w (cos θR − cos θA)
-= 0.068 × 47 × 0.6840 = 2.186, with σ = 0.068 the surface tension of a flat surface (step 3b) and w the settled
-base's width across the push; the droplet's Σ(ρ − ρ̄) is 145749, so that force takes g = 1.500e-5. Each push runs 24,000 steps; the droplet leans in the first few thousand, so only the last 12,000 are judged.
+A sideways gravity g along x, applied as buoyancy, (ρ − ρ_ref) g. Furmidge's force with k = 1 is
+σ w (cos θR − cos θA) = 0.068 × 47 × 0.6840 = 2.186, with σ = 0.068 the surface tension of a flat surface (step 3b) and w the settled
+base's width across the push. The push on the droplet is g Σ(ρ − ρ_ref) over its cells, so the g
+that gives Furmidge's force depends on ρ_ref, and so does what the vapor feels:
+
+| Buoyancy measured from | ρ_ref | g for Furmidge's force | The vapor |
+| --- | --- | --- | --- |
+| the fluid's mean density | 0.7512 | 1.500e-5 | pushed against the droplet: a headwind |
+| Maxwell's vapor density | 0.3796 | 1.403e-5 | denser than ρ_ref here, so pushed with the droplet: a slight tailwind |
+| the vapor's own density, read half a box from the settled droplet | 0.4468 | 1.419e-5 | nearly still |
+
+The box wraps round along x and is closed above and below by the floor, so vapor that is pushed
+has nowhere to go but past the droplet. Each push runs 24,000
+steps; the droplet leans in the first few thousand, so only the last 12,000 are judged.
 
 | Floor and push | g | Moved, last stretch | Moved, all | Base width (y) at the end |
 | --- | --- | --- | --- | --- |
 | pushed 0.5×, 70°–110° | 7.50e-6 | 0.00 cells | 0.99 cells | 47 |
 | pushed 1×, 70°–110° | 1.50e-5 | 0.00 cells | 1.98 cells | 47 |
 | pushed 1.5×, 70°–110° | 2.25e-5 | 0.00 cells | 4.94 cells | 47 |
+| pushed 1.7×, 70°–110° | 2.55e-5 | 0.00 cells | 8.55 cells | 47 |
 | pushed 1.8×, 70°–110° | 2.70e-5 | 13.10 cells | 28.27 cells | 39 |
 | pushed 2×, 70°–110° | 3.00e-5 | 50.75 cells | 91.18 cells | 37 |
 | pushed 3×, 70°–110° | 4.50e-5 | 135.13 cells | 265.44 cells | 35 |
+| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 7.01e-6 | 0.00 cells | 1.52 cells | 47 |
+| pushed 1× from Maxwell's ρ_v, 70°–110° | 1.40e-5 | 0.00 cells | 3.58 cells | 47 |
+| pushed 1.1× from Maxwell's ρ_v, 70°–110° | 1.54e-5 | 0.00 cells | 4.80 cells | 47 |
+| pushed 1.2× from Maxwell's ρ_v, 70°–110° | 1.68e-5 | 8.19 cells | 18.71 cells | 43 |
+| pushed 1.3× from Maxwell's ρ_v, 70°–110° | 1.82e-5 | 45.91 cells | 69.92 cells | 37 |
+| pushed 1× from the vapor's density, 70°–110° | 1.42e-5 | 0.00 cells | 3.26 cells | 47 |
+| pushed 1.2× from the vapor's density, 70°–110° | 1.70e-5 | 0.00 cells | 5.73 cells | 47 |
+| pushed 1.3× from the vapor's density, 70°–110° | 1.85e-5 | 20.24 cells | 33.99 cells | 37 |
+| pushed 1.4× from the vapor's density, 70°–110° | 1.99e-5 | 50.48 cells | 78.80 cells | 37 |
+| pushed 1.5× from the vapor's density, 70°–110° | 2.13e-5 | 65.93 cells | 110.05 cells | 37 |
+| pushed 1.6× from the vapor's density, 70°–110° | 2.27e-5 | 78.96 cells | 137.45 cells | 35 |
 | pushed 0.5×, fixed 90° | 7.50e-6 | 40.93 cells | 80.32 cells | 47 |
 
 ![Distance moved against steps](hysteresis-pushed.svg)
+
+## Angles at the droplet's edges
+
+At the end of each run, in the plane through the droplet's middle along the push
+(`tests/validation/edge_angles.js`). **Shape:** a parabola through the edge's place in each
+layer from 3 to 12 cells above the wall, followed down to the
+wall; on droplets that are not pushed it reads about 2° above the fitted sphere's angle.
+**Wall:** what the wall pass measures at the contact line, −(the density's change from the first
+fluid layer to the second) / (its gradient along the wall on the first). **Lined up:** the same
+with the gradient taken as the mean of the two layers', so that both are centred between them.
+The front is the edge the push points to. A droplet that slid is read while moving.
+
+| Run | Front: shape | wall | lined up | Back: shape | wall | lined up |
+| --- | --- | --- | --- | --- | --- | --- |
+| held, 70°–110° | 91.6° | 87.4° | 87.3° | 91.6° | 87.4° | 87.3° |
+| ends, 40°–80° | 84.7° | 79.4° | 79.5° | 84.6° | 78.9° | 79.0° |
+| ends, 100°–140° | 100.2° | 96.7° | 96.6° | 100.2° | 96.7° | 96.6° |
+| pushed 0.5×, 70°–110° | 99.6° | 95.0° | 94.9° | 84.7° | 79.2° | 79.2° |
+| pushed 1×, 70°–110° | 105.8° | 102.3° | 102.1° | 77.1° | 71.9° | 71.7° |
+| pushed 1.5×, 70°–110° | 108.1° | 104.4° | 104.3° | 70.9° | 66.9° | 66.4° |
+| pushed 1.7×, 70°–110° | 111.0° | 107.4° | 106.8° | 69.5° | 67.5° | 66.3° |
+| pushed 1.8×, 70°–110° | 113.9° | 110.2° | 110.2° | 67.9° | 65.4° | 65.2° |
+| pushed 2×, 70°–110° | 114.3° | 110.3° | 110.1° | 66.5° | 65.0° | 64.7° |
+| pushed 3×, 70°–110° | 114.3° | 110.2° | 109.6° | 61.7° | 63.4° | 62.8° |
+| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 102.9° | 99.4° | 99.2° | 80.7° | 75.4° | 75.4° |
+| pushed 1× from Maxwell's ρ_v, 70°–110° | 111.1° | 108.1° | 108.0° | 70.4° | 67.6° | 66.6° |
+| pushed 1.1× from Maxwell's ρ_v, 70°–110° | 113.0° | 109.6° | 109.7° | 69.8° | 67.8° | 66.5° |
+| pushed 1.2× from Maxwell's ρ_v, 70°–110° | 113.2° | 110.1° | 109.7° | 68.7° | 67.4° | 66.2° |
+| pushed 1.3× from Maxwell's ρ_v, 70°–110° | 114.4° | 110.4° | 110.4° | 66.8° | 65.3° | 64.8° |
+| pushed 1× from the vapor's density, 70°–110° | 110.5° | 107.2° | 106.8° | 71.4° | 68.2° | 67.4° |
+| pushed 1.2× from the vapor's density, 70°–110° | 113.3° | 109.7° | 109.8° | 69.7° | 67.7° | 66.5° |
+| pushed 1.3× from the vapor's density, 70°–110° | 114.3° | 110.2° | 110.2° | 67.9° | 65.0° | 65.0° |
+| pushed 1.4× from the vapor's density, 70°–110° | 114.9° | 110.2° | 110.1° | 66.9° | 64.7° | 64.5° |
+| pushed 1.5× from the vapor's density, 70°–110° | 113.4° | 110.3° | 110.6° | 66.2° | 66.7° | 65.3° |
+| pushed 1.6× from the vapor's density, 70°–110° | 115.4° | 110.2° | 109.9° | 65.4° | 66.3° | 65.0° |
+| pushed 0.5×, fixed 90° | 93.5° | 88.2° | 88.2° | 90.6° | 87.0° | 86.9° |
+
+Pushed, the back edge reaches the window's lower end first and gives way a few cells; the droplet
+breaks free once the wall measures the front at 110°.
+
+## The vapor's flow
+
+At the end of each pushed run. **Wind:** the mean speed along the push over the plane half a box
+from the droplet's middle, where there is only vapor; negative is against the push. **Fastest:**
+the largest speed anywhere, and where: cells ahead of the droplet's middle and above the wall
+(the settled droplet's radius is 23.5).
+
+| Run | Wind | Fastest | Ahead | Above the wall |
+| --- | --- | --- | --- | --- |
+| pushed 0.5×, 70°–110° | -5.42e-3 | 1.46e-2 | -4 | 23.5 |
+| pushed 1×, 70°–110° | -1.07e-2 | 2.86e-2 | -8 | 23.5 |
+| pushed 1.5×, 70°–110° | -1.60e-2 | 4.18e-2 | -10 | 23.5 |
+| pushed 1.7×, 70°–110° | -1.79e-2 | 4.68e-2 | -11 | 23.5 |
+| pushed 1.8×, 70°–110° | -1.83e-2 | 4.82e-2 | -12 | 23.5 |
+| pushed 2×, 70°–110° | -1.98e-2 | 5.22e-2 | -13 | 23.5 |
+| pushed 3×, 70°–110° | -2.88e-2 | 7.37e-2 | -17 | 23.5 |
+| pushed 0.5× from Maxwell's ρ_v, 70°–110° | 2.55e-3 | 6.18e-3 | 27 | 12.5 |
+| pushed 1× from Maxwell's ρ_v, 70°–110° | 5.15e-3 | 1.24e-2 | 27 | 13.5 |
+| pushed 1.1× from Maxwell's ρ_v, 70°–110° | 5.68e-3 | 1.38e-2 | 28 | 12.5 |
+| pushed 1.2× from Maxwell's ρ_v, 70°–110° | 6.46e-3 | 1.54e-2 | 28 | 14.5 |
+| pushed 1.3× from Maxwell's ρ_v, 70°–110° | 7.50e-3 | 1.75e-2 | 28 | 15.5 |
+| pushed 1× from the vapor's density, 70°–110° | 2.41e-3 | 1.08e-2 | 28 | 12.5 |
+| pushed 1.2× from the vapor's density, 70°–110° | 2.95e-3 | 1.31e-2 | 28 | 12.5 |
+| pushed 1.3× from the vapor's density, 70°–110° | 3.71e-3 | 1.47e-2 | 28 | 14.5 |
+| pushed 1.4× from the vapor's density, 70°–110° | 4.27e-3 | 1.63e-2 | 28 | 14.5 |
+| pushed 1.5× from the vapor's density, 70°–110° | 4.64e-3 | 1.77e-2 | 28 | 14.5 |
+| pushed 1.6× from the vapor's density, 70°–110° | 5.00e-3 | 1.90e-2 | 28 | 15.5 |
+| pushed 0.5×, fixed 90° | -5.05e-3 | 1.41e-2 | -7 | 23.5 |
+
+Not pushed, the fastest speed in the three runs above is 1.7e-3, at the contact line.
 
 ## Not covered here
 
@@ -80,7 +185,9 @@ base's width across the push; the droplet's Σ(ρ − ρ̄) is 145749, so that f
   its angle fell to 80°), not measured here.
 - Walls that meet, other temperatures, and gravity downwards as well as along the floor.
 - How the onset depends on the window's width and the droplet's size.
+- What is left once the wind is gone: the droplet still holds harder than Furmidge's force from
+  its shape's own angles. Not looked into.
 
 ---
 
-*Produced at commit 0467e39, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit e397587, with uncommitted changes, on Apple M4 Max.*

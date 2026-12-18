@@ -24,7 +24,7 @@
 // SLIDING_PULL times more than SLID cells, over the last PULL_WATCH steps; held, it keeps its
 // liquid within KEPT of what it had when the pull began.
 //
-// Takes about two minutes: three runs of 20,000 steps and seven of 24,000 on a 48 × 96 × 128 grid.
+// Takes about three minutes: three runs of 20,000 steps and nine of 24,000 on a 48 × 96 × 128 grid.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -69,7 +69,7 @@ const ANGLE_STEPS = 20000;
 const SETTLE_STEPS = 8000;
 const PULL_STEPS = 24000;
 const PULL_WATCH = 12000;
-const PULLS = [0, 0.5, 1, 1.5, 1.8, 2, 3];
+const PULLS = [0, 0.5, 1, 1.1, 1.2, 1.3, 1.5, 2, 3];
 const HELD = { receding: 70, advancing: 110 };
 
 const PHASE = { fluid: PAPERS_FLUID, temperature: T, sigma: SIGMA };
@@ -369,9 +369,9 @@ ${
     )
   }
 
-Under gravity the droplet breaks free ${onset} Furmidge's weight with k = 1; pushed along a floor
-by buoyancy from the fluid's mean density it did between 1.5 and 1.8 times
-([hysteresis report](hysteresis.md)).
+Under gravity the droplet breaks free ${onset} Furmidge's weight with k = 1, as it does pushed
+along a floor by the same buoyancy; pushed from the fluid's mean density it holds harder, against
+a headwind of vapor ([hysteresis report](hysteresis.md), step 5f).
 
 ## The contact angle on a wall across x
 
