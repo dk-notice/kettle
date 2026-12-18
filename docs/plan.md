@@ -45,6 +45,14 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   against correlations (about ±10%), with Clift's wall correction. The Grace diagram assumes a
   density ratio near 1000 and this fluid's is about 17: how well the regimes hold is part of what
   the report shows, for the engineer to judge.
+- **How it is judged** (recommended, owner OK'd, 2026-12-18): terminal speed is a pass mark,
+  within ±10% of the correlations with the wall correction; shape is the owner's judgment of
+  the report, each bubble shown beside its predicted regime, with no number. The temperature is
+  not lowered to raise the density ratio: that would test a different fluid from the one that
+  boils. The ratio is expected to cost a few percent (Claude's estimate, not measured: Δρ is
+  94% of the liquid's density, and Hadamard–Rybczynski gives a rise about 3% slower if the
+  vapor's viscosity is 1/17 of the liquid's). Open again when this step's box and gravity are
+  chosen.
 - Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
   published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
 - **From step 6a: that box cannot hold a bubble**, and the choice of another is open, to settle
