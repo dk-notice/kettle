@@ -188,8 +188,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
   Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
   (`docs/testing.md`). Step 6a adds the still bubble's mark and three findings: bubbles need a
-  sealed box, none lasts under a free surface, and the liquid round a bubble is stretched more
-  than thermodynamics predicts (`docs/validation/still-bubble.md`).
+  sealed box, none lasts under a free surface, and the bubble's shifted densities (engineer
+  accepted, 2026-12-18) (`docs/validation/still-bubble.md`).
   Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
   beside each proposed mark; do they want tighter regression guards beside the marks too, as
   Gemini's review suggested?

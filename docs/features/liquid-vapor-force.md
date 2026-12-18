@@ -120,8 +120,10 @@ does): a sharp step can be unstable.
   effect gives 6.378 and Maxwell 6.499) and the vapor is thinner (0.238 against 0.353), the
   mirror of the droplet's dense vapor. A bubble started at Maxwell's densities, or at
   thermodynamics', collapses within 2,000 steps: start the liquid at Maxwell's density less
-  about 3.2 over the diameter and the vapor near 0.23. Whether heat keeps a bubble open is
-  step 7's to measure.
+  about 3.2 over the diameter and the vapor near 0.23. The engineer reviewing the physics
+  accepted both: bubbles start at the model's own densities, and the thin vapor needs no fix
+  before heat is added (engineer, 2026-12-18). Whether heat keeps a bubble open is step 7's to
+  measure.
 - **Mass drifts in float32.** Round a droplet the total mass grew by 5.6×10⁻⁵ of itself over
   100,000 steps (a 96³ box, settled radius 17), about 6×10⁻¹⁰ a step once settled. Uniform
   fluid at rest holds its mass exactly, and so does the CPU copy on a settled slab (float64
