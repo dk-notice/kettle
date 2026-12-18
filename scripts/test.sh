@@ -10,7 +10,14 @@
 #                                          They may write their report to docs/validation/,
 #                                          the only place a test may write.
 #
-# The full log is build/test.log; a JUnit report of the last run is build/junit.xml.
+# The full log is build/test.log; a JUnit report of the last run is build/junit.xml. Validation
+# runs keep their own, build/validation.log and build/validation-junit.xml, so a fast run started
+# while they work in the background doesn't overwrite them.
+#
+# Validation reports end with the commit they were produced at, whether the checkout had
+# uncommitted changes, and the GPU (KETTLE_RUN, read by tests/validation/report.js). A run warns
+# if src/ or tests/ changed while it ran: each suite reads the shaders as it starts, so its
+# reports may then mix two versions.
 #
 # Static checks (full run only, before the tests; any failure fails the run): `deno fmt --check`
 # (formatting), `deno lint` (recommended rules) and `deno check` (types from JSDoc, strict). WGSL
@@ -33,13 +40,16 @@ mkdir -p build
 export NO_COLOR=1
 [ $# -eq 0 ] && python3 scripts/record-pass.py --start             # pass record
 
-: > build/test.log
+log=build/test.log
+junit=build/junit.xml
+case "$1" in validation*) log=build/validation.log; junit=build/validation-junit.xml ;; esac
+: > "$log"
 if [ $# -eq 0 ]; then
     dirs=$(for d in src web tests; do [ -d "$d" ] && printf '%s ' "$d"; done)
     for check in "deno fmt --check" "deno lint" "deno check $dirs"; do
-        if ! $check >> build/test.log 2>&1; then
+        if ! $check >> "$log" 2>&1; then
             echo "Static check failed: $check"
-            echo "Full log: build/test.log"
+            echo "Full log: $log"
             exit 1
         fi
     done
@@ -56,22 +66,32 @@ else
 fi
 
 perms="--allow-read"
-case "$1" in validation*) perms="--allow-read --allow-write=docs/validation" ;; esac
+case "$1" in validation*)
+    perms="--allow-read --allow-write=docs/validation --allow-env=KETTLE_RUN"
+    changes=$(git status --porcelain --untracked-files=no | grep -q . && echo "with uncommitted changes" || echo "with no uncommitted changes")
+    export KETTLE_RUN="commit $(git rev-parse --short HEAD), $changes"
+    before=$( (git diff HEAD -- src tests; git ls-files --others --exclude-standard src tests) | shasum)
+    ;;
+esac
 
 start=$(python3 -c 'import time; print(time.time())')
 if [ -n "$filter" ]; then
-    deno test $perms --junit-path=build/junit.xml --filter "$filter" $targets >> build/test.log 2>&1
+    deno test $perms --junit-path="$junit" --filter "$filter" $targets >> "$log" 2>&1
 else
-    deno test $perms --junit-path=build/junit.xml $targets >> build/test.log 2>&1
+    deno test $perms --junit-path="$junit" $targets >> "$log" 2>&1
 fi
 status=$?
 seconds=$(python3 -c "import time; print(round(time.time() - $start, 1))")
 
-summary=$(grep -E '^(ok|FAILED) \|' build/test.log | tail -n 1)
-echo "${summary:-No test summary: see build/test.log}"
+summary=$(grep -E '^(ok|FAILED) \|' "$log" | tail -n 1)
+echo "${summary:-No test summary: see $log}"
 if [ $status -ne 0 ]; then
-    grep -E '^\S.* => ' build/test.log | head -n 10
-    echo "Full log: build/test.log"
+    grep -E '^\S.* => ' "$log" | head -n 10
+    echo "Full log: $log"
+fi
+if [ -n "${before:-}" ]; then
+    after=$( (git diff HEAD -- src tests; git ls-files --others --exclude-standard src tests) | shasum)
+    [ "$before" != "$after" ] && echo "Warning: src/ or tests/ changed during this run; its reports may mix two versions."
 fi
 
 if [ $# -eq 0 ]; then

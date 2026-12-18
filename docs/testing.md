@@ -3,7 +3,7 @@
 ## Running them
 
 `scripts/test.sh` (all), with a group or a single test as arguments; its header gives the forms.
-The full log is `build/test.log`.
+The full log is `build/test.log` (`build/validation.log` for the validation suites).
 
 ## Kinds of test
 
@@ -60,6 +60,11 @@ The full log is `build/test.log`.
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
   coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. That the simulation reaches
   these densities is the flat-slab validation suite's.
+- **Cap fit** (`tests/cap_fit_test.js`): the contact-angle measurement on droplets drawn exactly
+  (a spherical cap with the starting profile, volume radius 24, in the contact-angle suite's
+  small box) gives back 45°, 90°, 120°, 135° and 150° within 0.1°, with a fit residual under
+  0.05 cells. Measured: 0.002°–0.04°, the largest at 150°. So fitting only the upper surface
+  costs nothing above 90°; the validation report's errors are the simulation's.
 - **Renderer and droplet scene** (`tests/render_test.js`): pictures are drawn off-screen into a
   float texture and read back. A sphere of density is drawn where exact geometry puts it: the
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the

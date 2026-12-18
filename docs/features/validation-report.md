@@ -9,7 +9,7 @@ settings, the measured numbers against theory, the pass marks and whether each p
 
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
 flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
-pool and the contact angle.
+pool, the contact angle and hysteresis.
 
 ## How to use it
 
@@ -19,6 +19,12 @@ pool and the contact angle.
   and the contact angle's (about seven); the others take seconds each.
 - A suite fails when a result misses its pass mark, after writing the report, so the page shows
   what failed.
+- Each page ends with what produced it: the commit, whether the checkout had uncommitted changes,
+  and the GPU (for example "commit 7017167, with no uncommitted changes, on Apple M4 Max").
+- The run keeps its own log, `build/validation.log` (and `build/validation-junit.xml`), so a
+  fast run started while it works in the background doesn't overwrite it. If `src/` or `tests/`
+  change while it runs, it ends with a warning: each suite reads the shaders as it starts, so
+  its pages could then mix two versions.
 - The report is committed with the step that changed the physics; its numbers also go in that
   step's merge commit message.
 
@@ -33,6 +39,8 @@ pool and the contact angle.
   dependencies.
 - **Writing is fenced:** `scripts/test.sh` gives Deno permission to write to `docs/validation/`
   only, and only when it runs the validation suites. The fast suite can read but not write.
+  `scripts/test.sh` passes the commit and its state in `KETTLE_RUN`, the one environment
+  variable the suites may read.
 - **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
   listed in `docs/testing.md`, "Opt-in tests". While they are *proposed*, the report says so.
 
@@ -48,7 +56,8 @@ pool and the contact angle.
 - `tests/validation/contact_angle_test.js`: droplets on a floor at set contact angles
 - `tests/validation/hysteresis_test.js`: a droplet held and pushed on a floor with a hysteresis
   window
-- `tests/validation/cap_fit.js`: the spherical-cap fit both floor suites read angles with
+- `tests/validation/cap_fit.js`: the spherical-cap fit both floor suites read angles with;
+  `tests/cap_fit_test.js` checks it on droplets drawn exactly
 - `docs/validation/`: the report (written by the suites)
 
 ## Known limits

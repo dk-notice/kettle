@@ -2,6 +2,8 @@
 // engineer can read the results on GitHub without running anything. The charts are drawn here,
 // with no library (CLAUDE.md, "No libraries").
 
+import { adapterNameOf } from "../../src/commands/gpu.js";
+
 const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
 
 /**
@@ -171,7 +173,30 @@ export async function writeReport(name, markdown, charts) {
   for (const [file, chart] of Object.entries(charts)) {
     await Deno.writeTextFile(new URL(`${file}.svg`, REPORT_DIR), svgChart(chart));
   }
-  await Deno.writeTextFile(new URL(`${name}.md`, REPORT_DIR), markdown);
+  await Deno.writeTextFile(
+    new URL(`${name}.md`, REPORT_DIR),
+    `${markdown.trimEnd()}\n\n---\n\n${await producedBy()}\n`,
+  );
+}
+
+/**
+ * The page's last line: the commit it was produced at and whether the checkout had uncommitted
+ * changes (scripts/test.sh passes both in KETTLE_RUN), and the GPU, so a reader can tell which
+ * code and machine a number came from.
+ * @returns {Promise<string>}
+ */
+async function producedBy() {
+  let run = "";
+  try {
+    run = Deno.env.get("KETTLE_RUN") ?? "";
+  } catch {
+    // No permission to read it: not run through scripts/test.sh.
+  }
+  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
+  const gpu = adapter ? adapterNameOf(adapter) : "no GPU";
+  return `*Produced at ${
+    run || "an unknown commit (not run through scripts/test.sh)"
+  }, on ${gpu}.*`;
 }
 
 /**

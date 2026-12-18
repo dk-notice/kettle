@@ -125,7 +125,7 @@ hold in every session, with or without it. Small work (tweaks, small bugs) start
 ## Testing
 
 - Build and test: **always `scripts/test.sh`** (one group or one test: see its header), as a
-  command of its own. It prints a short summary, keeps the full log in `build/test.log`, and
+  command of its own. It prints a short summary, keeps the full log in `build/test.log` (validation runs: `build/validation.log`), and
   guards against the traps listed in its header; the guard blocks running the tool by hand.
 - A failed snapshot or reference comparison means "look at it", not "it's broken". Re-approve a
   stored reference only after showing the owner.
