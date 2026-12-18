@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Angle against steps on a wall across x, no gravity</text>
+<line x1="201.8" x2="201.8" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="201.8" y="360" text-anchor="middle">5000</text>
+<line x1="332.9" x2="332.9" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="332.9" y="360" text-anchor="middle">1e+4</text>
+<line x1="464.0" x2="464.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="464.0" y="360" text-anchor="middle">2e+4</text>
+<line x1="595.1" x2="595.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="595.1" y="360" text-anchor="middle">2e+4</text>
+<line x1="72" x2="620" y1="328.4" y2="328.4" stroke="#e4e4e4"/>
+<text x="66" y="332.4" text-anchor="end">60</text>
+<line x1="72" x2="620" y1="243.9" y2="243.9" stroke="#e4e4e4"/>
+<text x="66" y="247.9" text-anchor="end">80</text>
+<line x1="72" x2="620" y1="159.4" y2="159.4" stroke="#e4e4e4"/>
+<text x="66" y="163.4" text-anchor="end">100</text>
+<line x1="72" x2="620" y1="74.9" y2="74.9" stroke="#e4e4e4"/>
+<text x="66" y="78.9" text-anchor="end">120</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">steps</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">angle (degrees)</text>
+<path d="M96.9 326.7 L123.1 330.0 L149.3 329.5 L175.6 329.5 L201.8 329.5 L228.0 329.5 L254.2 329.5 L280.4 329.5 L306.7 329.5 L332.9 329.5 L359.1 329.5 L385.3 329.5 L411.6 329.5 L437.8 329.5 L464.0 329.5 L490.2 329.5 L516.4 329.5 L542.7 329.5 L568.9 329.5 L595.1 329.5" fill="none" stroke="#1f6fb4" stroke-width="2"/>
+<line x1="430" x2="450" y1="48" y2="48" stroke="#1f6fb4" stroke-width="2"/>
+<text x="458" y="52">60°</text>
+<path d="M96.9 192.6 L123.1 198.5 L149.3 202.4 L175.6 201.4 L201.8 201.5 L228.0 201.5 L254.2 201.5 L280.4 201.5 L306.7 201.5 L332.9 201.5 L359.1 201.5 L385.3 201.5 L411.6 201.5 L437.8 201.5 L464.0 201.5 L490.2 201.5 L516.4 201.5 L542.7 201.5 L568.9 201.5 L595.1 201.5" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">90°</text>
+<path d="M96.9 50.0 L123.1 58.7 L149.3 81.6 L175.6 75.0 L201.8 73.9 L228.0 75.0 L254.2 74.9 L280.4 74.8 L306.7 74.8 L332.9 74.8 L359.1 74.8 L385.3 74.8 L411.6 74.8 L437.8 74.8 L464.0 74.8 L490.2 74.8 L516.4 74.8 L542.7 74.8 L568.9 74.8 L595.1 74.8" fill="none" stroke="#2a9d57" stroke-width="2"/>
+<line x1="430" x2="450" y1="84" y2="84" stroke="#2a9d57" stroke-width="2"/>
+<text x="458" y="88">120°</text>
+</svg>

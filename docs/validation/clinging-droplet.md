@@ -1,0 +1,83 @@
+# Clinging droplet: a droplet on a vertical wall, held and sliding under gravity
+
+Step 5e's validation of droplets on the column's glass: the contact angle on a side wall, and a
+droplet held on it by contact-angle hysteresis against gravity
+([contact angle](../features/contact-angle.md)). On the GPU with the simulation's own kernel, in
+float32. Written by `tests/validation/clinging_droplet_test.js` (`scripts/test.sh validation`);
+all values in lattice units.
+
+The box is 48 × 96 × 128 cells and wraps round along y and z; the wall is its 2
+layers at the low end of x, and gravity pulls along −z, down the wall. It is the
+[hysteresis suite](hysteresis.md)'s box turned on its side. The fluid is the papers' at 0.86 Tc,
+viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2, σ = 0.111. Every droplet has
+the volume of a sphere of radius 20.
+
+## Summary
+
+The pass marks are *proposed* (step 5e) and await the reviewing engineer's approval; they are
+listed in `docs/testing.md`, "Opt-in tests".
+
+|  | Found | Pass mark (proposed) | Result |
+| --- | --- | --- | --- |
+| Wall at 60°, no gravity: settled angle | 59.73° | within 3° | pass |
+| Wall at 90°, no gravity: settled angle | 90.03° | within 3° | pass |
+| Wall at 120°, no gravity: settled angle | 120.02° | within 3° | pass |
+| Pulled at 0.5× Furmidge's weight: distance moved over the last 12,000 steps | 0.000 cells | below 1 cell | pass |
+| Pulled at 0.5× Furmidge's weight: liquid kept over the run | 99.95% | within 2% of the start | pass |
+| Pulled at 2× Furmidge's weight: distance moved over the last 12,000 steps | 140.2 cells | above 10 cells | pass |
+
+Under gravity the droplet breaks free between 1 and 1.5 times Furmidge's weight with k = 1; pushed along a floor
+by buoyancy from the fluid's mean density it did between 1.5 and 1.8 times
+([hysteresis report](hysteresis.md)).
+
+## The contact angle on a wall across x
+
+No gravity. Each droplet starts as a cap 15° from its angle, towards 90°, and runs
+20,000 steps; the angle is read from a sphere fitted to its
+surface, as in the [contact-angle report](contact-angle.md).
+
+| Wall | Settled angle | Difference | Base width | Fit residual (cells) |
+| --- | --- | --- | --- | --- |
+| 60° | 59.73° | -0.27° | 61.5 | 0.017 |
+| 90° | 90.03° | 0.03° | 47.0 | 0.011 |
+| 120° | 120.02° | 0.02° | 33.6 | 0.011 |
+
+![Angle against steps](clinging-droplet-angles.svg)
+
+## Pulled down the wall
+
+A hemisphere settles for 8,000 steps on the wall at a fixed
+90°; every pull starts from that state, with a 70°–110° window on the
+wall. Gravity is applied as buoyancy measured from the vapor's density, −(ρ − ρ_v) g with
+ρ_v = 0.3796, so the vapor feels no force
+([sealed column](sealed-column.md)). Furmidge's force with k = 1 is σ w (cos θR − cos θA) =
+0.068 × 47 × 0.6840 = 2.186, with w
+the settled base's width across the pull; the droplet's Σ(ρ − ρ_v) is 155870, so it weighs that much at g = 1.403e-5. Each pull runs 24,000 steps; the droplet sags in the first few thousand, so only the last 12,000 are judged for
+movement. The liquid is Σ(ρ − ρ_v) over the cells denser than the mid density, against its value
+when the pull began: a droplet losing liquid is evaporating, not sliding.
+
+| Pull | g | Moved, last stretch | Moved, all | Liquid kept | Base width (y) at the end |
+| --- | --- | --- | --- | --- | --- |
+| 0× | 0.00e+0 | 0.00 cells | 0.00 cells | 100.06% | 47 |
+| 0.5× | 7.01e-6 | 0.00 cells | 1.52 cells | 99.95% | 47 |
+| 1× | 1.40e-5 | 0.00 cells | 3.58 cells | 99.97% | 47 |
+| 1.5× | 2.10e-5 | 78.04 cells | 133.97 cells | 98.08% | 35 |
+| 1.8× | 2.52e-5 | 116.52 cells | 212.01 cells | 98.00% | 35 |
+| 2× | 2.81e-5 | 140.15 cells | 259.15 cells | 97.82% | 35 |
+| 3× | 4.21e-5 | 229.92 cells | 442.90 cells | 96.64% | 31 |
+
+![Distance moved down the wall against steps](clinging-droplet-fall.svg)
+
+![Liquid kept against steps](clinging-droplet-liquid.svg)
+
+## Not covered here
+
+- Several droplets in one box, which feed one another through the vapor (the app's Glass column
+  scene: [app.md](../features/app.md), "Known limits").
+- Buoyancy measured from the fluid's mean density under gravity; other windows and droplet sizes;
+  the angles at a sliding droplet's front and back.
+- Walls that meet, and other temperatures.
+
+---
+
+*Produced at commit 3a8556f, with uncommitted changes, on Apple M4 Max.*
