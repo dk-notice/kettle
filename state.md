@@ -29,21 +29,18 @@ Keeping it short without losing anything:
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
 - **Kettle's K1a is built on the branch `k1-phase-field`, unmerged** (the main checkout is on
-  it): a phase-field fluid and a pool of rising bubbles (`docs/features/phase-field.md`).
-  The owner has yet to watch it and say whether it is kept; kept, it needs its review and
-  fact-check before merging; dropped, the branch is tagged and `docs/plan.md`'s findings and
-  `research/phase-field.md` go to `main` on their own.
+  it): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
+  (`docs/plan.md`, K1). Kept, it needs its review and fact-check before merging; dropped, the
+  branch is tagged and the plan's findings and `research/phase-field.md` go to `main`.
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
   `docs/plan.md`), or step 7 ("Open questions").
-- Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
-  bubble last? Only sealed in liquid, with about 2% of the box or more (1% at 32 cells); under a free surface,
-  as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
-  (`docs/features/liquid-vapor-force.md`). The box planned for 6b cannot hold a bubble
+- Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
+  that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
+  (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
   (`docs/plan.md`, 6b).
 - Step 5f: what is left of why droplets cling too hard, `docs/ideas.md`.
-- Step 5e: the glass column's droplets cling and run down under a Gravity slider
-  (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
-  checked by the owner in Chrome on the RTX 4090, nor step 5d's walls.
+- Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
+  the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - Steps 4a and 4b ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
@@ -173,7 +170,6 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 ## Open questions
 
-- K1a: kept or dropped, and whether its motion calls for K1b (`docs/plan.md`, K1).
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18, not yet agreed: step
