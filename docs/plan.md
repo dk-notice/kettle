@@ -34,24 +34,15 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 Before heat, because it tests a moving interface at low viscosity and the chosen gravity without
 the thermal coupling.
 
-- Single bubbles of several sizes in a still liquid column, at the fluid's own 0.86 Tc (the fluid
-  that will boil), with Δρ in Eo and Mo. Shapes against the spherical, ellipsoidal and
-  spherical-cap regimes of Clift, Grace & Weber (skirted and wobbling left out); terminal speed
-  against correlations (about ±10%), with Clift's wall correction. The Grace diagram assumes a
-  density ratio near 1000 and this fluid's is about 17: how well the regimes hold is part of what
-  the report shows, for the engineer to judge.
-- Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
-  published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
-- Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
-  than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
-  Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
-- **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
-  can be stable where a moving interface isn't.
-- From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
-  a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
-  spurious-current mark from the reviewing engineer; and the vapor round a small droplet is far
-  denser than thermodynamics predicts, so check that the bubbles used here (16–20 cells across)
-  hold their size.
+Split in three (recommended, owner OK'd, 2026-12-18): 6a asks whether a bubble lasts at all,
+because 6b's box and bubble sizes depend on the answer.
+
+#### 6a — Does a bubble last?
+
+Bubbles at rest, without gravity, in a new validation suite and report. *Proposed* mark, the
+same as Kettle's K1 so the engines compare: a bubble 6b will use keeps its volume within 5% over
+the time of a full rise. Everything else is reported without a mark.
+
 - **The smallest bubble that lasts** (from the review of 2026-12-18): bubbles 12 to 32 cells
   across at three viscosities, how long each lasts and how long it takes to cross the pool. The
   review expects none under about 40 cells to last; this measures it.
@@ -67,6 +58,34 @@ the thermal coupling.
   at 16; it needs to exceed 1). So: start the liquid at the shifted density, measure how fast
   each size shrinks or grows against how long it takes to rise, and keep surface-tension tuning
   ready.
+- From step 3b ([static droplet report](validation/static-droplet.md)): the vapor round a small
+  droplet is far denser than thermodynamics predicts, so check that the bubbles 6b uses (16–20
+  cells across) hold their size.
+
+#### 6b — Bubble rise
+
+- Single bubbles of several sizes in a still liquid column, at the fluid's own 0.86 Tc (the fluid
+  that will boil), with Δρ in Eo and Mo. Shapes against the spherical, ellipsoidal and
+  spherical-cap regimes of Clift, Grace & Weber (skirted and wobbling left out); terminal speed
+  against correlations (about ±10%), with Clift's wall correction. The Grace diagram assumes a
+  density ratio near 1000 and this fluid's is about 17: how well the regimes hold is part of what
+  the report shows, for the engineer to judge.
+- Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
+  published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
+- **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
+  can be stable where a moving interface isn't.
+- From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
+  a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
+  spurious-current mark from the reviewing engineer.
+- Claude's estimate (2026-12-18, not measured): at g = 3×10⁻⁵ a 20-cell bubble has Eo ≈ 1, the
+  spherical regime only; Eo = 40 at 20 cells needs g ≈ 1×10⁻³ and a rise near 0.1 cells a step.
+  Which regimes are in reach is settled from 6a's numbers.
+
+#### 6c — The kettle's bubble
+
+- Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
+  than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
+  Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
 - **How wide the kettle must be** (ChatGPT's review, 2026-12-17). A bubble leaving the heater is
   estimated at 46 cells across at g = 3×10⁻⁵ ([real-speed.md](features/real-speed.md)); step 5d's
   column is 60 cells inside, and this step's bubbles are 16–20. The estimate goes as √(γ/g):
