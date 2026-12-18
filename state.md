@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (step 6a done; step 6b or step 7 next, the owner's choice)
+Updated: 2026-12-18 (Kettle's K1a built on a branch, waiting for the owner's judgment)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -26,8 +26,14 @@ Keeping it short without losing anything:
 ## Now
 
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
-  is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
-  Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
+  is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
+  design: `docs/plan.md`, "Kettle".
+- **Kettle's experiment K1a is built on the branch `k1-phase-field`, not merged** (the main
+  checkout is on it): a phase-field fluid and a pool with rising bubbles, the app's last scene
+  (`docs/features/phase-field.md`). Two of its three number marks are met, speed is not
+  settled, and the owner has yet to watch it and say whether it is kept. If kept, it still
+  needs its review and fact-check before merging; if dropped, the branch is tagged and the
+  findings in `docs/plan.md` and `research/phase-field.md` go to `main` on their own.
 - Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
   `docs/plan.md`), or step 7 ("Open questions").
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
@@ -170,6 +176,7 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 ## Open questions
 
+- K1a: kept or dropped, and whether its motion calls for K1b (`docs/plan.md`, K1).
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18, not yet agreed: step
