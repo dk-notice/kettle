@@ -6,7 +6,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 "Decisions") is on its page in `docs/features/`; the detail of a step is in its merge commit
 (`git log --grep "Step 7"`).
 
-**Status:** steps 0 to 4b done; step 5 is next.
+**Status:** steps 0 to 4b done; step 5a is next.
 
 # Part 1 — a boiling kettle
 
@@ -29,17 +29,40 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
 ### 5 — Walls, gravity, contact angle, hysteresis
 
-- Bounce-back walls; gravity as buoyancy, −(ρ − ρ̄)g, as the boiling papers apply it. The
-  hydrostatic test checks what that force gives: dp/dz = −(ρ − ρ̄)g in a still column
-  (*proposed:* within 1%).
+Split into four sub-steps (recommended, owner OK'd, 2026-12-17): four features, three
+validation suites and new drawing are too much for one session.
+
+#### 5a — Walls and gravity
+
+- Bounce-back walls: a solid/fluid marker per cell. Next to two-phase fluid a wall acts as a
+  neutral (about 90°) surface until 5b. The benchmark measures what reading the marker costs.
+- Gravity as buoyancy, −(ρ − ρ̄)g, as the boiling papers apply it. The hydrostatic test checks
+  what that force gives: dp/dz = −(ρ − ρ̄)g in a still liquid pool under its vapor, between a
+  floor and a ceiling (*proposed:* within 1%).
 - Force-driven Poiseuille flow between two walls: the velocity profile against the exact
   parabola, with no slip at the walls (*proposed:* within 1%). Moved here from step 2, which has
-  no walls (recommended, owner OK'd, 2026-12-16).
+  no walls (recommended, owner OK'd, 2026-12-16). Fei et al. 2020's third-moment rate (1.2)
+  puts a bounce-back wall slightly off halfway; the report shows by how much.
+- The owner sees: two new report pages, and benchmark rows with walls.
+
+#### 5b — Contact angle
+
 - Contact angle by the geometric method, at three angles (e.g. 45°, 90°, 135°), measured with the
   spherical-cap fit without gravity (*proposed:* within 3°).
+- Open question for the owner: the column's cross-section, square (flat walls, exact angles) or
+  round (a staircase of cells, where droplets slide spuriously and the angle needs a curved-wall
+  method). Recommended: square. Settle before 5b is built.
+- The owner sees: droplets sitting on a floor at the three angles.
+
+#### 5c — Hysteresis
+
 - Hysteresis window (θR, θA) (Ding & Spelt; Wang, Huang & Lu 2013; adapted to pseudopotential as
-  in Yang et al. 2020): a droplet under a sideways force stays pinned below the force Furmidge's
-  relation gives and slides above it.
+  in Yang et al. 2020 and Qin et al. 2021): a droplet under a sideways force stays pinned below
+  the force Furmidge's relation gives and slides above it. Yang et al. 2020 is still missing;
+  Qin et al. 2021 and Wang, Huang & Lu 2013 are enough to build from.
+
+#### 5d — The column drawn
+
 - The glass column and metal block drawn; droplets clinging to the glass.
 - With the column on screen, compare studio photographs by eye with the owner: the one in use
   against "Monochrome Studio 02" (Poly Haven, CC0), whose tall strip lights may suit a tall
