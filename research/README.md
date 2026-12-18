@@ -89,8 +89,8 @@ Full citations checked against Crossref (December 2026). "Have" means the PDF is
 
 ### Kettle (phase field)
 
-Gathered 2026-12-18 for [phase-field.md](phase-field.md); none is in `papers/` yet. "Open" was
-read online; "not read" could not be opened.
+Gathered 2026-12-18 for [phase-field.md](phase-field.md). "Open" was read online and is not
+in `papers/`.
 
 19. M. Holzer, M. Bauer, H. Köstler, U. Rüde, "Highly efficient lattice Boltzmann multiphase
     simulations of immiscible fluids at high-density ratios on CPUs and GPUs through code
@@ -123,22 +123,29 @@ read online; "not read" could not be opened.
     2602.03065 (a volume correction), 2607.25444 (wetting), 2501.00846, 2505.01126 and
     2609.09160 (finite-difference phase field on GPUs), 2603.17481 (bubble swarms),
     2101.06769 (Hosseini et al., cumulant), comp-gas/9401004 (Hou et al., Smagorinsky).
-31. Fakhari, Mitchell, Leonardi, Bolster, "Improved locality of the phase-field
+31. A. Fakhari, T. Mitchell, C. Leonardi, D. Bolster, "Improved locality of the phase-field
     lattice-Boltzmann model for immiscible fluids at high density ratios", Phys. Rev. E 96,
-    053301 (2017). doi 10.1103/PhysRevE.96.053301. **Not read.**
-32. Mitchell, Leonardi, Fakhari, "Development of a three-dimensional phase-field lattice
-    Boltzmann method for the study of immiscible fluids at high density ratios", Int. J.
-    Multiphase Flow 107, 1–15 (2018). Paywalled. **Not read.**
-33. Gruszczyński, Mitchell, Leonardi, Łaniewski-Wołłk, Barber, "A cascaded phase-field lattice
-    Boltzmann model for the simulation of incompressible, immiscible fluids with high density
-    contrast", Comput. Math. Appl. 79(4), 1049–1071 (2020). doi 10.1016/j.camwa.2019.08.018.
-    Paywalled. **Not read.**
-34. Fakhari, Geier, Bolster, "A simple phase-field model for interface tracking in three
-    dimensions", Comput. Math. Appl. doi 10.1016/j.camwa.2016.08.021. **Not read.**
-35. Mitchell, Holzer, Schwarzmeier, Bauer, Rüde, Leonardi, Phys. Fluids 33(8) (2021).
-    doi 10.1063/5.0061694. Paywalled. **Not read.**
-36. Tripathi, Sahu, Govindarajan, "Dynamics of an initially spherical bubble rising in quiescent
-    liquid", Nat. Commun. 6 (2015). doi 10.1038/ncomms7268. Open access. **Not read.**
+    053301 (2017). doi 10.1103/PhysRevE.96.053301. Have, accepted manuscript.
+    [`fakhari2017-improved-locality.pdf`]
+32. T. Mitchell, C. Leonardi, A. Fakhari, "Development of a three-dimensional phase-field
+    lattice Boltzmann method for the study of immiscible fluids at high density ratios", Int. J.
+    Multiphase Flow 107, 1–15 (2018). doi 10.1016/j.ijmultiphaseflow.2018.05.004. Have,
+    accepted manuscript. [`mitchell2018-3d-phase-field.pdf`]
+33. G. Gruszczyński, T. Mitchell, C. Leonardi, Ł. Łaniewski-Wołłk, T. Barber, "A cascaded
+    phase-field lattice Boltzmann model for the simulation of incompressible, immiscible fluids
+    with high density contrast", Comput. Math. Appl. 79(4), 1049–1071 (2020).
+    doi 10.1016/j.camwa.2019.08.018. Paywalled. Have.
+    [`gruszczynski2020-cascaded-phase-field.pdf`]
+34. A. Fakhari, M. Geier, D. Bolster, "A simple phase-field model for interface tracking in
+    three dimensions", Comput. Math. Appl. 78, 1154–1165 (2019).
+    doi 10.1016/j.camwa.2016.08.021. Have. [`fakhari2019-3d-interface-tracking.pdf`]
+35. T. Mitchell, M. Holzer, C. Schwarzmeier, M. Bauer, U. Rüde, C. Leonardi, "Stability
+    assessment of the phase-field lattice Boltzmann model and its application to Taylor bubbles
+    in annular piping geometries", Phys. Fluids 33, 083325 (2021). doi 10.1063/5.0061694. Have.
+    [`mitchell2021-stability.pdf`]
+36. M. K. Tripathi, K. C. Sahu, R. Govindarajan, "Dynamics of an initially spherical bubble
+    rising in quiescent liquid", Nat. Commun. 6, 6268 (2015). doi 10.1038/ncomms7268. Open
+    access. Have, without its supplementary information. [`tripathi2015-bubble-regimes.pdf`]
 
 Book for the bubble regimes: Clift, Grace & Weber, *Bubbles, Drops, and Particles* (1978;
 Dover reprint 2005).

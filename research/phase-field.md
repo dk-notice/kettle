@@ -5,62 +5,106 @@ phase-field model of two fluids that do not mix. Gathered 2026-12-18, before any
 
 How each source was read is marked: **read** (the paper's own text), **summary** (the full text
 through a fetch tool's summarizer: check a number against the paper before relying on it),
-**abstract** (abstract or search result only). Three papers the design names could not be
-opened and are marked "not read" in the list in [README.md](README.md): Fakhari et al. 2017,
-Mitchell et al. 2018 and Gruszczyński et al. 2020. The formulation below comes from open papers
-by the same groups, which restate it with equation numbers.
+**abstract** (abstract or search result only). The six papers the model rests on are in
+`papers/` and were read in full: Fakhari et al. 2017, Mitchell et al. 2018, Fakhari et al. 2019,
+Gruszczyński et al. 2020, Mitchell et al. 2021 and Tripathi et al. 2015. Full citations are in
+[README.md](README.md).
 
-Short names: Holzer21 = Holzer et al. 2021; Holzer24 = Holzer et al. 2024; AFMC18 = Mitchell et
-al.'s 2018 conference paper; Begm20 = Begmohammadi et al. 2020; Schw23 = Schwarzmeier et al.
-2023; Haj21 = Hajabdollahi et al. 2021; Li25 = arXiv 2511.11360.
+Short names: Fak17, Mit18, Fak19, Grus20, Mit21, Trip15 for those six; Holzer21 = Holzer et al.
+2021; Begm20 = Begmohammadi et al. 2020; Schw23 = Schwarzmeier et al. 2023; Haj21 =
+Hajabdollahi et al. 2021; Li25 = arXiv 2511.11360.
 
 ## The model
 
-φ is 1 in the liquid, 0 in the gas, with a boundary W cells wide; M is the mobility, which sets
-how fast the boundary is pulled back to its profile.
+φ is 1 in the liquid, 0 in the gas, with a boundary W cells wide (ξ or γ in the papers); M is
+the mobility, which sets how fast the boundary is pulled back to its profile. Fak17 is 2D
+(D2Q9); Mit18 is the same scheme in 3D.
 
-- **Phase field** (Holzer21 Eq. 1, read): ∂φ/∂t + ∇·(φu) = ∇·M[∇φ − n(1 − 4(φ − ½)²)/W], with
-  n = ∇φ/|∇φ|. At rest the profile is a tanh of width W (Eq. 3).
-- **Its lattice** (AFMC18 Eqs. 6–8, read): h_i relaxes at 1/(τ_φ + ½), τ_φ = M/c_s², towards
-  φ w_i [1 + c_i·u/c_s² + …] − ½F_i, with the sharpening source F_i = w_i c_i·n (1 − 4(φ − ½)²)/W;
-  φ = Σ h_i after streaming. Liang et al. 2018 add a ∂(φu)/∂t term to the source; Begm20
-  (read) found results "virtually identical" without it.
-- **Density and viscosity** (Holzer21 Eqs. 8, 19–21, read): ρ linear in φ; the relaxation time
-  τ linear in φ, reported as the most stable choice.
-- **Flow lattice, velocity-based** (Holzer21 Eqs. 12, 15, 22; Holzer24 Eq. 18; read): g_i carries
-  the normalized pressure p* = p/(ρ c_s²) and the velocity, with equilibrium
-  w_i [p* + c_i·u/c_s² + (c_i·u)²/2c_s⁴ − u·u/2c_s²]; p* = Σ g_i, u = Σ g_i c_i + F/(2ρ).
-- **Forces** (Holzer21 Eqs. 13, 16–18; Holzer24 Eqs. 7, 20, 21; read): surface tension μ_φ∇φ
-  with μ_φ = 4β φ(φ − 1)(φ − ½) − κ∇²φ, β = 12σ/W, κ = 3σW/2; a pressure term
-  −p* c_s² (ρ_H − ρ_L)∇φ; a viscous term ν(ρ_H − ρ_L)[∇u + (∇u)ᵀ]·∇φ; gravity ρg.
+- **Phase field** (Fak17 Eq. 3): ∂φ/∂t + ∇·(φu) = ∇·M[∇φ − n(1 − 4(φ − ½)²)/W], with
+  n = ∇φ/|∇φ|. At rest the profile is a tanh of width W.
+- **Its lattice** (Fak17 Eqs. 6–12): h_i(x + c_i, t + 1) = h_i − (h_i − h̄eq_i)/(τ_φ + ½) + F_i,
+  with F_i = w_i c_i·n (1 − 4(φ − ½)²)/W, h̄eq_i = φΓ_i − ½F_i,
+  Γ_i = w_i[1 + c_i·u/c_s² + (c_i·u)²/2c_s⁴ − u·u/2c_s²] (second order in u), M = τ_φ c_s²,
+  φ = Σ h_i. Fak19 writes the same thing with the source inside the equilibrium (Eq. 5).
+- **Density** linear in φ (Fak17 Eq. 13).
+- **Viscosity:** interpolating the dynamic viscosity, then τ = μ/(ρc_s²), is the most accurate
+  but went unstable at low viscosity; τ linear in φ is the stable choice (Fak17 Eqs. 23–25),
+  and gave spurious currents two orders of magnitude smaller (Grus20, Sec. 3.2).
+- **Flow lattice, velocity-based** (Fak17 Eqs. 14–17, 32): g_i carries the normalized pressure
+  p* = p/(ρc_s²) and the velocity: geq_i = p* w_i + (Γ_i − w_i); the collision relaxes towards
+  geq_i − ½F_i and adds F_i = w_i c_i·F/(ρc_s²) (first order, with the 1/ρ); p* = Σ g_i, then
+  u = Σ g_i c_i + F/(2ρ).
+- **Forces** (Fak17 Eqs. 4, 5, 18–20, 33): surface tension μ_φ∇φ with
+  μ_φ = 4β φ(φ − 1)(φ − ½) − κ∇²φ, β = 12σ/W, κ = 3σW/2; a pressure term −p* c_s² ∇ρ; a viscous
+  term ν[∇u + (∇u)ᵀ]·∇ρ; a body force, ρg in their tests; ∇ρ = (ρ_H − ρ_L)∇φ.
+- **The viscous term is local** (Fak17 Eqs. 30–31; Mit18 Eqs. 23–24): the stress comes from the
+  second moment of the cell's own non-equilibrium, Σ c_a c_b (g − geq), times
+  −ν/((τ + ½)c_s²) for a single relaxation time, or through M⁻¹SM for several. It uses the plain
+  geq. It depends on u, which depends on the force: no iteration was found necessary
+  (Grus20, Sec. 2.4).
 - **What is not local:** only φ. ∇φ and ∇²φ are isotropic differences over the lattice's own
-  neighbours and weights (Holzer21 Eqs. 23–24). The viscous term's velocity gradients come from
-  the cell's own non-equilibrium second moments (AFMC18 Eq. 13): the "improved locality" of
-  Fakhari et al. 2017. Getting ∇φ from the phase lattice's moments instead loses accuracy
-  (Holzer21, Sec. 2).
-- **Walls:** bounce-back on both lattices; at 90° φ is mirrored into the wall. A prescribed
-  angle sets φ's normal derivative (arXiv 2607.25444, summary). Walls with an angle other than
-  90° give a "small but systematic" drift of total φ (same paper).
-- **Pitfalls:** φ in [−½, ½] is unstable at high density ratio, use [0, 1] (Begm20, read).
-  Relaxing the phase lattice's second moments straight to equilibrium gave unphysical results
-  (Schw23, summary).
+  neighbours and weights (Fak17 Eqs. 34–35). Getting the normal from the phase lattice's
+  moments instead is up to ten times less accurate and gives grid-scale wiggles (Fak19,
+  Table 1).
+- **Walls:** bounce-back on both lattices. A contact angle θ sets φ in a ghost layer inside the
+  wall from the tangential gradient: φ_ghost = φ_fluid + ½·|∇_t φ|·tan(π/2 − θ) (Fak19 Eq. 24,
+  whose printed index has a typo); at 90° φ is mirrored. Walls with another angle give a "small
+  but systematic" drift of total φ (arXiv 2607.25444, summary).
+- **Pitfalls:** φ in [−½, ½] can go unstable at high density ratio, use [0, 1] (Fak17). Clipping
+  φ breaks mass conservation and gained nothing (Mit21). A checkerboard appeared in the
+  velocity of a perfectly symmetric test at ρ ratio 100 after about 10⁵ steps, blamed on the
+  central differences (Grus20, Fig. 7).
+
+## Collision operators
+
+- **Weighted MRT is the one that holds** (Mit18 Eq. 17; Mit21, Sec. IV): the flow's shear
+  moments relax at 1/(τ + ½), the phase lattice's first moments at 1/(τ_φ + ½), every other
+  moment at 1, in a basis orthogonal under the lattice weights. In Mit21's Rayleigh-Taylor
+  tests (ρ ratio 1000, Re 3,000 and up) raw and plainly orthogonal moments were unstable, and
+  single-relaxation-style rates were worse in most cases. Our reading, not from a paper:
+  with every other rate at 1 this is the projection of the non-equilibrium onto the traceless
+  second-order Hermite polynomials, a regularized collision, and needs no matrix.
+- **Cascaded:** Grus20 give the central-moment equilibria and forcing of this very model in 2D
+  (Eqs. 21–24: the flow's are those of a unit Maxwellian at u plus (p* − 1) times a rest
+  Maxwellian's; only the phase lattice's first moments relax at the mobility's rate). It costs
+  2% more than a single relaxation time on a GPU, and keeps Galilean invariance at u = 0.1
+  where MRT drifts. But in Mit21's tests cascaded on both lattices was unstable and on the
+  phase lattice alone inaccurate (Sec. IV), "an unresolved question"; theirs was generated by
+  lbmpy, not Grus20's derivation. In 2D at ρ ratio 900 a cascaded pressure-based model reached
+  a viscosity over 55 times lower than a single relaxation time (Haj21, Fig. 13).
 
 ## Published settings
 
-- **Lattices:** D3Q27 flow with D3Q15 phase (Holzer21's benchmarks, AFMC18); D3Q19 with D3Q19
-  (Holzer21's rising bubble, Sec. 6.1, read); D3Q27 with D3Q7 (Li25, summary). No paper found
-  uses D3Q19 with D3Q7. Fakhari, Geier & Bolster 2019 compare D3Q7 with D3Q15 for the phase
-  lattice and find D3Q15 more accurate (abstract; not read).
-- **W and M** by density ratio (Begm20 Table II, read): ratio 10–100, W = 4, M = 0.02–0.03;
-  100–1000, W = 5, M = 0.03–0.05. Schw23 (read): M below 0.02 was unstable, M of 0.05–0.15
-  broke bubbles up unphysically.
-- **Collision:** a weighted MRT in most; ρ ratio 1000, viscosity ratio 100, τ = 0.53 (Holzer21).
-  A cascaded version in 2D reached a viscosity over 55 times lower than single-relaxation-time
-  at ρ ratio 900, for about 20% more work (Haj21, Fig. 13, read); only the second-order rates
-  carry the viscosity. Gruszczyński et al. 2020 is the cascaded version of this very model
-  (abstract).
+- **Lattices:** D3Q27 flow with D3Q15 phase (Mit18); D3Q19 with D3Q19 (Holzer21's rising bubble,
+  Sec. 6.1). Mit21 (Tables II–III): with periodic sides at Re 3,000 a D3Q19 flow lattice was
+  unstable; in a walled tube the same lattice for both steps was stable to Re 10,000 with
+  D3Q19 and to 3,000 with D3Q15; nothing was stable at 30,000 in the tube. They recommend
+  D3Q27 for both. A D3Q15 phase lattice undershoots φ about ten times more than D3Q27.
+- **A D3Q7 phase lattice** (Fak19, Sec. 3.5, Table 1) has its own constants: weights 2/8 and
+  1/8, c_s² = 1/4, τ_φ = 4M, an equilibrium linear in u. Advecting a sphere 76–102 cells across
+  at u = 0.01, W = 3, it was 2–3% less accurate than D3Q15 in three tests and 25% in shear,
+  and twice as fast. Its diffusion depends on velocity. It was not tested coupled to a flow,
+  above u = 0.01, or on small spheres. No paper found pairs it with a D3Q19 flow lattice;
+  Li25 pairs it with D3Q27 (summary).
+- **W and M:** by density ratio (Begm20 Table II, read): ratio 10–100, W = 4, M = 0.02–0.03;
+  100–1000, W = 5, M = 0.03–0.05. Schw23 (read): M below 0.02 unstable, 0.05–0.15 broke a
+  32-cell bubble up unphysically. Mit21 (Figs. 10–11): with W of 5–11, M from 0.02 to 0.10
+  changed a Taylor bubble's speed by under 1%; M below 0.05 was unstable at some resolutions,
+  without a pattern.
+- **Gravity and speed:** the published runs are at g of 7×10⁻⁸ to 1×10⁻⁵ and √(gL) up to 0.051
+  (derived from Mit18's and Mit21's dimensionless groups). K1's 1–5×10⁻⁴ is outside them.
+- **Lowest viscosity:** 5.7×10⁻⁵ in the liquid with D3Q27 (Mit21's Taylor bubble, derived),
+  7×10⁻⁴ with D3Q19 in a walled tube.
+- **What instability looks like** (Mit21, Sec. IV): φ overshoots 1 and undershoots 0, the two
+  lattices feed it back to each other, and it spreads. It grows with Reynolds number and
+  density ratio. Smagorinsky made no difference there. Watching max(φ) − 1 and min(φ) is the
+  early warning.
 
 ## Small bubbles and volume
+
+None of the six core papers measures mass loss or a small bubble: the smallest object in them
+is a drop 20 cells across at W = 3, judged marginal at high shear (Mit18, Sec. 4.1), and a
+19-cell liquid bridge at W = 7.5 collapsed (Mit21, Sec. V C).
 
 - **This model keeps small bubbles where Cahn-Hilliard loses them.** Cahn-Hilliard shrinks every
   drop and dissolves those under a critical radius that grows with the box (Yue, Zhou & Feng
@@ -76,8 +120,7 @@ how fast the boundary is pulled back to its profile.
   (W = 3, not 6) kept volume better.
 - **Boundedness** (Mirjalili, Ivey & Mani 2020, Eq. 17, read; a finite-difference result, in
   this document's symbols by our conversion): φ stays in [0, 1] if M ≥ u_max at W = 4, or
-  M ≥ 1.5 u_max at W = 3. With M held to 0.02–0.05 for stability, that asks for flow under about
-  0.03–0.05 cells a step.
+  M ≥ 1.5 u_max at W = 3.
 - **Fixes on offer, none needed until measured:** a curvature-dependent counter-diffusion term
   kept mean volume within 1% over 10⁶ steps (arXiv 2602.03065, summary); global corrections move
   volume from small bubbles to large ones (same paper).
@@ -103,19 +146,30 @@ how fast the boundary is pulled back to its profile.
 
 ## What makes a bubble lively
 
-- Regimes (Sharaf et al. 2017, read, restating Tripathi et al. 2015; radius-based
-  Ga = √(gR³)/ν, Eo = ρgR²/σ): straight rise at low Ga; zigzag or spiral above Ga of roughly
-  17–40 with Eo under about 15–20 (read off their Fig. 4 by eye); breakup beyond.
-- **Worked for K1** (ours): a 10-cell bubble at g = 3×10⁻⁴ has Ga = 19 at viscosity 0.01, on the
-  edge of straight rise: it should not wobble at any surface tension. Wobbling needs viscosity
-  0.005 or less at 10 cells, or a 20-cell bubble at 0.01 (Ga = 55). At viscosity 0.003, σ of
-  1–4×10⁻³ puts it in the wobbling region, rising at about 0.03–0.04 cells a step.
+Trip15 (read, figures included): volume-of-fluid runs of one bubble released at rest in still
+liquid, ρ ratio 1000, about 34 cells a radius. Radius-based Ga = √(gR)·R/ν, Eo = ρgR²/σ,
+Mo = Eo³/Ga⁴; times in √(R/g). In its Fig. 1 the numerals II and III printed on the map are
+swapped against the caption and text, which are followed here.
+
+- **Regimes** (boundaries read off Fig. 1 by eye, ±10% in Ga): I, a steady ellipsoid on a
+  straight path, below Ga of 37 (Eo 0.1) to 26 (Eo 9); II, a skirted cap on a straight path,
+  at higher Eo and Mo above 10⁻³; III, zigzag or spiral, changing shape, in one piece: Ga
+  above that line, Mo below 10⁻³ and Eo under about 13 (under about 1 beyond Ga 180); IV,
+  satellites pinched from the rim; V, a toroid that breaks up.
+- **The wobble starts late:** zigzag after t = 14, vortex shedding after 20 (Ga 100, Eo 0.5):
+  about 25 radii of rise at the regime's 1.8–2 √(gR). Breakup (IV, V) comes by t ≈ 5.
+- **Worked for K1** (ours), at g = 3×10⁻⁴: bubbles of 8, 10 and 12 cells at viscosity 0.01 have
+  Ga of 14, 19 and 26, all in regime I: no wobble at any surface tension. At 0.005, 10 to 20
+  cells are in III for σ above 6×10⁻⁴ (2×10⁻³ at 16–20 cells); at 0.003, 8 to 16 cells are.
+  They would rise at 0.06–0.10 cells a step, and in a 60-cell pool (6 to 15 radii) surface
+  before the zigzag begins: what can show is flattening, a first speed ripple, and breakup.
+  The paper's bubble is alone in still liquid in an unbounded domain; a pool stirred by earlier
+  bubbles is not covered.
 - **Low viscosity:** published two-phase runs reach ν = 10⁻³ and below with regularized,
-  cumulant or filtered collisions (arXiv 2603.17481, summary; Hosseini et al. 2021, read). A
-  Smagorinsky eddy viscosity from the non-equilibrium stress (Hou et al. 1994, summary) has been
-  used with this model at ρ ratio 1000 (PRE 104, 045305, abstract).
+  cumulant or filtered collisions (arXiv 2603.17481, summary; Hosseini et al. 2021, read).
 - **Merging and bursting:** bubbles merge as soon as their boundaries overlap, a named defect
-  (arXiv 2603.17481, summary); thin films rupture numerically (Schw23, Fig. 9, read). No
-  phase-field lattice Boltzmann run of a bubble bursting at a free surface was found.
+  (arXiv 2603.17481, summary); thin films rupture numerically (Schw23, Fig. 9, read); satellite
+  bubbles shed into a Taylor bubble's wake in every case (Mit21). No phase-field lattice
+  Boltzmann run of a bubble bursting at a free surface was found.
 - **Pressure:** no paper read gives a limit on ρgH. K1's is 0.018–0.03 against c_s² = 1/3; the
   published runs found are at 10⁻⁴ to 0.043.
