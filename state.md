@@ -68,8 +68,6 @@ Keeping it short without losing anything:
   Every push to `main` republishes it within minutes, so `main` is what visitors see. Tried by
   the owner on an iPhone 18 Pro (Safari, not a target): the app runs; the benchmark page stalls
   (`docs/bugs.md`).
-- The RTX 4090 machine now runs Linux (CachyOS), where it was measured; the decisions below
-  still say Windows. Whether Linux replaces Windows as the 4090's platform is the owner's call.
 - Research done before step 0 is in `research/`; 16 of 17 papers are in `research/papers/`
   (local only). Missing: Yang et al. 2020, for step 5c (Qin et al. 2021 and Wang, Huang & Lu
   2013 are enough to build from).
@@ -105,8 +103,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
-- Browsers: Chrome only, on macOS and on Windows (RTX 4090, checked by hand). Safari is not a
-  target: its WebGPU has had several bugs in the owner's earlier projects (owner, 2026-12-16).
+- Browsers: Chrome only, on macOS and on Linux (RTX 4090). Safari is not a target: its WebGPU
+  has had several bugs in the owner's earlier projects (owner, 2026-12-16). Linux replaces
+  Windows as the 4090's platform (owner, 2026-12-17).
 - MIT licence, public repository (owner, 2026-12-16).
 
 ### Rules a step in any area can break
@@ -212,4 +211,6 @@ Changes to how we work that aren't specific to this project, to copy back into
   `kettle-page` (`.claude/launch.json`) starts the local server and opens the app page. While
   the pane is hidden its frames are throttled: speeds read there mean nothing.
 - macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
+- CachyOS Linux on an RTX 4090 (24 GB), NVIDIA driver 620, Chrome 159; Deno's WebGPU sees the
+  GPU headless there too, and `scripts/test.sh` passes. `gh` is signed in as dk-notice.
 - `pdftotext` (poppler) to read the papers in `research/papers/`.

@@ -66,7 +66,7 @@ minutes. The traps it guards against are in its header.
   between Chrome and Deno, so a new kernel is also compared with its CPU copy once in the browser,
   by importing the modules in the page's console. The renderer has no CPU copy: its debug views
   (normals, depth) are looked at in the browser.
-- **By the owner, by hand:** Chrome on the Windows RTX 4090 machine (the benchmark page and the
+- **By the owner, by hand:** Chrome on the Linux RTX 4090 machine (the benchmark page and the
   app). Safari is not a target (`state.md`, decisions).
 
 ## Reading by kind of step

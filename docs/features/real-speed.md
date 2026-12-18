@@ -84,8 +84,6 @@ The conversions are in `src/physics/lattice_units.js`.
   and the Peng-Robinson force (step 3a) each ran at the speed of what they replaced.
 - Lattice viscosity 0.1 is the papers' value; the lowest stable value is measured in step 6, and
   lowering it brings the viscosity down in proportion.
-- The RTX 4090 was measured under Linux, not Windows, where Chrome's WebGPU runs on a different
-  graphics layer (Vulkan, not Direct3D 12); Windows numbers may differ.
 
 ## Decisions
 

@@ -65,8 +65,7 @@ page turns them into the real-speed table ([real-speed.md](real-speed.md)).
 - Fluid at rest feels no force, but the force rows still do all the force pass's reads and writes.
 - On the RTX 4090 under Linux (2026-12-17), Chrome and Deno agreed within a few percent from
   64³ up. Grids that fit in its 72 MB on-chip cache run far faster than memory bandwidth allows:
-  the finite-difference temperature update at 128³ (50 MB) shows over 100,000 MLUPS. Not yet
-  timed on Windows.
+  the finite-difference temperature update at 128³ (50 MB) shows over 100,000 MLUPS.
 
 ## Decisions
 

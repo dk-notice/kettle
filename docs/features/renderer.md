@@ -105,8 +105,7 @@ the list. From code, the commands in `src/commands/view.js`: `createView`, `orbi
 - There is no CPU copy of the shader. It is checked against exact geometry (a sphere) and against
   the simulated field instead.
 - Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max, and by
-  the owner in Chrome on the RTX 4090 under Linux (2026-12-17: no errors). Not yet checked in
-  Chrome on Windows.
+  the owner in Chrome on the RTX 4090 under Linux (2026-12-17: no errors).
 
 ## Decisions
 
