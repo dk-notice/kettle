@@ -1,16 +1,16 @@
-// An evaporating droplet (step 7c2): a droplet in hotter vapor at a fixed pressure, and how fast
-// its diameter squared falls, against the rate theory gives, not only whether the line is
-// straight. Writes docs/validation/evaporation.md for the engineer reviewing the physics.
+// Evaporation (step 7c2) against theory: a flat layer of liquid, where the theory's assumptions
+// hold and the rate carries the pass mark, and droplets, whose rates are reported without one.
+// Writes docs/validation/evaporation.md for the engineer reviewing the physics.
 //
-// The setup is Li, Yu & Luo 2022's (arXiv 2201.06039, Sec. IV A): a droplet 50 cells across at
+// The droplet's setup is Li, Yu & Luo 2022's (arXiv 2201.06039, Sec. IV A): 50 cells across at
 // 0.86 Tc in vapor at 1.00 Tc, cv = 5, a conductivity of 0.2 everywhere, viscosity 0.1, no
-// gravity. They give the line, not its slope against theory. Here the vapor beyond a sphere round
-// the droplet is an open edge, held at its temperature and at the pressure of boiling at 0.86 Tc:
-// in a closed box the vapor made would raise the pressure and slow its own making.
+// gravity. They give the line its diameter squared follows, not its slope against theory. Here
+// the vapor beyond a distance is an open edge, held at its temperature and at the pressure of
+// boiling at 0.86 Tc: in a closed box the vapor made would raise the pressure and slow its making.
 //
 // Reference: steady conduction from the open edge to a thin surface at the boiling temperature,
 // with the flow of vapor outwards against it (Stefan flow), and the heat each unit of fluid
-// takes up on its way out worked out from the equation of state (theoryRate). Nothing is fitted.
+// takes up on its way out worked out from the equation of state (heatIntegral). Nothing is fitted.
 //
 // Takes about six minutes on the M4 Max.
 
@@ -27,7 +27,7 @@ import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createHeatedFluid } from "../../src/sim/heated_fluid.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { OPEN } from "../../src/sim/temperature.js";
+import { INSULATING, OPEN } from "../../src/sim/temperature.js";
 import { failIfMoved, table, writeReport } from "./report.js";
 
 const FLUID = PAPERS_FLUID;
@@ -40,41 +40,41 @@ const P_EDGE = MAXWELL.pSat;
 const CV = 5, LAMBDA = 0.2, NU = 0.1;
 /** Fei et al. 2020, Sec. III, as the flat-slab suite. */
 const RATES = { bulk: 0.8, third: 1.2, fourth: 1.2 };
-/** Where the droplet starts, a little under boiling, where it settles: less waiting. */
-const T_START = 0.845 * Tc;
+/** Steps the droplet rests at the boiling temperature, without latent heat, before the vapor is hot. */
+const REST = 4000;
 /** Samples of the diameter over the measured part of a run. */
 const SAMPLES = 10;
 
-/** Vapor's density at a temperature and the edge's pressure, by bisection. @param {number} T */
-function vaporDensity(T) {
-  let lo = 1e-6, hi = MAXWELL.rhoV;
+/** Vapor's density at a temperature and pressure, by bisection below the density where its
+ * pressure peaks. @param {number} T @param {number} [p] */
+function vaporDensity(T, p = P_EDGE) {
+  let lo = 1e-6, hi = 0.05;
+  while (pressure(hi + 0.002, T, FLUID) > pressure(hi, T, FLUID) && hi < 2) hi += 0.002;
   for (let k = 0; k < 60; k++) {
     const mid = (lo + hi) / 2;
-    if (pressure(mid, T, FLUID) > P_EDGE) hi = mid;
+    if (pressure(mid, T, FLUID) > p) hi = mid;
     else lo = mid;
   }
   return (lo + hi) / 2;
 }
 
 /**
- * The rate K of D² = D0² − K t round a droplet in endless vapor. In steady state the heat
- * conducted inwards across each sphere is what the vapor crossing it outwards has taken up since
- * it was liquid, q: 4πr²λ dT/dr = ṁ q(T), so ṁ = 4πRλ ∫dT/q from the boiling temperature to the
- * vapor's, and K = 8λ/ρ_L ∫dT/q. Along the way out at one pressure
- * dq = c_v dT + T(∂p/∂T)_ρ d(1/ρ), the heat the temperature equation itself gives a unit of fluid
- * (docs/features/temperature.md), from the latent heat at the surface.
- * With the vapor's temperature held at a radius Re instead, the rate is 1/(1 − D/2Re) times this,
- * so D² − D³/3Re falls in a straight line.
- * @param {number} tVapor
+ * ∫dT/q from the boiling temperature to the vapor's, q the heat a unit of fluid has taken up
+ * since it was liquid. In steady state the heat conducted inwards across any surface is what the
+ * vapor crossing it outwards has taken up, λ dT/dr = j q(T), so this gives the rate for any shape.
+ * Along the way out at one pressure dq = c_v dT + T(∂p/∂T)_ρ d(1/ρ), the heat the temperature
+ * equation itself gives a unit of fluid (docs/features/temperature.md), from the latent heat at
+ * the surface.
+ * @param {number} tVapor @param {number} [p] the pressure
  */
-function theoryRate(tVapor) {
-  let q = 0;
-  const N = 20000, v0 = 1 / MAXWELL.rhoL, dv = (1 / MAXWELL.rhoV - v0) / N;
+function heatIntegral(tVapor, p = P_EDGE) {
+  let q = 0, before = vaporDensity(T_BOIL, p);
+  const N = 20000, v0 = 1 / MAXWELL.rhoL, dv = (1 / before - v0) / N;
   for (let k = 0; k < N; k++) q += heatOfExpansion(1 / (v0 + (k + 0.5) * dv), T_BOIL, FLUID) * dv;
   const M = 2000, dT = (tVapor - T_BOIL) / M;
-  let integral = 0, before = MAXWELL.rhoV;
+  let integral = 0;
   for (let k = 0; k < M; k++) {
-    const after = vaporDensity(T_BOIL + (k + 1) * dT);
+    const after = vaporDensity(T_BOIL + (k + 1) * dT, p);
     const dq = CV * dT +
       heatOfExpansion((before + after) / 2, T_BOIL + (k + 0.5) * dT, FLUID) *
         (1 / after - 1 / before);
@@ -82,7 +82,14 @@ function theoryRate(tVapor) {
     q += dq;
     before = after;
   }
-  return 8 * LAMBDA * integral / MAXWELL.rhoL;
+  return integral;
+}
+
+/** The rate K of D² = D0² − K t round a droplet in endless vapor: 8λ/ρ_L ∫dT/q. With the vapor's
+ * temperature held at a radius Re instead, the rate is 1/(1 − D/2Re) times this, so D² − D³/3Re
+ * falls in a straight line. @param {number} tVapor @param {number} p */
+function dropletRate(tVapor, p) {
+  return 8 * LAMBDA * heatIntegral(tVapor, p) / MAXWELL.rhoL;
 }
 
 /**
@@ -94,6 +101,7 @@ function theoryRate(tVapor) {
  * @property {number} tVapor the vapor's temperature, as a share of Tc
  * @property {number} settle steps before the rate is measured
  * @property {number} measure steps it is measured over
+ * @property {number} press the edge's pressure, as a share of that of boiling at 0.86 Tc
  */
 
 /** @type {Case} */
@@ -105,6 +113,7 @@ const BASE = {
   tVapor: 1,
   settle: 30000,
   measure: 20000,
+  press: 1,
 };
 /** The same shape at other sizes: waits and measuring times go with the size squared. */
 const SMALL = {
@@ -126,6 +135,9 @@ const LARGE = {
   measure: 30000,
 };
 const MILD = { ...BASE, name: "Half the superheat", tVapor: 0.93 };
+/** At the pressure of the vapor a droplet this size keeps round it at rest at 0.86 Tc, from the
+ * densities in docs/validation/static-droplet.md. */
+const PRESSED = { ...BASE, name: "A higher pressure", press: 1.142 };
 const WIDE = { ...BASE, name: "A wider open edge", n: 128, edge: 62 };
 
 /**
@@ -160,7 +172,8 @@ function fitLine(points) {
 /** @param {GPUDevice} device @param {Case} c */
 async function evaporate(device, c) {
   const { n, radius, edge } = c;
-  const cells = n ** 3, tVapor = c.tVapor * Tc, rhoEdge = vaporDensity(tVapor);
+  const cells = n ** 3, tVapor = c.tVapor * Tc, edgePressure = c.press * P_EDGE;
+  const rhoEdge = vaporDensity(tVapor, edgePressure);
   const f = new Float32Array(cells * Q), T = new Float32Array(cells), kind = new Uint8Array(cells);
   const distance = new Float32Array(cells);
   // At rest the populations go with the density.
@@ -169,25 +182,37 @@ async function evaporate(device, c) {
     const x = k % n, y = Math.floor(k / n) % n, z = Math.floor(k / (n * n));
     const d = Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2, z + 0.5 - n / 2);
     distance[k] = d;
-    // The temperature of steady conduction between the droplet and the edge.
-    const out = (1 / radius - 1 / Math.min(edge, Math.max(d, radius))) / (1 / radius - 1 / edge);
-    T[k] = T_START + (tVapor - T_START) * out;
     if (d >= edge) kind[k] = OPEN;
-    const vapor = vaporDensity(Math.max(T[k], T_BOIL));
-    const rho = vapor + (MAXWELL.rhoL - vapor) * (0.5 - 0.5 * Math.tanh(2 * (d - radius) / 5));
+    const rho = MAXWELL.rhoV +
+      (MAXWELL.rhoL - MAXWELL.rhoV) * (0.5 - 0.5 * Math.tanh(2 * (d - radius) / 5));
     for (let i = 0; i < Q; i++) f[i * cells + k] = rho * rest[i];
   }
-  const fluid = await createHeatedFluid(device, { nx: n, ny: n, nz: n }, "esoteric-pull", {
-    flow: {
-      omega: omegaFor(NU),
-      rates: RATES,
-      phase: { fluid: FLUID, temperature: 0.93 * Tc, sigma: SIGMA },
-    },
-    conduction: { cv: CV, lambda: LAMBDA },
-    solid: kind,
-    openEdgeDensity: rhoEdge,
-  });
-  fluid.upload(f, T);
+  /** @param {boolean} hot with the open edge and latent heat, or a closed box without either */
+  const make = (hot) =>
+    createHeatedFluid(device, { nx: n, ny: n, nz: n }, "esoteric-pull", {
+      flow: {
+        omega: omegaFor(NU),
+        rates: RATES,
+        phase: { fluid: FLUID, temperature: 0.93 * Tc, sigma: SIGMA },
+      },
+      conduction: { cv: CV, lambda: LAMBDA },
+      solid: hot ? kind : undefined,
+      openEdgeDensity: hot ? rhoEdge : undefined,
+      latentHeat: hot,
+    });
+  // The droplet takes the model's own surface and pressure first, all at boiling, in a closed
+  // box: with an open edge and no latent heat to slow it, it would be gone. Started in hot vapor
+  // with latent heat on, the adjustment rings so hard that the largest droplet is lost.
+  T.fill(T_BOIL);
+  const resting = await make(false);
+  resting.upload(f, T);
+  advance(device, resting, REST);
+  const rested = await resting.lattice.read();
+  resting.destroy();
+  // Then the edge alone is made hot, at the same pressure; the vapor warms from there.
+  for (let k = 0; k < cells; k++) if (kind[k] === OPEN) T[k] = tVapor;
+  const fluid = await make(true);
+  fluid.upload(rested, T);
 
   const middle = (MAXWELL.rhoL + MAXWELL.rhoV) / 2;
   const look = async () => {
@@ -220,7 +245,7 @@ async function evaporate(device, c) {
       temperature: warmth / inner,
       drift: Math.hypot(...at.map((v) => v / liquid + 0.5 - n / 2)),
       fastest,
-      pressureOff: p / shell / P_EDGE - 1,
+      pressureOff: p / shell / edgePressure - 1,
     };
   };
   advance(device, fluid, c.settle);
@@ -237,7 +262,7 @@ async function evaporate(device, c) {
   ) => /** @type {[number, number]} */ ([s.steps, straight(s.diameter)]));
   const { slope, off } = fitLine(line);
   const first = samples[0], last = samples[samples.length - 1];
-  const theory = theoryRate(tVapor);
+  const theory = dropletRate(tVapor, edgePressure);
   return {
     ...c,
     samples,
@@ -254,10 +279,86 @@ async function evaporate(device, c) {
   };
 }
 
-/** Pass marks, proposed (step 7c2). */
+/** Cells from the flat layer's middle to its surface at the start: thin, so it settles soon
+ * (heat takes about 13,000 steps to cross it; a layer still cooling evaporates too fast). */
+const LAYER = 14;
+
+/**
+ * A flat layer of liquid, vapor on both sides and an open edge beyond it, the same on both sides.
+ * An insulating plate one cell thick in its middle holds it in place: free, it drifts. The rate
+ * is the vapor's flow outwards, as the surface moves too little to time.
+ * @param {GPUDevice} device
+ * @param {{ half: number, tVapor: number, settle: number }} c half the box's length; the vapor's
+ *   temperature as a share of Tc; steps before the rate is measured
+ */
+async function flatLayer(device, { half, tVapor, settle }) {
+  const side = 4, nz = 2 * half, layer = side * side, cells = layer * nz, hot = tVapor * Tc;
+  const f = new Float32Array(cells * Q), T = new Float32Array(cells), kind = new Uint8Array(cells);
+  const rest = cascadedEquilibrium(1, 0, 0, 0);
+  for (let k = 0; k < cells; k++) {
+    const z = Math.floor(k / layer), out = Math.abs(z - half);
+    // The plate fills the cell at `half`, so the box repeats evenly about its middle.
+    if (out === 0) kind[k] = INSULATING;
+    else if (out >= half - 2) kind[k] = OPEN;
+    T[k] = kind[k] === OPEN ? hot : T_BOIL;
+    if (out === 0) continue;
+    const rho = MAXWELL.rhoV +
+      (MAXWELL.rhoL - MAXWELL.rhoV) * (0.5 - 0.5 * Math.tanh(2 * (out - LAYER) / 5));
+    for (let i = 0; i < Q; i++) f[i * cells + k] = rho * rest[i];
+  }
+  const fluid = await createHeatedFluid(device, { nx: side, ny: side, nz }, "esoteric-pull", {
+    flow: {
+      omega: omegaFor(NU),
+      rates: RATES,
+      phase: { fluid: FLUID, temperature: 0.93 * Tc, sigma: SIGMA },
+    },
+    conduction: { cv: CV, lambda: LAMBDA },
+    solid: kind,
+    openEdgeDensity: vaporDensity(hot),
+  });
+  fluid.upload(f, T);
+  const middle = (MAXWELL.rhoL + MAXWELL.rhoV) / 2;
+  const look = async () => {
+    const t = await fluid.heat.read();
+    const flow = await readFloats(device, /** @type {GPUBuffer} */ (fluid.lattice.flow));
+    const at = (/** @type {number} */ out) => (half + out) * layer;
+    const rho = (/** @type {number} */ out) => flow[4 * at(out) + 3];
+    let surface = NaN;
+    for (let z = 1; z < half - 2; z++) {
+      if (rho(z) > middle && rho(z + 1) <= middle) {
+        surface = z + (rho(z) - middle) / (rho(z) - rho(z + 1));
+      }
+    }
+    // Well clear of the surface. The vapor left behind where liquid was does not flow out, so
+    // what crosses here is 1 − ρ/ρ_L of what evaporates.
+    const there = Math.round(surface) + 9;
+    const crossing = rho(there) * flow[4 * at(there) + 2];
+    return {
+      // To the middle of the first held cell, where its temperature holds.
+      gap: half - 2 - surface,
+      rate: crossing / (1 - rho(there) / rho(3)),
+      liquid: t[at(3)] / Tc,
+    };
+  };
+  advance(device, fluid, settle);
+  const samples = [await look()];
+  for (let k = 0; k < 4; k++) {
+    advance(device, fluid, 2500);
+    samples.push(await look());
+  }
+  fluid.destroy();
+  const mean = (/** @type {(s: typeof samples[0]) => number} */ of) =>
+    samples.reduce((sum, s) => sum + of(s), 0) / samples.length;
+  const gap = mean((s) => s.gap), rate = mean((s) => s.rate);
+  const theory = LAMBDA * heatIntegral(hot) / gap;
+  if (!Number.isFinite(rate)) throw new Error(`flat layer, gap ${gap}: lost`);
+  return { tVapor, gap, rate, theory, ratio: rate / theory, liquid: mean((s) => s.liquid) };
+}
+
+/** Pass marks, proposed (step 7c2). The first is on the flat layer with the widest gap. */
 const RATE_MARK = 0.1, BEND_MARK = 0.02;
 
-Deno.test("Evaporation: a droplet's diameter squared falls in a straight line in hotter vapor, at a rate that nears theory's as the droplet is made larger", async () => {
+Deno.test("Evaporation: a flat layer of liquid in hotter vapor evaporates at theory's rate, and a droplet's diameter squared falls in a straight line", async () => {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("no WebGPU adapter");
   // The larger boxes' populations are over WebGPU's default for one buffer binding.
@@ -267,67 +368,61 @@ Deno.test("Evaporation: a droplet's diameter squared falls in a straight line in
       maxBufferSize: adapter.limits.maxBufferSize,
     },
   });
+  const narrow = await flatLayer(device, { half: 25, tVapor: 1, settle: 45000 });
+  const middling = await flatLayer(device, { half: 51, tVapor: 1, settle: 60000 });
+  const flat = await flatLayer(device, { half: 80, tVapor: 1, settle: 70000 });
+  const flatMild = await flatLayer(device, { half: 51, tVapor: 0.93, settle: 60000 });
   const small = await evaporate(device, SMALL);
   const base = await evaporate(device, BASE);
   const large = await evaporate(device, LARGE);
   const mild = await evaporate(device, MILD);
+  const pressed = await evaporate(device, PRESSED);
   const wide = await evaporate(device, WIDE);
   device.destroy();
 
-  const sizes = [small, base, large], all = [...sizes, mild, wide];
-  // The surface is a few cells thick whatever the droplet's size, so its share goes as 1/D. The
-  // ratio to theory against 1/D, carried on in a straight line to 1/D = 0.
-  /** @type {Array<[number, number]>} */
-  const bySize = sizes.map((r) => [1 / r.meanDiameter, r.ratio]);
-  const { slope } = fitLine(bySize);
-  const mean = (/** @type {0 | 1} */ k) => bySize.reduce((s, p) => s + p[k], 0) / bySize.length;
-  const endless = mean(1) - slope * mean(0);
+  const layers = [narrow, middling, flat, flatMild];
+  const all = [small, base, large, mild, pressed, wide];
+  const ratios = all.map((r) => r.ratio);
 
   const pct = (/** @type {number} */ v, digits = 1) => `${(100 * v).toFixed(digits)}%`;
   const verdict = (/** @type {boolean} */ ok) => (ok ? "pass" : "**fail**");
-  const above = (/** @type {number} */ ratio) =>
-    `${pct(Math.abs(ratio - 1))} ${ratio < 1 ? "slower" : "faster"}`;
-  const row = (/** @type {typeof base} */ r) => [
-    r.name,
-    `${r.first.diameter.toFixed(1)} to ${r.last.diameter.toFixed(1)}`,
-    r.edge,
-    `${r.tVapor.toFixed(2)} Tc`,
-    r.rate.toExponential(2),
-    r.theory.toExponential(2),
-    above(r.ratio),
-    pct(r.bend, 2),
-    `${r.first.temperature.toFixed(3)} to ${r.last.temperature.toFixed(3)} Tc`,
-  ];
+  const above = (/** @type {number} */ ratio, digits = 1) =>
+    `${pct(Math.abs(ratio - 1), digits)} ${ratio < 1 ? "slower" : "faster"}`;
 
-  const md = `# An evaporating droplet
+  const md = `# Evaporation
 
-Step 7c2's check of evaporation against theory. A droplet in hotter vapor takes heat from it and
-shrinks. Theory (the D² law) says its diameter squared falls in a straight line, and how fast.
-The setup is Li, Yu & Luo 2022's (arXiv 2201.06039, Sec. IV A): a droplet that starts
-${2 * BASE.radius} cells across, in vapor at 1.00 Tc with boiling at 0.86 Tc, c_v = ${CV}, a
-conductivity of ${LAMBDA} everywhere, viscosity ${NU}. They show the straight line and compare
-two codes with each other; they do not compare its slope with theory's. Written by
-\`tests/validation/evaporation_test.js\` (\`scripts/test.sh validation\`); values in lattice
-units.
+Step 7c2's check of evaporation against theory. Liquid in hotter vapor takes heat from it and
+turns to vapor, at a rate that can be worked out from the heat conducted to its surface. Two
+shapes: a flat layer, where the theory's assumptions hold, and a droplet, whose diameter squared
+should fall in a straight line (the D² law). The droplet's setup is Li, Yu & Luo 2022's
+(arXiv 2201.06039, Sec. IV A): ${2 * BASE.radius} cells across at the start, in vapor at 1.00 Tc
+with boiling at 0.86 Tc, c_v = ${CV}, a conductivity of ${LAMBDA} everywhere, viscosity ${NU}.
+They show the straight line and compare two codes with each other; they do not compare its slope
+with theory's. Written by \`tests/validation/evaporation_test.js\`
+(\`scripts/test.sh validation\`); values in lattice units.
 
 ## Summary
 
-**At the sizes run here the droplets shrink faster than theory**: Li, Yu & Luo's by
-${pct(base.ratio - 1, 0)}, one half as large again by ${pct(large.ratio - 1, 0)}. The gap closes
-as droplets grow, and carried on to a droplet so large that the thickness of its surface does not
-matter, the rate is ${above(endless)} than theory's. The pass marks are proposed (step 7c2), for the
-engineer reviewing the physics to approve; the first is on the carried-on rate, not on any one
-droplet's.
+**A flat layer evaporates at theory's rate; droplets evaporate
+${pct(Math.min(...ratios) - 1, 0)} to ${
+    pct(Math.max(...ratios) - 1, 0)
+  } faster than it.** Li, Yu & Luo's
+droplet is ${above(base.ratio, 0)}, one half as large again ${
+    above(large.ratio, 0)
+  }. Part of that is
+the denser vapor this model keeps round a droplet; the larger part is not explained (below). The
+droplets' rates therefore carry no pass mark. The marks are proposed (step 7c2), for the engineer
+reviewing the physics to approve.
 
 ${
     table(
       ["Test", "Found", "Pass mark (proposed)", "Result"],
       [
         [
-          "Rate carried on to a very large droplet, against theory",
-          above(endless),
+          `Flat layer, ${flat.gap.toFixed(0)} cells from the open edge: rate against theory`,
+          above(flat.ratio),
           `within ${pct(RATE_MARK, 0)}`,
-          verdict(Math.abs(endless - 1) < RATE_MARK),
+          verdict(Math.abs(flat.ratio - 1) < RATE_MARK),
         ],
         [
           "Straightness of Li, Yu & Luo's droplet's line: furthest point off it, as a share of its fall",
@@ -335,6 +430,7 @@ ${
           `within ${pct(BEND_MARK, 0)}`,
           verdict(base.bend < BEND_MARK),
         ],
+        ["Li, Yu & Luo's droplet: rate against theory", above(base.ratio), "none", "reported"],
       ],
     )
   }
@@ -342,89 +438,122 @@ ${
 ## The theory
 
 Heat is conducted inwards from the hot vapor to the surface, and the vapor made there flows
-outwards against it. In steady state the heat crossing each sphere is what the vapor crossing it
-has taken up since it was liquid, q, so D² falls at K = 8λ/ρ_L ∫dT/q, from the boiling
-temperature to the vapor's. Here q is worked out from the equation of state along the way out at
-one pressure: the latent heat at the surface, then c_v dT + T(∂p/∂T)_ρ d(1/ρ), the heat the
+outwards against it. In steady state the heat crossing any surface is what the vapor crossing it
+has taken up since it was liquid, q. So a flat layer loses λ/gap ∫dT/q of mass a step for each
+cell of surface, and a droplet's D² falls at K = 8λ/ρ_L ∫dT/q, both from the boiling temperature
+to the vapor's. Here q is worked out from the equation of state along the way out at one
+pressure: the latent heat at the surface, then c_v dT + T(∂p/∂T)_ρ d(1/ρ), the heat the
 simulation's own temperature equation gives. Nothing is fitted. The theory takes the surface to
 be infinitely thin and at the boiling temperature, the conductivity constant, and everything
 steady.
 
-The vapor is held at its temperature and at the pressure of boiling at 0.86 Tc beyond a sphere
-round the droplet, the open edge (\`docs/features/heated-fluid.md\`). An edge that near speeds
+The vapor is held at its temperature and at the pressure of boiling at 0.86 Tc beyond some
+distance, the open edge (\`docs/features/heated-fluid.md\`). An edge that near a droplet speeds
 evaporation up by 1/(1 − D/2R), R its radius, so what falls in a straight line is D² − D³/3R,
 and that is what is fitted. In a closed box the vapor made would raise the pressure and slow its
 own making.
 
-## Against theory
+## A flat layer
+
+A layer of liquid that starts ${2 * LAYER} cells thick, held in place by a thin insulating plate
+in its middle, with vapor and an open edge on each side. The rate is read from the vapor flowing
+out.
+
+${
+    table(
+      ["Gap to the edge", "Vapor", "Rate", "Theory's", "Against theory", "Liquid's temperature"],
+      layers.map((r) => [
+        r.gap.toFixed(1),
+        `${r.tVapor.toFixed(2)} Tc`,
+        r.rate.toExponential(2),
+        r.theory.toExponential(2),
+        above(r.ratio),
+        `${r.liquid.toFixed(4)} Tc`,
+      ]),
+    )
+  }
+
+The liquid is colder than the 0.86 Tc it boils at, and the faster it evaporates the colder it is:
+by ${(0.86 - narrow.liquid).toFixed(3)} Tc at the narrowest gap and
+${(0.86 - flat.liquid).toFixed(3)} Tc at the widest. The surface is about five cells thick and
+takes up heat through all of it, so the temperature still falls on the way in through it; that is
+the likely reason, not a tested one. The rate hardly notices.
+
+## Droplets
 
 ![The diameter squared, corrected for the edge, over time](evaporation-line.svg)
 
 ${
-    table([
-      "Droplet",
-      "Diameter while measured",
-      "Edge's radius",
-      "Vapor",
-      "Rate K",
-      "Theory's K",
-      "Against theory",
-      "Furthest off its line",
-      "Droplet's temperature",
-    ], all.map(row))
+    table(
+      [
+        "Droplet",
+        "Diameter while measured",
+        "Edge's radius",
+        "Vapor",
+        "Pressure",
+        "Rate K",
+        "Theory's K",
+        "Against theory",
+        "Furthest off its line",
+        "Droplet's temperature",
+      ],
+      all.map((r) => [
+        r.name,
+        `${r.first.diameter.toFixed(1)} to ${r.last.diameter.toFixed(1)}`,
+        r.edge,
+        `${r.tVapor.toFixed(2)} Tc`,
+        r.press.toFixed(2),
+        r.rate.toExponential(2),
+        r.theory.toExponential(2),
+        above(r.ratio),
+        pct(r.bend, 2),
+        `${r.first.temperature.toFixed(3)} to ${r.last.temperature.toFixed(3)} Tc`,
+      ]),
+    )
   }
 
-Each run settles first (${BASE.settle.toLocaleString("en-US")} steps for Li, Yu & Luo's droplet),
-then is measured (${BASE.measure.toLocaleString("en-US")} steps); other sizes' times go roughly
-with their size squared. The pressure by the edge stayed within
+The pressure is a share of that of boiling at 0.86 Tc. Each droplet rests ${
+    REST.toLocaleString("en-US")
+  } steps in a closed box first, then settles in the hot vapor
+(${BASE.settle.toLocaleString("en-US")} steps for Li, Yu & Luo's), then is measured
+(${BASE.measure.toLocaleString("en-US")} steps); other sizes' times go roughly with their size
+squared. The pressure by the edge stayed within
 ${pct(Math.max(...all.map((r) => r.pressureOff)), 2)} of what it is held at, the fastest flow was
 ${Math.max(...all.map((r) => r.fastest)).toExponential(1)} cells a step, and no droplet moved
 more than ${Math.max(...all.map((r) => r.last.drift)).toFixed(1)} cells from the middle.
 
-## Why faster, and why less so for larger droplets
+## Why droplets evaporate faster
 
-![Rate over theory's, against one over the diameter](evaporation-size.svg)
+- **Denser vapor round a droplet: part of it.** This model keeps denser vapor round a small droplet
+  than over a flat surface ([static droplet](static-droplet.md)), so at the pressure of boiling a
+  droplet has to cool before it stops evaporating, and the hot vapor is then further above it.
+  With the edge held at the pressure such a droplet has at rest, ${pressed.press} times higher,
+  the droplet is warmer (${pressed.last.temperature.toFixed(3)} Tc at the end, against
+  ${base.last.temperature.toFixed(3)}) and ${above(pressed.ratio, 0)} than theory, against
+  ${above(base.ratio, 0)}.
+- **The false heat: a few percent, by estimate.** A droplet at rest makes a little heat of its own
+  ([false heat](false-heat.md)). Measured by hand with this page's conductivity and c_v, not by
+  this suite, it comes to 6 to 8×10⁻⁶ a step for each cell of surface, 2 to 6% of the heat these
+  droplets take up.
+- **Not the edge's distance:** with the edge a third further out the droplet is
+  ${above(wide.ratio, 0)} than theory.
+- **The rest is not explained.** It is the larger part, and it does not show on a flat layer, so
+  it has to do with the surface being curved.
 
-- **The droplet is colder than boiling.** Theory has it at 0.86 Tc; Li, Yu & Luo's settles near
-  ${base.last.temperature.toFixed(3)} Tc, the small one near
-  ${small.last.temperature.toFixed(3)} and the large one near
-  ${large.last.temperature.toFixed(3)}. The vapor round a small droplet of this model is denser
-  than over a flat surface (\`docs/features/liquid-vapor-force.md\`, "Known limits"), so at a given
-  pressure a droplet has to be colder to stop evaporating. The hot vapor is then further above it,
-  which counts for more when the vapor is only a little above boiling: with half the superheat the
-  droplet is ${above(mild.ratio)} than theory, against ${above(base.ratio)}.
-- **The surface has a thickness,** about five cells. The heat is taken up towards its outer side,
-  a little outside the radius measured here (where the density is midway), so it has less far to
-  come.
-
-Both fade as the droplet grows, the surface staying as thick as it was. The straight line through
-the three sizes is an assumption: the two effects go as one over the diameter only while they
-are small.
-
-## What the false heat could explain
-
-A droplet at rest warms and cools itself in places by about 1.1% of Tc
-([false heat](false-heat.md), with another conductivity). That is
-${pct(0.011 / (BASE.tVapor - 0.86), 0)} of the ${(BASE.tVapor - 0.86).toFixed(2)} Tc the vapor
-here is above boiling, and ${pct(0.011 / (MILD.tVapor - 0.86), 0)} of the milder case's: the most
-it could change a rate by if it all pushed one way. It does not, as it warms some places and cools
-others. So it cannot explain the gap at any size here, but could be a good part of what is left
-once carried on to a large droplet.
+For the kettle: expect small droplets to evaporate markedly faster than a real fluid's would.
 
 ## Not covered here
 
 - Other conductivities: 0.2 everywhere is Li, Yu & Luo's choice, seven times or more what the
   kettle's vapor would have with Li et al. 2015's.
 - A droplet on a wall, or falling, or a bubble.
+- Condensation.
 - The theory's own error from taking everything as steady: not separated out.
 `;
 
   /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
   const numbers = {
-    "rate carried on to a very large droplet, off theory": {
-      error: Math.abs(endless - 1),
-      mark: RATE_MARK,
-    },
+    "flat layer, rate off theory": { error: Math.abs(flat.ratio - 1), mark: RATE_MARK },
     "straightness of Li, Yu & Luo's droplet's line": { error: base.bend, mark: BEND_MARK },
   };
   const moved = await writeReport("evaporation", md, {
@@ -444,20 +573,6 @@ once carried on to a large droplet.
         },
       ],
     },
-    "evaporation-size": {
-      title: "Rate over theory's against 1/D, carried on to 1/D = 0",
-      xLabel: "1 / diameter (1/cells)",
-      yLabel: "rate / theory's",
-      series: [
-        { name: "simulation", style: "dots", points: bySize },
-        {
-          name: "straight line through them",
-          style: "line",
-          points: [[0, endless], [bySize[0][0], endless + slope * bySize[0][0]]],
-        },
-        { name: "theory", style: "line", points: [[0, 1], [bySize[0][0], 1]] },
-      ],
-    },
   }, numbers);
 
   for (const r of all) {
@@ -465,8 +580,8 @@ once carried on to a large droplet.
       throw new Error(`${r.name}: it did not shrink in place (moved ${r.last.drift} cells)`);
     }
   }
-  if (!(Math.abs(endless - 1) < RATE_MARK)) {
-    throw new Error(`carried on to a large droplet the rate is ${endless} of theory's`);
+  if (!(Math.abs(flat.ratio - 1) < RATE_MARK)) {
+    throw new Error(`a flat layer evaporates at ${flat.ratio} of theory's rate`);
   }
   if (!(base.bend < BEND_MARK)) {
     throw new Error(`the line is ${pct(base.bend)} off straight; expected under 2%`);

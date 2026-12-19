@@ -46,6 +46,9 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   // optional: a viscosity for the vapor apart from the liquid's, which omega then is; in
   // between, the viscosity follows the density in a straight line
   vaporViscosity: { nu: 0.5 / 3, rhoVapor: 0.38, rhoLiquid: 6.5 },
+  // optional: an open edge, fluid cells (1 a cell) held at a density, for fluid to leave or come
+  // in through
+  openEdge: { cells: edge, rho: 0.29 },
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it
 lattice.fillRest(); // or lattice.upload(populations)

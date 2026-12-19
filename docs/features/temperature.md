@@ -37,7 +37,7 @@ const heat = await createTemperature(device, dims, "finite-difference", {
   // a conductivity of 0.028 times the density.
   conduction: { cv: 6, lambdaPerRho: 0.028 },
   flow: fluid.flow, // leave out to give it its own flow field, at rest with density 1
-  solid, // per cell: 0 fluid, HELD or INSULATING; the same solid cells the flow was given
+  solid, // per cell: 0 fluid, HELD, INSULATING or OPEN (the open edge); the same solid cells the flow was given
   reference: 0.91 * Tc, // a temperature in the middle of those expected (Decisions)
   latentHeat: PAPERS_FLUID, // the flow's fluid; leave out for no latent heat
 });
@@ -54,9 +54,13 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 
 ## How it works
 
-- **Finite difference:** explicit Euler with central differences, T' = T − u·∇T + ∇·(λ∇T)/(ρc_v) −
+- **Finite difference:** one explicit step with central differences, T' = T − u·∇T + ∇·(λ∇T)/(ρc_v) −
   (T/ρc_v)(∂p/∂T)_ρ ∇·u, the temperature equation of Li et al. 2015 (Eq. 16). Two temperature fields
   swap every step.
+- **What the flow carries** is second order in time: −u·∇T + ½(u·∇)²T (Lax & Wendroff 1960), both
+  over the 18 neighbours and weights of the flow's lattice, where together they are weighted as its
+  equilibrium is (`carried` in `src/sim/unrolled.js`). A cell with a solid neighbour among the 18
+  takes −u·∇T alone, over the six along the axes.
 - **Latent heat** is the last term, and is there when the update is given the fluid. A unit of fluid
   takes up the heat T(∂p/∂T)_ρ for each unit its volume grows by at a fixed temperature, and ∇·u is
   how fast it grows. For Peng-Robinson T(∂p/∂T)_ρ = ρRT/(1 − bρ) + aκs√(T/Tc) ρ²/(1 + 2bρ − b²ρ²),
@@ -70,6 +74,9 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   conducts with the harmonic mean of their conductivities (Patankar 1980, §4.2-3), so the heat
   leaving one cell is the heat entering the next, and the flux stays continuous where the
   conductivity jumps between liquid and vapor.
+- **The open edge:** a cell marked `OPEN` is fluid that keeps the temperature it was uploaded with.
+  Its neighbours conduct to it and difference against it as against any fluid
+  ([heated-fluid.md](heated-fluid.md)).
 - **Walls:** a solid cell keeps its temperature. A wall sits halfway between the last fluid cell and
   the solid one, where the flow's bounce-back puts it
   ([walls-and-gravity.md](walls-and-gravity.md)): a fluid cell next to a held wall differences
@@ -90,11 +97,11 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - `src/reference/temperature.js`: the CPU copies
 - `src/physics/d3q7.js`: the D3Q7 velocity set, its equilibrium and relaxation rate
 - `src/physics/peng_robinson.js`: `heatOfExpansion`, T(∂p/∂T)_ρ
-- `src/sim/unrolled.js`: `divergence`, the generated ∇·u
+- `src/sim/unrolled.js`: `divergence`, the generated ∇·u, and `carried`, what the flow carries
 - Tests: `tests/temperature_test.js`, `tests/collide_stream_test.js` (a heated fluid, and liquid at
   rest), `tests/equation_of_state_test.js` (Clausius-Clapeyron),
   `tests/validation/conduction_test.js`, `tests/validation/latent_heat_test.js`,
-  `tests/validation/false_heat_test.js`
+  `tests/validation/false_heat_test.js`, `tests/validation/evaporation_test.js`
 
 ## Known limits
 
@@ -110,7 +117,10 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   conduction lowers it, less than in proportion (0.2 everywhere, seven times step 7b2's 0.028
   everywhere, leaves a third). The cooling and the warming do not cancel:
   the mean temperature of the droplet and its vapor rises by 3.5×10⁻⁸ Tc a step, which would be
-  0.35% of Tc in 100,000 steps if it held (measured over 4,000). On a flat surface the currents
+  0.35% of Tc in 100,000 steps if it held (measured over 4,000). Most of the extra heat does not
+  show there, as it goes into evaporating the droplet: with a conductivity of 0.2 everywhere and
+  c_v 5, counted by hand, 6 to 8×10⁻⁶ a step for each cell of surface, so a droplet at rest slowly
+  evaporates. On a flat surface the currents
   are hundreds of times weaker and it does not show. Not measured: a bubble, a surface at a wall,
   other temperatures.
 - **Next to a wall ∇·u is approximate.** A solid neighbour's velocity is taken as the mirror of the
@@ -131,15 +141,12 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **A sudden large jump in a liquid's temperature is a shock.** Liquid is stiff: 0.01 Tc at a fixed
   density doubles its pressure. A trial that jumped a whole box by that much did not balance its
   heat (24% short); warming the vapor alone does.
-- **Explicit Euler cannot follow a fast flow where heat spreads slowly.** With central differences,
-  long temperature waves grow instead of fading once u² > 2χ (χ = λ/ρc_v, the diffusivity). With a
-  conductivity of 0.028 everywhere the liquid's χ is 0.00072, so the limit is a flow of about 0.038
-  cells a step: in a uniform flow, small noise grew 27-fold in 20,000 steps at 0.05 and without
-  bound at 0.1, while the vapor (χ = 0.012) stayed stable at 0.1
-  ([conduction report](../validation/conduction.md)). Below the limit a wave still fades too
-  slowly, as if χ were χ − u²/2. With Li et al. 2015's own conductivity χ is 0.0047 in liquid and
-  vapor alike, and the same limit is a flow of 0.097 cells a step (worked out, not run). Li et al.
-  and Fei et al. use fourth-order Runge-Kutta; step 7c2 chooses.
+- **Beside a wall, fast flow would still be a problem.** Cells with a solid neighbour take plain
+  explicit Euler, which fades waves too slowly, as if χ were χ − u²/2, and lets long ones grow once
+  u² > 2χ: past 0.097 cells a step with Li et al. 2015's conductivity (χ = 0.0047), 0.038 in liquid
+  with 0.028 everywhere. The flow beside a wall is slow, so this is not expected to matter, and is
+  not measured. Elsewhere the update follows uniform flows up to 0.15, the fastest tried, within
+  0.03% of a wave's size ([conduction report](../validation/conduction.md)).
 - **Float32 still limits the slowest conduction.** A step's change smaller than half the last digit
   of the stored number is lost. With the reference midway between walls 0.1 Tc apart, a 32-cell slab
   of liquid settles 0.13% from the exact line (9% without the reference). Wider slabs and smaller
@@ -166,7 +173,7 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the
   M4 Max it ran at 20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full
   step (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback
-  until step 7c2 has settled the time stepping. Step 7a's conduction made the kernel 28% slower at
+  for comparison, though step 7c2 found no need for it. Step 7a's conduction made the kernel 28% slower at
   128³ in Deno on the M4 Max (0.065 to 0.083 ms a step), which adds under 2% to a full step.
 - **Conduction as heat across faces, with harmonic means** (step 7a; Gemini's review, 2026-12-17,
   asked for the conservative form). Differencing λ∇T any other way lets heat appear or vanish where
@@ -190,8 +197,15 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   weights the same liquid stays within 10⁻³ Tc (`tests/collide_stream_test.js` holds it). It is the
   first derivative Fei et al. 2020 (Eq. 18) and Gabbana et al. 2025 (Eq. 20) use for the temperature
   equation. Tried first and dropped: giving the flow a temperature carried one step ahead, which did
-  not help. The advection term, u·∇T, still uses the six, where those papers use the lattice's
-  neighbours too.
+  not help.
+- **Lax-Wendroff in place of Runge-Kutta** (step 7c2; recommended, owner OK'd, 2026-12-19). Li et
+  al. and Fei et al. step the temperature with fourth-order Runge-Kutta, several passes a step.
+  Explicit Euler's trouble in a flow is one missing term, ½(u·∇)²T; with it a wave carried once
+  across a 32-cell box keeps its size within 0.7% at flows up to 0.15 along an axis or a diagonal,
+  where plain Euler was up to 32% off. It cost no measurable speed (96³, M4 Max).
+- **u·∇T over the lattice's 18 neighbours** (step 7c2), as in the papers. By itself it hardly
+  matters: the false heat round a droplet at rest was 1.11 to 1.15% of Tc against 1.13 to 1.14%
+  over the six. It came with the second-order term, which needs the diagonals.
 - **Latent heat behind a switch** (step 7b2; recommended, owner OK'd, 2026-12-19). Without the fluid
   the update is step 7a's, which the conduction suite and the pressure-and-temperature suite run, so
   their approved numbers stand for the pressure and the conduction alone.

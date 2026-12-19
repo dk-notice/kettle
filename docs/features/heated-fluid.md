@@ -37,6 +37,7 @@ const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
   flow: { omega, rates, phase: { fluid: PAPERS_FLUID, temperature: 0.91 * Tc, sigma: SIGMA } },
   conduction: { cv: 6, lambdaPerRho: 0.028 }, // as on temperature.md
   solid, // per cell: 0 fluid, HELD or INSULATING; one map for the flow and the heat
+  // openEdgeDensity: the density cells marked OPEN in `solid` are held at (below)
   // latentHeat: false leaves the latent-heat term out, for checks of the pressure alone
 });
 fluid.upload(f, T); // populations, and a temperature per cell (a HELD cell's is its wall's)
@@ -67,6 +68,10 @@ if one was started again without the other. Read, and change gravity or the cont
   wall at 90° is still its neighbour mirrored. A wall with a hysteresis window holds a density,
   not a ψ ([contact-angle.md](contact-angle.md)), and takes ψ of it at its faces' mean
   temperature each step.
+- **The open edge.** Cells marked `OPEN` are fluid held at the temperature they were uploaded with
+  and at `openEdgeDensity`, so at a pressure: vapor made inside leaves there. Each step the
+  cell's 19 numbers are scaled to the density, which leaves its velocity its own
+  ([collide-and-stream.md](collide-and-stream.md), `openEdge`).
 - **The CPU copy** (`src/reference/collide_stream.js`) takes a temperature per cell as an
   option and works ψ out through the equation-of-state code, in float64.
 
@@ -81,9 +86,14 @@ if one was started again without the other. Read, and change gravity or the cont
 
 ## Known limits
 
-- **No check yet of an interface moving through a temperature gradient** at a rate theory
-  gives: step 7c2's evaporating droplet. The latent heat's own checks and limits, the false
-  heat round a droplet among them, are on [temperature.md](temperature.md).
+- **Droplets evaporate faster than theory.** A flat layer of liquid evaporates at theory's rate;
+  droplets 23 to 65 cells across evaporate markedly faster ([evaporation
+  report](../validation/evaporation.md), which has the numbers and what is known of the cause).
+  Part is the denser vapor this model keeps round a droplet; the larger part is not explained.
+  The latent heat's own checks and limits are on [temperature.md](temperature.md).
+- **An open edge needs fluid between it and a wall.** Right beside a wall it runs away: in a trial
+  the flow inside it reached 0.07 cells a step and the pressure fell 21%. Nothing stops a caller
+  from doing it. Mass is not conserved in a box with an open edge, which is its purpose.
 - **Next to a wall the density is slightly off where the temperature changes towards the
   wall.** A wall shows the fluid its neighbour's ψ, which is right where nothing changes
   towards the wall. With a temperature gradient into the wall, the three or four cells next to
@@ -93,7 +103,7 @@ if one was started again without the other. Read, and change gravity or the cont
   only: no physical result is checked.
 - **A temperature below zero counts as zero** in the equation of state, so the square root in
   α(T) stays real. Nothing else stops a temperature field that has gone wrong
-  ([temperature.md](temperature.md), "Known limits": explicit Euler in a fast flow).
+  ([temperature.md](temperature.md), "Known limits").
 - **σ is tuned at 0.86 Tc** ([liquid-vapor-force.md](liquid-vapor-force.md)): the vapor's
   density is 0.2% from Maxwell's there and up to 2.7% off between 0.65 and 0.95 Tc, and a
   heated fluid spans a range of temperatures.
