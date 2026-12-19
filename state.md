@@ -33,8 +33,9 @@ Keeping it short without losing anything:
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a are done, and the validation numbers are guarded
-  (below). **Next for Kettle Lab: step 7** (heat), ahead of 6b (recommended, owner OK'd,
-  2026-12-18; why: `docs/plan.md`, 6b).
+  (below). **Next for Kettle Lab: a faster validation run** (a small job, owner, 2026-12-18;
+  `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b (recommended, owner
+  OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
 - The validation guard's approved numbers are the M4 Max's. The first validation run on the
   RTX 4090 will show whether any number differs by more than twice between the two machines;
   one that does gets its own factor, settled with the owner
