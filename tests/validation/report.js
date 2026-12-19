@@ -3,7 +3,7 @@
 // with no library (CLAUDE.md, "No libraries").
 
 import { adapterNameOf } from "../../src/commands/gpu.js";
-import { FACTOR, guardNumbers } from "./approved.js";
+import { FACTOR, guardNumbers, SETTLING_FACTOR } from "./approved.js";
 
 const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
 
@@ -186,7 +186,7 @@ export async function writeReport(name, markdown, charts, numbers) {
   if (numbers) {
     const verdict = await guardNumbers(name, numbers, run, gpu);
     moved = verdict.moved;
-    guard = `\n\n${guardSection(verdict)}`;
+    guard = `\n\n${guardSection(verdict, numbers)}`;
   }
   await Deno.writeTextFile(
     new URL(`${name}.md`, REPORT_DIR),
@@ -212,25 +212,37 @@ export function failIfMoved(moved) {
 /**
  * The page's section on the guard: each marked number beside its approved value.
  * @param {Awaited<ReturnType<typeof guardNumbers>>} verdict
+ * @param {import("./approved.js").Numbers} numbers
  * @returns {string}
  */
-function guardSection({ moved, unapproved, rows, approvedBy }) {
+function guardSection({ moved, unapproved, rows, approvedBy }, numbers) {
   const status = (/** @type {string} */ name) =>
     moved.some((line) => line.startsWith(name + ":"))
       ? "**moved**"
       : unapproved.includes(name)
       ? "new"
       : "ok";
+  const settling = rows.some((r) => numbers[r[0]] && "settling" in numbers[r[0]]);
   const intro = approvedBy
     ? `Each number with a pass mark, as how far it is from where it should be, beside the same\n` +
       `number from the last approved run (${approvedBy}).\n` +
       `The suite fails when one is more than ${FACTOR} times as far off as approved, however much\n` +
-      `room its pass mark leaves ` +
+      `room its pass mark leaves` +
+      (settling
+        ? `; a number that only says the run has come to rest (rounding noise) may be\n` +
+          `${SETTLING_FACTOR} times as far off `
+        : ` `) +
       `(\`docs/features/validation-report.md\`, "The guard").`
     : `This suite has no approved numbers on file yet, so nothing was compared\n` +
       `(\`docs/features/validation-report.md\`, "The guard").`;
   return `## Against the last approved run\n\n${intro}\n\n${
-    table(["Number", "Approved", "This run", ""], rows.map((r) => [...r, status(r[0])]))
+    table(
+      ["Number", "Approved", "This run", ""],
+      rows.map((r) => [
+        ...r,
+        status(r[0]) + (numbers[r[0]] && "settling" in numbers[r[0]] ? " (come to rest)" : ""),
+      ]),
+    )
   }${moved.length > 0 ? `\n\n${moved.map((line) => `- **${line}**`).join("\n")}` : ""}`;
 }
 

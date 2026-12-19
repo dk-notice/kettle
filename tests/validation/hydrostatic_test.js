@@ -373,8 +373,12 @@ under the ceiling than next to the liquid.
   const numbers = {
     "liquid: dp/dz from expected": { error: Math.abs(marked.liquid.error), mark: PASS_MARK },
     "vapor: dp/dz from expected": { error: Math.abs(marked.vapor.error), mark: PASS_MARK },
-    "at rest: last change of the gradient": { error: Math.abs(marked.change), mark: SETTLED },
-    "at rest: largest speed": { error: marked.maxSpeed, mark: SETTLED_SPEED },
+    "at rest: last change of the gradient": {
+      error: Math.abs(marked.change),
+      mark: SETTLED,
+      settling: true,
+    },
+    "at rest: largest speed": { error: marked.maxSpeed, mark: SETTLED_SPEED, settling: true },
   };
   const moved = await writeReport("hydrostatic", md, {
     "hydrostatic-density": {
