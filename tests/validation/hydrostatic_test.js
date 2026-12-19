@@ -376,9 +376,9 @@ under the ceiling than next to the liquid.
     "at rest: last change of the gradient": {
       error: Math.abs(marked.change),
       mark: SETTLED,
-      settling: true,
+      rounding: true,
     },
-    "at rest: largest speed": { error: marked.maxSpeed, mark: SETTLED_SPEED, settling: true },
+    "at rest: largest speed": { error: marked.maxSpeed, mark: SETTLED_SPEED, rounding: true },
   };
   const moved = await writeReport("hydrostatic", md, {
     "hydrostatic-density": {

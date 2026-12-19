@@ -268,7 +268,7 @@ droplet at ${lost.join("; ")} evaporated or blew up.
         "settled: last change of the angle, degrees": {
           error: Math.abs(worstChange),
           mark: SETTLED,
-          settling: true,
+          rounding: true,
         },
       },
     },

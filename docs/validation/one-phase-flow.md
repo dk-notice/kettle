@@ -13,8 +13,8 @@ in `docs/testing.md`, "Opt-in tests".
 
 | Test | Viscosity | Measured | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- |
-| Taylor-Green decay: viscosity | 0.1 | 0.100009 (+0.009%) | within 1% | pass |
-| Kolmogorov flow: velocity profile, relative L2 error | 0.1 | 0.074% | within 1% | pass |
+| Taylor-Green decay: viscosity | 0.1 | 0.100006 (+0.006%) | within 1% | pass |
+| Kolmogorov flow: velocity profile, relative L2 error | 0.1 | 0.106% | within 1% | pass |
 
 ## Taylor-Green vortex decay
 
@@ -30,11 +30,11 @@ times to settle.
 
 | Set ν | Steps | Measured ν | Error | Stable |
 | --- | --- | --- | --- | --- |
-| 0.1 | 519 | 0.100009 | +0.009% | yes |
-| 0.03 | 1729 | 0.0299977 | -0.008% | yes |
-| 0.01 | 5188 | 0.0100006 | +0.006% | yes |
-| 0.005 | 10375 | 0.00500126 | +0.025% | yes |
-| 0.002 | 25938 | 0.00200105 | +0.052% | yes |
+| 0.1 | 519 | 0.100006 | +0.006% | yes |
+| 0.03 | 1729 | 0.0299955 | -0.015% | yes |
+| 0.01 | 5188 | 0.00999831 | -0.017% | yes |
+| 0.005 | 10375 | 0.00499994 | -0.001% | yes |
+| 0.002 | 25938 | 0.00199763 | -0.119% | yes |
 
 ![Viscosity error against set viscosity](one-phase-viscosity.svg)
 
@@ -56,9 +56,9 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 
 | Set ν | Relative L2 error | Stable |
 | --- | --- | --- |
-| 0.1 | 0.074% | yes |
-| 0.01 | 0.141% | yes |
-| 0.002 | 0.155% | yes |
+| 0.1 | 0.106% | yes |
+| 0.01 | 1.676% | yes |
+| 0.002 | 1.574% | yes |
 
 ## Not covered here
 
@@ -69,17 +69,17 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | Taylor-Green: stable | true | true | ok |
-| Taylor-Green: viscosity error | 8.62e-5 | 8.62e-5 | ok |
+| Taylor-Green: viscosity error | 5.59e-5 | 5.59e-5 | ok |
 | Kolmogorov: stable | true | true | ok |
-| Kolmogorov: profile error | 7.36e-4 | 7.36e-4 | ok |
+| Kolmogorov: profile error | 0.00106 | 0.00106 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

@@ -96,11 +96,18 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   failed run's message, and how the pool is drawn.
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
   numbers made up for the test: an error trips past twice its approved size and not before (a
-  come-to-rest number past ten times), a
+  rounding-noise number past ten times), a
   zero error past a tenth of its pass mark, and a changed count, yes/no result or pass mark, or
   a number no longer measured, trips; a new number does not. Every validation suite has
   approved numbers on file. Not checked: that each suite hands the guard the right numbers
   (read on its page, "Against the last approved run").
+- **Skipping validation suites** (`tests/fingerprint_test.js`): a suite's fingerprint covers
+  its imports followed through, the shaders they name and its approved numbers, and none of
+  Kettle's files; it changes when one of those files changes and only then; every shader in
+  `src/sim/` and `src/render/` is named in full by a module beside it, which is how the
+  fingerprint finds it; only a suite that ran and passed whole counts as passed. Not checked:
+  `scripts/test.sh`'s own use of it (tried by hand), a file a suite would read some other way
+  (none does), and `scripts/validate-remote.sh`, which needs the second machine.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
@@ -114,10 +121,13 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
   ([validation-report.md](features/validation-report.md), "The guard").
-- **Physics validation:** `scripts/test.sh validation`, about twenty-four minutes on the M4 Max
-  (the static droplet takes about six and a half, the contact angle about seven, the still
-  bubble about four, the clinging droplet about three, hysteresis about two and a half; the
-  others a few seconds each).
+- **Physics validation:** `scripts/test.sh validation` runs the suites whose files changed
+  since they last passed on that machine, three at a time; `--all` runs every one, in ten to
+  twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
+  ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
+  M4 Max, the static droplet takes about six and a half minutes, the contact angle about
+  seven, the still bubble about four, the clinging droplet about three, hysteresis about two
+  and a half; the others a few seconds each.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (approved) at ν = 0.1; lower viscosities down to 0.002 reported,

@@ -441,7 +441,7 @@ ${lost.join("; ")} evaporated or blew up.
         "settled: last change of Δp": {
           error: Math.abs(worstChange),
           mark: SETTLED,
-          settling: true,
+          rounding: true,
         },
       },
     },
@@ -450,7 +450,15 @@ ${lost.join("; ")} evaporated or blew up.
       found: Number.isFinite(drift) ? sci(Math.abs(drift)) : "the run blew up",
       mark: `below ${sci(MASS_MARK)}`,
       ok: Math.abs(drift) < MASS_MARK,
-      numbers: { "mass: change over the long run": { error: Math.abs(drift), mark: MASS_MARK } },
+      // What float32 rounding adds up to over the run: 2.1 times larger on the M4 Max than on
+      // the RTX 4090 (5.6e-5 against 2.6e-5), so it gets the guard's allowance for rounding noise.
+      numbers: {
+        "mass: change over the long run": {
+          error: Math.abs(drift),
+          mark: MASS_MARK,
+          rounding: true,
+        },
+      },
     },
   ];
 

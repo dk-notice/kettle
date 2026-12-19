@@ -7,8 +7,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-6a done, and the validation numbers guarded; a faster validation run is next (a small job),
-then step 7, ahead of 6b. Kettle: experiment K1a
+6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
+ahead of 6b. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -101,28 +101,6 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   check so far is at rest); a viscosity that depends on density, ν(ρ), as an option if the vapor's
   spurious currents limit the liquid's viscosity (no extra memory read, but the CPU copy must
   match).
-
-### Before step 7 — A faster validation run
-
-A small job of its own (owner, 2026-12-18): the full run takes about 23 minutes on an idle
-M4 Max, too long for suites a change cannot have affected.
-
-- **Skip what a change cannot affect.** Each suite records a fingerprint of the files it reads
-  (its own file, the report and guard code, and the `src/` folders it imports) when it passes;
-  `scripts/test.sh validation` skips a suite whose fingerprint is unchanged and says which it
-  skipped. Ten of the eleven suites share the collide-and-stream kernel, so a change to the
-  physics still runs nearly all of them: the saving is on changes to one suite, the report, the
-  temperature code or Kettle. A way to run everything regardless stays. The guard's approved
-  numbers make skipping safe: they stay on file either way.
-- **Run suites side by side.** They run one after another today. Measure one, two and three at
-  a time and keep the fastest; nothing in a suite measures speed, so sharing the GPU cannot
-  change a result.
-- **Run on the RTX 4090 from the Mac**, over SSH (first done by hand, 2026-12-18): the 4090
-  fetches the branch from GitHub, runs the suites and prints its numbers. A step's branch must
-  be pushed first, which is new to the routine. If the machine is asleep, the owner wakes it.
-- Still to settle in the job's proposal: which machine is the reference for the approved
-  numbers and the committed report pages, once the two have been compared; and whether a
-  skipped suite's page says it was skipped.
 
 ### 7 — Heat and phase change
 

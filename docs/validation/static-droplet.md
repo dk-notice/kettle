@@ -22,9 +22,9 @@ in `docs/testing.md`, "Opt-in tests".
 | Laplace law: R² of Δp against 1/R | 0.99939 | above 0.99 | pass |
 | Laplace law: surface of tension, from the radius measured | 2.00 cells | within 3 cells | pass |
 | Spurious currents: largest \|u\| at ν = 0.1 | 1.6×10⁻³ | below 2.0×10⁻³ | pass |
-| Roundness: longest minus shortest radius | 0.11 cells | below 1 cell | pass |
-| Settled: change of Δp over the last 2,000 steps | 3.8×10⁻⁵ | below 1.0×10⁻³ | pass |
-| Mass: change over 100,000 steps | 5.6×10⁻⁵ | below 2.0×10⁻⁴ | pass |
+| Roundness: longest minus shortest radius | 0.12 cells | below 1 cell | pass |
+| Settled: change of Δp over the last 2,000 steps | 9.0×10⁻⁵ | below 1.0×10⁻³ | pass |
+| Mass: change over 100,000 steps | 2.6×10⁻⁵ | below 2.0×10⁻⁴ | pass |
 
 The surface tension is **0.0683** in the limit of a flat surface, and
 0.0627 read as Fei et al. 2020 read theirs (a line through the origin),
@@ -48,13 +48,13 @@ is the longest of those rays minus the shortest.
 
 | Box | Starting R | Settled R | ρ inside | ρ outside | ρ outside, thermodynamics | Δp | Δp·R/2 | max \|u\| | Roundness (cells) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 96³ | 20 | 16.83 | 6.5656 | 0.4730 | 0.3924 | 7.2×10⁻³ | 0.0609 | 1.1×10⁻³ | 0.07 |
+| 96³ | 20 | 16.83 | 6.5656 | 0.4730 | 0.3924 | 7.2×10⁻³ | 0.0609 | 1.1×10⁻³ | 0.08 |
 | 96³ | 24 | 22.44 | 6.5507 | 0.4498 | 0.3894 | 5.6×10⁻³ | 0.0627 | 1.4×10⁻³ | 0.09 |
 | 96³ | 28 | 27.05 | 6.5428 | 0.4379 | 0.3879 | 4.7×10⁻³ | 0.0636 | 1.4×10⁻³ | 0.06 |
-| 160³ | 30 | 25.79 | 6.5447 | 0.4407 | 0.3882 | 4.9×10⁻³ | 0.0634 | 1.4×10⁻³ | 0.07 |
-| 160³ | 36 | 33.89 | 6.5346 | 0.4260 | 0.3863 | 3.8×10⁻³ | 0.0644 | 1.5×10⁻³ | 0.10 |
-| 160³ | 42 | 40.71 | 6.5290 | 0.4182 | 0.3852 | 3.2×10⁻³ | 0.0650 | 1.6×10⁻³ | 0.11 |
-| 160³ | 48 | 47.15 | 6.5251 | 0.4129 | 0.3845 | 2.8×10⁻³ | 0.0655 | 1.6×10⁻³ | 0.10 |
+| 160³ | 30 | 25.79 | 6.5447 | 0.4407 | 0.3882 | 4.9×10⁻³ | 0.0634 | 1.4×10⁻³ | 0.08 |
+| 160³ | 36 | 33.89 | 6.5346 | 0.4260 | 0.3863 | 3.8×10⁻³ | 0.0644 | 1.6×10⁻³ | 0.10 |
+| 160³ | 42 | 40.71 | 6.5290 | 0.4182 | 0.3852 | 3.2×10⁻³ | 0.0650 | 1.6×10⁻³ | 0.12 |
+| 160³ | 48 | 47.15 | 6.5251 | 0.4129 | 0.3844 | 2.8×10⁻³ | 0.0655 | 1.6×10⁻³ | 0.10 |
 
 A droplet settles smaller than it starts: the curved surface raises the vapor's density above
 the flat-interface value (0.3796), and that vapor comes out of the droplet.
@@ -90,12 +90,12 @@ Three of the same droplets at σ = 0.102:
 
 | Box | Starting R | Settled R | ρ inside | ρ outside | ρ outside, thermodynamics | Δp | Δp·R/2 | max \|u\| | Roundness (cells) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 96³ | 20 | 17.74 | 6.5599 | 0.4497 | 0.3921 | 7.0×10⁻³ | 0.0625 | 1.2×10⁻³ | 0.07 |
-| 160³ | 30 | 27.45 | 6.5387 | 0.4180 | 0.3879 | 4.7×10⁻³ | 0.0648 | 1.4×10⁻³ | 0.07 |
+| 96³ | 20 | 17.74 | 6.5599 | 0.4497 | 0.3921 | 7.0×10⁻³ | 0.0625 | 1.2×10⁻³ | 0.08 |
+| 160³ | 30 | 27.45 | 6.5387 | 0.4180 | 0.3879 | 4.7×10⁻³ | 0.0648 | 1.4×10⁻³ | 0.08 |
 | 160³ | 48 | 47.55 | 6.5210 | 0.3936 | 0.3845 | 2.8×10⁻³ | 0.0666 | 1.6×10⁻³ | 0.10 |
 
 Through the origin these give γ = 0.0635, against their published
-0.066: −3.8%. The same three droplets at
+0.066: −3.9%. The same three droplets at
 this project's σ give 0.0620, −6.1%. With the offset, σ = 0.102 gives γ = 0.0693 and δ = 1.94 cells. They start from a profile 4 cells wide and don't give their run length or how the
 bulk pressures are taken.
 
@@ -112,11 +112,11 @@ waves take to die.
 
 | Viscosity ν | max \|u\| | Settled R | Δp·R/2 | Δp still changing by |
 | --- | --- | --- | --- | --- |
-| 0.1 | 1.1×10⁻³ | 16.83 | 0.0609 | 2.6×10⁻⁶ |
-| 0.05 | 1.9×10⁻³ | 16.86 | 0.0610 | 1.3×10⁻⁶ |
-| 0.02 | 8.3×10⁻³ | 16.87 | 0.0610 | 3.9×10⁻⁷ |
-| 0.01 | 1.9×10⁻² | 16.86 | 0.0609 | 5.4×10⁻⁷ |
-| 0.005 | 4.1×10⁻² | 16.85 | 0.0612 | 3.1×10⁻⁶ |
+| 0.1 | 1.1×10⁻³ | 16.83 | 0.0609 | 9.1×10⁻⁷ |
+| 0.05 | 1.9×10⁻³ | 16.86 | 0.0610 | 2.7×10⁻⁶ |
+| 0.02 | 8.3×10⁻³ | 16.87 | 0.0610 | 9.0×10⁻⁶ |
+| 0.01 | 1.9×10⁻² | 16.86 | 0.0608 | 1.3×10⁻⁶ |
+| 0.005 | 4.1×10⁻² | 16.85 | 0.0612 | 5.3×10⁻⁶ |
 
 ![Largest spurious current against viscosity](static-droplet-currents.svg)
 
@@ -126,8 +126,8 @@ The method conserves mass exactly; in float32 it drifts. One droplet (starting r
 20, box 96³, viscosity 0.1) run 100,000
 steps, its total mass read every 5,000:
 
-- at the end the total mass has grown by **5.6×10⁻⁵** of itself;
-- over the second half of the run it moves by 5.8×10⁻¹⁰ of the total a step.
+- at the end the total mass has grown by **2.6×10⁻⁵** of itself;
+- over the second half of the run it moves by 3.0×10⁻¹⁰ of the total a step.
 
 The plan's first proposed mark was 1×10⁻⁶ over 10⁵ steps, a guess made before any measurement
 (`research/validation.md`). The simulation can't hold it; the mark applied here,
@@ -137,7 +137,7 @@ appears only with an interface. The CPU copy of the kernel, which computes in fl
 float32, stops drifting once a slab has settled, so the cause is rounding inside the collision's
 float32 arithmetic, not the 32-bit storage
 ([liquid-vapor force](../features/liquid-vapor-force.md), "Known limits"). A million steps at
-this rate would change the mass by about 0.06%.
+this rate would change the mass by about 0.03%.
 
 ![Total mass against steps](static-droplet-mass.svg)
 
@@ -150,20 +150,20 @@ this rate would change the mass by about 0.06%.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
-10 times as far off (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Laplace law: 1 − R² | 6.09e-4 | 6.09e-4 | ok |
+| Laplace law: 1 − R² | 6.10e-4 | 6.10e-4 | ok |
 | Laplace law: surface of tension, cells from the radius | 2 | 2 | ok |
 | largest spurious current | 0.00163 | 0.00163 | ok |
-| roundness, cells | 0.108 | 0.108 | ok |
-| settled: last change of Δp | 3.83e-5 | 3.83e-5 | ok (come to rest) |
-| mass: change over the long run | 5.59e-5 | 5.59e-5 | ok |
+| roundness, cells | 0.117 | 0.117 | ok |
+| settled: last change of Δp | 8.95e-5 | 8.95e-5 | ok (rounding noise) |
+| mass: change over the long run | 2.65e-5 | 2.65e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 14fa2e4, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

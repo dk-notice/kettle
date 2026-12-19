@@ -1,21 +1,23 @@
 {
-  "run": "commit b0f97e2, with no uncommitted changes",
-  "gpu": "Apple M4 Max",
+  "run": "commit 18d8cfd, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
   "numbers": {
     "at rest: largest speed": {
-      "error": 0.000004267955580543463,
-      "mark": 0.0001
+      "error": 0.000014411201663156546,
+      "mark": 0.0001,
+      "rounding": true
     },
     "at rest: last change of the gradient": {
-      "error": 0.0006429537358931814,
-      "mark": 0.001
+      "error": 0.0007488707762042246,
+      "mark": 0.001,
+      "rounding": true
     },
     "liquid: dp/dz from expected": {
-      "error": 0.00043192407207848227,
+      "error": 0.00042074665148250645,
       "mark": 0.01
     },
     "vapor: dp/dz from expected": {
-      "error": 0.0002185152056891626,
+      "error": 0.00020682230430080217,
       "mark": 0.01
     }
   }

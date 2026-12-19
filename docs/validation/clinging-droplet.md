@@ -52,21 +52,21 @@ wall. Gravity is applied as buoyancy measured from the vapor's density, −(ρ �
 ρ_v = 0.3796, so the vapor feels no force
 ([sealed column](sealed-column.md)). Furmidge's force with k = 1 is σ w (cos θR − cos θA) =
 0.068 × 47 × 0.6840 = 2.186, with w
-the settled base's width across the pull; the droplet's Σ(ρ − ρ_v) is 155870, so it weighs that much at g = 1.403e-5. Each pull runs 24,000 steps; the droplet sags in the first few thousand, so only the last 12,000 are judged for
+the settled base's width across the pull; the droplet's Σ(ρ − ρ_v) is 155869, so it weighs that much at g = 1.403e-5. Each pull runs 24,000 steps; the droplet sags in the first few thousand, so only the last 12,000 are judged for
 movement. The liquid is Σ(ρ − ρ_v) over the cells denser than the mid density, against its value
 when the pull began: a droplet losing liquid is evaporating, not sliding.
 
 | Pull | g | Moved, last stretch | Moved, all | Liquid kept | Base width (y) at the end |
 | --- | --- | --- | --- | --- | --- |
-| 0× | 0.00e+0 | 0.00 cells | 0.00 cells | 100.06% | 47 |
+| 0× | 0.00e+0 | 0.00 cells | 0.00 cells | 100.04% | 47 |
 | 0.5× | 7.01e-6 | 0.00 cells | 1.52 cells | 99.95% | 47 |
-| 1× | 1.40e-5 | 0.00 cells | 3.58 cells | 99.97% | 47 |
-| 1.1× | 1.54e-5 | 0.00 cells | 4.80 cells | 99.92% | 47 |
-| 1.2× | 1.68e-5 | 8.18 cells | 18.70 cells | 99.08% | 43 |
-| 1.3× | 1.82e-5 | 45.90 cells | 69.91 cells | 98.29% | 37 |
-| 1.5× | 2.10e-5 | 78.04 cells | 133.97 cells | 98.08% | 35 |
-| 2× | 2.81e-5 | 140.15 cells | 259.15 cells | 97.82% | 35 |
-| 3× | 4.21e-5 | 229.92 cells | 442.90 cells | 96.64% | 31 |
+| 1× | 1.40e-5 | 0.00 cells | 3.59 cells | 99.96% | 47 |
+| 1.1× | 1.54e-5 | 0.00 cells | 4.81 cells | 99.93% | 47 |
+| 1.2× | 1.68e-5 | 8.18 cells | 18.70 cells | 99.09% | 43 |
+| 1.3× | 1.82e-5 | 45.87 cells | 69.87 cells | 98.27% | 37 |
+| 1.5× | 2.10e-5 | 78.07 cells | 133.99 cells | 98.09% | 35 |
+| 2× | 2.81e-5 | 140.16 cells | 259.16 cells | 97.80% | 35 |
+| 3× | 4.21e-5 | 229.94 cells | 442.94 cells | 96.64% | 31 |
 
 ![Distance moved down the wall against steps](clinging-droplet-fall.svg)
 
@@ -83,19 +83,19 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | wall at 60°: settled angle, degrees off | 0.271 | 0.271 | ok |
-| wall at 90°: settled angle, degrees off | 0.0263 | 0.0263 | ok |
+| wall at 90°: settled angle, degrees off | 0.0262 | 0.0262 | ok |
 | wall at 120°: settled angle, degrees off | 0.0178 | 0.0178 | ok |
 | held: cells moved | 0 | 0 | ok |
-| held: liquid lost or gained | 5.10e-4 | 5.10e-4 | ok |
+| held: liquid lost or gained | 5.13e-4 | 5.13e-4 | ok |
 | sliding: least distance over distance moved | 0.0713 | 0.0713 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

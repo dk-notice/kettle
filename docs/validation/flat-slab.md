@@ -27,7 +27,7 @@ in `docs/testing.md`, "Opt-in tests".
 
 The interface at 0.86 Tc is 4.05 cells wide (the W of a tanh(2z/W) profile
 with the same 10–90% rise; Fei et al. 2020 measure 3.96 on a droplet), and the largest velocity
-left anywhere is 4.3e-6.
+left anywhere is 1.9e-5.
 
 ![Density across the slab at 0.86 Tc](flat-slab-profile.svg)
 
@@ -40,13 +40,13 @@ interfaces and larger leftover velocities, are still moving a little more than t
 
 | T/Tc | ρl | against Maxwell | ρv | against Maxwell | ρl / ρv | W | max speed | Still changing by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.65 | 8.4248 | −0.006% | 0.02543 | −0.82% | 331 | 2.33 | 1.3e-3 | 4.4e-4 |
-| 0.7 | 8.0807 | +0.003% | 0.05417 | −2.61% | 149 | 2.50 | 3.3e-4 | 7.6e-5 |
-| 0.75 | 7.6787 | −0.003% | 0.1064 | −2.08% | 72.2 | 2.70 | 6.3e-5 | 1.6e-4 |
-| 0.8 | 7.2040 | −0.001% | 0.1950 | −1.08% | 37.0 | 3.28 | 8.7e-6 | 3.4e-5 |
-| 0.86 | 6.4990 | −0.003% | 0.3789 | −0.19% | 17.2 | 4.05 | 4.3e-6 | 9.9e-6 |
-| 0.9 | 5.9084 | +0.003% | 0.5805 | +0.091% | 10.2 | 4.82 | 2.1e-6 | 1.9e-6 |
-| 0.95 | 4.9293 | +0.013% | 1.014 | +0.13% | 4.86 | 7.13 | 1.1e-5 | 7.2e-7 |
+| 0.65 | 8.4249 | −0.005% | 0.02544 | −0.81% | 331 | 2.33 | 1.3e-3 | 4.4e-4 |
+| 0.7 | 8.0807 | +0.003% | 0.05417 | −2.61% | 149 | 2.50 | 3.6e-4 | 8.3e-5 |
+| 0.75 | 7.6787 | −0.003% | 0.1064 | −2.08% | 72.2 | 2.71 | 7.3e-5 | 1.5e-4 |
+| 0.8 | 7.2040 | −0.001% | 0.1950 | −1.08% | 37.0 | 3.28 | 2.0e-5 | 3.2e-5 |
+| 0.86 | 6.4990 | −0.003% | 0.3789 | −0.19% | 17.2 | 4.05 | 1.9e-5 | 1.2e-5 |
+| 0.9 | 5.9084 | +0.003% | 0.5805 | +0.091% | 10.2 | 4.82 | 1.4e-5 | 2.1e-6 |
+| 0.95 | 4.9293 | +0.013% | 1.014 | +0.13% | 4.86 | 7.13 | 1.5e-5 | 2.9e-6 |
 
 ![Simulated densities on the coexistence curve](flat-slab-coexistence.svg)
 
@@ -62,11 +62,11 @@ is worked out from the equation of state alone, so it checks the simulated force
 | σ | ρl against Maxwell | ρv against Maxwell | ρv predicted by theory |
 | --- | --- | --- | --- |
 | 0.095 | −0.13% | −9.11% | −8.55% |
-| 0.102 (Fei et al. 2020) | −0.073% | −5.16% | −4.59% |
-| 0.108 | −0.026% | −1.83% | −1.27% |
+| 0.102 (Fei et al. 2020) | −0.074% | −5.16% | −4.59% |
+| 0.108 | −0.025% | −1.83% | −1.27% |
 | **0.111** (used) | −0.003% | −0.19% | +0.37% |
 | 0.114 | +0.020% | +1.44% | +1.99% |
-| 0.12 | +0.065% | +4.65% | +5.19% |
+| 0.12 | +0.064% | +4.65% | +5.19% |
 
 ![Vapor density error against σ](flat-slab-sigma.svg)
 
@@ -75,9 +75,9 @@ leaves the vapor −5.16% from Maxwell, and further off at lower temperatures:
 
 | T/Tc | ρv against Maxwell, σ = 0.102 | σ = 0.111 |
 | --- | --- | --- |
-| 0.65 | −46.15% | −0.82% |
+| 0.65 | −46.11% | −0.81% |
 | 0.7 | −32.24% | −2.61% |
-| 0.75 | −20.44% | −2.08% |
+| 0.75 | −20.43% | −2.08% |
 | 0.8 | −11.76% | −1.08% |
 | 0.86 | −5.16% | −0.19% |
 | 0.9 | −2.55% | +0.091% |
@@ -97,17 +97,17 @@ and 0.114 in their own tests, with another equation of state.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
-10 times as far off (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid density from Maxwell | 3.03e-5 | 3.03e-5 | ok |
-| vapor density from Maxwell | 0.00187 | 0.00187 | ok |
-| settled: last change | 9.86e-6 | 9.86e-6 | ok (come to rest) |
+| liquid density from Maxwell | 2.62e-5 | 2.62e-5 | ok |
+| vapor density from Maxwell | 0.00186 | 0.00186 | ok |
+| settled: last change | 1.17e-5 | 1.17e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 95cab99, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

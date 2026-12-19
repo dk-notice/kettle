@@ -19,18 +19,18 @@ g = 3e-5.
 | Test | Measured | Expected | Difference | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- |
 | Vapor under the ceiling against vapor next to the liquid | 0.3780 | 0.3786 | -0.16% | within 1% | pass |
-| Liquid dp/dz against −(ρ − ρ_v)g | -1.8481e-4 | -1.8484e-4 | -0.01% | within 1% | pass |
+| Liquid dp/dz against −(ρ − ρ_v)g | -1.8480e-4 | -1.8484e-4 | -0.02% | within 1% | pass |
 
 ## Both rules at three gravities
 
 | Buoyancy from | g | ρ_ref | Vapor next to the liquid | Vapor under the ceiling | Denser by | Liquid dp/dz against −(ρ − ρ_ref)g | Surface z | Largest |u| |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| the mean, ρ̄ | 1e-5 | 2.8584 | 0.3854 | 0.4396 | +14.07% | -0.08% | 63.79 | 5.7e-6 |
-| the mean, ρ̄ | 3e-5 | 2.8584 | 0.3977 | 0.5843 | +46.93% | +0.04% | 62.56 | 4.3e-6 |
+| the mean, ρ̄ | 1e-5 | 2.8584 | 0.3854 | 0.4397 | +14.08% | -0.02% | 63.79 | 1.6e-5 |
+| the mean, ρ̄ | 3e-5 | 2.8584 | 0.3977 | 0.5843 | +46.93% | +0.04% | 62.56 | 1.4e-5 |
 | the mean, ρ̄ | 6e-5 | 2.8584 | broke down: the density stopped being finite |  |  |  |  |  |
-| the vapor, ρ_v | 1e-5 | 0.3796 | 0.3790 | 0.3786 | -0.11% | -0.03% | 64.24 | 5.9e-6 |
-| the vapor, ρ_v | 3e-5 | 0.3796 | 0.3786 | 0.3780 | -0.16% | -0.01% | 63.97 | 5.4e-6 |
-| the vapor, ρ_v | 6e-5 | 0.3796 | 0.3774 | 0.3772 | -0.06% | -0.00% | 63.63 | 5.5e-6 |
+| the vapor, ρ_v | 1e-5 | 0.3796 | 0.3790 | 0.3786 | -0.11% | +0.04% | 64.23 | 1.3e-5 |
+| the vapor, ρ_v | 3e-5 | 0.3796 | 0.3786 | 0.3780 | -0.16% | -0.02% | 63.97 | 1.3e-5 |
+| the vapor, ρ_v | 6e-5 | 0.3796 | 0.3774 | 0.3772 | -0.06% | +0.01% | 63.62 | 1.4e-5 |
 
 The vapor is read 12 cells above the interface and 6 cells under the
 ceiling; the liquid's gradient is fitted to p_EOS(ρ) from 6 cells above the floor to
@@ -57,7 +57,7 @@ profile 5 cells wide, and run 100,000 steps.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
@@ -65,8 +65,8 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 | --- | --- | --- | --- |
 | run broke down | false | false | ok |
 | vapor under the ceiling against next to the liquid | 0.00163 | 0.00163 | ok |
-| liquid: dp/dz from expected | 1.28e-4 | 1.28e-4 | ok |
+| liquid: dp/dz from expected | 1.80e-4 | 1.80e-4 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

@@ -17,3 +17,6 @@ __pycache__/
 
 # Papers are kept locally, not redistributed.
 research/papers/
+
+# Which machine scripts/validate-remote.sh runs the validation suites on.
+validation-remote.local

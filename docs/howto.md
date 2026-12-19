@@ -21,7 +21,11 @@ Always `scripts/test.sh` (`CLAUDE.md`, "Testing"), as a command of its own:
 - `scripts/test.sh architecture`: one file, `tests/architecture_test.js`.
 - `scripts/test.sh architecture "layer table"`: the tests in that file whose name contains the
   text.
-- `scripts/test.sh validation`, `scripts/test.sh validation/<group>`: the slow physics suites.
+- `scripts/test.sh validation`: the slow physics suites whose files changed since they last
+  passed on this machine; `scripts/test.sh validation --all`: all of them;
+  `scripts/test.sh validation/<group>`: one. `scripts/validate-remote.sh` runs them on the
+  RTX 4090 from the Mac (`docs/features/validation-report.md`, "Skipping" and "On another
+  machine").
 
 It prints one summary line (and the failing tests); the full log is `build/test.log`, a JUnit
 report `build/junit.xml` (for validation runs, `build/validation.log` and
@@ -353,13 +357,18 @@ Nothing is removed without the owner's OK.
 ### Project-specific checks
 
 - **Physics validation:** at the end of every step that changes the physics, and at each batch
-  end, `scripts/test.sh validation`. Every suite must pass with the pass marks in
-  `docs/plan.md`; its report (`docs/validation/`) is regenerated and committed, and its numbers
-  go in the merge commit's message.
+  end, on the reference machine, the RTX 4090: push the branch, then
+  `scripts/validate-remote.sh` (`--all` at a batch end). Every suite must pass with the pass
+  marks in `docs/plan.md`; the report pages it brings back (`docs/validation/`) are committed,
+  and its numbers go in the merge commit's message. `scripts/test.sh validation` on the Mac is
+  a check while working, or when the 4090 is asleep and the owner can't wake it: its pages are
+  the M4 Max's, so they are discarded (`git checkout docs/validation`), not committed
+  (`docs/features/validation-report.md`, "Skipping" and "On another machine").
 - **The validation guard:** a suite that fails with "moved since the last approved run" has a
   marked number more than twice as far off as approved. Look at what changed it. The approved
-  numbers (`tests/validation/approved/`) are replaced only after showing the owner old against
-  new (`scripts/approve-validation.py`, then `--store` on a run made with nothing uncommitted),
+  numbers (`tests/validation/approved/`) are the RTX 4090's, and are replaced only after showing
+  the owner old against new (`scripts/approve-validation.py` after a `scripts/validate-remote.sh`
+  run, then `--store` with the suites' names, on a run made with nothing uncommitted),
   and are committed with the report. A new suite's numbers are stored the same way in its step
   (`docs/features/validation-report.md`, "The guard").
 
