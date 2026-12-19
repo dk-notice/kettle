@@ -47,7 +47,10 @@ export const MATERIAL = { fluid: 0, glass: 1, metal: 2 };
  */
 export function depthRange(camera, { nx, ny, nz }) {
   const reach = 0.5 * Math.hypot(nx, ny, nz);
-  return { near: Math.max(0, camera.distance - reach), far: camera.distance + reach };
+  // From the grid's centre, not the camera's target: panning moves the target off the centre.
+  const { eye } = cameraFrame(camera);
+  const centre = Math.hypot(eye[0] - nx / 2, eye[1] - ny / 2, eye[2] - nz / 2);
+  return { near: Math.max(0, centre - reach), far: centre + reach };
 }
 
 /**

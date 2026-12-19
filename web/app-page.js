@@ -41,6 +41,8 @@ import {
   drawView,
   endView,
   orbitView,
+  panView,
+  recenterView,
   setViewMode,
   VIEW_MODES,
   zoomView,
@@ -148,6 +150,12 @@ async function main() {
     byId("box-size").textContent = `${nx} × ${ny} × ${nz}`;
   };
   showBox();
+
+  // The page's style sheet holds the sizes; the loop below redraws at whatever size results.
+  const size = /** @type {HTMLSelectElement} */ (byId("size"));
+  const showSize = () => canvas.dataset.size = size.value;
+  size.oninput = showSize;
+  showSize();
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
@@ -326,27 +334,31 @@ async function main() {
   };
   pause.disabled = reset.disabled = choice.disabled = false;
 
-  /** @type {{ x: number, y: number } | null} */
+  /** @type {{ x: number, y: number, pans: boolean } | null} */
   let dragFrom = null;
   canvas.onpointerdown = (e) => {
-    if (e.button !== 0) return;
-    dragFrom = { x: e.clientX, y: e.clientY };
+    if (e.button !== 0 && e.button !== 2) return;
+    // Ctrl-click is a Mac's right-click.
+    const pans = e.button === 2 || e.shiftKey || e.ctrlKey;
+    dragFrom = { x: e.clientX, y: e.clientY, pans };
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("dragging");
   };
   canvas.onpointermove = (e) => {
     if (!dragFrom || switching) return;
+    const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
+    if (dragFrom.pans) panView(view, dx / canvas.clientHeight, -dy / canvas.clientHeight);
     // Dragging right turns the scene to the right: the camera goes the other way round.
-    orbitView(
-      view,
-      -(e.clientX - dragFrom.x) * TURN_PER_PIXEL,
-      (e.clientY - dragFrom.y) * TURN_PER_PIXEL,
-    );
-    dragFrom = { x: e.clientX, y: e.clientY };
+    else orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
+    dragFrom = { ...dragFrom, x: e.clientX, y: e.clientY };
   };
   canvas.onpointerup = canvas.onpointercancel = () => {
     dragFrom = null;
     canvas.classList.remove("dragging");
+  };
+  canvas.oncontextmenu = (e) => e.preventDefault();
+  canvas.ondblclick = () => {
+    if (!switching) recenterView(view);
   };
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();

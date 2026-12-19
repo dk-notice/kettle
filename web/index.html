@@ -6,28 +6,44 @@
     <style>
     body {
       font: 15px/1.45 -apple-system, system-ui, sans-serif;
-      margin: 1.5rem auto;
-      max-width: 62rem;
+      margin: 1rem auto;
       padding: 0 1rem;
       color: #1d1d1f;
       background: #fbfbfd;
     }
     h1 {
       font-size: 1.5rem;
-      margin-bottom: .2rem;
+      margin: 0 auto .6rem;
+      max-width: 62rem;
     }
     p.note {
       color: #6e6e73;
-      margin-top: 0;
+      margin: 0 auto 1rem;
+      max-width: 62rem;
     }
+    /* Large fills the window's width and leaves room below for the controls; Medium is halfway
+    between Small and Large each way. No picture is taller than 16:10, so a narrow window doesn't
+    cut off the scene's sides. */
     canvas {
+      --large-height: min(80vh, 62.5vw);
+      --small-width: min(100%, 62rem);
+      --small-height: min(38.75rem, var(--large-height));
       display: block;
       width: 100%;
-      aspect-ratio: 16 / 10;
+      height: var(--large-height);
+      margin: 0 auto;
       border-radius: 8px;
       background: #1e1e20;
       cursor: grab;
       touch-action: none;
+    }
+    canvas[data-size="medium"] {
+      width: calc((var(--small-width) + 100%) / 2);
+      height: calc((var(--small-height) + var(--large-height)) / 2);
+    }
+    canvas[data-size="small"] {
+      width: var(--small-width);
+      height: var(--small-height);
     }
     canvas.dragging {
       cursor: grabbing;
@@ -36,6 +52,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: .4rem 1.2rem;
       margin: .8rem 0;
     }
@@ -62,6 +79,51 @@
   </head>
   <body>
     <h1>Kettle</h1>
+    <canvas id="view"></canvas>
+
+    <div id="controls">
+      <label>Scene <select id="scene" disabled></select></label>
+      <button id="reset" disabled>Reset</button>
+      <button id="pause" disabled>Pause</button>
+      <label id="push-control" hidden>Push <input id="push" type="range" min="0" max="3" step="0.1"
+    value="0"> <span id="push-value">0.0</span>× Furmidge's force</label>
+      <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
+    step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
+    estimated to hold</label>
+      <label id="heater-control" hidden>Heater <input id="heater" type="range" min="0" max="14"
+    step="1" value="14"> <span id="heater-value">14</span>% of the critical temperature above
+    boiling</label>
+      <span id="pool-controls" hidden>
+        <label>Gravity <input id="pool-gravity" type="range" step="0.1"> <span
+            id="pool-gravity-value"></span> × 10⁻⁴</label>
+        <label>Surface tension <input id="pool-tension" type="range" step="0.5"> <span
+            id="pool-tension-value"></span> × 10⁻³</label>
+        <label>Viscosity <input id="pool-viscosity" type="range" step="0.001"> <span
+            id="pool-viscosity-value"></span></label>
+      </span>
+      <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
+    <span id="steps-value">3</span></label>
+      <label>View <select id="mode"></select></label>
+      <label>Picture size <select id="size">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large" selected>Large</option>
+        </select></label>
+      <span id="readout">Opening the GPU…</span>
+    </div>
+
+    <p
+      class="note">Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
+zoom; double-click to go back to the starting view. A smaller picture is less work for a slow GPU. The outline is the simulated box, <span id="box-size">96 × 96 × 96</span> cells;
+fluid leaving one face comes back in at the opposite one, except through a wall. The liquid is
+drawn as clear glass lit by a photograph of a studio; the glass look is not the model fluid's own:
+it bends light as water does and has a faint tint chosen by eye. Walls are drawn where the
+simulation has them, as glass or steel. The other views are for checking. These look through the
+glass: the surface plainly lit (shaded), its direction (normals), its distance from the camera
+(depth) and how far light travels inside the liquid (thickness). The last follows the light
+through it, as the glass look does: the direction the light finally came from (rays).
+<a href="benchmark.html">Benchmark and real-speed table</a>.</p>
+
     <p
       class="note">A droplet of liquid in its own vapor, simulated live on your GPU. Floating, it starts
 stretched and surface tension pulls it round. On a floor, it spreads or beads up until its surface
@@ -97,45 +159,6 @@ it runs. Large bubbles under strong gravity with a thin liquid move faster than 
 follow and the run fails: the page says so, and Reset starts it again. The numbers under the
 picture are checks: the liquid's volume, which should not change, how far the field that tells
 liquid from gas strays outside 0 to 1, and the fastest flow.</p>
-
-    <canvas id="view"></canvas>
-
-    <div id="controls">
-      <label>Scene <select id="scene" disabled></select></label>
-      <button id="reset" disabled>Reset</button>
-      <button id="pause" disabled>Pause</button>
-      <label id="push-control" hidden>Push <input id="push" type="range" min="0" max="3" step="0.1"
-    value="0"> <span id="push-value">0.0</span>× Furmidge's force</label>
-      <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
-    step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
-    estimated to hold</label>
-      <label id="heater-control" hidden>Heater <input id="heater" type="range" min="0" max="14"
-    step="1" value="14"> <span id="heater-value">14</span>% of the critical temperature above
-    boiling</label>
-      <span id="pool-controls" hidden>
-        <label>Gravity <input id="pool-gravity" type="range" step="0.1"> <span
-            id="pool-gravity-value"></span> × 10⁻⁴</label>
-        <label>Surface tension <input id="pool-tension" type="range" step="0.5"> <span
-            id="pool-tension-value"></span> × 10⁻³</label>
-        <label>Viscosity <input id="pool-viscosity" type="range" step="0.001"> <span
-            id="pool-viscosity-value"></span></label>
-      </span>
-      <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
-    <span id="steps-value">3</span></label>
-      <label>View <select id="mode"></select></label>
-      <span id="readout">Opening the GPU…</span>
-    </div>
-
-    <p
-      class="note">Drag to turn the view; scroll to zoom. The outline is the simulated box, <span id="box-size">96 × 96 × 96</span> cells;
-fluid leaving one face comes back in at the opposite one, except through a wall. The liquid is
-drawn as clear glass lit by a photograph of a studio; the glass look is not the model fluid's own:
-it bends light as water does and has a faint tint chosen by eye. Walls are drawn where the
-simulation has them, as glass or steel. The other views are for checking. These look through the
-glass: the surface plainly lit (shaded), its direction (normals), its distance from the camera
-(depth) and how far light travels inside the liquid (thickness). The last follows the light
-through it, as the glass look does: the direction the light finally came from (rays).
-<a href="benchmark.html">Benchmark and real-speed table</a>.</p>
 
     <script type="module" src="app-page.js"></script>
   </body>

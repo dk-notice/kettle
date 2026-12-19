@@ -51,6 +51,24 @@ export function zoom(camera, factor, nearest, farthest) {
 }
 
 /**
+ * The camera slid sideways and up or down, without turning, so that the scene moves across the
+ * picture by (right, up), measured in picture heights, at the target's distance. The target stays
+ * inside the grid, so the scene can't be lost from sight.
+ * @param {Camera} camera @param {number} right @param {number} up
+ * @param {import("../sim/collide_stream.js").Dims} dims
+ * @returns {Camera}
+ */
+export function pan(camera, right, up, { nx, ny, nz }) {
+  const frame = cameraFrame(camera);
+  const cellsPerHeight = 2 * camera.distance * Math.tan(camera.fov / 2);
+  const slide = (/** @type {number} */ k, /** @type {number} */ n) => {
+    const moved = camera.target[k] - cellsPerHeight * (right * frame.right[k] + up * frame.up[k]);
+    return Math.min(n, Math.max(0, moved));
+  };
+  return { ...camera, target: [slide(0, nx), slide(1, ny), slide(2, nz)] };
+}
+
+/**
  * Where the camera is and which way it faces: unit vectors forward, right and up.
  * @param {Camera} camera
  * @returns {{ eye: number[], forward: number[], right: number[], up: number[] }}
