@@ -3,13 +3,14 @@
 #
 #   scripts/validate-remote.sh          the suites whose files changed since they last passed there
 #   scripts/validate-remote.sh --all    every suite
+#   scripts/validate-remote.sh conduction false_heat ..   these suites only, changed or not
 #   VALIDATION_JOBS=<n> scripts/validate-remote.sh ..   n suites at a time there, not three
 #
 # The other machine has its own checkout of this repository. It fetches the commit this checkout
 # is on from GitHub, so that commit must be pushed first, and nothing uncommitted here is tested.
 # It runs `scripts/test.sh validation` there, copies the report pages (docs/validation/) and the
-# run's numbers (build/validation/*.json) back here, then puts that checkout back as it was:
-# no approved numbers are stored there and nothing is committed or pushed (its pass
+# run's numbers (build/validation/*.json) back here, only those this run wrote, then puts that
+# checkout back as it was: no approved numbers are stored there and nothing is committed or pushed (its pass
 # fingerprints stay, in build/). The pages arrive here as uncommitted changes, to
 # look at and commit; the numbers are what scripts/approve-validation.py shows and stores.
 #
@@ -27,10 +28,17 @@ dir=$(sed -n 's/^dir=//p' "$conf")
 [ -n "$host" ] && [ -n "$dir" ] || { echo "$conf needs a host= and a dir= line."; exit 1; }
 
 all=""
+suites=""
 case "$1" in
     "") ;;
     --all) all="--all" ;;
-    *) echo "usage: scripts/validate-remote.sh [--all]"; exit 1 ;;
+    *)
+        for s in "$@"; do
+            case "$s" in *[!a-z0-9_]*) echo "Not a suite's name: $s"; exit 1 ;; esac
+            [ -f "tests/validation/${s}_test.js" ] || { echo "No such suite: $s"; exit 1; }
+        done
+        suites="$*"
+        ;;
 esac
 jobs=${VALIDATION_JOBS:-3}
 case "$jobs" in *[!0-9]*|"") echo "VALIDATION_JOBS must be a number."; exit 1 ;; esac
@@ -74,8 +82,18 @@ mkdir -p build
 (git symbolic-ref -q --short HEAD || git rev-parse HEAD) > build/validate-remote-was
 git fetch -q origin && git checkout -q --detach $commit || exit 3
 start=\$(date +%s)
-VALIDATION_JOBS=$jobs scripts/test.sh validation $all
-status=\$?
+touch build/validate-remote-started
+status=0
+if [ -n "$suites" ]; then
+    for s in $suites; do scripts/test.sh validation/\$s || status=1; done
+else
+    VALIDATION_JOBS=$jobs scripts/test.sh validation $all || status=1
+fi
+# Only what this run wrote goes back: a skipped suite's page there is the committed one, which
+# would overwrite a newer page waiting here to be committed.
+rm -rf build/validate-remote-out && mkdir -p build/validate-remote-out/pages build/validate-remote-out/numbers
+find docs/validation -type f -newer build/validate-remote-started -exec cp {} build/validate-remote-out/pages/ \;
+find build/validation -maxdepth 1 -name '*.json' -newer build/validate-remote-started -exec cp {} build/validate-remote-out/numbers/ \;
 echo "Took \$(( \$(date +%s) - start )) s there, $jobs at a time."
 exit \$status
 EOF
@@ -89,8 +107,8 @@ fi
 # Bring back what the run wrote, trying twice. If that fails the results stay there, untidied,
 # rather than being deleted: copy them by hand, or run this again (which tidies up first).
 copy_back() {
-    scp -q -o BatchMode=yes -o ConnectTimeout=10 -r "$host:$dir/docs/validation/." docs/validation/ &&
-        scp -q -o BatchMode=yes -o ConnectTimeout=10 "$host:$dir/build/validation/*.json" build/validation/
+    scp -q -o BatchMode=yes -o ConnectTimeout=10 -r "$host:$dir/build/validate-remote-out/pages/." docs/validation/ &&
+        scp -q -o BatchMode=yes -o ConnectTimeout=10 -r "$host:$dir/build/validate-remote-out/numbers/." build/validation/
 }
 mkdir -p build/validation
 if ! copy_back && ! copy_back; then
