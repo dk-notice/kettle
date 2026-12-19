@@ -31,16 +31,19 @@ it ([Poiseuille flow](poiseuille.md)).
 
 The kernel takes a specific heat c_v and a conductivity λ = λ₀ + λ₁ρ. Two settings are used:
 
-- **The papers'** (Li et al. 2015): c_v = 6 and one conductivity for liquid and vapor,
-  λ = 0.028. The diffusivity χ = λ/(ρc_v) is then 0.0123 in vapor and
-  0.00072 in liquid.
+- **One conductivity:** c_v = 6 and λ = 0.028 for liquid and vapor alike. The diffusivity
+  χ = λ/(ρc_v) is then 0.0123 in vapor and 0.00072 in liquid. This is not
+  Li et al. 2015's conductivity, as steps 7a and 7b2 took it to be: theirs is 0.028 times the
+  density (their Sec. 3.1), one diffusivity of 0.0047 everywhere
+  (step 7c1). The liquid here spreads heat 6.5 times more
+  slowly than theirs.
 - **One diffusivity:** c_v = 6 and λ = 0.6ρ, so χ = 0.1 everywhere and the liquid conducts
   17.1 times better than the vapor. This is the setting that bends the
   temperature at an interface.
 
 ## A uniform slab
 
-32 cells of vapor between the walls, with the papers' heat. Cold
+32 cells of vapor between the walls, with the one conductivity. Cold
 throughout until the hot wall is switched on at t = 0. The exact temperature is the series
 1 − ξ/L − (2/π) Σ sin(nπξ/L) exp(−n²π²Fo)/n (Carslaw & Jaeger 1959, §3.4), with ξ the distance
 from the hot wall, L the slab's width and Fo = χt/L². At Fo = 2 it has settled to a
@@ -89,7 +92,7 @@ A face between two cells conducts with the harmonic mean of their conductivities
 ## A closed box
 
 A 16³ box with insulating walls, holding a liquid blob in vapor at temperatures scattered
-between the cold and hot values, with the papers' heat. Its heat, Σρc_vT, should not change:
+between the cold and hot values, with the one conductivity. Its heat, Σρc_vT, should not change:
 what leaves a cell through a face enters its neighbour. Over
 100,000 steps it changed by 2.2e-8 of
 itself, which is float32 rounding. The spread of temperatures fell from
@@ -116,8 +119,11 @@ noise of size 10⁻³ instead and gives how much larger it is after 20,000 steps
 | 0.100 | 0.05 | 0.01 | 1.0159 | 0.042 | × 0.0341 |
 | 0.100 | 0.1 | 0.05 | 1.0315 | 0.043 | × 0.0288 |
 
-The first three rows are the papers' liquid (χ = 0.00072), the next three their
-vapor.
+The first three rows are the liquid at the one conductivity (χ = 0.00072), the
+next three the vapor. With Li et al. 2015's own conductivity χ is
+0.0047 in both, and u² = 2χ is a flow of
+0.097 cells a step: worked out from the limit, not run
+here.
 
 ## Not covered here
 
@@ -146,4 +152,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c27c315, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

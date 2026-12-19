@@ -135,7 +135,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat suite's, which are *proposed*.
+  except the latent-heat suite's and the false-heat suite's, which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -261,12 +261,18 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     in vapor, the temperature's change against the density's within 5% of the equation of
     state's; in a sealed, insulated box of liquid and vapor whose vapor is warmed or cooled by
     0.05 Tc, the temperature's change and the vapor's gain or loss of mass within 5% of what
-    the energy balance gives. Reported without a mark: the same box with the term off; and the
-    false heat spurious currents make round a droplet at rest (temperatures up to 2.8% of Tc
-    off inside its surface). Not checked: an interface moving through a temperature gradient
+    the energy balance gives. Reported without a mark: the same box with the term off. Not checked: an interface moving through a temperature gradient
     (step 7c), latent heat at a wall (∇·u is approximate there:
     [temperature.md](features/temperature.md), "Known limits"), other temperatures than
     0.86 Tc in the box.
+  - **False heat** (`tests/validation/false_heat_test.js`): how far a droplet at rest at one
+    temperature warms and cools itself once latent heat is on, from the model's spurious
+    currents. *Proposed:* with Li et al. 2015's fluid (viscosity 0.1, conductivity 0.028 times
+    the density), under a tenth of the smallest superheat at which their kettle boils (under
+    1.25% of Tc). Reported without a mark: the same droplet at three conductivities that are
+    one value everywhere, at three other viscosities, with a vapor viscosity of its own, and
+    at two other sizes. Fails too if a droplet or its temperature is lost. Not checked: a
+    bubble, a surface at a wall, a moving surface, other temperatures.
 
 
 ## Removed with the owner's OK

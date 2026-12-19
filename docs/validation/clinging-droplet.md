@@ -98,4 +98,4 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 ---
 
-*Produced at commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c27c315, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
