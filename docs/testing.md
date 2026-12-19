@@ -89,8 +89,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   4a), or Chrome's shader compiler beyond that hand check.
 - **Phase field and pool** (`tests/phase_field_test.js`): Kettle's kernels have no CPU copy
   (`CLAUDE.md`, "Two engines"). At equal densities a still bubble keeps its volume, stays
-  within 0 to 1 and builds a pressure within 15% of Laplace's; a pool at rest under gravity
-  stays at rest; a 10-cell bubble rises, keeps its volume within 5% on the way, and bursts,
+  within −0.01 to 1.01 and builds a pressure within 15% of Laplace's; a pool at rest under
+  gravity flows at under 5×10⁻³ cells a step; a 10-cell bubble rises, keeps its volume within 5% on the way, and bursts,
   with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.

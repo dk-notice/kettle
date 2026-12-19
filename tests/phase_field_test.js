@@ -65,7 +65,7 @@ Deno.test("a still bubble keeps its volume and holds the pressure surface tensio
     throw new Error(`the phase field left 0 to 1: ${lowest} to ${highest}`);
   }
   // Laplace's law, 2 sigma / R, with pressure = p* rho cs² and rho = 1. Measured 6% under at
-  // radius 12; a stencil or a constant of the surface-tension force wrong by a factor shows.
+  // radius 12 in a 64-cell box; a stencil or a constant of the surface-tension force wrong by a factor shows.
   const centre = N / 2 + N * (N / 2 + N * N / 2);
   const jump = (pressure[centre] - pressure[0]) / 3;
   const laplace = 2 * SIGMA / RADIUS;

@@ -34,7 +34,10 @@ export const POOL_BUBBLES = [
 export const POOL_GRAVITY = { start: 1e-4, max: 5e-4 };
 export const POOL_SURFACE_TENSION = { start: 5e-3, min: 5e-4, max: 2e-2 };
 export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
-/** The gas's kinematic viscosity, whatever the liquid's (air's is about 15 times water's). */
+/**
+ * The gas's kinematic viscosity, whatever the liquid's (air's is about 15 times water's). With a
+ * gas as thin as a liquid of 0.01, a 20-cell bubble under gravity 5e-4 failed within 200 steps.
+ */
 const GAS_VISCOSITY = 0.05;
 
 /**
@@ -160,8 +163,7 @@ export function resetPool(scene) {
           value = Math.min(value, 1 - inBubble);
           // Laplace's pressure, 2 sigma / R, and the pressure that carries the gas's buoyancy,
           // rising with height: without it the gas starts with nothing to hold it, at 99 times
-          // gravity, and a large bubble under strong gravity blows up within 200 steps. As the
-          // kernel carries pressure: over rho cs².
+          // gravity. As the kernel carries pressure: over rho cs².
           const rho = (1 + (DENSITY_RATIO - 1) * value) / DENSITY_RATIO;
           const buoyancy = (1 - 1 / DENSITY_RATIO) * scene.gravity * (z - b.z);
           pressure[n] += inBubble * (2 * surfaceTension / b.radius + buoyancy) / (rho / 3);

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Kettle's K1a built on a branch; the owner judges it next)
+Updated: 2026-12-18 (Kettle's K1a done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,10 +28,10 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
-- **Kettle's K1a is built on the branch `k1-phase-field`, unmerged** (and checked
-  out): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
-  (`docs/plan.md`, K1). Kept, it needs its review and fact-check before merging; dropped, the
-  branch is tagged and the plan's findings and `research/phase-field.md` go to `main`.
+- **Kettle's K1a is done and kept** (owner, 2026-12-18): a phase-field fluid and the app's
+  pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
+  the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
+  next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a are done. **Next: a guard on the validation
   numbers** (a small job, `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b
   (both recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).

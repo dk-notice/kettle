@@ -4,7 +4,7 @@ Background for Kettle, the visual engine (`docs/plan.md`, "Kettle"): a conservat
 phase-field model of two fluids that do not mix. Gathered 2026-12-18, before any of it was built.
 
 How each source was read is marked: **read** (the paper's own text), **summary** (the full text
-through a fetch tool's summarizer: check a number against the paper before relying on it),
+from a machine summary of the full text: check a number against the paper before relying on it),
 **abstract** (abstract or search result only). The six papers the model rests on are in
 `papers/` and were read in full: Fakhari et al. 2017, Mitchell et al. 2018, Fakhari et al. 2019,
 Gruszczyński et al. 2020, Mitchell et al. 2021 and Tripathi et al. 2015. Full citations are in
@@ -126,7 +126,7 @@ is a drop 20 cells across at W = 3, judged marginal at high shear (Mit18, Sec. 4
   volume from small bubbles to large ones (same paper).
 - **Single precision:** storing f_i − w_i, computed in Lehmann's order, cuts round-off at no cost
   (Lehmann et al. 2022, Sec. 2.2, read). No published measurement of long-run drift in single
-  precision was found: the 10-million-step mark needs our own run.
+  precision was found: the long soak planned for Kettle (10 million steps) needs our own run.
 - **Measure volume as Σφ**, not as a count of cells over ½ (arXiv 2602.03065).
 
 ## Speed
@@ -171,5 +171,5 @@ swapped against the caption and text, which are followed here.
   (arXiv 2603.17481, summary); thin films rupture numerically (Schw23, Fig. 9, read); satellite
   bubbles shed into a Taylor bubble's wake in every case (Mit21). No phase-field lattice
   Boltzmann run of a bubble bursting at a free surface was found.
-- **Pressure:** no paper read gives a limit on ρgH. K1's is 0.018–0.03 against c_s² = 1/3; the
+- **Pressure:** no paper read gives a limit on ρgH. K1's is 0.006–0.03 against c_s² = 1/3; the
   published runs found are at 10⁻⁴ to 0.043.
