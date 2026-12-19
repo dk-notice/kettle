@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (step 7c3 done; the phase-change papers read; 7c4 or 7d is next)
+Updated: 2026-12-19 (7c3 done; 7c4 or 7d next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -37,11 +37,9 @@ Keeping it short without losing anything:
   (the droplet on screen), or 7d first: the owner's choice (`docs/ideas.md`).
 - **Two limits heat brings** (steps 7c1 to 7c3; `docs/plan.md`, 7d and step 8): a droplet's false heat
   is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat layer
-  keeps to it, mostly the latent-heat term on a curved surface. No fix is tried: it would
-  change a kernel, the owner's call. Neither is measured on a bubble or at a wall.
-- **The six phase-change papers are read** (2026-12-19): none closes the latent-heat shortfall
-  or measures it. What they and the older papers do say, and four leads, none planned:
-  `research/phase-change-papers.md`.
+  keeps to it, mostly the latent-heat term on a curved surface. No fix is tried: a kernel
+  change is the owner's call. Neither is measured on a bubble or at a wall.
+  The papers offer no fix: `research/phase-change-papers.md`.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
