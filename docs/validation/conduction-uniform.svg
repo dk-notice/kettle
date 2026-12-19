@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Uniform slab of vapor: temperature at Fo = 0.02, 0.1 and 2</text>
+<line x1="81.1" x2="81.1" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="81.1" y="360" text-anchor="middle">0</text>
+<line x1="239.2" x2="239.2" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="239.2" y="360" text-anchor="middle">10</text>
+<line x1="397.4" x2="397.4" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="397.4" y="360" text-anchor="middle">20</text>
+<line x1="555.6" x2="555.6" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="555.6" y="360" text-anchor="middle">30</text>
+<line x1="72" x2="620" y1="330.0" y2="330.0" stroke="#e4e4e4"/>
+<text x="66" y="334.0" text-anchor="end">0</text>
+<line x1="72" x2="620" y1="273.1" y2="273.1" stroke="#e4e4e4"/>
+<text x="66" y="277.1" text-anchor="end">0.2</text>
+<line x1="72" x2="620" y1="216.2" y2="216.2" stroke="#e4e4e4"/>
+<text x="66" y="220.2" text-anchor="end">0.4</text>
+<line x1="72" x2="620" y1="159.3" y2="159.3" stroke="#e4e4e4"/>
+<text x="66" y="163.3" text-anchor="end">0.6</text>
+<line x1="72" x2="620" y1="102.4" y2="102.4" stroke="#e4e4e4"/>
+<text x="66" y="106.4" text-anchor="end">0.8</text>
+<line x1="72" x2="620" y1="45.6" y2="45.6" stroke="#e4e4e4"/>
+<text x="66" y="49.6" text-anchor="end">1</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">z (cells; walls at 0.5 and 32.5)</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">temperature (0 cold wall, 1 hot wall)</text>
+<circle cx="96.9" cy="63.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="112.7" cy="98.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="128.5" cy="132.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="144.4" cy="164.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="160.2" cy="193.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="176.0" cy="219.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="191.8" cy="242.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="207.6" cy="261.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="223.4" cy="277.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="239.2" cy="291.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="255.1" cy="301.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="270.9" cy="309.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="286.7" cy="315.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="302.5" cy="320.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="318.3" cy="323.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="334.1" cy="325.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="350.0" cy="327.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="365.8" cy="328.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="381.6" cy="328.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="397.4" cy="329.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="413.2" cy="329.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="429.0" cy="329.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="444.8" cy="329.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="460.7" cy="329.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="476.5" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="492.3" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="508.1" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="523.9" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="539.7" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="555.6" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="571.4" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="587.2" cy="330.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="52">simulation, Fo = 0.02</text>
+<path d="M96.9 63.3 L112.7 98.3 L128.5 132.0 L144.4 163.7 L160.2 192.9 L176.0 219.0 L191.8 241.9 L207.6 261.4 L223.4 277.6 L239.2 290.8 L255.1 301.3 L270.9 309.4 L286.7 315.5 L302.5 320.1 L318.3 323.3 L334.1 325.6 L350.0 327.2 L365.8 328.2 L381.6 328.9 L397.4 329.3 L413.2 329.6 L429.0 329.8 L444.8 329.9 L460.7 329.9 L476.5 330.0 L492.3 330.0 L508.1 330.0 L523.9 330.0 L539.7 330.0 L555.6 330.0 L571.4 330.0 L587.2 330.0 L595.1 330.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">exact, Fo = 0.02</text>
+<circle cx="96.9" cy="53.5" r="3.5" fill="#2a9d57"/>
+<circle cx="112.7" cy="69.3" r="3.5" fill="#2a9d57"/>
+<circle cx="128.5" cy="85.0" r="3.5" fill="#2a9d57"/>
+<circle cx="144.4" cy="100.6" r="3.5" fill="#2a9d57"/>
+<circle cx="160.2" cy="115.8" r="3.5" fill="#2a9d57"/>
+<circle cx="176.0" cy="130.8" r="3.5" fill="#2a9d57"/>
+<circle cx="191.8" cy="145.3" r="3.5" fill="#2a9d57"/>
+<circle cx="207.6" cy="159.4" r="3.5" fill="#2a9d57"/>
+<circle cx="223.4" cy="172.9" r="3.5" fill="#2a9d57"/>
+<circle cx="239.2" cy="186.0" r="3.5" fill="#2a9d57"/>
+<circle cx="255.1" cy="198.4" r="3.5" fill="#2a9d57"/>
+<circle cx="270.9" cy="210.2" r="3.5" fill="#2a9d57"/>
+<circle cx="286.7" cy="221.4" r="3.5" fill="#2a9d57"/>
+<circle cx="302.5" cy="231.9" r="3.5" fill="#2a9d57"/>
+<circle cx="318.3" cy="241.8" r="3.5" fill="#2a9d57"/>
+<circle cx="334.1" cy="251.0" r="3.5" fill="#2a9d57"/>
+<circle cx="350.0" cy="259.5" r="3.5" fill="#2a9d57"/>
+<circle cx="365.8" cy="267.4" r="3.5" fill="#2a9d57"/>
+<circle cx="381.6" cy="274.7" r="3.5" fill="#2a9d57"/>
+<circle cx="397.4" cy="281.4" r="3.5" fill="#2a9d57"/>
+<circle cx="413.2" cy="287.5" r="3.5" fill="#2a9d57"/>
+<circle cx="429.0" cy="293.1" r="3.5" fill="#2a9d57"/>
+<circle cx="444.8" cy="298.1" r="3.5" fill="#2a9d57"/>
+<circle cx="460.7" cy="302.8" r="3.5" fill="#2a9d57"/>
+<circle cx="476.5" cy="307.0" r="3.5" fill="#2a9d57"/>
+<circle cx="492.3" cy="310.8" r="3.5" fill="#2a9d57"/>
+<circle cx="508.1" cy="314.3" r="3.5" fill="#2a9d57"/>
+<circle cx="523.9" cy="317.5" r="3.5" fill="#2a9d57"/>
+<circle cx="539.7" cy="320.5" r="3.5" fill="#2a9d57"/>
+<circle cx="555.6" cy="323.4" r="3.5" fill="#2a9d57"/>
+<circle cx="571.4" cy="326.1" r="3.5" fill="#2a9d57"/>
+<circle cx="587.2" cy="328.7" r="3.5" fill="#2a9d57"/>
+<circle cx="440" cy="84" r="3.5" fill="#2a9d57"/>
+<text x="458" y="88">simulation, Fo = 0.1</text>
+<path d="M96.9 53.5 L112.7 69.3 L128.5 85.0 L144.4 100.5 L160.2 115.8 L176.0 130.7 L191.8 145.2 L207.6 159.3 L223.4 172.9 L239.2 185.9 L255.1 198.3 L270.9 210.1 L286.7 221.3 L302.5 231.8 L318.3 241.7 L334.1 250.9 L350.0 259.5 L365.8 267.4 L381.6 274.6 L397.4 281.3 L413.2 287.4 L429.0 293.0 L444.8 298.1 L460.7 302.7 L476.5 306.9 L492.3 310.8 L508.1 314.3 L523.9 317.5 L539.7 320.5 L555.6 323.4 L571.4 326.1 L587.2 328.7 L595.1 330.0" fill="none" stroke="#7a4fb5" stroke-width="2"/>
+<line x1="430" x2="450" y1="102" y2="102" stroke="#7a4fb5" stroke-width="2"/>
+<text x="458" y="106">exact, Fo = 0.1</text>
+<circle cx="96.9" cy="50.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="112.7" cy="58.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="128.5" cy="67.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="144.4" cy="76.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="160.2" cy="85.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="176.0" cy="94.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="191.8" cy="103.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="207.6" cy="112.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="223.4" cy="121.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="239.2" cy="130.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="255.1" cy="138.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="270.9" cy="147.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="286.7" cy="156.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="302.5" cy="165.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="318.3" cy="174.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="334.1" cy="183.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="350.0" cy="192.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="365.8" cy="201.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="381.6" cy="210.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="397.4" cy="218.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="413.2" cy="227.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="429.0" cy="236.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="444.8" cy="245.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="460.7" cy="254.5" r="3.5" fill="#1f6fb4"/>
+<circle cx="476.5" cy="263.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="492.3" cy="272.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="508.1" cy="281.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="523.9" cy="290.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="539.7" cy="298.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="555.6" cy="307.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="571.4" cy="316.7" r="3.5" fill="#1f6fb4"/>
+<circle cx="587.2" cy="325.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="120" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="124">simulation, Fo = 2</text>
+<path d="M96.9 50.0 L112.7 58.9 L128.5 67.8 L144.4 76.7 L160.2 85.6 L176.0 94.4 L191.8 103.3 L207.6 112.2 L223.4 121.1 L239.2 130.0 L255.1 138.9 L270.9 147.8 L286.7 156.7 L302.5 165.6 L318.3 174.4 L334.1 183.3 L350.0 192.2 L365.8 201.1 L381.6 210.0 L397.4 218.9 L413.2 227.8 L429.0 236.7 L444.8 245.6 L460.7 254.4 L476.5 263.3 L492.3 272.2 L508.1 281.1 L523.9 290.0 L539.7 298.9 L555.6 307.8 L571.4 316.7 L587.2 325.6 L595.1 330.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="138" y2="138" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="142">exact, Fo = 2</text>
+</svg>
