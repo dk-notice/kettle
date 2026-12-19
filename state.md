@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (7c3 done; 7c4 or 7d next)
+Updated: 2026-12-19 (7d done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,14 +32,15 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7c3 are done. Step 7 (heat) is
-  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next: step 7c4**
-  (the droplet on screen), or 7d first: the owner's choice (`docs/ideas.md`).
-- **Two limits heat brings** (steps 7c1 to 7c3; `docs/plan.md`, 7d and step 8): a droplet's false heat
-  is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat layer
-  keeps to it, mostly the latent-heat term on a curved surface. No fix is tried: a kernel
-  change is the owner's call. Neither is measured on a bubble or at a wall.
-  The papers offer no fix: `research/phase-change-papers.md`.
+- Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7d are done. Step 7 (heat) is built
+  ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next:** the
+  owner's choice of 7c4, 7d2, 6b or step 8.
+- **What heat brings** (steps 7c1 to 7d; `docs/plan.md`, step 8): a droplet's false
+  heat is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat
+  layer keeps to it. No fix is tried (a kernel change is the owner's call) and the papers
+  offer none (`research/phase-change-papers.md`). Bubbles of 32 cells or more outlast
+  their estimated rise in a pool at boiling, and hold in a pool 3 to 6% of Tc hotter; under 14
+  cells none can be held (`docs/validation/heated-bubble.md`).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
@@ -191,7 +192,7 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   `docs/features/real-speed.md`'s table.
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18; steps 7a's and 7b1's,
   2026-12-19; listed in `docs/testing.md`). Step 7b2's (latent heat), step 7c1's (false
-  heat) and steps 7c2's and 7c3's (evaporation) are *proposed*, as later steps' are until measured.
+  heat), steps 7c2's and 7c3's (evaporation) and 7d's are *proposed*.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

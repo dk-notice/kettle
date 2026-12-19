@@ -111,7 +111,8 @@ does): a sharp step can be unstable.
   (equal chemical potential, the Kelvin effect) gives 0.385 and 0.392. σ is tuned on a flat
   interface; on a curved one the densities follow the method's mechanical balance. In a 160³
   box a droplet started at radius 26 or less evaporated completely.
-- **Bubbles need the liquid's tension to stay open.** There is one temperature and no heat, so
+- **Bubbles need the liquid's tension to stay open** at one temperature (with heat:
+  [heated-fluid.md](heated-fluid.md), "Known limits"). There is one temperature and no heat, so
   nothing but the liquid's stiffness holds a bubble against its surface tension: under a free surface
   (which keeps the liquid at the vapor pressure) it condenses within about a thousand steps,
   and in a large sealed box it balloons by step 1,000 (the largest, 32 cells, settles 44%

@@ -5,7 +5,7 @@ its suite runs; the committed pages come from the RTX 4090, the reference machin
 `scripts/validate-remote.sh` at the end of a step, for the suites its change could affect, and for all of them at a batch end. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
 pages on 2026-12-18 (the conduction page's and the pressure-and-temperature page's on
-2026-12-19), except the latent-heat, false-heat and evaporation pages', which are *proposed*. Each page ends with its marked numbers beside those of the last approved
+2026-12-19), except the latent-heat, false-heat, evaporation and heated-bubble pages', which are *proposed*. Each page ends with its marked numbers beside those of the last approved
 run: a suite fails when one is more than twice as far off
 ([the guard](../features/validation-report.md#the-guard)). Later steps' marks are *proposed*
 until approved:
@@ -30,5 +30,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Latent heat](latent-heat.md) | 7b2 | The latent-heat term of the temperature update: its latent heat against Clausius-Clapeyron, the warming of a sound wave in liquid and in vapor, how much evaporates or condenses in a sealed box given a known heat against the energy balance |
 | [False heat](false-heat.md) | 7c1 | How far a droplet at rest warms and cools itself through the model's spurious currents once latent heat is on, against Li et al. 2015's boiling superheats: the base droplet, and other conductivities, viscosities and sizes |
 | [Evaporation](evaporation.md) | 7c2 | Liquid in hotter vapor: how fast a flat layer and droplets evaporate against theory, and whether a droplet's diameter squared falls in a straight line |
+| [Heated bubble](heated-bubble.md) | 7d | Bubbles under a free surface with heat: how long bubbles of 12 to 64 cells last in a pool at boiling (those up to 48 also without latent heat), and which hold, shrink or grow in pools superheated by 1 to 8% of Tc, against Laplace's law |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).

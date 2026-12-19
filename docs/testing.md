@@ -136,7 +136,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat, false-heat and evaporation suites', which are *proposed*.
+  except the latent-heat, false-heat, evaporation and heated-bubble suites', which are
+  *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -146,7 +147,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
-  seven, evaporation about seven, the still bubble about four, the clinging droplet and the false
+  seven, evaporation about seven, the heated bubble about thirteen, the still bubble about four, the clinging droplet and the false
   heat about three, hysteresis about two and a half; the others a few seconds each.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
@@ -289,6 +290,16 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     does not shrink or moves over 3 cells. The second new mark is worked out from the run's own
     measurements, so it guards the account and not the droplet: a droplet's rate is guarded only
     through the shortfall's mark. Not checked: a bubble, condensation, a surface at a wall.
+  - **Heated bubble** (`tests/validation/heated_bubble_test.js`): step 6a's bubbles under a
+    free surface with the temperature followed and latent heat on, without gravity, the pool's
+    pressure held by an open edge. *Proposed:* a 20-cell bubble in a pool at boiling lasts at
+    least 10 times as long with latent heat as without; the lowest superheat at which a 32-cell
+    bubble does not shrink is within 1.5% of Tc of what Laplace's law gives. Reported without a
+    mark: how long bubbles of 12 to 64 cells last at boiling, beside the estimated rise; what
+    becomes of bubbles of 12 to 48 cells in pools superheated by 1 to 8% of Tc; the 20-cell
+    bubble with Li, Yu & Luo 2022's conduction. Fails too if a pool is lost. Not checked:
+    gravity and a moving bubble (step 6b), a bubble at a wall, how fast a bubble grows, the
+    latent heat taken up at a bubble's surface (step 7d2).
 
 
 ## Removed with the owner's OK
