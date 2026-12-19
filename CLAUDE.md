@@ -217,6 +217,11 @@ table and to the test in the same commit, with the owner's OK.
   2026-12-17), chosen by us and committed. It was converted once, by hand, with macOS's own
   image reader (`scripts/convert-studio.swift`) into plain 16-bit floats; the page checks only
   its size and decodes no outside format (owner, 2026-12-17).
+- One developer script, `scripts/validate-remote.sh`, connects out over SSH to the owner's
+  second machine (the RTX 4090), runs the validation suites in the project's own checkout
+  there and copies back the report pages and numbers that run wrote. It is never part of the
+  app, the machine's name is kept out of the repository, and it uses the system's `ssh` and
+  `scp` with a key the owner set up (recommended, owner OK'd, 2026-12-18).
 - Nothing else so far: the project opens no files a visitor or anyone else supplies, stores
   nothing and runs no outside code. Adding any of these is the owner's call (recommended, owner OK'd, 2026-12-16;
   reworded with the owner, 2026-12-17: it describes the project, it is not a ban).

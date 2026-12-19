@@ -8,15 +8,17 @@
 // are found as "name.wgsl" text in the module that loads them; tests/fingerprint_test.js fails if
 // a shader exists that no module names that way.
 //
-// scripts/test.sh runs this file:
-//   fingerprint.js plan [--all] [suite file ..]   prints "run <file>" or "skip <file>" a suite
-//   fingerprint.js record <junit report>          keeps the fingerprints of the suites that passed
+// scripts/test.sh runs this file, with a name for the run (its process id) so that two runs at
+// once keep their notes apart:
+//   fingerprint.js plan <run> [--all] [suite file ..]   prints "run <file>" or "skip <file>" a suite
+//   fingerprint.js record <run> <junit report>          keeps the fingerprints of those that passed
 // Skipping is safe because the guard's approved numbers stay on file either way
 // (tests/validation/approved/), and `--all` runs everything regardless.
 
 const ROOT = new URL("../../", import.meta.url);
 const PASSED_DIR = new URL("build/validation/passed/", ROOT);
-const PENDING_DIR = new URL("build/validation/pending/", ROOT);
+/** @param {string} run @returns {URL} where a run notes its suites' fingerprints as it starts */
+const pendingDir = (run) => new URL(`build/validation/pending-${run}/`, ROOT);
 
 // A relative import or re-export, static or dynamic. One in a comment is followed too, which
 // only makes a suite run more often.
@@ -53,7 +55,15 @@ export async function filesRead(suite, read = Deno.readTextFile) {
   for (let file = queue.pop(); file; file = queue.pop()) {
     if (found.has(relative(file))) continue;
     found.add(relative(file));
-    const text = await read(file);
+    let text;
+    try {
+      text = await read(file);
+    } catch (e) {
+      // The pattern also matches import-like text in a comment or a string, which may name a
+      // file that isn't there. It stays in the list, and fingerprint() notes it as missing.
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+      continue;
+    }
     for (const [, target] of text.matchAll(IMPORT)) queue.push(new URL(target, file));
     for (const [, shader] of text.matchAll(SHADER)) found.add(relative(new URL(shader, file)));
   }
@@ -117,9 +127,10 @@ async function readOrNull(file) {
 /**
  * Decide what runs, and note each suite's fingerprint as it is now, before the run: a file
  * edited while the suites work must not count as tested.
+ * @param {string} run
  * @param {string[]} args "--all" and suite files; no files means every suite
  */
-async function plan(args) {
+async function plan(run, args) {
   const all = args.includes("--all");
   let suites = args.filter((a) => a !== "--all");
   const named = suites.length > 0;
@@ -128,14 +139,14 @@ async function plan(args) {
     suites = [...Deno.readDirSync(dir)].map((e) => e.name).filter((n) => n.endsWith("_test.js"))
       .sort().map((n) => `tests/validation/${n}`);
   }
-  await Deno.remove(PENDING_DIR, { recursive: true }).catch(() => {});
-  await Deno.mkdir(PENDING_DIR, { recursive: true });
+  const pending = pendingDir(run);
+  await Deno.mkdir(pending, { recursive: true });
   for (const suite of suites) {
     const name = suite.split("/").at(-1) ?? "";
     const now = await fingerprint(await filesRead(new URL(suite, ROOT)));
     // A suite asked for by name always runs.
     const skip = !all && !named && now === await readOrNull(recordOf(PASSED_DIR, name));
-    if (!skip) await Deno.writeTextFile(recordOf(PENDING_DIR, name), now);
+    if (!skip) await Deno.writeTextFile(recordOf(pending, name), now);
     console.log(`${skip ? "skip" : "run"} ${suite}`);
   }
 }
@@ -143,28 +154,33 @@ async function plan(args) {
 /**
  * After a run: a suite that passed keeps the fingerprint noted before it ran; one that failed
  * or did not run loses its record.
- * @param {string} junitPath
+ * @param {string} run
+ * @param {string} junitPath the run's own report: scripts/test.sh deletes the last run's first,
+ *   so a run that died before writing one passes nothing
  */
-async function record(junitPath) {
+async function record(run, junitPath) {
   const passed = passedSuites(await readOrNull(new URL(junitPath, ROOT)) ?? "");
+  const pending = pendingDir(run);
   await Deno.mkdir(PASSED_DIR, { recursive: true });
-  for (const entry of [...Deno.readDirSync(PENDING_DIR)]) {
+  for (const entry of [...Deno.readDirSync(pending)]) {
     const name = entry.name.replace(/\.txt$/, "");
     if (passed.has(name)) {
-      await Deno.rename(recordOf(PENDING_DIR, name), recordOf(PASSED_DIR, name));
+      await Deno.rename(recordOf(pending, name), recordOf(PASSED_DIR, name));
     } else {
       await Deno.remove(recordOf(PASSED_DIR, name)).catch(() => {});
     }
   }
-  await Deno.remove(PENDING_DIR, { recursive: true });
+  await Deno.remove(pending, { recursive: true });
 }
 
 if (import.meta.main) {
-  const [command, ...args] = Deno.args;
-  if (command === "plan") await plan(args);
-  else if (command === "record" && args.length === 1) await record(args[0]);
+  const [command, run, ...args] = Deno.args;
+  if (command === "plan" && run) await plan(run, args);
+  else if (command === "record" && args.length === 1) await record(run, args[0]);
   else {
-    console.error("usage: fingerprint.js plan [--all] [suite file ..] | record <junit report>");
+    console.error(
+      "usage: fingerprint.js plan <run> [--all] [suite file ..] | record <run> <junit report>",
+    );
     Deno.exit(2);
   }
 }

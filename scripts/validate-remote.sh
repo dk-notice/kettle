@@ -52,9 +52,19 @@ if ! $ssh "$host" true 2> /dev/null; then
     exit 1
 fi
 
-# Remembers what the checkout there was on, in build/ (not committed), for the tidy-up below.
+# Puts the checkout there back as it was before a run: the report pages as committed, and the
+# branch it was on, which the run notes in build/ (not committed).
+tidy='
+if [ -f build/validate-remote-was ]; then
+    git checkout -q -- docs/validation && git clean -fdq docs/validation || exit 3
+    git checkout -q "$(cat build/validate-remote-was)" && rm build/validate-remote-was || exit 3
+fi'
+
+# A run cut short (the connection dropped, the machine went to sleep) leaves its pages and its
+# commit checked out there: tidy that up first, or every later run would refuse to start.
 $ssh "$host" sh -s <<EOF
 cd "$dir" || exit 3
+$tidy
 if [ -n "\$(git status --porcelain)" ]; then
     echo "The checkout there has uncommitted changes: nothing was run."
     exit 3
@@ -70,14 +80,26 @@ exit \$status
 EOF
 status=$?
 [ $status -eq 3 ] && exit 1
+if [ $status -eq 255 ]; then
+    echo "Lost the connection during the run: nothing was copied back. The next run tidies up there."
+    exit 1
+fi
 
+# Bring back what the run wrote, trying twice. If that fails the results stay there, untidied,
+# rather than being deleted: copy them by hand, or run this again (which tidies up first).
+copy_back() {
+    scp -q -o BatchMode=yes -o ConnectTimeout=10 -r "$host:$dir/docs/validation/." docs/validation/ &&
+        scp -q -o BatchMode=yes -o ConnectTimeout=10 "$host:$dir/build/validation/*.json" build/validation/
+}
 mkdir -p build/validation
-scp -q -o BatchMode=yes -r "$host:$dir/docs/validation/." docs/validation/ || status=1
-scp -q -o BatchMode=yes "$host:$dir/build/validation/*.json" build/validation/ || status=1
+if ! copy_back && ! copy_back; then
+    echo "Couldn't copy the results back: they are still in docs/validation and build/validation"
+    echo "on the other machine, which is left as the run ended. The next run here tidies it up."
+    exit 1
+fi
 
 $ssh "$host" sh -s <<EOF || status=1
-cd "$dir" || exit 1
-git checkout -q -- docs/validation && git clean -fdq docs/validation || exit 1
-git checkout -q "\$(cat build/validate-remote-was)" && rm build/validate-remote-was
+cd "$dir" || exit 3
+$tidy
 EOF
 exit $status

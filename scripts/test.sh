@@ -71,7 +71,7 @@ elif [ "$1" = "validation" ]; then
     [ "$2" = "--all" ] && { all="--all"; filter="$3"; }
     # A name filter picks its own tests: nothing is skipped, and no pass is kept (below).
     [ -n "$filter" ] && all="--all"
-    planned=$($fingerprint plan $all) || { echo "Couldn't work out which suites to run."; exit 1; }
+    planned=$($fingerprint plan $$ $all) || { echo "Couldn't work out which suites to run."; exit 1; }
     targets=$(echo "$planned" | sed -n 's/^run //p')
     skipped=$(echo "$planned" | sed -n 's|^skip tests/validation/\(.*\)_test\.js$|\1|p' | tr '\n' ' ')
     [ -n "$skipped" ] && echo "Skipped, unchanged since they last passed here (--all runs them): $skipped"
@@ -80,7 +80,7 @@ else
     targets="tests/$1_test.js"
     [ -f "$targets" ] || { echo "No such group: $targets"; exit 1; }
     filter="$2"
-    case "$1" in validation/*) $fingerprint plan "$targets" > /dev/null || exit 1 ;; esac
+    case "$1" in validation/*) $fingerprint plan $$ "$targets" > /dev/null || exit 1 ;; esac
 fi
 
 # The code a validation run reads: the committed src/ and tests/ (their tree ids, which change
@@ -110,6 +110,9 @@ case "$1" in validation*)
     ;;
 esac
 
+# The last run's report must not stand in for this one's if Deno stops before writing its own
+# (a type error, a crash): the pass record below reads it.
+rm -f "$junit"
 start=$(python3 -c 'import time; print(time.time())')
 if [ -n "$filter" ]; then
     deno test $perms --junit-path="$junit" --filter "$filter" $targets >> "$log" 2>&1
@@ -132,7 +135,7 @@ fi
 
 # A validation suite that passed whole keeps its fingerprint, so the next run can skip it.
 case "$1" in validation*)
-    [ -z "$filter" ] && $fingerprint record "$junit"
+    [ -z "$filter" ] && $fingerprint record $$ "$junit"
     echo "Time: ${seconds}s, ${VALIDATION_JOBS} at a time"
     ;;
 esac

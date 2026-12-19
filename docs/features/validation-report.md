@@ -67,10 +67,15 @@ A full run takes many minutes, most of it in suites a change cannot have affecte
   the module that loads them. `tests/fingerprint_test.js` fails if a shader exists that no
   module beside it names in full.
 - **Per machine, not committed:** the fingerprints are in `build/validation/passed/`. A suite
-  that fails, or a run narrowed to some tests by name, keeps none. The fingerprint is taken
-  before the suite runs, so a file edited during a run does not count as tested.
+  that fails, a run narrowed to some tests by name, or a run that stops before Deno writes its
+  report keeps none. The fingerprint is taken before the suite runs, so a file edited during a
+  run does not count as tested; two runs at once keep their notes apart.
 - **A skipped suite's page is left as it is:** it still ends with the commit and GPU that
   produced it.
+- **Skipping looks only at what a suite reads, not at its page.** If a page a run wrote is
+  discarded instead of committed (`git checkout docs/validation`, or pages brought back from
+  the other machine and never committed), the next run will not write it again: name the suite
+  or use `--all`.
 - **Side by side:** three suites run at a time (Deno's `--parallel`); `VALIDATION_JOBS=1
   scripts/test.sh validation` sets another number. No suite measures speed, so sharing the GPU
   cannot change a result. Measured on full runs (2026-12-18), every suite passing each time:
@@ -94,6 +99,9 @@ its own checkout of the repository, reached over SSH.
   uncommitted here.
 - It runs `scripts/test.sh validation` there, copies the report pages and the run's numbers
   back, and puts that checkout back as it was. Nothing is stored, committed or pushed there.
+- If the connection drops during a run, or the copy back fails twice, that checkout is left
+  as the run ended and the script says so; the next run tidies it up before it starts, which
+  discards what was not copied.
 - The pages arrive as uncommitted changes, to look at and commit; the numbers are what
   `scripts/approve-validation.py` shows and stores.
 - Which machine is in `validation-remote.local` (two lines, `host=` and `dir=`), which is not

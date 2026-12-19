@@ -33,6 +33,18 @@ Deno.test("fingerprint: a suite's files are its imports followed through, the sh
   const eos = await filesRead(suite("equation_of_state"));
   const gpu = eos.filter((f) => f.startsWith("src/sim/"));
   if (gpu.length > 0) throw new Error(`the equation of state's files include kernels: ${gpu}`);
+  // Import-like text in a comment may name a file that is gone: listed, not a crash that would
+  // stop every validation run.
+  const gone = await filesRead(
+    suite("made_up"),
+    (file) =>
+      file.pathname.endsWith("made_up_test.js")
+        ? Promise.resolve('// was: import { fit } from "./old_fit.js";')
+        : Promise.reject(new Deno.errors.NotFound()),
+  );
+  if (!gone.includes("tests/validation/old_fit.js")) {
+    throw new Error(`a missing import is not among the files: ${gone}`);
+  }
 });
 
 Deno.test("fingerprint: it changes when one of the suite's files changes, and only then", async () => {
