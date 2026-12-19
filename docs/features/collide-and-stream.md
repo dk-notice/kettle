@@ -43,6 +43,9 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   gravity: 3e-5, // optional: g along -z, as buoyancy (walls-and-gravity.md)
   solid, // optional: 1 per solid cell (walls-and-gravity.md)
   contactAngle: 45, // optional, with solid and phase: degrees, or one a cell (contact-angle.md)
+  // optional: a viscosity for the vapor apart from the liquid's, which omega then is; in
+  // between, the viscosity follows the density in a straight line
+  vaporViscosity: { nu: 0.5 / 3, rhoVapor: 0.38, rhoLiquid: 6.5 },
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it
 lattice.fillRest(); // or lattice.upload(populations)
@@ -123,6 +126,8 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - The cascaded collision's accuracy is checked only on smooth one-phase flows (Taylor-Green,
   Kolmogorov). How low the viscosity can go with a liquid-vapor interface moving through the
   grid is step 6's measurement.
+- A vapor viscosity of its own is checked against the CPU copy and on a droplet at rest only:
+  not against a flow whose answer depends on it (two layers sheared past each other, say).
 - No 16-bit cascaded variant: 16-bit storage is a speed measurement, and the speed is the same.
 - The force reads one temperature for the whole grid, or with `temperatureField` each cell's
   own from a temperature field ([heated-fluid.md](heated-fluid.md)).
@@ -153,5 +158,12 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   a force that varies in space and time. Its read is compiled out when it isn't used, so the
   simulation pays nothing for it. Gravity depends on the density and is computed in the kernel
   instead (step 5a).
+- **A vapor viscosity behind a switch** (step 7c1; recommended, owner OK'd, 2026-12-19). Li et
+  al. 2015 give their liquid a viscosity of 0.1 and their vapor 0.5/3; they do not say what lies
+  between, and a straight line in the density is used here (the usual choice, not theirs for
+  certain). Each cell's shear rate then comes from its density, in either collision. It was
+  built to see whether it weakens the false heat round a droplet: it does not
+  ([false-heat report](../validation/false-heat.md)). It stays for comparing with the papers'
+  boiling. Without the option the kernel is compiled as before.
 - **Velocity set in one place.** It lives in the physics layer, which both the GPU code and the
   CPU copy may import. That way they can't disagree. (Step 1a.)

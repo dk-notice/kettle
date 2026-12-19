@@ -46,9 +46,12 @@ lets results be compared with theirs directly.
   as a test; it is cheap and catches errors in the coupling.
 - **Energy balance:** heater input = lid removal + rate of change of stored energy. No published
   benchmark found. *Proposed:* closes within 5% over a steady period.
-- **Boiling curve** (Li et al. 2015, read): D2Q9, 0.86 Tc, νL = 0.1, νV = 0.5/3, cv = 6,
-  ρ·cv·χ = 0.028, g = 3×10⁻⁵. No boiling at superheat ≤ 0.01; critical heat flux at superheat
-  ≈ 0.021–0.025. Fei 2020 (abstract): the 3D critical heat flux matches Zuber/Kandlikar-type
+- **Boiling curve** (Li et al. 2015, read): D2Q9, 0.86 Tc, νL = 0.1, νV = 0.5/3, cv = 6, a
+  conductivity proportional to the density, λ = 0.028ρ (their c_vχ = 0.028: one diffusivity,
+  0.0047, for liquid and vapor), g = 3×10⁻⁵. No boiling at superheat ≤ 0.01; nucleate boiling
+  at 0.0137; critical heat flux at superheat ≈ 0.021–0.025. These are in their lattice units
+  with a = 3/49, where Tc is 0.1094: 9.1%, 12.5% and 19–23% of Tc. This project's fluid has
+  a = 2/49 (Tc 0.0729), so compare superheats as shares of Tc, not as lattice numbers. Fei 2020 (abstract): the 3D critical heat flux matches Zuber/Kandlikar-type
   correlations better than 2D.
 - **Bubble departure diameter:** Li, Yu & Luo find D ∝ g^-0.5 (fit D = 0.253·g^-0.5). Fritz:
   D = 0.0208·θ[deg]·√(σ/(g·Δρ)), valid at low superheat only.
