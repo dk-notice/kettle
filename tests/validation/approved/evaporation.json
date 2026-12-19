@@ -1,7 +1,15 @@
 {
-  "run": "commit 2eb76a8, with no uncommitted changes",
+  "run": "commit 0880af9, with no uncommitted changes",
   "gpu": "NVIDIA GeForce RTX 4090",
   "numbers": {
+    "Li, Yu & Luo's droplet, latent heat short of needed": {
+      "error": 0.14056158448550438,
+      "mark": 0.2
+    },
+    "Li, Yu & Luo's droplet, rate left over": {
+      "error": 0.04850792640801016,
+      "mark": 0.1
+    },
     "flat layer, rate off theory": {
       "error": 0.012056553923313507,
       "mark": 0.1

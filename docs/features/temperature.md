@@ -120,7 +120,10 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   0.45% of Tc in 100,000 steps if it held (measured over 4,000). Most of the extra heat does not
   show there, as it goes into evaporating the droplet: with a conductivity of 0.2 everywhere and
   c_v 5, counted by hand, 6 to 8×10⁻⁶ a step for each cell of surface, so a droplet at rest slowly
-  evaporates. On a flat surface the currents
+  evaporates. Evaporating in vapor at 1.00 Tc it is several times larger: the latent-heat term
+  then takes up 12 to 19% less heat than the evaporation needs, the largest part of why droplets
+  evaporate faster than theory ([evaporation report](../validation/evaporation.md)), and half
+  the viscosity changes that by nothing measurable. On a flat surface the currents
   are hundreds of times weaker and it does not show. Not measured: a bubble, a surface at a wall,
   other temperatures.
 - **Next to a wall ∇·u is approximate.** A solid neighbour's velocity is taken as the mirror of the
