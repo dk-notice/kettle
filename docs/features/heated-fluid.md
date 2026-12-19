@@ -141,3 +141,13 @@ if one was started again without the other. Read, and change gravity or the cont
   two paths' slab densities within 10⁻⁴ of each other; between a hot and a cold wall, density
   within 1% of the equation of state's. `research/validation.md` names the saturation curve as
   a check and gives no mark; these were set from the first run, with room to spare.
+- **The evaporation suite's rate mark is on a flat layer, not a droplet** (step 7c2; recommended
+  after two reviews by Gemini, owner OK'd, 2026-12-19). The step set out to hold a droplet to 10%
+  of theory; none came near. Two other marks for droplets were dropped: theory started from the
+  temperature measured just outside the surface passes whatever the surface does, and theory
+  started 2.6 cells outside the surface rested on an offset that settled flat layers put at about
+  half a cell, with which it misses by 14 to 27%. The droplets' rates are reported in full.
+- **Droplets rest before the vapor is hot** (step 7c2): started in hot vapor with latent heat on,
+  a droplet 75 cells across rang so hard it was lost. A layer or droplet still settling in
+  temperature evaporates at the wrong rate too: heat needs about 13,000 steps to cross 14 cells of
+  liquid at a conductivity of 0.2.

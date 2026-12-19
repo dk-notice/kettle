@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (step 7c1, false heat, done; the owner picks what is next)
+Updated: 2026-12-19 (step 7c2, evaporation, done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,15 +32,16 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a, 7b1, 7b2 and 7c1 are done. Step 7 (heat) is
-  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next for Kettle Lab: step 7c2**, an evaporating droplet.
-- **The false heat round a droplet is about 1.1% of Tc** (step 7c1), a tenth of the papers'
-  boiling superheats; not yet measured on a bubble or at a wall (`docs/plan.md`, 7c2, step 8).
+- Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7c2 are done. Step 7 (heat) is
+  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next: step 7c3**,
+  why droplets evaporate too fast (owner).
+- **Two limits heat brings** (steps 7c1, 7c2; `docs/plan.md`, 7d and step 8): a droplet's false heat
+  is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory, mostly unexplained,
+  where a flat layer keeps to it. Neither is measured on a bubble or at a wall.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
   (`docs/features/validation-report.md`).
-- Step 5f's open points: `docs/ideas.md`.
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
@@ -50,11 +51,10 @@ Keeping it short without losing anything:
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
   video (`docs/plan.md`).
-- A one-slide status deck exists as a private artifact of the owner's (made 2026-12-17). Its
+- A one-slide status deck exists as a private artifact of the owner's. Its
   droplet is a diagram: swap in a real screenshot when the owner next wants slides.
-- The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
-  trying on other hardware.
-  Every push to `main` republishes it within minutes, so `main` is what visitors see.
+- The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
+  minutes after every push, so `main` is what visitors see.
 
 **Kettle Lab's Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
@@ -190,8 +190,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18; steps 7a's and 7b1's,
-  2026-12-19; listed in `docs/testing.md`). Step 7b2's (latent heat) and step 7c1's (false
-  heat) are *proposed*, as later steps' are until measured.
+  2026-12-19; listed in `docs/testing.md`). Step 7b2's (latent heat), step 7c1's (false
+  heat) and step 7c2's (evaporation) are *proposed*, as later steps' are until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

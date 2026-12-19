@@ -172,8 +172,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 
 - **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the
   M4 Max it ran at 20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full
-  step (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback
-  for comparison, though step 7c2 found no need for it. Step 7a's conduction made the kernel 28% slower at
+  step (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays for
+  comparison; step 7c2 found no need to fall back on it. Step 7a's conduction made the kernel 28% slower at
   128³ in Deno on the M4 Max (0.065 to 0.083 ms a step), which adds under 2% to a full step.
 - **Conduction as heat across faces, with harmonic means** (step 7a; Gemini's review, 2026-12-17,
   asked for the conservative form). Differencing λ∇T any other way lets heat appear or vanish where

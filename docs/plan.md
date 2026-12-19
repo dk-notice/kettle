@@ -8,8 +8,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 and 7c2; 7a, 7b1, 7b2
-and 7c1 are done and 7c2 is next. Kettle: experiment K1a
+ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 to 7c4; 7c3, 7c4
+and 7d are left and 7c3 is next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -111,37 +111,34 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 7b1, the fluid feeling its temperature
 ([pressure and temperature report](validation/saturation.md),
 [heated-fluid.md](features/heated-fluid.md)); 7b2, latent heat
-([latent-heat report](validation/latent-heat.md)); and 7c1, the false heat round a droplet at
-rest ([false-heat report](validation/false-heat.md)). 7b was split in two (recommended, owner
-OK'd, 2026-12-18), and 7c (recommended, owner OK'd, 2026-12-19). Their findings are under 7c2 and step 8.
+([latent-heat report](validation/latent-heat.md)); 7c1, the false heat round a droplet at
+rest ([false-heat report](validation/false-heat.md)); and 7c2, evaporation against theory
+([evaporation report](validation/evaporation.md)). 7b was split in two (recommended, owner
+OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). Their findings are
+under 7d and step 8.
 
-#### 7c2 — An evaporating droplet
+#### 7c3 — Why droplets evaporate too fast
 
-- **The papers' heat** (found in step 7c1): Li et al. 2015's conductivity is 0.028 times the
-  density (one diffusivity, 0.0047, for liquid and vapor), not 0.028 everywhere as steps 7a and
-  7b2 took it. Use `lambdaPerRho: 0.028` where their heat is meant.
-- Whether explicit Euler is enough or the update needs Runge-Kutta, as Li et al. 2015 use. If
-  neither passes, the D3Q7 lattice with a source term (Li, Yu & Luo 2022) is the fallback. If
-  Runge-Kutta is needed, compare finite differences with D3Q7 again by bytes a cell, since step
-  1b's choice was made on one Euler stage. The D3Q7 kernel writes T(t) where the
-  finite-difference one writes T(t + 1): align them if D3Q7 is used (Gemini's review,
-  2026-12-17).
-- From step 7a ([conduction report](validation/conduction.md)): explicit Euler with central
-  differences lets long temperature waves grow once u² > 2χ. With a conductivity of 0.028
-  everywhere (liquid χ = 0.00072) that is a flow of about 0.038 cells a step: noise grew 27-fold
-  in 20,000 steps at 0.05 and without bound at 0.1. Below the limit a wave fades as if χ were
-  χ − u²/2. With the papers' own conductivity χ is 0.0047 and the limit works out at 0.097 cells
-  a step, close to the fastest flow the lattice itself carries: measure it there first, since
-  explicit Euler may then be enough.
-- D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
-  line. Li, Yu & Luo's setup has its vapor 0.14 Tc above the droplet, twelve times the false
-  heat step 7c1 measured (about 1.1% of Tc, hardly changing with the droplet's size or the
-  viscosity): say in the report how much of the slope's error the false heat could explain.
-- From step 7b2: the papers take every first derivative of the temperature equation over the
-  lattice's neighbours with its weights (Fei et al. 2020, Eq. 18). ∇·u now is; the advection's
-  ∇T still uses the six along the axes. Decide here, with the time stepping, and measure the
-  false heat again if it changes (`tests/validation/false_heat_test.js`).
-- The latent-heat suite's and the false-heat suite's pass marks are still *proposed*.
+- Owner, 2026-12-19: investigated next, as its own step, before bubbles with heat (7d).
+- Known from step 7c2 ([evaporation report](validation/evaporation.md)): droplets 23 to 65 cells
+  across evaporate 25 to 65% faster than theory, a flat layer within 2% of it at a wide gap. The
+  denser vapor round a droplet takes Li, Yu & Luo's droplet from 37% to 25%; the false heat is a
+  few percent, by estimate. The rest, about 20%, is unexplained: a limit of the method or a
+  mistake, neither ruled out.
+- First check: a cylinder of liquid, curved one way only. An excess between the flat layer's and
+  the droplet's would point to the curvature itself.
+- Then whatever that points to, the spurious currents round a curved surface once vapor flows out
+  through it among them. Finding a fix is not promised.
+- The result: the cause named and measured, or what was ruled out; and whether a droplet's rate
+  can carry a pass mark. Nothing guards that rate now.
+
+#### 7c4 — The evaporating droplet on screen
+
+- Step 7c2 built and measured the evaporation without the app (recommended, owner OK'd,
+  2026-12-19). Here the app shows it: a droplet shrinking in hot vapor, with the open edge of
+  step 7c2 ([heated-fluid.md](features/heated-fluid.md)) or a closed box, to be proposed.
+- Droplets evaporate 25 to 65% faster than theory ([evaporation
+  report](validation/evaporation.md)): the app's text should not give the rate as a real fluid's.
 - The owner sees: a droplet evaporating in hot vapor.
 
 #### 7d — Bubbles with heat
@@ -150,6 +147,10 @@ OK'd, 2026-12-18), and 7c (recommended, owner OK'd, 2026-12-19). Their findings 
   under a free surface is gone in 75 steps at 12 cells across and 950 at 64, sooner than it
   could rise (an estimated 236 times sooner at 12 cells, 2 times at 64). Run the same bubbles with heat: condensing vapor warms the liquid round it, which
   should slow the collapse. How much decides whether the kettle's bubbles reach the surface.
+- From step 7c2 ([evaporation report](validation/evaporation.md)): droplets evaporate 25 to 65%
+  faster than theory while a flat layer keeps to it, and most of the gap is unexplained. A bubble
+  is curved the other way: expect its rate to be off too, and compare it with theory before
+  reading much into how long it lasts.
 
 ### 8 — The boiling kettle
 
@@ -213,7 +214,8 @@ OK'd, 2026-12-18), and 7c (recommended, owner OK'd, 2026-12-19). Their findings 
   curve's onset, and use the papers' vapor viscosity when comparing with their curve. The
   droplet and its vapor also gain heat from nowhere, 3.5×10⁻⁸ Tc a step in their mean
   temperature (0.35% of Tc in 100,000 steps if it holds): count it in the energy balance
-  below.
+  below. Step 7c2 found that most of that heat goes into evaporating the droplet instead, so the
+  mean temperature understates it ([temperature.md](features/temperature.md), "Known limits").
 - From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
   energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
   below closes only as far as that allows: measure it against the heat along the fluid's
