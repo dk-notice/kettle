@@ -1,13 +1,13 @@
 {
-  "run": "commit b0f97e2, with no uncommitted changes",
-  "gpu": "Apple M4 Max",
+  "run": "commit 18d8cfd, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
   "numbers": {
     "profile error, rates Fei et al. 2020": {
-      "error": 0.0006338023379154716,
+      "error": 0.000351460213407223,
       "mark": 0.01
     },
     "profile error, rates all 1": {
-      "error": 0.0002932280326763091,
+      "error": 0.0002910846551504235,
       "mark": 0.01
     }
   }

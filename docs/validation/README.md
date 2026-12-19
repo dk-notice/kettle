@@ -1,7 +1,8 @@
 # Physics validation report
 
-Results of the physics validation suites (`tests/validation/`), rewritten by
-`scripts/test.sh validation` at the end of every step that changes the physics. All values are in
+Results of the physics validation suites (`tests/validation/`). Each page is rewritten when
+its suite runs; the committed pages come from the RTX 4090, the reference machine, through
+`scripts/validate-remote.sh` at the end of every step that changes the physics. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
 pages on 2026-12-18. Each page ends with its marked numbers beside those of the last approved
 run: a suite fails when one is more than twice as far off

@@ -9,7 +9,8 @@
 # is on from GitHub, so that commit must be pushed first, and nothing uncommitted here is tested.
 # It runs `scripts/test.sh validation` there, copies the report pages (docs/validation/) and the
 # run's numbers (build/validation/*.json) back here, then puts that checkout back as it was:
-# nothing is stored, committed or pushed there. The pages arrive here as uncommitted changes, to
+# no approved numbers are stored there and nothing is committed or pushed (its pass
+# fingerprints stay, in build/). The pages arrive here as uncommitted changes, to
 # look at and commit; the numbers are what scripts/approve-validation.py shows and stores.
 #
 # Which machine: validation-remote.local in the repository's root (not committed), two lines:

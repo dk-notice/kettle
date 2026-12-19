@@ -14,8 +14,8 @@ in `docs/testing.md`, "Opt-in tests".
 
 | Test | g | Measured dp/dz | Expected | Difference | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
-| Liquid | 3e-5 | -1.0995e-4 | -1.0991e-4 | +0.043% | within 1% | pass |
-| Vapor | 3e-5 | 7.1149e-5 | 7.1165e-5 | -0.022% | within 1% | pass |
+| Liquid | 3e-5 | -1.0995e-4 | -1.0991e-4 | +0.042% | within 1% | pass |
+| Vapor | 3e-5 | 7.1150e-5 | 7.1164e-5 | -0.021% | within 1% | pass |
 
 ## The column
 
@@ -37,8 +37,8 @@ density over the same cells.
 
 | g | ρ̄ | Liquid dp/dz | Difference | Vapor dp/dz | Difference | Surface z | Gradient change, last 20,000 | Largest |u| |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1e-5 | 2.8584 | -3.6457e-5 | -0.075% | 2.4418e-5 | -0.194% | 63.77 | 2.0e-3 | 5.7e-6 |
-| 3e-5 | 2.8584 | -1.0995e-4 | +0.043% | 7.1149e-5 | -0.022% | 62.48 | 6.4e-4 | 4.3e-6 |
+| 1e-5 | 2.8584 | -3.6478e-5 | -0.019% | 2.4419e-5 | -0.192% | 63.76 | 1.2e-3 | 1.6e-5 |
+| 3e-5 | 2.8584 | -1.0995e-4 | +0.042% | 7.1150e-5 | -0.021% | 62.47 | 7.5e-4 | 1.4e-5 |
 
 "Gradient change" is the largest relative change of either fitted gradient over the run's last
 20,000 steps: a check that the column had come to rest. The
@@ -68,16 +68,16 @@ under the ceiling than next to the liquid.
 Each number with a pass mark, as how far it is from where it should be, beside the same
 number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
-10 times as far off (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid: dp/dz from expected | 4.32e-4 | 4.32e-4 | ok |
-| vapor: dp/dz from expected | 2.19e-4 | 2.19e-4 | ok |
-| at rest: last change of the gradient | 6.43e-4 | 6.43e-4 | ok (come to rest) |
-| at rest: largest speed | 4.27e-6 | 4.27e-6 | ok (come to rest) |
+| liquid: dp/dz from expected | 4.32e-4 | 4.21e-4 | ok |
+| vapor: dp/dz from expected | 2.19e-4 | 2.07e-4 | ok |
+| at rest: last change of the gradient | 6.43e-4 | 7.49e-4 | ok (rounding noise) |
+| at rest: largest speed | 4.27e-6 | 1.44e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 1b98664, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

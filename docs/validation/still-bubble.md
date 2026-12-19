@@ -18,8 +18,8 @@ in `docs/testing.md`, "Opt-in tests". It is the mark the visual engine's first e
 
 |  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
-| A 20-cell bubble in a 60³ box: largest change of volume over 20,000 steps | 1.3%, settled 6.4% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
-| A 32-cell bubble in a 96³ box: largest change of volume over 20,000 steps | 0.2%, settled 2.7% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
+| A 20-cell bubble in a 60³ box: largest change of volume over 20,000 steps | 1.4%, settled 6.5% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
+| A 32-cell bubble in a 96³ box: largest change of volume over 20,000 steps | 0.1%, settled 2.6% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
 
 Four findings for the reviewing engineer, each explained below:
 
@@ -65,25 +65,25 @@ bubble's share of the box, the densities and the liquid's stiffness at the start
 | Starting diameter | Box | Viscosity ν | Bubble's share of the box | Stability number | Diameter at step 10,000 (against its start) | Over the next 20,000 steps (largest change of volume) |
 | --- | --- | --- | --- | --- | --- | --- |
 | 12 | 24³ | 0.1 | 6.5% | 5.58 | 12.49 (+4.1%) | holds (0.0%) |
-| 12 | 36³ | 0.1 | 2.2% | 1.75 | 15.65 (+25.3%) | holds (1.2%) |
+| 12 | 36³ | 0.1 | 2.2% | 1.75 | 15.65 (+25.3%) | holds (1.3%) |
 | 12 | 48³ | 0.1 | 0.9% | 0.74 | — | ballooned: 20 cells at step 1,000 |
 | 12 | 72³ | 0.1 | 0.3% | 0.22 | — | ballooned: 32 cells at step 1,000 |
 | 16 | 32³ | 0.1 | 6.5% | 8.20 | 16.88 (+5.5%) | holds (0.0%) |
-| 16 | 48³ | 0.1 | 2.3% | 2.95 | 18.73 (+11.0%) | holds (1.6%) |
-| 16 | 64³ | 0.1 | 1.0% | 1.25 | 22.22 (+31.6%) | holds (1.1%) |
+| 16 | 48³ | 0.1 | 2.3% | 2.95 | 18.78 (+11.3%) | holds (1.6%) |
+| 16 | 64³ | 0.1 | 1.0% | 1.25 | 22.22 (+31.6%) | holds (1.2%) |
 | 16 | 96³ | 0.1 | 0.3% | 0.37 | — | ballooned: 33 cells at step 1,000 |
-| 20 | 40³ | 0.1 | 6.5% | 10.85 | 20.88 (+4.4%) | holds (0.6%) |
-| 20 | 60³ | 0.1 | 2.2% | 3.82 | 22.22 (+6.4%) | holds (1.3%) |
-| 20 | 80³ | 0.1 | 0.9% | 1.61 | 24.84 (+19.0%) | holds (2.0%) |
+| 20 | 40³ | 0.1 | 6.5% | 10.85 | 20.88 (+4.4%) | holds (0.1%) |
+| 20 | 60³ | 0.1 | 2.2% | 3.82 | 22.24 (+6.5%) | holds (1.4%) |
+| 20 | 80³ | 0.1 | 0.9% | 1.61 | 24.84 (+19.0%) | holds (1.3%) |
 | 20 | 120³ | 0.1 | 0.3% | 0.48 | — | ballooned: 41 cells at step 1,000 |
-| 24 | 48³ | 0.1 | 6.5% | 13.52 | 25.04 (+4.3%) | holds (0.4%) |
-| 24 | 72³ | 0.1 | 2.2% | 4.76 | 26.24 (+4.8%) | holds (0.4%) |
-| 24 | 96³ | 0.1 | 0.9% | 2.01 | 27.89 (+11.4%) | holds (2.3%) |
+| 24 | 48³ | 0.1 | 6.5% | 13.52 | 25.04 (+4.3%) | holds (1.0%) |
+| 24 | 72³ | 0.1 | 2.2% | 4.76 | 26.24 (+4.8%) | holds (0.5%) |
+| 24 | 96³ | 0.1 | 0.9% | 2.01 | 27.91 (+11.5%) | holds (1.2%) |
 | 24 | 144³ | 0.1 | 0.3% | 0.60 | — | ballooned: 44 cells at step 1,000 |
-| 32 | 64³ | 0.1 | 6.5% | 18.89 | 32.99 (+3.1%) | holds (0.2%) |
-| 32 | 96³ | 0.1 | 2.1% | 6.35 | 33.87 (+2.7%) | holds (0.2%) |
-| 32 | 128³ | 0.1 | 0.9% | 2.68 | 34.64 (+5.0%) | holds (0.3%) |
-| 32 | 192³ | 0.1 | 0.3% | 0.79 | 47.47 (+43.9%) | holds (0.4%) |
+| 32 | 64³ | 0.1 | 6.5% | 18.89 | 33.00 (+3.1%) | holds (0.1%) |
+| 32 | 96³ | 0.1 | 2.1% | 6.35 | 33.87 (+2.6%) | holds (0.1%) |
+| 32 | 128³ | 0.1 | 0.9% | 2.68 | 34.67 (+5.1%) | holds (0.2%) |
+| 32 | 192³ | 0.1 | 0.3% | 0.79 | 47.49 (+43.9%) | holds (0.7%) |
 
 A bubble that holds is not always the bubble that was started: the diameter column shows where
 it settled, and how far that is from where it started. Roughly, the lower the stability number,
@@ -98,10 +98,10 @@ The marked bubbles again, in the same boxes:
 
 | Starting diameter | Box | Viscosity ν | Bubble's share of the box | Stability number | Diameter at step 10,000 (against its start) | Over the next 20,000 steps (largest change of volume) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 20 | 60³ | 0.05 | 2.2% | 3.82 | 22.22 (+6.4%) | holds (1.2%) |
-| 32 | 96³ | 0.05 | 2.1% | 6.35 | 33.87 (+2.7%) | holds (0.4%) |
-| 20 | 60³ | 0.02 | 2.2% | 3.82 | 22.22 (+6.4%) | holds (0.6%) |
-| 32 | 96³ | 0.02 | 2.1% | 6.35 | 33.86 (+2.6%) | holds (0.2%) |
+| 20 | 60³ | 0.05 | 2.2% | 3.82 | 22.22 (+6.4%) | holds (1.3%) |
+| 32 | 96³ | 0.05 | 2.1% | 6.35 | 33.87 (+2.6%) | holds (0.4%) |
+| 20 | 60³ | 0.02 | 2.2% | 3.82 | 22.22 (+6.4%) | holds (1.1%) |
+| 32 | 96³ | 0.02 | 2.1% | 6.35 | 33.87 (+2.6%) | holds (0.3%) |
 
 ### The pressure jump
 
@@ -113,22 +113,22 @@ pressure jump (liquid and vapor at one chemical potential, the Kelvin effect).
 | Starting diameter | Box | Radius R | ρ inside | ρ outside | p inside | p outside | Δp | ρ inside, thermodynamics | ρ outside, thermodynamics |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 12 | 24³ | 6.25 | 0.2916 | 6.1693 | 0.01509 | −0.02205 | 0.03714 | 0.3221 | 6.1818 |
-| 16 | 32³ | 8.44 | 0.2298 | 6.2864 | 0.01240 | −0.00956 | 0.02196 | 0.3441 | 6.3268 |
-| 20 | 40³ | 10.44 | 0.2376 | 6.3397 | 0.01275 | −0.00321 | 0.01596 | 0.3534 | 6.3776 |
+| 16 | 32³ | 8.44 | 0.2298 | 6.2864 | 0.01240 | −0.00956 | 0.02196 | 0.3441 | 6.3269 |
+| 20 | 40³ | 10.44 | 0.2376 | 6.3398 | 0.01275 | −0.00321 | 0.01596 | 0.3534 | 6.3776 |
 | 24 | 48³ | 12.52 | 0.2542 | 6.3715 | 0.01349 | 0.00078 | 0.01271 | 0.3585 | 6.4038 |
 | 32 | 64³ | 16.50 | 0.2825 | 6.4077 | 0.01471 | 0.00553 | 0.00918 | 0.3642 | 6.4314 |
-| 12 | 36³ | 7.83 | 0.2338 | 6.2637 | 0.01258 | −0.01214 | 0.02472 | 0.3400 | 6.3024 |
-| 16 | 48³ | 9.36 | 0.2312 | 6.3171 | 0.01246 | −0.00596 | 0.01842 | 0.3495 | 6.3572 |
-| 20 | 60³ | 11.11 | 0.2434 | 6.3528 | 0.01301 | −0.00159 | 0.01460 | 0.3555 | 6.3887 |
+| 12 | 36³ | 7.83 | 0.2338 | 6.2636 | 0.01258 | −0.01214 | 0.02472 | 0.3400 | 6.3024 |
+| 16 | 48³ | 9.39 | 0.2312 | 6.3171 | 0.01246 | −0.00596 | 0.01842 | 0.3495 | 6.3572 |
+| 20 | 60³ | 11.12 | 0.2434 | 6.3528 | 0.01301 | −0.00158 | 0.01459 | 0.3555 | 6.3887 |
 | 24 | 72³ | 13.12 | 0.2596 | 6.3794 | 0.01373 | 0.00180 | 0.01193 | 0.3597 | 6.4100 |
-| 32 | 96³ | 16.93 | 0.2851 | 6.4106 | 0.01482 | 0.00591 | 0.00890 | 0.3646 | 6.4336 |
+| 32 | 96³ | 16.93 | 0.2851 | 6.4106 | 0.01482 | 0.00592 | 0.00890 | 0.3646 | 6.4336 |
 
 Maxwell's densities are 0.3796 and 6.4992, and the vapor
 pressure 0.01849. Where the pressure outside is negative, the liquid is under
 tension.
 
 Fitted as the static droplets' pressure jumps are, Δp = 2γ / (R + δ), these give
-γ = **0.0630** (droplets: 0.068) and δ = −2.65 cells: the
+γ = **0.0630** (droplets: 0.068) and δ = −2.66 cells: the
 surface the tension acts on lies 2.7 cells inside the radius measured, on the vapor's side of the interface, as a droplet's does (2.0 cells).
 
 ## Under a free surface
@@ -186,12 +186,12 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | 20-cell bubble: fate | holds | holds | ok |
-| 20-cell bubble: change of volume | 0.0131 | 0.0131 | ok |
-| 20-cell bubble: diameter from its start | 0.0642 | 0.0642 | ok |
+| 20-cell bubble: change of volume | 0.0131 | 0.0142 | ok |
+| 20-cell bubble: diameter from its start | 0.0642 | 0.0649 | ok |
 | 32-cell bubble: fate | holds | holds | ok |
-| 32-cell bubble: change of volume | 0.00192 | 0.00192 | ok |
-| 32-cell bubble: diameter from its start | 0.0265 | 0.0265 | ok |
+| 32-cell bubble: change of volume | 0.00192 | 0.00128 | ok |
+| 32-cell bubble: diameter from its start | 0.0265 | 0.0264 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

@@ -13,7 +13,7 @@ in `docs/testing.md`, "Opt-in tests".
 | Test | Viscosity | Rates | Relative L2 error | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- |
 | Poiseuille profile | 0.1 | all 1 | 0.029% | within 1% | pass |
-| Poiseuille profile | 0.1 | Fei et al. 2020 | 0.063% | within 1% | pass |
+| Poiseuille profile | 0.1 | Fei et al. 2020 | 0.035% | within 1% | pass |
 
 ## The flow
 
@@ -38,14 +38,14 @@ s_3's place). The table shows the cascaded collision following it: past halfway 
 
 | ν | Rates | s_3 | Λ | Wall (cells out) | Relative L2 error |
 | --- | --- | --- | --- | --- | --- |
-| 1/6 | all 1 | 1 | 0.2500 | 0.5026 | 0.039% |
-| 0.1 | all 1 | 1 | 0.1500 | 0.4985 | 0.029% |
-| 0.03 | all 1 | 1 | 0.0450 | 0.4942 | 0.105% |
-| 0.01 | all 1 | 1 | 0.0150 | 0.4930 | 0.125% |
-| 1/6 | Fei et al. 2020 | 1.2 | 0.1667 | 0.4991 | 0.012% |
-| 0.1 | Fei et al. 2020 | 1.2 | 0.1000 | 0.4964 | 0.063% |
-| 0.03 | Fei et al. 2020 | 1.2 | 0.0300 | 0.4935 | 0.116% |
-| 0.01 | Fei et al. 2020 | 1.2 | 0.0100 | 0.4929 | 0.142% |
+| 1/6 | all 1 | 1 | 0.2500 | 0.5026 | 0.019% |
+| 0.1 | all 1 | 1 | 0.1500 | 0.4986 | 0.029% |
+| 0.03 | all 1 | 1 | 0.0450 | 0.4942 | 0.091% |
+| 0.01 | all 1 | 1 | 0.0150 | 0.4934 | 0.369% |
+| 1/6 | Fei et al. 2020 | 1.2 | 0.1667 | 0.4991 | 0.049% |
+| 0.1 | Fei et al. 2020 | 1.2 | 0.1000 | 0.4964 | 0.035% |
+| 0.03 | Fei et al. 2020 | 1.2 | 0.0300 | 0.4936 | 0.047% |
+| 0.01 | Fei et al. 2020 | 1.2 | 0.0100 | 0.4928 | 0.082% |
 
 Only ν = 0.1 carries the mark: it is the viscosity the two-phase runs use. Lower viscosities
 show the trend toward lower viscosity, nearer water's (how viscosity maps to real units:
@@ -67,9 +67,9 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| profile error, rates all 1 | 2.93e-4 | 2.93e-4 | ok |
-| profile error, rates Fei et al. 2020 | 6.34e-4 | 6.34e-4 | ok |
+| profile error, rates all 1 | 2.93e-4 | 2.91e-4 | ok |
+| profile error, rates Fei et al. 2020 | 6.34e-4 | 3.51e-4 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

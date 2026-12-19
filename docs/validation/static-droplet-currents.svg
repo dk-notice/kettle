@@ -44,10 +44,10 @@
 <rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
 <text x="346" y="386" text-anchor="middle">viscosity ν</text>
 <text transform="translate(16 190) rotate(-90)" text-anchor="middle">max |u|</text>
-<circle cx="437.3" cy="235.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="437.3" cy="235.5" r="3.5" fill="#1f6fb4"/>
 <circle cx="382.3" cy="212.6" r="3.5" fill="#1f6fb4"/>
 <circle cx="309.7" cy="147.1" r="3.5" fill="#1f6fb4"/>
-<circle cx="254.7" cy="110.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="254.7" cy="110.0" r="3.5" fill="#1f6fb4"/>
 <circle cx="199.7" cy="76.1" r="3.5" fill="#1f6fb4"/>
 <circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
 <text x="458" y="52">simulated</text>

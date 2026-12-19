@@ -76,4 +76,4 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

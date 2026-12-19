@@ -24,7 +24,7 @@
 <text transform="translate(16 190) rotate(-90)" text-anchor="middle">ρv error (%)</text>
 <circle cx="96.9" cy="330.0" r="3.5" fill="#1f6fb4"/>
 <circle cx="236.4" cy="252.5" r="3.5" fill="#1f6fb4"/>
-<circle cx="356.0" cy="187.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="356.0" cy="187.3" r="3.5" fill="#1f6fb4"/>
 <circle cx="415.7" cy="155.2" r="3.5" fill="#1f6fb4"/>
 <circle cx="475.5" cy="123.3" r="3.5" fill="#1f6fb4"/>
 <circle cx="595.1" cy="60.5" r="3.5" fill="#1f6fb4"/>

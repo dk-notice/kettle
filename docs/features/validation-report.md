@@ -98,7 +98,8 @@ its own checkout of the repository, reached over SSH.
   pushed first; the script refuses when it is not, or when anything but report pages is
   uncommitted here.
 - It runs `scripts/test.sh validation` there, copies the report pages and the run's numbers
-  back, and puts that checkout back as it was. Nothing is stored, committed or pushed there.
+  back, and puts that checkout back as it was. No approved numbers are stored there, and
+  nothing is committed or pushed; only its own pass fingerprints stay, in `build/`.
 - If the connection drops during a run, or the copy back fails twice, that checkout is left
   as the run ended and the script says so; the next run tidies it up before it starts, which
   discards what was not copied.

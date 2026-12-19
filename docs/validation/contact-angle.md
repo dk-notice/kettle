@@ -30,7 +30,7 @@ on the large one.
 |  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Settled angle against the one asked for (45°, small; 90°, small; 135°, large) | 1.71° at worst | within 3° | pass |
-| Settled: change of the angle over the last 2,000 steps | 0.008° | below 0.2° | pass |
+| Settled: change of the angle over the last 2,000 steps | 0.009° | below 0.2° | pass |
 
 **A finding for the reviewing engineer: steep angles need large droplets.** On the small droplet
 the angle comes out 140.2° at 135°; on the large one 136.7°. A droplet at a steep angle touches the floor on a small patch (L below), only a few interface
@@ -54,20 +54,20 @@ fitted; on droplets drawn exactly, the fit gives the angle back within 0.05° fr
 
 | Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Fit residual | Change over last look | max \|u\| | Mass change |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 30° (no mark) | 31.36° | +1.36° | 13.60 | 96.94 | 93.14 | 5353 | 0.02 | 0.000° | 2.7×10⁻³ | 3.9×10⁻⁶ |
-| 45° | 45.80° | +0.80° | 17.32 | 81.98 | 57.17 | 4233 | 0.02 | 0.000° | 2.8×10⁻³ | 6.9×10⁻⁶ |
-| 60° (no mark) | 59.72° | −0.28° | 20.43 | 71.17 | 41.20 | 3397 | 0.02 | 0.000° | 2.2×10⁻³ | 1.7×10⁻⁶ |
-| 90° | 90.03° | +0.03° | 26.34 | 52.65 | 26.33 | 2129 | 0.01 | 0.000° | 1.5×10⁻³ | 2.0×10⁻⁵ |
-| 120° (no mark) | 119.80° | −0.20° | 31.70 | 36.75 | 21.18 | 1417 | 0.01 | 0.001° | 1.4×10⁻³ | 2.2×10⁻⁷ |
-| 135° (no mark) | 140.23° | +5.23° | 35.24 | 25.49 | 19.92 | 1245 | 0.01 | 0.000° | 2.1×10⁻³ | 2.8×10⁻⁶ |
+| 30° (no mark) | 31.36° | +1.36° | 13.60 | 96.94 | 93.14 | 5353 | 0.02 | 0.000° | 2.7×10⁻³ | 6.8×10⁻⁷ |
+| 45° | 45.80° | +0.80° | 17.32 | 81.98 | 57.17 | 4233 | 0.02 | 0.000° | 2.8×10⁻³ | 4.3×10⁻⁶ |
+| 60° (no mark) | 59.72° | −0.28° | 20.43 | 71.17 | 41.20 | 3397 | 0.02 | 0.000° | 2.2×10⁻³ | 3.5×10⁻⁷ |
+| 90° | 90.03° | +0.03° | 26.34 | 52.65 | 26.32 | 2129 | 0.01 | 0.000° | 1.5×10⁻³ | 4.9×10⁻⁶ |
+| 120° (no mark) | 119.80° | −0.20° | 31.70 | 36.75 | 21.18 | 1415 | 0.01 | 0.001° | 1.4×10⁻³ | 3.1×10⁻⁶ |
+| 135° (no mark) | 140.23° | +5.23° | 35.24 | 25.49 | 19.92 | 1245 | 0.01 | 0.000° | 2.1×10⁻³ | 8.3×10⁻⁶ |
 | 150° (no mark) | left the floor |  |  |  | 19.53 | 1201 | 0.01 |  |  |  |
 
 ### Large droplet
 
 | Asked for | Settled | Difference | H | L | Sphere radius | Points fitted | Fit residual | Change over last look | max \|u\| | Mass change |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 135° | 136.71° | +1.71° | 83.43 | 66.22 | 48.28 | 7334 | 0.02 | 0.008° | 2.1×10⁻³ | 1.4×10⁻⁵ |
-| 150° (no mark) | 155.50° | +5.50° | 90.78 | 39.42 | 47.53 | 7117 | 0.02 | 0.054° | 2.4×10⁻³ | 1.1×10⁻⁵ |
+| 135° | 136.71° | +1.71° | 83.43 | 66.22 | 48.28 | 7336 | 0.02 | 0.009° | 2.1×10⁻³ | 4.5×10⁻⁷ |
+| 150° (no mark) | 155.50° | +5.50° | 90.78 | 39.42 | 47.53 | 7107 | 0.02 | 0.054° | 2.4×10⁻³ | 2.7×10⁻⁷ |
 
 The last columns: how much the angle still moved over the last 2,000 steps, the largest speed anywhere (a still droplet should have none; the spurious currents of
 the [static droplet](static-droplet.md) are the comparison), and how much the total mass changed
@@ -92,14 +92,14 @@ from the start (the mass uploaded) to the last look.
 Each number with a pass mark, as how far it is from where it should be, beside the same
 number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
-10 times as far off (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | settled angle, degrees off at worst | 1.71 | 1.71 | ok |
-| settled: last change of the angle, degrees | 0.00842 | 0.00842 | ok (come to rest) |
+| settled: last change of the angle, degrees | 0.00842 | 0.00877 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 3df6c22, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

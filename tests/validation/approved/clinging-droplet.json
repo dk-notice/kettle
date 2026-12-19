@@ -1,29 +1,29 @@
 {
-  "run": "commit b0f97e2, with no uncommitted changes",
-  "gpu": "Apple M4 Max",
+  "run": "commit 18d8cfd, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
   "numbers": {
     "held: cells moved": {
       "error": 0,
       "mark": 1
     },
     "held: liquid lost or gained": {
-      "error": 0.0005104148920741514,
+      "error": 0.0005133621749527917,
       "mark": 0.02
     },
     "sliding: least distance over distance moved": {
-      "error": 0.07134998740744482,
+      "error": 0.07134811409547401,
       "mark": 1
     },
     "wall at 120°: settled angle, degrees off": {
-      "error": 0.017777074474452093,
+      "error": 0.01782256290206874,
       "mark": 3
     },
     "wall at 60°: settled angle, degrees off": {
-      "error": 0.27124099511980404,
+      "error": 0.2712527182452149,
       "mark": 3
     },
     "wall at 90°: settled angle, degrees off": {
-      "error": 0.026259249401505258,
+      "error": 0.026172167751738584,
       "mark": 3
     }
   }

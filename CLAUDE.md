@@ -248,7 +248,9 @@ table and to the test in the same commit, with the owner's OK.
   `scripts/test.sh <group> "<part of a name>"` one test. Test names are sentences.
 - **Two suites:** the fast suite (`tests/*_test.js`) runs on every change and must stay under two
   minutes. The physics validation suites (`tests/validation/`) are slow; `scripts/test.sh
-  validation` runs them at the end of each physics step, and they write the report an engineer
-  reviews (`docs/howto.md`, "Project-specific checks").
+  validation` runs those whose files changed (`--all`: every one), and at the end of each
+  physics step `scripts/validate-remote.sh` runs them on the RTX 4090, the reference machine
+  (owner, 2026-12-18). They write the report an engineer reviews (`docs/howto.md`,
+  "Project-specific checks").
 - **Pass marks are the reviewer's:** a validation tolerance marked *proposed* in `docs/plan.md`
   is changed only with the owner's OK, never to make a test pass.
