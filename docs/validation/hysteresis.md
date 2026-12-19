@@ -184,18 +184,20 @@ In the three runs that are not pushed, the fastest speed is 1.7e-3, in the first
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| held: cells moved | none | 0 | new |
-| held: change of angle, degrees | none | 0.198 | new |
-| window 40°–80°: degrees off 80° | none | 1.35 | new |
-| window 100°–140°: degrees off 100° | none | 0.866 | new |
-| pushed, held: cells moved | none | 0.00121 | new |
-| pushed, sliding: least distance over distance moved | none | 0.197 | new |
+| held: cells moved | 0 | 0 | ok |
+| held: change of angle, degrees | 0.198 | 0.198 | ok |
+| window 40°–80°: degrees off 80° | 1.35 | 1.35 | ok |
+| window 100°–140°: degrees off 100° | 0.866 | 0.866 | ok |
+| pushed, held: cells moved | 0.00121 | 0.00121 | ok |
+| pushed, sliding: least distance over distance moved | 0.197 | 0.197 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

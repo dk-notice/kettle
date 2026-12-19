@@ -56,15 +56,17 @@ profile 5 cells wide, and run 100,000 steps.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| run broke down | none | false | new |
-| vapor under the ceiling against next to the liquid | none | 0.00163 | new |
-| liquid: dp/dz from expected | none | 0.000128 | new |
+| run broke down | false | false | ok |
+| vapor under the ceiling against next to the liquid | 0.00163 | 0.00163 | ok |
+| liquid: dp/dz from expected | 1.28e-4 | 1.28e-4 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

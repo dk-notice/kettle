@@ -89,14 +89,16 @@ from the start (the mass uploaded) to the last look.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| settled angle, degrees off at worst | none | 1.71 | new |
-| settled: last change of the angle, degrees | none | 0.00842 | new |
+| settled angle, degrees off at worst | 1.71 | 1.71 | ok |
+| settled: last change of the angle, degrees | 0.00842 | 0.00842 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

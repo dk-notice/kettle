@@ -62,16 +62,18 @@ models struggle.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid density at 0.86 Tc from published | none | 0.000789 | new |
-| vapor density at 0.86 Tc from published | none | 0.000401 | new |
-| saturation pressure at 0.86 Tc from published | none | 0.0000126 | new |
-| critical exponent from 0.5 | none | 0.00309 | new |
+| liquid density at 0.86 Tc from published | 7.89e-4 | 7.89e-4 | ok |
+| vapor density at 0.86 Tc from published | 4.01e-4 | 4.01e-4 | ok |
+| saturation pressure at 0.86 Tc from published | 1.26e-5 | 1.26e-5 | ok |
+| critical exponent from 0.5 | 0.00309 | 0.00309 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

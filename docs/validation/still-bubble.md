@@ -178,18 +178,20 @@ Hadamard-Rybczynski speed of a small round bubble and the Davies-Taylor speed of
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| 20-cell bubble: fate | none | holds | new |
-| 20-cell bubble: change of volume | none | 0.0131 | new |
-| 20-cell bubble: diameter from its start | none | 0.0642 | new |
-| 32-cell bubble: fate | none | holds | new |
-| 32-cell bubble: change of volume | none | 0.00192 | new |
-| 32-cell bubble: diameter from its start | none | 0.0265 | new |
+| 20-cell bubble: fate | holds | holds | ok |
+| 20-cell bubble: change of volume | 0.0131 | 0.0131 | ok |
+| 20-cell bubble: diameter from its start | 0.0642 | 0.0642 | ok |
+| 32-cell bubble: fate | holds | holds | ok |
+| 32-cell bubble: change of volume | 0.00192 | 0.00192 | ok |
+| 32-cell bubble: diameter from its start | 0.0265 | 0.0265 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

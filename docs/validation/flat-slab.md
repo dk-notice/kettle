@@ -96,15 +96,17 @@ and 0.114 in their own tests, with another equation of state.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid density from Maxwell | none | 0.0000303 | new |
-| vapor density from Maxwell | none | 0.00187 | new |
-| settled: last change | none | 0.00000986 | new |
+| liquid density from Maxwell | 3.03e-5 | 3.03e-5 | ok |
+| vapor density from Maxwell | 0.00187 | 0.00187 | ok |
+| settled: last change | 9.86e-6 | 9.86e-6 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

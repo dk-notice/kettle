@@ -149,18 +149,20 @@ this rate would change the mass by about 0.06%.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Laplace law: 1 − R² | none | 0.000609 | new |
-| Laplace law: surface of tension, cells from the radius | none | 2 | new |
-| largest spurious current | none | 0.00163 | new |
-| roundness, cells | none | 0.108 | new |
-| settled: last change of Δp | none | 0.0000383 | new |
-| mass: change over the long run | none | 0.0000559 | new |
+| Laplace law: 1 − R² | 6.09e-4 | 6.09e-4 | ok |
+| Laplace law: surface of tension, cells from the radius | 2 | 2 | ok |
+| largest spurious current | 0.00163 | 0.00163 | ok |
+| roundness, cells | 0.108 | 0.108 | ok |
+| settled: last change of Δp | 3.83e-5 | 3.83e-5 | ok |
+| mass: change over the long run | 5.59e-5 | 5.59e-5 | ok |
 
 ---
 
-*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
