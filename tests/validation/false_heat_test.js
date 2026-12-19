@@ -15,8 +15,9 @@
 // project's fluid has a = 2/49 and Tc 0.0729, and temperatures scale with a, so the superheats
 // are compared as shares of Tc.
 //
-// Pass mark, proposed (step 7c1): the false heat of the papers' own fluid (viscosity 0.1,
-// conductivity 0.028 times the density) under a tenth of the smallest superheat at which Li et
+// Pass mark, proposed (step 7c1): the false heat of the base droplet (Li et al. 2015's
+// conductivity, 0.028 times the density, and their liquid's viscosity, 0.1, for liquid and vapor
+// alike) under a tenth of the smallest superheat at which Li et
 // al. 2015 show their kettle boiling, 0.0137. The suite also fails if a run loses its droplet
 // or its temperature, or if a number moves from its approved value.
 //
@@ -80,7 +81,11 @@ const even = (lambda) => ({ cv: CV, lambda });
  * @property {import("../../src/sim/temperature.js").Conduction} heat
  */
 
-/** @type {Omit<Case, "name">} The papers' fluid on the droplet step 7b2 measured. */
+/**
+ * The base droplet, step 7b2's, with Li et al. 2015's conductivity and their liquid's viscosity
+ * for liquid and vapor alike (their vapor's own, 0.5/3, is one of the VAPOR cases).
+ * @type {Omit<Case, "name">}
+ */
 const BASE = { n: 96, radius: 24, nu: 0.1, heat: PAPERS_HEAT };
 
 /** Cases that share a flow sit together, so each flow is settled once. */
@@ -176,15 +181,23 @@ async function falseHeat(device, c) {
 
   const fluid = await make(true);
   fluid.upload(settled, atT0);
-  const halfway = { coldest: 0, hottest: 0 };
-  const end = { coldest: 0, hottest: 0, coldDensity: 0, hotDensity: 0, fastest: 0, settled: 0 };
+  const halfway = { coldest: 0, hottest: 0, mean: 0 };
+  const end = {
+    coldest: 0,
+    hottest: 0,
+    mean: 0,
+    coldDensity: 0,
+    hotDensity: 0,
+    fastest: 0,
+    settled: 0,
+  };
   /** @type {Float32Array} */
   let t = new Float32Array(0);
   for (const sample of [halfway, end]) {
     advance(device, fluid, STEPS / 2);
     t = await fluid.heat.read();
     const field = await readFloats(device, /** @type {GPUBuffer} */ (fluid.lattice.flow));
-    let coldAt = 0, hotAt = 0, fastest = 0, liquidCells = 0;
+    let coldAt = 0, hotAt = 0, fastest = 0, liquidCells = 0, heat = 0, mass = 0;
     sample.coldest = 0;
     sample.hottest = 0;
     for (let k = 0; k < cells; k++) {
@@ -193,9 +206,13 @@ async function falseHeat(device, c) {
       if (!Number.isFinite(d)) throw new Error(`${c.name}: the temperature was lost`);
       if (d < sample.coldest) [sample.coldest, coldAt] = [d, k];
       if (d > sample.hottest) [sample.hottest, hotAt] = [d, k];
+      heat += field[4 * k + 3] * d;
+      mass += field[4 * k + 3];
       fastest = Math.max(fastest, Math.hypot(field[4 * k], field[4 * k + 1], field[4 * k + 2]));
       if (field[4 * k + 3] > 0.5 * (MAXWELL.rhoL + MAXWELL.rhoV)) liquidCells++;
     }
+    // The mean temperature off T0, weighted by mass: what the false heat adds up to.
+    sample.mean = heat / mass;
     if (sample === end) {
       end.coldDensity = field[4 * coldAt + 3];
       end.hotDensity = field[4 * hotAt + 3];
@@ -224,6 +241,8 @@ async function falseHeat(device, c) {
     worst,
     // How much the false heat still changed over the second half of the run.
     settling: Math.abs(worst - Math.max(-halfway.coldest, halfway.hottest)),
+    // How fast the mean temperature moved over the second half, in shares of Tc a step.
+    drift: (end.mean - halfway.mean) / (STEPS / 2),
     axis,
     diagonal,
   };
@@ -261,6 +280,8 @@ Deno.test("False heat: a droplet at rest keeps its droplet and a finite temperat
     r.fastest.toExponential(2),
     r.settled.toFixed(1),
     pct(r.settling, 3),
+    `${r.mean < 0 ? "−" : "+"}${pct(Math.abs(r.mean), 3)}`,
+    `${r.drift < 0 ? "−" : "+"}${Math.abs(r.drift).toExponential(1)}`,
   ];
   const HEAD = [
     "Coldest cell",
@@ -270,6 +291,8 @@ Deno.test("False heat: a droplet at rest keeps its droplet and a finite temperat
     "Fastest current",
     "Droplet's radius",
     "Change over the last half",
+    "Mean temperature",
+    "its change a step",
   ];
   const all = [base, ...conductivity.slice(1), ...viscosity, ...vapor, ...size];
   const smallest = all.reduce((a, b) => (b.worst < a.worst ? b : a));
@@ -315,7 +338,7 @@ ${
     table(
       ["Test", "Found", "Pass mark (proposed)", "Result"],
       [[
-        "False heat with the papers' fluid: viscosity 0.1, conductivity 0.028 × density",
+        "False heat of the base droplet: viscosity 0.1, conductivity 0.028 × density",
         `${pct(base.worst)} of Tc`,
         `under ${pct(MARK)} of Tc`,
         base.worst < MARK ? "pass" : "**fail**",
@@ -358,11 +381,12 @@ ${
   }
 
 The smallest false heat of any run here is ${pct(smallest.worst)} of Tc, with
-${smallest === base ? "the papers' fluid" : `a conductivity of ${smallest.name}`}.
+${smallest === base ? "the base droplet" : `a conductivity of ${smallest.name}`}.
 
-## The papers' fluid
+## The base droplet
 
-Viscosity 0.1 for liquid and vapor, specific heat ${CV}, and Li et al. 2015's conductivity:
+Li et al. 2015's liquid viscosity, 0.1, for liquid and vapor alike (their vapor's own is 0.5/3:
+"A vapor viscosity of its own", below), specific heat ${CV}, and their conductivity:
 proportional to the density, 0.028 times it (their Sec. 3.1: λ = ρc_vχ with c_vχ = 0.028), so
 ${(0.028 * MAXWELL.rhoL).toFixed(3)} in the liquid and ${(0.028 * MAXWELL.rhoV).toFixed(4)} in
 the vapor. A droplet started ${BASE.radius} cells in radius in a ${BASE.n}³ box.
@@ -375,6 +399,14 @@ The coldest and hottest cells sit inside the surface (their densities lie betwee
 ${MAXWELL.rhoV.toFixed(2)}, and the liquid's, ${MAXWELL.rhoL.toFixed(2)}), along the box's
 diagonals, where the currents are strongest. The last column is how much the false heat still
 changed over the run's second ${steps(STEPS / 2)} steps: it has reached its size.
+
+The mean temperature, weighted by mass, has not come to rest: it is
+${base.mean < 0 ? "−" : "+"}${pct(Math.abs(base.mean), 3)} of Tc from where it started and was
+still ${base.drift < 0 ? "falling" : "rising"} by ${Math.abs(base.drift).toExponential(1)} of Tc a
+step over the second half. The cooling and the warming do not cancel: the droplet and its vapor
+${base.drift < 0 ? "lose" : "gain"} heat from nowhere, at a rate that would move them
+${pct(Math.abs(base.drift) * 1e5, 1)} of Tc in 100,000 steps if it held (an extrapolation from
+${steps(STEPS / 2)} steps).
 
 ## Conductivity
 
@@ -415,7 +447,7 @@ ${
 
 ## The droplet's size
 
-The papers' fluid again, in boxes four times the droplet's starting radius across.
+The base droplet's fluid again, in boxes four times the droplet's starting radius across.
 
 ![False heat against the droplet's radius](false-heat-size.svg)
 
@@ -437,7 +469,7 @@ ${
 
   /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
   const numbers = Object.fromEntries([
-    ["false heat, the papers' fluid", base],
+    ["false heat, the base droplet", base],
     ...conductivity.slice(1).map((r) => /** @type {const} */ ([`false heat, ${r.name}`, r])),
     ...viscosity.map((r) => /** @type {const} */ ([`false heat, viscosity ${r.name}`, r])),
     ...vapor.map((r) => /** @type {const} */ ([`false heat, vapor viscosity ${r.name}`, r])),
@@ -459,7 +491,7 @@ ${
   ];
   const moved = await writeReport("false-heat", md, {
     "false-heat-profile": {
-      title: `The papers' fluid after ${steps(STEPS)} steps: temperature off 0.86 Tc`,
+      title: `The base droplet after ${steps(STEPS)} steps: temperature off 0.86 Tc`,
       xLabel: "distance from the droplet's centre (cells)",
       yLabel: "(T − 0.86 Tc) / Tc",
       series: [
@@ -500,7 +532,7 @@ ${
   }
   if (!(base.worst < MARK)) {
     throw new Error(
-      `false heat with the papers' fluid is ${pct(base.worst)} of Tc; expected under ${pct(MARK)}`,
+      `false heat of the base droplet is ${pct(base.worst)} of Tc; expected under ${pct(MARK)}`,
     );
   }
   failIfMoved(moved);

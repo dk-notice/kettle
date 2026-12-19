@@ -527,8 +527,8 @@ is a part of the differences above: mass that goes missing takes its heat with i
 - The false heat the model's spurious currents make round a droplet at rest: its own page,
   [false heat](false-heat.md).
 - A liquid-vapor interface that moves through a temperature gradient at a rate theory gives
-  (an evaporating droplet's D² law): step 7c.
-- Whether explicit Euler stepping is enough once the flow is fast: step 7c.
+  (an evaporating droplet's D² law): step 7c2.
+- Whether explicit Euler stepping is enough once the flow is fast: step 7c2.
 - Latent heat at a heated wall, and bubbles that heat keeps open: steps 7d and 8.
 `;
 

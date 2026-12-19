@@ -461,7 +461,7 @@ ${pct(box.spreadBefore)} to ${pct(box.spreadAfter)} of the walls' difference.
 
 ## How fast a flow the time stepping can follow
 
-No pass mark: measured for step 7c, which chooses the time stepping. A temperature wave
+No pass mark: measured for step 7c2, which chooses the time stepping. A temperature wave
 ${64} cells long is carried once round a periodic box by a uniform flow u. Exactly, it moves
 with the flow and fades as exp(−χk²t). Explicit Euler with central differences multiplies a
 wave of wavenumber k by 1 − iu·sin k − 4χ·sin²(k/2) each step; for long waves that is larger

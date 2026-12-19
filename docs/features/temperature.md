@@ -163,7 +163,7 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the
   M4 Max it ran at 20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full
   step (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback
-  until step 7c has settled the time stepping. Step 7a's conduction made the kernel 28% slower at
+  until step 7c2 has settled the time stepping. Step 7a's conduction made the kernel 28% slower at
   128³ in Deno on the M4 Max (0.065 to 0.083 ms a step), which adds under 2% to a full step.
 - **Conduction as heat across faces, with harmonic means** (step 7a; Gemini's review, 2026-12-17,
   asked for the conservative form). Differencing λ∇T any other way lets heat appear or vanish where
@@ -195,8 +195,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **Pass marks, proposed** (step 7b2): the term's latent heat within 0.1% of Clausius-Clapeyron's; a
   sound wave's warming within 5%; the sealed box's temperature change and evaporated mass within 5%
   of the energy balance (`research/validation.md` proposes 5% for an energy balance).
-- **The false heat's pass mark, proposed** (step 7c1): with Li et al. 2015's fluid (viscosity 0.1,
-  conductivity 0.028 times the density), under a tenth of the smallest superheat at which they show
+- **The false heat's pass mark, proposed** (step 7c1): with Li et al. 2015's conductivity (0.028
+  times the density) and a viscosity of 0.1 for liquid and vapor alike, under a tenth of the smallest superheat at which they show
   their kettle boiling (0.0137 in their units, 12.5% of Tc: so under 1.25% of Tc). A tenth, as for
   the spurious currents' own mark against a bubble's rise (`docs/plan.md`, 6b).
 - **Li et al. 2015's conductivity is 0.028 times the density** (step 7c1; their Sec. 3.1,

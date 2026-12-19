@@ -26,3 +26,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **Two duplicate papers to delete** (moved here from `state.md`, 2026-12-18): `research/papers/` (local only) holds two identical copies of Peng, Zhang & Wu
   2025 (`Study_on_Spontaneous_Capillary*.pdf`), downloaded by mistake. The owner may delete
   them.
+- **A comment line in `src/sim/collide_stream.wgsl` runs past 100 columns** (seen 2026-12-19,
+  step 7c1): the one above `override FORCED`. Rewrap it with the next change to that file: a
+  change to a shader makes every validation suite run again, which a comment alone is not worth.
