@@ -4,7 +4,7 @@
 // between their memory layouts and plain post-stream populations (the form
 // src/reference/collide_stream.js uses), so tests can compare the two.
 
-import { ratesFor } from "../physics/cascaded.js";
+import { ratesFor, viscosityOf } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
 import { fluidConstants, G, pressureConstants } from "../physics/pseudopotential.js";
 import { wettingSlope } from "../physics/wetting.js";
@@ -96,6 +96,9 @@ export function gravityVector(gravity) {
  *   field's values are held less (src/sim/temperature.js), and the lattice steps only once
  *   followTemperature() has given it the field. Use createHeatedFluid (src/sim/heated_fluid.js),
  *   which makes both and steps them together. Needs `phase`.
+ * @property {import("../physics/cascaded.js").VaporViscosity} [vaporViscosity] a viscosity for
+ *   the vapor apart from the liquid's, which `omega` then is; the viscosity follows the density
+ *   between the two. Leave out for one viscosity everywhere.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -125,6 +128,10 @@ export const PARAMS = [
   ["kappa", "f32"],
   ["tc", "f32"],
   ["t_reference", "f32"],
+  ["nu_vapor", "f32"],
+  ["nu_per_rho", "f32"],
+  ["rho_vapor", "f32"],
+  ["rho_liquid", "f32"],
   ["gravity", "vec3f"],
 ];
 const PARAMS_AT = uniformLayout(PARAMS);
@@ -254,6 +261,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     solid,
     contactAngle = 90,
     temperatureField = false,
+    vaporViscosity,
     precision = "f32",
     collision = "cascaded",
   } = options;
@@ -261,6 +269,9 @@ export async function createCollideStream(device, dims, scheme, options) {
   const forced = phase !== undefined;
   // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
   if (forced && !(rates.bulk < 2)) throw new Error("with the force, the bulk rate must be below 2");
+  if (vaporViscosity && !(vaporViscosity.rhoLiquid > vaporViscosity.rhoVapor)) {
+    throw new Error("a vapor viscosity needs the liquid's density above the vapor's");
+  }
   if (temperatureField && !phase) {
     throw new Error("a temperature field acts through the pseudopotential force: it needs `phase`");
   }
@@ -326,6 +337,15 @@ export async function createCollideStream(device, dims, scheme, options) {
       ...(phase && temperatureField
         ? { ...fluidConstants(phase.fluid), t_reference: phase.temperature }
         : {}),
+      ...(vaporViscosity
+        ? {
+          nu_vapor: vaporViscosity.nu,
+          nu_per_rho: (viscosityOf(omega) - vaporViscosity.nu) /
+            (vaporViscosity.rhoLiquid - vaporViscosity.rhoVapor),
+          rho_vapor: vaporViscosity.rhoVapor,
+          rho_liquid: vaporViscosity.rhoLiquid,
+        }
+        : {}),
       gravity: gravityVector(gravity ?? 0),
     }),
   );
@@ -354,6 +374,7 @@ export async function createCollideStream(device, dims, scheme, options) {
           GRAVITY: gravity !== undefined ? 1 : 0,
           WALLS: mask ? 1 : 0,
           THERMAL: temperatureField ? 1 : 0,
+          VAPOR_VISCOSITY: vaporViscosity ? 1 : 0,
           EVEN: 1 - parity,
         },
       },

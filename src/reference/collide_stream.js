@@ -18,7 +18,13 @@
 // (src/sim/unrolled.js). Both follow src/physics/cascaded.js, so agreement checks the algebra of
 // each.
 
-import { centralEquilibrium, collideCentral, MOMENTS, ratesFor } from "../physics/cascaded.js";
+import {
+  centralEquilibrium,
+  collideCentral,
+  MOMENTS,
+  ratesFor,
+  shearRateAt,
+} from "../physics/cascaded.js";
 import { C, equilibrium, OPPOSITE, Q } from "../physics/d3q19.js";
 import {
   consistencyEta,
@@ -51,6 +57,8 @@ import { wettingSlope } from "../physics/wetting.js";
  * @property {Float64Array} [held] each solid cell's density from the step before, which a
  *   hysteresis window holds, negative where it has none (fill with -1 to start); collideAndStream
  *   updates it, as the GPU keeps it in solid cells from step to step
+ * @property {import("../physics/cascaded.js").VaporViscosity} [vaporViscosity] a viscosity for
+ *   the vapor apart from the liquid's; absent for one viscosity everywhere
  * @property {ArrayLike<number>} [temperature] the temperature of each cell, which the equation of
  *   state then takes in place of phase.temperature (the GPU's `temperatureField`)
  */
@@ -381,11 +389,12 @@ export function collideAndStream(f, dims, options) {
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];
     const fx = force[3 * n], fy = force[3 * n + 1], fz = force[3 * n + 2];
     const fCell = Array.from({ length: Q }, (_, i) => f[i * cells + n]);
+    const shear = shearRateAt(omega, rho, options.vaporViscosity);
     const post = collision === "cascaded"
-      ? collideCascaded(fCell, rho, ux, uy, uz, [fx, fy, fz], rates, eta[n])
+      ? collideCascaded(fCell, rho, ux, uy, uz, [fx, fy, fz], { ...rates, shear }, eta[n])
       : fCell.map((fi, i) =>
-        fi + omega * (equilibrium(i, rho, ux, uy, uz) - fi) +
-        (1 - omega / 2) * guoSource(i, ux, uy, uz, fx, fy, fz)
+        fi + shear * (equilibrium(i, rho, ux, uy, uz) - fi) +
+        (1 - shear / 2) * guoSource(i, ux, uy, uz, fx, fy, fz)
       );
     for (let i = 0; i < Q; i++) {
       const to = shifted(dims, n, ...C[i]);
