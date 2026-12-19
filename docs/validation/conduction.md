@@ -127,19 +127,22 @@ vapor.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit fd03e32, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Uniform slab of vapor, Fo = 0.02 | none | 0.0015 | new |
-| Uniform slab of vapor, Fo = 0.1 | none | 3.07e-4 | new |
-| Uniform slab of vapor, settled | none | 7.34e-5 | new |
-| Uniform slab of liquid, settled | none | 0.00127 | new |
-| Liquid beside vapor, sharp step | none | 7.33e-5 | new |
-| Liquid beside vapor, interface 4 cells wide | none | 6.87e-4 | new |
-| closed box: heat's change | none | 2.22e-8 | new (rounding noise) |
+| Uniform slab of vapor, Fo = 0.02 | 0.0015 | 0.0015 | ok |
+| Uniform slab of vapor, Fo = 0.1 | 3.07e-4 | 3.07e-4 | ok |
+| Uniform slab of vapor, settled | 7.34e-5 | 7.34e-5 | ok |
+| Uniform slab of liquid, settled | 0.00127 | 0.00127 | ok |
+| Liquid beside vapor, sharp step | 7.33e-5 | 7.33e-5 | ok |
+| Liquid beside vapor, interface 4 cells wide | 6.87e-4 | 6.87e-4 | ok |
+| closed box: heat's change | 2.22e-8 | 2.22e-8 | ok (rounding noise) |
 
 ---
 
-*Produced at commit fd03e32, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit a40b707, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
