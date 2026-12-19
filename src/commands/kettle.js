@@ -38,7 +38,7 @@ export const POOL_DEPTH = 100;
  * top dries under the growing vapor than at the column's 110°, where nearly all of it did. */
 export const HEATER_ANGLE = 40;
 /** The lid starts wet, with a film of liquid this many cells thick: vapor condenses on liquid
- * but not on a dry wall, where nothing starts a droplet, and the column's pressure climbs. */
+ * but not on a dry wall, where nothing starts a droplet, and the column's pressure climbs faster. */
 export const LID_FILM = 5;
 /** Gravity, as buoyancy from the vapor's density at the lid (below). Li et al. 2015's value. */
 export const KETTLE_GRAVITY = 3e-5;

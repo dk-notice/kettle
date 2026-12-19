@@ -73,6 +73,9 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   less), is open: ask before building on it.
 - The column is 60 cells wide inside and its pool 100 deep: twice as wide, or half as deep,
   no bubble leaves the block. A change to either is checked against the first-boil suite.
+- The column's pressure climbs as it runs (the vapor's density by a tenth in 240,000 steps):
+  the lid takes heat out more slowly than the block puts it in. 8b's condensation and 8c's
+  energy balance both meet this first.
 - Gravity is buoyancy from the density of vapor at the lid's temperature, which keeps the
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
