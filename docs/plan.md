@@ -158,6 +158,12 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   ρ_v still pushes it a little, and buoyancy from the mean, in a closed box, drives a wind that
   held a droplet to 1.7 times Furmidge's force where it lets go at 1.2–1.3 without. Whatever the
   kettle's reference is, check what it does to the vapor.
+- **Mass over a long run** (recommended, owner OK'd, 2026-12-18): measure the total mass
+  through a long boiling run. Round a still droplet it grows by 5.8×10⁻¹⁰ of itself a step in
+  float32 ([static droplet report](validation/static-droplet.md)), which would be about 4% in an
+  hour at real speed with 1 mm cells if it holds (an extrapolation). Whether it needs a remedy
+  is settled here from the measurement; storing each population as its difference from its
+  resting value is the usual one (not checked against the code).
 - From step 6a: a bubble that leaves the heater enters liquid under a free surface, where
   without heat it lasts a few hundred steps (step 7 measures it with heat). 6c's rise of a
   heater-sized bubble in the column meets the same limit.

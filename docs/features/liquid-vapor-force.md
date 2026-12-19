@@ -175,10 +175,14 @@ does): a sharp step can be unstable.
   - **"Intercept near zero" is checked as a length** (recommended, owner OK'd, 2026-12-17): the
     surface of tension within 3 cells of the mid-density radius. A plain line through Δp against
     1/R has an intercept of 12% of the smallest pressure jump, which is what a 2-cell offset
-    inside a 4-cell interface looks like on that plot.
+    inside a 4-cell interface looks like on that plot. Approved by the engineer
+    (2026-12-18): bubbles put it 2.65 cells the other way, on the vapor's side too.
   - **Mass within 2×10⁻⁴ over 100,000 steps** (recommended, owner OK'd, 2026-12-17), in place
     of the plan's first 1×10⁻⁶, a guess made before any measurement. The mark guards against
-    the drift growing; it does not say the drift is acceptable, which is the engineer's call.
+    the drift growing; it does not say the drift is acceptable. Approved by the engineer as
+    that guard (2026-12-18). At real speed with 1 mm cells 100,000 steps are 5.5 seconds, and
+    the measured rate would add about 4% in an hour (65 million steps; an extrapolation, not
+    measured), so step 8 measures the drift over a long run with boiling (`docs/plan.md`).
 - **Droplets in two boxes** (step 3b): Fei et al. 2020's 160³ for starting radii 30 to 48, and
   96³ for 20 to 28, which evaporate in the large box. The plan's radii 15–40 and Fei's 24–48
   are both covered by settled radii 17 to 47 (recommended, owner OK'd, 2026-12-17).

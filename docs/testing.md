@@ -124,10 +124,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   - **Static droplet** (`tests/validation/static_droplet_test.js`): droplets at rest at 0.86 Tc,
     settled radii 17 to 47, in Fei et al. 2020's setup. All *proposed*: the Laplace fit of the
     pressure jump against 1/R has R² above 0.99, and the surface the tension acts on lies within
-    3 cells of the mid-density radius (the plan's "intercept near zero"; owner OK'd,
-    2026-12-17); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
+    3 cells of the mid-density radius (the plan's "intercept near zero"; approved by
+    the engineer, 2026-12-18); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
     round within one cell; the total mass moves by less than 2×10⁻⁴ over 100,000 steps (in place
-    of a first 1×10⁻⁶, which float32 can't hold; owner OK'd, 2026-12-17); and every fitted
+    of a first 1×10⁻⁶, which float32 can't hold; approved by the engineer, 2026-12-18); and every fitted
     droplet has settled (its pressure jump changes by less than 1×10⁻³ over the last 2,000
     steps). Reported without a
     mark: the surface tension beside Fei's, at their σ too; the vapor density round each droplet
