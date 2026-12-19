@@ -246,8 +246,7 @@ function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
         if (inside > 0 && outside === 0 && kept >= 0) shown = kept;
         psi[n] = psiOf(shown, at(tSum / faces));
       }
-      // Rounded as the GPU stores it. Writing it twice for one state changes nothing: a cell that
-      // holds writes back what it read, and one that works its density out again gets the same.
+      // Rounded as the GPU stores it.
       if (held) held[n] = Math.fround(shown);
       continue;
     }
@@ -274,7 +273,9 @@ function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
  */
 export function flowOf(f, dims, options = {}) {
   const cells = dims.nx * dims.ny * dims.nz;
-  const { rho, force } = densityAndForce(f, dims, /** @type {StepOptions} */ (options));
+  // Reading a flow must not move the walls' held densities on: only a step does.
+  const step = /** @type {StepOptions} */ (options);
+  const { rho, force } = densityAndForce(f, dims, { ...step, held: step.held?.slice() });
   const flow = new Float32Array(4 * cells);
   const solid = /** @type {StepOptions} */ (options).solid;
   for (let n = 0; n < cells; n++) {

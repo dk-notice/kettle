@@ -379,6 +379,16 @@ for (const scheme of SCHEMES) {
         `${what}, temperature`,
       );
     }
+    // The lattice reads whichever buffer its own step count says the temperature is in: a
+    // temperature started again on its own would have it read the step before, so that is refused.
+    fluid.heat.upload(startT);
+    let refused = false;
+    try {
+      fluid.encode(device.createCommandEncoder().beginComputePass(), 1);
+    } catch {
+      refused = true;
+    }
+    if (!refused) throw new Error(`${scheme}: stepped with the temperature started again alone`);
     fluid.destroy();
     device.destroy();
   });

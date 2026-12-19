@@ -40,7 +40,7 @@ const DENSITY_MARK = 0.01;
 
 const FLUID = PAPERS_FLUID;
 const { Tc } = criticalPoint(FLUID);
-/** T/Tc of the slabs: the kettle's range, and as far below it as the vapor stays within 3%. */
+/** T/Tc of the slabs: the range a heated kettle spans, either side of the 0.86 Tc it boils at. */
 const T_SWEEP = [0.8, 0.86, 0.9, 0.92, 0.95];
 /** What the GPU holds the slabs' temperatures less: one value for all five, so most are far from
  * it and adding it back is exercised. */
@@ -224,9 +224,9 @@ async function between(device, { name, rho: rho0, hot, cold }) {
     cold,
     rho0,
     pGap,
-    /** Largest density error over every cell, and over the cells 5 or more from a wall. */
+    /** Largest density error over every cell, and over the cells 10 or more from a wall. */
     error: Math.max(...errors),
-    inner: Math.max(...errors.slice(4, H - 4)),
+    inner: Math.max(...errors.slice(9, H - 9)),
     /** Largest departure of a cell's pressure from the gap's, as a share of it. */
     pressureOff: Math.max(...p.map((v) => Math.abs(v / pGap - 1))),
     change: Math.max(...heights.map((z) => Math.abs(rho[z] / before[z] - 1))),
@@ -376,7 +376,7 @@ ${
         "Walls (T/Tc)",
         "Starting density",
         "Largest density error",
-        "5 cells or more from a wall",
+        "10 cells or more from a wall",
         "Largest pressure difference",
         "Change over the last 5,000 steps",
         "Mass's change",
@@ -394,8 +394,9 @@ ${
     )
   }
 
-Away from the walls the density follows the equation of state to a few parts in a million. The
-largest errors are in the three or four cells next to each wall. A wall at 90° shows the fluid
+The error is largest in the cell next to each wall and falls away over the cells after it: ten
+cells or more from a wall it is ${Math.max(...gaps.map((g) => g.inner)).toExponential(1)} at
+most. A wall at 90° shows the fluid
 its own neighbour mirrored: the same density at the same temperature. That is right where
 nothing changes towards the wall, but here the temperature does, so the wall's side of the
 balance is slightly off and the fluid next to it settles at a slightly different density. The

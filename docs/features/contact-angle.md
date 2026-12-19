@@ -89,8 +89,8 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
   path above. With a window, each fluid face measures the angle the interface meets
   the wall at now, cot θ' = −(density one cell further out − the face neighbour's) / (its
   gradient along the wall). If at least one face measures inside the window, none outside it
-  (faces whose gradient along the wall is too small to judge don't count), and the cell has a ψ
-  from the step before, it keeps the density it showed then: the wall's pattern stays where it
+  (faces whose gradient along the wall is too small to judge don't count), and the cell has a
+  density from the step before, it keeps the density it showed then: the wall's pattern stays where it
   is, and a contact line can't move across it. Otherwise the density is worked out again by
   characteristic lines at the measured angle clamped into the window, and the line moves. What
   is kept is the wall's density, not its ψ: ψ depends on the temperature too, so a held ψ would
@@ -176,7 +176,7 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
   since a droplet that slides unchanged never changes its angles; and the measurement, about
   88.5° at a 90° wall, crept the edge towards θR. Giving solid cells θR under liquid and θA
   under vapor didn't hold either: the step between them moved with the droplet.
-- **A window holds the wall's density, not its ψ** (step 7b1; `docs/plan.md`, 7b). On a flat
+- **A window holds the wall's density, not its ψ** (step 7b1). On a flat
   wall the two are the same at one temperature, and the hysteresis suite's numbers did not
   move. They differ where a solid cell faces fluid on more than one side: with a window it
   shows ψ of its faces' mean density, with a fixed angle the mean of their ψ, as before.

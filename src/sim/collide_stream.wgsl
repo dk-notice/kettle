@@ -87,7 +87,8 @@ struct Params {
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
-// whether the pressure follows a temperature field, and which half of Esoteric Pull's in-place pattern this step uses.
+// whether the pressure follows a temperature field, and which half of Esoteric Pull's in-place
+// pattern this step uses.
 override FORCED: bool = false;
 override EXTERNAL: bool = false;
 override GRAVITY: bool = false;

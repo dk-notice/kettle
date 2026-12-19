@@ -53,9 +53,9 @@ export async function createHeatedFluid(device, dims, scheme, { flow, conduction
   return {
     dims,
     /** The flow's lattice: read its populations and change its forces here, but step and upload
-     * through the heated fluid, which keeps the two in turn. */
+     * through the heated fluid, which keeps the two in turn (encode refuses otherwise). */
     lattice,
-    /** The temperature: read it here. */
+    /** The temperature: read it here; upload through the heated fluid. */
     heat,
     /** Bytes of GPU memory both take. */
     bytes: lattice.bytes + heat.bytes,
@@ -69,6 +69,14 @@ export async function createHeatedFluid(device, dims, scheme, { flow, conduction
      * @param {GPUComputePassEncoder} pass @param {number} count
      */
     encode(pass, count) {
+      // The lattice finds the temperature's current buffer by its own step count: one of the two
+      // started again without the other would have it read the buffer of the step before.
+      if (lattice.steps !== heat.steps) {
+        throw new Error(
+          `the lattice is at step ${lattice.steps} and the temperature at ${heat.steps}: ` +
+            "upload both through the heated fluid",
+        );
+      }
       for (let k = 0; k < count; k++) {
         lattice.encode(pass, 1);
         heat.encode(pass, 1);

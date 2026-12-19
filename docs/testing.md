@@ -154,7 +154,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
     densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
     condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces (the
-    static droplet's), lower viscosities (step 6), a temperature that varies (step 7).
+    static droplet's), lower viscosities (step 6), a temperature that varies (the pressure-and-temperature suite).
   - **Static droplet** (`tests/validation/static_droplet_test.js`): droplets at rest at 0.86 Tc,
     settled radii 17 to 47, in Fei et al. 2020's setup. All approved: the Laplace fit of the
     pressure jump against 1/R has R² above 0.99, and the surface the tension acts on lies within

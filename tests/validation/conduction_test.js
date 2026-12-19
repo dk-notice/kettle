@@ -487,7 +487,8 @@ vapor.
 
 ## Not covered here
 
-- Latent heat, and the temperature acting on the fluid: step 7b.
+- Latent heat: step 7b2. The temperature acting on the fluid:
+  [pressure and temperature](saturation.md).
 - A fluid that moves on its own: here the velocity is given and uniform.
 - Walls that conduct: a solid cell is held at a temperature or insulates.
 `;

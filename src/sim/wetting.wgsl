@@ -34,8 +34,9 @@
 // solid cells, a thin layer of the grid, in a pass of its own.
 //
 // Expects, from collide_stream.wgsl: params, psi_out, wall_rho (the density of every fluid cell),
-// wall_mask, wall_cot, psi_of, eos_at, stored_temperature, SELF_SOLID and the Cell helpers; from unrolled.js (wallDirections):
-// FACE_DIRS, FACE_BITS, EDGE_DIRS and EDGE_BITS, the velocity set's directions and wall-mask bits.
+// wall_mask, wall_cot, psi_of, eos_at, stored_temperature, SELF_SOLID and the Cell helpers; from
+// unrolled.js (wallDirections): FACE_DIRS, FACE_BITS, EDGE_DIRS and EDGE_BITS, the velocity set's
+// directions and wall-mask bits.
 
 // The cell at an offset from (x, y, z), wrapped round the grid. The offset can be negative and
 // longer than the grid (a shallow angle reads far along the wall). Its remainder is taken of its

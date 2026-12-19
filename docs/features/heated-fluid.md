@@ -42,8 +42,9 @@ const populations = await fluid.lattice.read();
 const temperature = await fluid.heat.read();
 ```
 
-Step and upload through the heated fluid, which keeps the two in turn; read, and change
-gravity or the contact angle, on `fluid.lattice` and `fluid.heat`.
+Step and upload through the heated fluid, which keeps the two in turn: `encode` refuses to run
+if one was started again without the other. Read, and change gravity or the contact angle, on
+`fluid.lattice` and `fluid.heat`.
 
 ## How it works
 
@@ -108,7 +109,7 @@ gravity or the contact angle, on `fluid.lattice` and `fluid.heat`.
 - **A wall's ψ at its neighbour's temperature, not its own** (step 7b1). A solid cell's entry
   in the temperature field is the wall's temperature for a held wall and has no meaning for an
   insulating one; the neighbour's keeps a 90° wall an exact mirror at any temperature.
-- **`Params` filled by member name** (step 7b1; `docs/plan.md` asked for a test of the
+- **`Params` filled by member name** (step 7b1; the plan for 7b asked for a test of the
   offsets). The JavaScript lists each struct's members once and the offsets follow by WGSL's
   rules; a test compares the lists with the structs in the `.wgsl` files. Written by hand, an
   offset would have shifted silently when the struct grew by five members.
