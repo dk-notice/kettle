@@ -149,3 +149,35 @@ in `papers/`.
 
 Book for the bubble regimes: Clift, Grace & Weber, *Bubbles, Drops, and Particles* (1978;
 Dover reprint 2005).
+
+### The latent heat at a curved surface
+
+Gathered 2026-12-19, after step 7c3 found that on a droplet the latent-heat term takes up less
+heat than the evaporation needs ([evaporation report](../docs/validation/evaporation.md)). Found
+by a search of titles and abstracts; none has been read past its abstract yet, so what each
+would change here is not known.
+
+37. H. He, L. Wang, X. Yang, Y. Zhao, "Multiple-relaxation-time total enthalpy lattice Boltzmann
+    model for liquid-vapor phase change", arXiv 2610.36575 (27 October 2026). Preprint, not in
+    Crossref. By its abstract, the energy equation is recovered without the source term that
+    needs the velocity's divergence: the first to read. Have. [`he2026-total-enthalpy.pdf`]
+38. L. Wang, J. Huang, K. He, "Thermal lattice Boltzmann model for liquid-vapor phase change",
+    Phys. Rev. E 106, 055308 (2022). doi 10.1103/PhysRevE.106.055308; arXiv 2205.00686 (as "A
+    new thermal lattice Boltzmann model for liquid-vapor phase change"). Have, preprint.
+    [`wang2022-new-thermal.pdf`]
+39. J. Huang, L. Wang, K. He, C. Huang, "An efficient thermal lattice Boltzmann method for
+    simulating three-dimensional liquid-vapor phase change", Comput. Fluids 273, 106214 (2024).
+    doi 10.1016/j.compfluid.2024.106214; arXiv 2206.00946. Have, preprint.
+    [`huang2022-3d-thermal.pdf`]
+40. Q. Li, J. Y. Huang, Q. J. Kang, "On the temperature equation in a phase change
+    pseudopotential lattice Boltzmann model", Int. J. Heat Mass Transfer 127, 1112–1113 (2018).
+    doi 10.1016/j.ijheatmasstransfer.2018.07.139. A technical note on paper 41. Have, accepted
+    manuscript (Los Alamos, LA-UR-18-24369). [`li2018-temperature-equation.pdf`]
+41. W. Gong, Y. Y. Yan, S. Chen, E. Wright, "A modified phase change pseudopotential lattice
+    Boltzmann model", Int. J. Heat Mass Transfer 125, 323–329 (2018).
+    doi 10.1016/j.ijheatmasstransfer.2018.04.090. Have, accepted manuscript.
+    [`gong2018-modified-phase-change.pdf`]
+42. Q. Li, P. Zhou, H. J. Yan, "Improved thermal lattice Boltzmann model for simulation of
+    liquid-vapor phase change", Phys. Rev. E 96, 063303 (2017). doi 10.1103/PhysRevE.96.063303;
+    arXiv 1709.04400. The 2D forerunner of paper 5. Have, preprint.
+    [`li2017-improved-thermal.pdf`]
