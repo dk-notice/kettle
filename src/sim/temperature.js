@@ -2,13 +2,11 @@
 // finite-difference field, and converts between the GPU's memory and the plain form
 // src/reference/temperature.js uses, so tests can compare the two.
 
-import { C } from "../physics/d3q19.js";
 import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3q7.js";
 import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
 import { gatherTwoBuffer, moments, relaxTemperature, storeTwoBuffer } from "./unrolled.js";
-import { wallMask } from "./walls.js";
 
 /** The two ways to update the temperature. @typedef {"d3q7" | "finite-difference"} Method */
 
@@ -25,30 +23,36 @@ export const METHODS = ["d3q7", "finite-difference"];
  * @typedef {{ cv: number, lambda?: number, lambdaPerRho?: number }} Conduction
  */
 
-/**
- * In a solid cell's temperature, any negative value: the wall is insulating, where zero or more
- * is the temperature the wall is held at.
- */
-export const INSULATING = -1;
+/** In a `solid` map: a wall held at the temperature its cell was uploaded with. */
+export const HELD = 1;
+/** In a `solid` map: a wall no heat crosses. */
+export const INSULATING = 2;
 
 /**
- * The wall mask's bit (src/sim/walls.js) for each of the six axis neighbours, as WGSL constants.
- * @returns {string}
+ * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit k (0 to 5: +x,
+ * -x, +y, -y, +z, -z), the neighbour that way is solid; bit 8 + k, it is insulating; bit 31, the
+ * cell itself is solid. Its own, not the flow's (walls.js): heat needs to know which kind of
+ * wall, and only the six axis neighbours.
+ * @param {Dims} dims @param {ArrayLike<number>} solid 0, HELD or INSULATING a cell
+ * @returns {Uint32Array}
  */
-function axisBits() {
-  /** @type {Array<[string, number, number, number]>} */
-  const axes = [
-    ["XP", 1, 0, 0],
-    ["XM", -1, 0, 0],
-    ["YP", 0, 1, 0],
-    ["YM", 0, -1, 0],
-    ["ZP", 0, 0, 1],
-    ["ZM", 0, 0, -1],
-  ];
-  return axes.map(([name, x, y, z]) => {
-    const i = C.findIndex((c) => c[0] === x && c[1] === y && c[2] === z);
-    return `const BIT_${name}: u32 = ${1 << i}u;`;
-  }).join("\n");
+function heatWalls({ nx, ny, nz }, solid) {
+  const cells = nx * ny * nz;
+  if (solid.length !== cells) throw new Error("the solid map needs one value a cell");
+  const axes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  const mask = new Uint32Array(cells);
+  for (let n = 0; n < cells; n++) {
+    const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
+    let m = solid[n] ? 1 << 31 : 0;
+    axes.forEach(([dx, dy, dz], k) => {
+      const there =
+        solid[(x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz))];
+      if (there) m |= 1 << k;
+      if (there === INSULATING) m |= 1 << (8 + k);
+    });
+    mask[n] = m >>> 0;
+  }
+  return mask;
 }
 
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
@@ -62,7 +66,6 @@ async function shaderSource() {
     "alias Pop = f32;",
     `const WORKGROUP: u32 = ${WORKGROUP}u;`,
     await wgsl("cell.wgsl"),
-    axisBits(),
     gatherTwoBuffer(C7, "src"),
     storeTwoBuffer(C7, "dst"),
     moments(C7),
@@ -100,20 +103,24 @@ function memoryIndex(dims, n, i) {
  * @param {Conduction} [options.conduction] finite difference only, in place of `kappa`
  * @param {GPUBuffer} [options.flow] the flow field to read, vec4f(u, rho) per cell, from a forced
  *   collide-and-stream lattice; without one, the temperature gets its own, at rest with density 1
- * @param {ArrayLike<number>} [options.solid] finite difference only: 1 where a cell is solid, 0
- *   where it is fluid, the same cells the flow is given. A solid cell keeps the temperature it
- *   was uploaded with, and is a wall held at it, or an insulating one if that is INSULATING.
+ * @param {ArrayLike<number>} [options.solid] finite difference only: 0 where a cell is fluid,
+ *   and where it is solid (the same cells the flow is given) HELD, a wall held at the
+ *   temperature the cell was uploaded with, or INSULATING
+ * @param {number} [options.reference] finite difference only: a temperature in the middle of
+ *   those expected; 0 unless given. The GPU holds each temperature less this, which keeps
+ *   float32 rounding from stalling slow conduction: a step adds a change to the stored number,
+ *   and a change under half its last digit is lost.
  */
 export async function createTemperature(
   device,
   dims,
   method,
-  { kappa, conduction, flow, solid },
+  { kappa, conduction, flow, solid, reference = 0 },
 ) {
   const cells = dims.nx * dims.ny * dims.nz;
   const lattice = method === "d3q7";
-  if (lattice && (conduction || solid)) {
-    throw new Error("the D3Q7 temperature takes only kappa, and has no walls");
+  if (lattice && (conduction || solid || reference !== 0)) {
+    throw new Error("the D3Q7 temperature takes only kappa, and has no walls or reference");
   }
   if ((kappa === undefined) === (conduction === undefined)) {
     throw new Error("the temperature needs kappa or conduction, one of them");
@@ -142,7 +149,7 @@ export async function createTemperature(
   }
   // Always bound for the finite-difference update, which reads it only with walls.
   const mask = lattice ? null : storage(solid ? cells * 4 : 4);
-  if (mask && solid) device.queue.writeBuffer(mask, 0, wallMask(dims, solid));
+  if (mask && solid) device.queue.writeBuffer(mask, 0, heatWalls(dims, solid));
 
   const params = device.createBuffer({
     size: 48,
@@ -216,14 +223,13 @@ export async function createTemperature(
 
     /**
      * Start again from the given state: post-stream populations g[i * cells + n] for D3Q7, the
-     * temperature T[n] for the finite-difference update, a solid cell's being its wall's
-     * (INSULATING for a wall no heat crosses).
+     * temperature T[n] for the finite-difference update, a held wall's cell being the wall's.
      * @param {Float32Array} state
      */
     upload(state) {
       steps = 0;
       if (!lattice) {
-        device.queue.writeBuffer(current(), 0, state);
+        device.queue.writeBuffer(current(), 0, state.map((t) => t - reference));
         return;
       }
       const memory = new Float32Array(cells * Q7);
@@ -238,18 +244,19 @@ export async function createTemperature(
       steps = 0;
       const row = new Float32Array(cells);
       for (let i = 0; i < valuesPerCell; i++) {
-        row.fill(lattice ? W7[i] : 1);
+        row.fill(lattice ? W7[i] : 1 - reference);
         device.queue.writeBuffer(current(), i * cells * 4, row);
       }
     },
 
     /**
-     * The current state, in the form upload takes. Waits for submitted work.
+     * The current state, in the form upload takes. Waits for submitted work. With a reference,
+     * adding it back rounds each temperature to float32 again.
      * @returns {Promise<Float32Array>}
      */
     async read() {
       const memory = await readFloats(device, current());
-      if (!lattice) return memory;
+      if (!lattice) return memory.map((t) => t + reference);
       const g = new Float32Array(cells * Q7);
       for (let i = 0; i < Q7; i++) {
         for (let n = 0; n < cells; n++) g[i * cells + n] = memory[memoryIndex(dims, n, i)];

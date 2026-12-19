@@ -5,7 +5,7 @@
 import { Q7, temperatureEquilibrium } from "../src/physics/d3q7.js";
 import { d3q7Step, finiteDifferenceStep } from "../src/reference/temperature.js";
 import { readFloats } from "../src/sim/readback.js";
-import { createTemperature, INSULATING, METHODS } from "../src/sim/temperature.js";
+import { createTemperature, HELD, INSULATING, METHODS } from "../src/sim/temperature.js";
 
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
 const DIMS = { nx: 7, ny: 5, nz: 4 };
@@ -13,6 +13,8 @@ const CELLS = DIMS.nx * DIMS.ny * DIMS.nz;
 const KAPPA = 0.1;
 // Both parts of the conductivity, so a slip in either shows.
 const CONDUCTION = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
+// The GPU holds the finite-difference temperatures less this; the CPU copy is run the same way.
+const REFERENCE = 0.9;
 // docs/plan.md, Part 1: float32 on the GPU against float64 rounded on the CPU.
 const TOLERANCE = 1e-5;
 
@@ -33,10 +35,7 @@ function start(walls) {
     const rho = walls ? 2.5 + 1.5 * Math.sin(0.8 * x + 1.9 * y + 2.7 * z) : 1;
     flow.set([0.05 * Math.sin(y), -0.04 * Math.cos(z + x), 0.03 * Math.sin(x - y), rho], 4 * n);
     t[n] = 1 + 0.2 * Math.sin(1.3 * x + 0.7 * y) * Math.cos(0.9 * z) + 0.01 * Math.sin(5.1 * n);
-    if (walls && n % 5 === 0) {
-      solid[n] = 1;
-      if (n % 2 === 0) t[n] = INSULATING;
-    }
+    if (walls && n % 5 === 0) solid[n] = n % 2 === 0 ? INSULATING : HELD;
   }
   return { flow, t, solid };
 }
@@ -52,7 +51,7 @@ for (const method of METHODS) {
       device,
       DIMS,
       method,
-      lattice ? { kappa: KAPPA } : { conduction: CONDUCTION, solid },
+      lattice ? { kappa: KAPPA } : { conduction: CONDUCTION, solid, reference: REFERENCE },
     );
     device.queue.writeBuffer(field.flow, 0, flow);
     // D3Q7 starts at equilibrium with a ripple per direction, so a population sent the wrong way
@@ -70,6 +69,7 @@ for (const method of METHODS) {
       }
     }
     field.upload(cpu);
+    if (!lattice) cpu = t.map((v) => v - REFERENCE);
     /** @param {Float32Array} state */
     const step = (state) =>
       lattice
@@ -91,6 +91,7 @@ for (const method of METHODS) {
     pass.end();
     device.queue.submit([encoder.finish()]);
     const gpu = await field.read();
+    if (!lattice) cpu = cpu.map((v) => v + REFERENCE);
     let worst = 0;
     for (let k = 0; k < cpu.length; k++) worst = Math.max(worst, Math.abs(gpu[k] - cpu[k]));
     // Relative to the temperature, about 1 (D3Q7 populations are a fraction of it).

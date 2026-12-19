@@ -48,12 +48,15 @@ export function d3q7Step(g, flow, dims, kappa) {
  * fluid cells conducts with the harmonic mean of theirs (Patankar 1980, section 4.2-3).
  *
  * A solid cell keeps its temperature and is a wall halfway to its fluid neighbours, held at that
- * temperature, or insulating if it is negative.
+ * temperature, or insulating. Every term is a difference of temperatures, so `t` may as well be
+ * the temperatures less a reference, as the GPU holds them.
  * @param {Float32Array} t temperature per cell
  * @param {Float32Array} flow vec4(u, rho) per cell; solid cells' are not read
  * @param {Dims} dims
  * @param {{ cv: number, lambda?: number, lambdaPerRho?: number }} conduction
- * @param {ArrayLike<number>} [solid] 1 where a cell is solid; no walls unless given
+ * @param {ArrayLike<number>} [solid] 0 where a cell is fluid, 1 where it is a wall held at its
+ *   temperature, 2 where it is an insulating wall (HELD and INSULATING in
+ *   src/sim/temperature.js); no walls unless given
  * @returns {Float32Array}
  */
 export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
@@ -79,7 +82,7 @@ export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
         const m = shifted(dims, n, side * d[0], side * d[1], side * d[2]);
         let there = t[m], face = here;
         if (solid?.[m]) {
-          there = t[m] < 0 ? t[n] : 2 * t[m] - t[n];
+          there = solid[m] === 2 ? t[n] : 2 * t[m] - t[n];
         } else {
           const other = conductivity(m);
           face = 2 * here * other / (here + other);
