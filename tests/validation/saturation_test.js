@@ -11,13 +11,16 @@
 // saturation pressure; for the fluid between walls, mechanical equilibrium, grad p = 0, with
 // p = p_EOS(rho, T) (Yuan & Schaefer 2006).
 //
-// Pass marks are proposed (docs/testing.md, "Opt-in tests"; research/validation.md names the
-// saturation curve as a check and gives no mark): saturation pressure within 2% from 0.80 to
-// 0.95 Tc; the two paths' densities within 10⁻⁴ of each other; between the walls, every cell's
-// density within 1% of the equation of state's at that cell's temperature and the gap's pressure.
+// Pass marks are approved (engineer, 2026-12-19; step 7b1; docs/testing.md, "Opt-in tests";
+// research/validation.md names the saturation curve as a check and gives no mark): saturation
+// pressure within 2% from 0.80 to 0.95 Tc; the two paths' densities within 10⁻⁴ of each other;
+// between the walls, every cell's density within 1% of the equation of state's at that cell's
+// temperature and the gap's pressure.
 //
-// The temperature has no latent-heat term yet (step 7b2), so nothing here evaporates or condenses
-// because of heat.
+// Run with the temperature's latent-heat term switched off (step 7b2 added it; its own suite is
+// latent_heat_test.js), so nothing here evaporates or condenses because of heat: with it a slab
+// warms and cools itself as it settles, and would no longer be at the temperature its pressure
+// is compared at. This suite checks the pressure alone.
 //
 // Takes about 4 seconds on the M4 Max: ten slabs of 30,000 steps and two gaps of 30,000, all
 // of a few thousand cells or fewer.
@@ -33,7 +36,7 @@ import { createHeatedFluid } from "../../src/sim/heated_fluid.js";
 import { HELD } from "../../src/sim/temperature.js";
 import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Pass marks, proposed (step 7b1). */
+/** Pass marks (step 7b1; approved by the engineer, 2026-12-19). */
 const SATURATION_MARK = 0.02;
 const PATHS_MARK = 1e-4;
 const DENSITY_MARK = 0.01;
@@ -128,6 +131,7 @@ async function slab(device, t, field) {
     const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
       flow: { ...flow, phase: { fluid: FLUID, temperature: SLAB_REFERENCE, sigma: SIGMA } },
       conduction: HEAT,
+      latentHeat: false,
     });
     fluid.upload(start, new Float32Array(ACROSS * nz).fill(temperature));
     advance(device, fluid, STEPS);
@@ -203,6 +207,7 @@ async function between(device, { name, rho: rho0, hot, cold }) {
     },
     conduction: HEAT,
     solid,
+    latentHeat: false,
   });
   fluid.upload(atRest(nz, (z) => (z === 0 || z === H + 1 ? 0 : rho0)), T);
   advance(device, fluid, STEPS - 5000);
@@ -283,16 +288,17 @@ collision, the Peng-Robinson force, the finite-difference temperature), coupled 
 simulation couples them. Written by \`tests/validation/saturation_test.js\`
 (\`scripts/test.sh validation\`); all values in lattice units.
 
-The temperature has no latent-heat term yet (step 7b2): nothing here evaporates or condenses
-because of heat.
+The temperature's latent-heat term is switched off here, so nothing evaporates or condenses
+because of heat and each slab stays at the temperature its pressure is compared at: this page
+checks the pressure alone. The term has [a page of its own](latent-heat.md).
 
 ## Summary
 
-The pass marks are proposed (step 7b1), for the engineer reviewing the physics to approve.
+The pass marks are approved (step 7b1; engineer, 2026-12-19).
 
 ${
     table(
-      ["Test", "Found", "Pass mark (proposed)", "Result"],
+      ["Test", "Found", "Pass mark (approved)", "Result"],
       [
         ...slabs.map((s) => [
           `Saturation pressure at ${s.t} Tc`,
@@ -405,9 +411,9 @@ density is a large change of pressure.
 
 ## Not covered here
 
-- Latent heat, and so evaporation and condensation driven by heat: step 7b2.
-- A liquid-vapor interface in a temperature gradient: without latent heat, the heat an
-  interface should take up or give off is missing, so such a run would not mean much yet.
+- Latent heat, and so evaporation and condensation driven by heat: the
+  [latent-heat page](latent-heat.md).
+- A liquid-vapor interface in a temperature gradient: step 7c's evaporating droplet.
 - Walls at a contact angle other than 90°, and hysteresis, at uneven temperatures: the kernel
   tests compare those with the CPU copy; no physical result is checked.
 `;

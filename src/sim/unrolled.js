@@ -242,7 +242,8 @@ ${lines.join("\n")}
  * The divergence of the velocity in the flow field, sum_i w_i c_i . u(x + c_i), with the weights
  * and neighbours of the pseudopotential interaction above, so the latent heat of the temperature
  * update sees the fluid spread out exactly where the force's pressure pushes it apart
- * (docs/features/temperature.md, "Decisions"). Bit i - 1 of `walls` says the neighbour along
+ * (docs/features/temperature.md, "Decisions"). It is the lattice-based first derivative of Fei
+ * et al. 2020, Eq. 18. Bit i - 1 of `walls` says the neighbour along
  * direction i is solid: its velocity is then the mirror of the cell's own, `here`, which puts
  * the wall, where nothing crosses, halfway between the two.
  * @param {VelocitySet} C @param {ReadonlyArray<number>} W

@@ -38,7 +38,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   keeps them in `held`). With a force, the flow field matches too. A heated fluid
   (`createHeatedFluid`) matches the CPU copies of the flow and the temperature run in turn, on
   both schemes after 5 and 6 steps: a different temperature in every cell, changing each step,
-  with gravity, held and insulating walls and hysteresis windows. The
+  with gravity, held and insulating walls, hysteresis windows and the latent heat of the
+  lattice's fluid. Liquid at rest at 0.86 Tc with 0.1% noise in its density, on a 24³ grid
+  with latent heat, keeps its temperature within 0.001 Tc over 400 steps (with ∇·u taken over
+  six neighbours it was lost within 200). The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
@@ -49,7 +52,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test); the finite-difference one with a density
   that varies, both parts of the conductivity, held and insulating walls on each of a cell's six
-  sides, and a reference; and it refuses a conductivity of zero. Its accuracy is the conduction validation suite's. The
+  sides, and a reference; and it refuses a conductivity of zero. The finite-difference update
+  is run a second time with its latent-heat term, for a fluid whose critical temperature is in
+  the middle of the test's temperatures, with walls on diagonal neighbours too. Its accuracy
+  is the conduction and latent-heat validation suites'. The
   update reading the flow field a kernel wrote is the heated fluid's test, under "Collide and
   stream".
 - **Uniform layout** (`tests/uniform_layout_test.js`): the member lists the JavaScript fills
@@ -68,7 +74,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   where the pressure curve turns flat, at the published Tc and pc. The Maxwell construction gives
   the papers' liquid and vapor densities and saturation pressure at 0.86 Tc, with equal pressure
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
-  coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. That the simulation reaches
+  coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. The latent heat of the
+  temperature update's term (T ∂p/∂T added up from liquid to vapor) is Clausius-Clapeyron's
+  within 10⁻⁵ from 0.65 to 0.95 Tc, and the internal energy changes with volume by
+  T ∂p/∂T − p. That the simulation reaches
   these densities is the flat-slab validation suite's.
 - **Cap fit** (`tests/cap_fit_test.js`): the contact-angle measurement on droplets drawn exactly
   (a spherical cap with the starting profile, volume radius 24, in the contact-angle suite's
@@ -126,8 +135,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 ## Opt-in tests
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
-  (2026-12-18), except the conduction suite's and the pressure-and-temperature suite's, which
-  are *proposed*.
+  (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
+  except the latent-heat suite's, which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -229,24 +238,34 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b), heat
     (step 7), walls.
   - **Conduction** (`tests/validation/conduction_test.js`): the temperature update alone, over
-    a fluid that is given, not simulated. *Proposed:* temperatures within 1% of the walls'
+    a fluid that is given, not simulated. Approved: temperatures within 1% of the walls'
     difference in a slab of vapor between a hot and a cold wall as it warms and once settled,
     a settled slab of liquid, and a liquid layer beside a vapor layer with a sharp step and
     with an interface 4 cells wide; the heat of a closed, insulated box within 10⁻⁵ of itself
     over 100,000 steps. Reported without a mark: the settled slabs with temperatures held as
     they are, not less a reference; a temperature wave and random noise carried by uniform
     flows of 0.02 to 0.1 at three diffusivities, which shows where explicit Euler fails. Not
-    checked: latent heat (step 7b2), a fluid that moves on its own, walls that conduct, the
-    D3Q7 kernel.
+    checked: a fluid that moves on its own, walls that conduct, the D3Q7 kernel.
   - **Pressure and temperature** (`tests/validation/saturation_test.js`): a heated fluid, its
-    pressure following each cell's temperature. *Proposed:* flat slabs at 0.80, 0.86, 0.90,
+    pressure following each cell's temperature, with the latent-heat term switched off.
+    Approved: flat slabs at 0.80, 0.86, 0.90,
     0.92 and 0.95 Tc settle within 2% of the Maxwell construction's saturation pressure, and
     within 10⁻⁴ of the densities of the same slabs run with one temperature for the grid;
     vapor and liquid at rest between a hot and a cold wall have every cell's density within 1%
     of the equation of state's at that cell's temperature and the gap's pressure. Reported
     without a mark: the density error away from the walls, and the pressure's. Not checked:
-    latent heat (step 7b2), an interface in a temperature gradient, contact angles other than
-    90° at uneven temperatures.
+    an interface in a temperature gradient, contact angles other than 90° at uneven
+    temperatures.
+  - **Latent heat** (`tests/validation/latent_heat_test.js`): the temperature update's
+    latent-heat term. *Proposed:* the latent heat the term gives from liquid to vapor within
+    0.1% of Clausius-Clapeyron's at 0.80 to 0.95 Tc (on the CPU); in a sound wave in liquid and
+    in vapor, the temperature's change against the density's within 5% of the equation of
+    state's; in a sealed, insulated box of liquid and vapor whose vapor is warmed or cooled by
+    0.05 Tc, the temperature's change and the vapor's gain or loss of mass within 5% of what
+    the energy balance gives. Reported without a mark: the same box with the term off; and the
+    false heat spurious currents make round a droplet at rest (temperatures up to 2.8% of Tc
+    off inside its surface). Not checked: an interface moving through a temperature gradient
+    (step 7c), latent heat at a wall, other temperatures than 0.86 Tc in the box.
 
 
 ## Removed with the owner's OK

@@ -20,8 +20,10 @@ Checked ([pressure and temperature report](../validation/saturation.md)):
   density is within 0.58% of the equation of state's at that cell's temperature, and within
   3×10⁻⁶ ten cells or more from a wall. Liquid between 0.86 and 0.80 Tc: 0.15% and 3×10⁻⁶.
 
-The temperature has no latent-heat term yet (step 7b2): liquid that evaporates takes no heat
-with it, so nothing boils or condenses because of heat.
+The temperature update has its latent-heat term, from the lattice's own fluid
+([temperature.md](temperature.md)): liquid that evaporates takes heat with it, and vapor that
+condenses gives it back ([latent-heat report](../validation/latent-heat.md)). The checks above
+run with the term switched off, so they are of the pressure alone.
 
 ## How to use it
 
@@ -35,6 +37,7 @@ const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
   flow: { omega, rates, phase: { fluid: PAPERS_FLUID, temperature: 0.91 * Tc, sigma: SIGMA } },
   conduction: { cv: 6, lambda: 0.028 }, // as on temperature.md
   solid, // per cell: 0 fluid, HELD or INSULATING; one map for the flow and the heat
+  // latentHeat: false leaves the latent-heat term out, for checks of the pressure alone
 });
 fluid.upload(f, T); // populations, and a temperature per cell (a HELD cell's is its wall's)
 fluid.encode(pass, steps);
@@ -78,8 +81,9 @@ if one was started again without the other. Read, and change gravity or the cont
 
 ## Known limits
 
-- **No latent heat yet** (step 7b2), so no check with a liquid-vapor interface in a
-  temperature gradient: the heat an interface takes up or gives off is missing.
+- **No check yet of an interface moving through a temperature gradient** at a rate theory
+  gives: step 7c's evaporating droplet. The latent heat's own checks and limits, the false
+  heat round a droplet among them, are on [temperature.md](temperature.md).
 - **Next to a wall the density is slightly off where the temperature changes towards the
   wall.** A wall shows the fluid its neighbour's ψ, which is right where nothing changes
   towards the wall. With a temperature gradient into the wall, the three or four cells next to
@@ -95,7 +99,8 @@ if one was started again without the other. Read, and change gravity or the cont
   heated fluid spans a range of temperatures.
 - **Speed:** at 128³ in a closed box (Deno on the M4 Max, a script of its own) a heated fluid
   ran at 1,575 MLUPS against 1,590 for the same lattice and temperature with one temperature
-  for the grid.
+  for the grid. The latent heat, which reads 18 neighbours' velocities, costs 2% more: 1,761
+  MLUPS against 1,793 with it off (128³ of liquid with no walls, measured the same way).
 - Only the finite-difference temperature can be followed, not the D3Q7 lattice.
 
 ## Decisions
@@ -117,7 +122,12 @@ if one was started again without the other. Read, and change gravity or the cont
   shader stage. The temperature is one more for the density pass (5) and the wall pass (5);
   the collision, the largest, stays at 6. The tests' devices ask for no more than WebGPU's
   default of 8, so a pass that outgrew it would fail to build there.
-- **Pass marks, proposed** (step 7b1): saturation pressure within 2% from 0.80 to 0.95 Tc; the
+- **Latent heat on unless switched off** (step 7b2; recommended, owner OK'd, 2026-12-19). A
+  heated fluid gives the temperature update the lattice's own fluid, so the two cannot use
+  different equations of state. `latentHeat: false` is for the pressure-and-temperature suite:
+  with the term a slab warms and cools itself as it settles and is no longer at the
+  temperature its pressure is compared at.
+- **Pass marks, approved by the engineer (2026-12-19)** (step 7b1): saturation pressure within 2% from 0.80 to 0.95 Tc; the
   two paths' slab densities within 10⁻⁴ of each other; between a hot and a cold wall, density
   within 1% of the equation of state's. `research/validation.md` names the saturation curve as
   a check and gives no mark; these were set from the first run, with room to spare.

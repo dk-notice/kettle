@@ -32,6 +32,9 @@ what it describes.
 - **Heated fluid:** the flow's lattice and the temperature made together and stepped in turn,
   the pressure of each cell following its own temperature
   ([heated-fluid.md](features/heated-fluid.md)).
+- **Latent heat:** the heat liquid takes up to become vapor, and gives back on condensing.
+  Here it comes from one term of the temperature update: fluid that expands cools
+  ([temperature.md](features/temperature.md)).
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here

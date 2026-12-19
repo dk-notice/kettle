@@ -56,7 +56,9 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
 
 ## Files
 
-- `src/physics/peng_robinson.js`: the pressure, α(T), the critical point, the chemical potential
+- `src/physics/peng_robinson.js`: the pressure, α(T), the critical point, the chemical
+  potential, T(∂p/∂T)_ρ for the latent heat ([temperature.md](temperature.md)) and the internal
+  energy
 - `src/physics/maxwell.js`: the spinodals and the coexisting densities
 - `tests/equation_of_state_test.js`: the critical point and the 0.86 Tc values, for three a
 - `tests/validation/equation_of_state_test.js`: the coexistence curve and its report page

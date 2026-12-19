@@ -33,6 +33,8 @@ shows the latest `main`.
   tension. Li's corrections keep the liquid and vapor densities right.
 - **Heat and phase change:** a temperature field is carried with the flow; because the equation of
   state depends on temperature, liquid near the hot block boils and vapor at the cold lid condenses.
+  Fluid that expands cools and fluid that is squeezed warms, so evaporating takes heat and
+  condensing gives it back.
 - **WebGPU:** the simulation runs in WGSL compute shaders and the picture in a WGSL fragment
   shader, with no libraries.
 
