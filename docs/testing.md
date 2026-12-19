@@ -94,7 +94,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when
   pushed at 1.5 and at 3 times Furmidge's force (at 1.5 it would hold against the headwind of a
-  push measured from the mean density). The orbit camera keeps its distance and aim and stops at its limits.
+  push measured from the mean density). The orbit camera keeps its distance and aim and stops at its limits; panning follows the cursor, stays inside the grid and leaves the depth view's scale right, and recentering undoes it.
   Walls (step 5d): a steel wall is drawn where the simulation's bounce-back puts it, within
   0.05 cells, facing straight out; in the rays view, light through a flat glass slab and off a
   steel mirror leaves within 1.8° of the mirror image of its start. The glass column (step 5e)

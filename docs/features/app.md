@@ -38,7 +38,10 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
 <http://127.0.0.1:8000/>.
 
-- **Drag** turns the view; **scroll** zooms.
+- **Drag** turns the view; **scroll** zooms. **Right-drag**, or **Shift-drag**, slides the scene
+  with the cursor; turning and zooming then center on the new spot. The slide stops when the
+  middle of the picture reaches the edge of the simulated box, so the scene can't be lost.
+  **Double-click** goes back to the starting view.
 - **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
   the glass column, the kettle or the pool; the new scene starts from the beginning.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
@@ -63,6 +66,10 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
   pictures.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
+- **Picture size:** Large (at first) fills the window's width and up to 80% of its height; Small
+  is 992 × 620 CSS pixels at most; Medium is halfway between the two each way. In a 1728 × 1000
+  window: 1681 × 800, 1337 × 710 and 992 × 620. A smaller picture is less work for a slow GPU.
+  The choice is not kept when the page is reloaded.
 - The line beside the controls shows the step count and the steps run each second.
 
 The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md)).
@@ -102,7 +109,9 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - **Each frame** the page runs the chosen number of steps, draws, and waits for the GPU to
   finish and then for the display's next refresh. Work can't pile up, and the rate shown is what
   the GPU managed, at most the steps per frame times the display's refresh rate.
-- **The picture** is drawn at the screen's own pixels, up to two per CSS pixel.
+- **The picture** is drawn at the screen's own pixels, up to two per CSS pixel. Its
+  size on the page is the style sheet's (`web/index.html`): never taller than 16:10, so a narrow
+  window doesn't cut off the scene's sides.
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
 - **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle's kernel
@@ -128,7 +137,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   normals and rays views, and the floor drawn, and (step 5e) the Gravity slider shown only in the
   column, the droplets clinging at 1, running down to the floor at 3, and Reset putting them
   back with gravity kept, and (step 8a) the kettle: vapor growing on the block, a bubble leaving
-  it, the Heater slider and Reset.
+  it, the Heater slider and Reset, and (2026-12-19) the three picture sizes, double-click, and
+  right-drag and Shift-drag, these two with events sent by a script, not a mouse.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom.
@@ -137,6 +147,10 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
   (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps
   and one picture took 5.3 ms.
+- A larger picture costs GPU time the simulation would otherwise have. Headless on the M4 Max
+  (2026-12-19, 40 pictures queued at a time), one glass-view picture at 1920 × 1200 and at
+  3840 × 2160 pixels took 1.5 and 2.9 ms for the floating droplet, 2.1 and 4.4 ms for the column,
+  2.7 and 5.2 ms for the kettle, and 3.6 and 7.3 ms for the pool. Not timed on the RTX 4090.
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
   radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that
@@ -177,6 +191,9 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 
 - **The app is the front page; the benchmark has its own** (`web/benchmark.html`) (recommended,
   owner OK'd, 2026-12-17).
+- **The picture starts Large, with a menu for smaller ones**, so people with slower or faster
+  machines can choose (the menu: owner, 2026-12-19; its three sizes and the start at Large:
+  recommended, owner OK'd, 2026-12-19). The explanations moved below the picture to make room.
 - **The simulation runs live and the blob starts stretched**, so the picture shows the physics
   moving, not a still sphere (recommended, owner OK'd, 2026-12-17). A stretch of 1.5 stayed
   stable; larger ones were not tried.

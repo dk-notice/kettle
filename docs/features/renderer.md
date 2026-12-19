@@ -29,9 +29,9 @@ steel only in the picture (the simulation knows only solid or not).
 
 ## How to use it
 
-On the app page ([app.md](app.md)): drag to turn the view, scroll to zoom, and pick the view from
-the list. From code, the commands in `src/commands/view.js`: `createView`, `orbitView`,
-`zoomView`, `setViewMode`, `drawView`, `endView`. A scene says what its cells are made of with a
+On the app page ([app.md](app.md)): drag to turn the view, right-drag or Shift-drag to slide it,
+scroll to zoom, double-click to go back to the start, and pick the view from the list. From code, the commands in `src/commands/view.js`: `createView`, `orbitView`,
+`panView`, `recenterView`, `zoomView`, `setViewMode`, `drawView`, `endView`. A scene says what its cells are made of with a
 material map, one byte a cell (`MATERIAL` in `src/render/surface.js`: fluid, glass, metal); the
 solid cells in it should be the simulation's.
 
@@ -65,7 +65,8 @@ solid cells in it should be the simulation's.
 - **The camera** orbits the box's centre with the grid's z axis up. Its elevation stops at 85°,
   short of the poles, where "up" has no direction. It starts 1.6 box diagonals away, 20° above
   the horizontal, with a 36° field of view; zoom stops between a quarter of the diagonal and
-  four times it.
+  four times it. Panning moves the point it orbits, across the picture's plane and kept inside the
+  box. The depth view's scale is measured from the box's center, so it still spans the box then.
 - **The simulation's buffer is only read.** The renderer copies the density into its own texture
   and writes nothing back.
 - **The debug views carry numbers.** Alpha is 1 on a surface and 0 off it; normals and rays are
