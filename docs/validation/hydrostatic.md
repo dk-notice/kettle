@@ -68,15 +68,16 @@ under the ceiling than next to the liquid.
 Each number with a pass mark, as how far it is from where it should be, beside the same
 number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
+10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | liquid: dp/dz from expected | 4.32e-4 | 4.32e-4 | ok |
 | vapor: dp/dz from expected | 2.19e-4 | 2.19e-4 | ok |
-| at rest: last change of the gradient | 6.43e-4 | 6.43e-4 | ok |
-| at rest: largest speed | 4.27e-6 | 4.27e-6 | ok |
+| at rest: last change of the gradient | 6.43e-4 | 6.43e-4 | ok (come to rest) |
+| at rest: largest speed | 4.27e-6 | 4.27e-6 | ok (come to rest) |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 1b98664, with no uncommitted changes, on Apple M4 Max.*
