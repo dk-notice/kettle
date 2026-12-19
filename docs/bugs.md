@@ -27,9 +27,3 @@ bugs: they are under "Known limits" on the feature's page in
   stuck row looks the same as a slow one (it now reports a lost GPU, but a wait that never
   returns isn't one). If it is looked at: await each pass rather than queueing a whole row, and
   give each row a time-out (Gemini's review, 2026-12-17).
-
-- **`scripts/test.sh validation` prints "shasum: command not found" on CachyOS** (seen
-  2026-12-18, on the RTX 4090 machine; reproduced by running it there). The check that warns
-  when `src/` or `tests/` changed during a validation run pipes into `shasum`, which macOS has
-  and CachyOS does not, so on Linux the warning can never fire. The suites still run and their
-  results are unaffected. `sha256sum` is there on Linux; `git hash-object --stdin` is on both.

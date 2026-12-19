@@ -4,9 +4,13 @@
 #   scripts/test.sh                        all fast tests (tests/*_test.js), after the static checks
 #   scripts/test.sh <group>                one file: tests/<group>_test.js, e.g. `architecture`
 #   scripts/test.sh <group> "<name part>"  tests in that file whose name contains the text
-#   scripts/test.sh validation             the physics validation suites (tests/validation/), slow;
-#   scripts/test.sh validation/<group>     one of them. Run at the end of each physics step
-#                                          (docs/howto.md, "Project-specific checks").
+#   scripts/test.sh validation             the physics validation suites (tests/validation/), slow,
+#                                          skipping each whose files are unchanged since it last
+#                                          passed on this machine (tests/validation/fingerprint.js);
+#   scripts/test.sh validation --all       every one of them, changed or not;
+#   scripts/test.sh validation/<group>     one of them, changed or not. Run at the end of each
+#                                          physics step (docs/howto.md, "Project-specific checks").
+#                                          VALIDATION_JOBS=<n> runs n suites at a time.
 #                                          They may write their report to docs/validation/
 #                                          and what they measured to build/validation/,
 #                                          the only places a test may write.
@@ -41,6 +45,9 @@ mkdir -p build
 export NO_COLOR=1
 [ $# -eq 0 ] && python3 scripts/record-pass.py --start             # pass record
 
+# Which validation suites to skip, and which passed (tests/validation/fingerprint.js).
+fingerprint="deno run --allow-read --allow-write=build/validation tests/validation/fingerprint.js"
+
 log=build/test.log
 junit=build/junit.xml
 case "$1" in validation*) log=build/validation.log; junit=build/validation-junit.xml ;; esac
@@ -57,13 +64,21 @@ if [ $# -eq 0 ]; then
     targets=$(ls tests/*_test.js)
     filter=""
 elif [ "$1" = "validation" ]; then
-    targets=$(ls tests/validation/*_test.js 2>/dev/null)
-    [ -z "$targets" ] && { echo "No validation suites yet (tests/validation/)."; exit 1; }
+    all=""
     filter="$2"
+    [ "$2" = "--all" ] && { all="--all"; filter="$3"; }
+    # A name filter picks its own tests: nothing is skipped, and no pass is kept (below).
+    [ -n "$filter" ] && all="--all"
+    planned=$($fingerprint plan $all) || { echo "Couldn't work out which suites to run."; exit 1; }
+    targets=$(echo "$planned" | sed -n 's/^run //p')
+    skipped=$(echo "$planned" | sed -n 's|^skip tests/validation/\(.*\)_test\.js$|\1|p' | tr '\n' ' ')
+    [ -n "$skipped" ] && echo "Skipped, unchanged since they last passed here (--all runs them): $skipped"
+    [ -z "$targets" ] && { echo "Nothing to run: no suite's files have changed."; exit 0; }
 else
     targets="tests/$1_test.js"
     [ -f "$targets" ] || { echo "No such group: $targets"; exit 1; }
     filter="$2"
+    case "$1" in validation/*) $fingerprint plan "$targets" > /dev/null || exit 1 ;; esac
 fi
 
 # The code a validation run reads: the committed src/ and tests/ (their tree ids, which change
@@ -84,7 +99,12 @@ case "$1" in validation*)
         changes="with no uncommitted changes"
     fi
     export KETTLE_RUN="commit $(git rev-parse --short HEAD), $changes"
-    before=$(code_state | shasum)
+    before=$(code_state | git hash-object --stdin)
+    # Suites side by side: Deno runs VALIDATION_JOBS test files at a time.
+    if [ "${VALIDATION_JOBS:-1}" -gt 1 ]; then
+        perms="$perms --parallel"
+        export DENO_JOBS="$VALIDATION_JOBS"
+    fi
     ;;
 esac
 
@@ -104,9 +124,12 @@ if [ $status -ne 0 ]; then
     echo "Full log: $log"
 fi
 if [ -n "${before:-}" ]; then
-    after=$(code_state | shasum)
+    after=$(code_state | git hash-object --stdin)
     [ "$before" != "$after" ] && echo "Warning: src/ or tests/ changed during this run; its reports may mix two versions."
 fi
+
+# A validation suite that passed whole keeps its fingerprint, so the next run can skip it.
+case "$1" in validation*) [ -z "$filter" ] && $fingerprint record "$junit" ;; esac
 
 if [ $# -eq 0 ]; then
     python3 - "$seconds" "$BUDGET" <<'EOF'
