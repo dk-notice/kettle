@@ -11,8 +11,8 @@
 // Both are given the same solid map, so a cell is a wall for the flow exactly where it is one for
 // the heat.
 //
-// The temperature does not yet have its latent-heat term (step 7b2): liquid that evaporates
-// takes no heat with it.
+// The temperature has its latent-heat term, from the lattice's own fluid: liquid that evaporates
+// takes heat with it, and vapor that condenses gives it back.
 
 import { createCollideStream } from "./collide_stream.js";
 import { createTemperature } from "./temperature.js";
@@ -28,6 +28,9 @@ import { createTemperature } from "./temperature.js";
  * @property {ArrayLike<number>} [solid] 0 where a cell is fluid; where it is solid, HELD (a wall
  *   at the temperature its cell was uploaded with) or INSULATING, from temperature.js. One map
  *   for the flow and the heat. Leave out for no walls.
+ * @property {boolean} [latentHeat] false leaves the latent-heat term out of the temperature
+ *   update, so the fluid feels its temperature but evaporating and condensing move no heat: for
+ *   checks of the pressure alone. True unless given.
  */
 
 /**
@@ -36,7 +39,12 @@ import { createTemperature } from "./temperature.js";
  * @param {import("./collide_stream.js").Scheme} scheme
  * @param {HeatedFluidOptions} options
  */
-export async function createHeatedFluid(device, dims, scheme, { flow, conduction, solid }) {
+export async function createHeatedFluid(
+  device,
+  dims,
+  scheme,
+  { flow, conduction, solid, latentHeat = true },
+) {
   const lattice = await createCollideStream(device, dims, scheme, {
     ...flow,
     solid,
@@ -47,6 +55,7 @@ export async function createHeatedFluid(device, dims, scheme, { flow, conduction
     flow: /** @type {GPUBuffer} */ (lattice.flow),
     solid,
     reference: flow.phase.temperature,
+    latentHeat: latentHeat ? flow.phase.fluid : undefined,
   });
   lattice.followTemperature(/** @type {GPUBuffer[]} */ (heat.states));
 

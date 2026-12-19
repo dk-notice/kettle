@@ -2,12 +2,20 @@
 // finite-difference field, and converts between the GPU's memory and the plain form
 // src/reference/temperature.js uses, so tests can compare the two.
 
+import { C, W } from "../physics/d3q19.js";
 import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3q7.js";
+import { fluidConstants } from "../physics/pseudopotential.js";
 import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
 import { uniformBytes } from "./uniform_layout.js";
-import { gatherTwoBuffer, moments, relaxTemperature, storeTwoBuffer } from "./unrolled.js";
+import {
+  divergence,
+  gatherTwoBuffer,
+  moments,
+  relaxTemperature,
+  storeTwoBuffer,
+} from "./unrolled.js";
 
 /** The two ways to update the temperature. @typedef {"d3q7" | "finite-difference"} Method */
 
@@ -38,6 +46,12 @@ export const PARAMS = [
   ["cv", "f32"],
   ["lambda", "f32"],
   ["lambda_per_rho", "f32"],
+  ["r", "f32"],
+  ["a", "f32"],
+  ["b", "f32"],
+  ["kappa", "f32"],
+  ["tc", "f32"],
+  ["t_reference", "f32"],
 ];
 
 /** In a `solid` map: a wall held at the temperature its cell was uploaded with. */
@@ -46,26 +60,27 @@ export const HELD = 1;
 export const INSULATING = 2;
 
 /**
- * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit k (0 to 5: +x,
- * -x, +y, -y, +z, -z), the neighbour that way is solid; bit 8 + k, it is insulating; bit 31, the
- * cell itself is solid. Its own, not the flow's (walls.js): heat needs to know which kind of
- * wall, and only the six axis neighbours.
+ * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit i - 1 (i from 1 to
+ * 18, the directions of D3Q19, the six along the axes first), the neighbour that way is solid;
+ * bit 20 + k (k from 0 to 5: +x, -x, +y, -y, +z, -z), it is insulating; bit 31, the cell itself
+ * is solid. Its own, not the flow's (walls.js): heat needs to know which kind of wall. Heat
+ * crosses the six faces only; the diagonal neighbours are for the latent heat's div u.
  * @param {Dims} dims @param {ArrayLike<number>} solid 0, HELD or INSULATING a cell
  * @returns {Uint32Array}
  */
 function heatWalls({ nx, ny, nz }, solid) {
   const cells = nx * ny * nz;
   if (solid.length !== cells) throw new Error("the solid map needs one value a cell");
-  const axes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const mask = new Uint32Array(cells);
   for (let n = 0; n < cells; n++) {
     const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
     let m = solid[n] ? 1 << 31 : 0;
-    axes.forEach(([dx, dy, dz], k) => {
+    C.slice(1).forEach(([dx, dy, dz], k) => {
       const there =
         solid[(x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz))];
       if (there) m |= 1 << k;
-      if (there === INSULATING) m |= 1 << (8 + k);
+      // The first six directions are the ones along the axes.
+      if (there === INSULATING && k < 6) m |= 1 << (20 + k);
     });
     mask[n] = m >>> 0;
   }
@@ -87,6 +102,7 @@ async function shaderSource() {
     storeTwoBuffer(C7, "dst"),
     moments(C7),
     relaxTemperature(C7, W7, CS2_7),
+    divergence(C, W),
     await wgsl("temperature.wgsl"),
   ].join("\n\n");
 }
@@ -130,17 +146,23 @@ function memoryIndex(dims, n, i) {
  *   those expected; 0 unless given. The GPU holds each temperature less this, which keeps
  *   float32 rounding from stalling slow conduction: a step adds a change to the stored number,
  *   and a change under half its last digit is lost.
+ * @param {import("../physics/peng_robinson.js").Fluid} [options.latentHeat] finite difference
+ *   only: the fluid whose equation of state gives the update its latent-heat term, so fluid that
+ *   expands cools and fluid that is squeezed warms; the fluid of the lattice whose flow field
+ *   is read. Without one, no latent heat.
  */
 export async function createTemperature(
   device,
   dims,
   method,
-  { kappa, conduction, flow, solid, reference = 0 },
+  { kappa, conduction, flow, solid, reference = 0, latentHeat },
 ) {
   const cells = dims.nx * dims.ny * dims.nz;
   const lattice = method === "d3q7";
-  if (lattice && (conduction || solid || reference !== 0)) {
-    throw new Error("the D3Q7 temperature takes only kappa, and has no walls or reference");
+  if (lattice && (conduction || solid || reference !== 0 || latentHeat)) {
+    throw new Error(
+      "the D3Q7 temperature takes only kappa, and has no walls, reference or latent heat",
+    );
   }
   if ((kappa === undefined) === (conduction === undefined)) {
     throw new Error("the temperature needs kappa or conduction, one of them");
@@ -188,6 +210,9 @@ export async function createTemperature(
     cv,
     lambda,
     lambda_per_rho: lambdaPerRho,
+    ...(latentHeat
+      ? { ...fluidConstants(latentHeat), b: latentHeat.b, t_reference: reference }
+      : {}),
   });
   const params = device.createBuffer({
     size: bytes.byteLength,
@@ -198,9 +223,11 @@ export async function createTemperature(
   const module = device.createShaderModule({ code: await shaderSource() });
   const pipeline = await device.createComputePipelineAsync({
     layout: "auto",
-    compute: lattice
-      ? { module, entryPoint: "d3q7" }
-      : { module, entryPoint: "finite_difference", constants: { WALLS: solid ? 1 : 0 } },
+    compute: lattice ? { module, entryPoint: "d3q7" } : {
+      module,
+      entryPoint: "finite_difference",
+      constants: { WALLS: solid ? 1 : 0, LATENT: latentHeat ? 1 : 0 },
+    },
   });
   const bindGroups = [0, 1].map((p) =>
     device.createBindGroup({

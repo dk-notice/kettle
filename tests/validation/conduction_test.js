@@ -8,8 +8,9 @@
 // The fluid is given, not simulated: the density and velocity are written straight into the flow
 // field the kernel reads, so this tests the temperature update alone. Nothing here boils.
 //
-// Pass marks are proposed (docs/testing.md, "Opt-in tests"): temperatures within 1% of the
-// difference between the walls; the box's heat within 10⁻⁵ of itself.
+// Pass marks are approved (engineer, 2026-12-19; step 7a; docs/testing.md, "Opt-in tests"):
+// temperatures within 1% of the difference between the walls; the box's heat within 10⁻⁵ of
+// itself.
 //
 // Takes about 17 seconds on the M4 Max and 9 on the RTX 4090, most of it the two slabs of liquid
 // (2.85 million steps each): the slabs are one cell long and wide, so a run is dispatch-bound.
@@ -348,12 +349,12 @@ units. Temperatures are shown as a share of the way from the cold wall (0) to th
 
 ## Summary
 
-The pass marks are proposed (step 7a), for the engineer reviewing the physics to approve. Each
+The pass marks are approved (step 7a; engineer, 2026-12-19). Each
 temperature error is the largest over the slab's cells, as a share of the walls' difference.
 
 ${
     table(
-      ["Test", "Found", "Pass mark (proposed)", "Result"],
+      ["Test", "Found", "Pass mark (approved)", "Result"],
       [
         ...slabRows.map(([name, error]) => [
           name,
@@ -487,7 +488,7 @@ vapor.
 
 ## Not covered here
 
-- Latent heat: step 7b2. The temperature acting on the fluid:
+- Latent heat: the [latent-heat page](latent-heat.md). The temperature acting on the fluid:
   [pressure and temperature](saturation.md).
 - A fluid that moves on its own: here the velocity is given and uniform.
 - Walls that conduct: a solid cell is held at a temperature or insulates.

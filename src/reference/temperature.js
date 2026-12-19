@@ -1,7 +1,10 @@
 // Slow CPU copies of the two temperature updates (src/sim/temperature.js) on a periodic grid, to
-// check the GPU kernels against. Neither has the latent-heat term yet (see temperature.wgsl). The flow field is vec4(u, rho) per cell, as the GPU's.
+// check the GPU kernels against. The flow field is vec4(u, rho) per cell, as the GPU's.
 
+import { C, Q } from "../physics/d3q19.js";
 import { C7, omegaForDiffusivity, Q7, temperatureEquilibrium } from "../physics/d3q7.js";
+import { heatOfExpansion } from "../physics/peng_robinson.js";
+import { interactionWeight } from "../physics/pseudopotential.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
@@ -42,14 +45,22 @@ export function d3q7Step(g, flow, dims, kappa) {
 
 /**
  * One finite-difference step, explicit Euler with central differences:
- * T' = T - u . grad T + div(lambda grad T) / (rho cv) (Li et al. 2015, Eq. 16, without the
- * latent-heat term), with lambda = conduction.lambda + conduction.lambdaPerRho * rho. The
+ * T' = T - u . grad T + div(lambda grad T) / (rho cv) - (T / rho cv)(dp/dT) div u (Li et al.
+ * 2015, Eq. 16), with lambda = conduction.lambda + conduction.lambdaPerRho * rho. The
  * conduction is the sum over a cell's six faces of the heat crossing each; a face between two
  * fluid cells conducts with the harmonic mean of theirs (Patankar 1980, section 4.2-3).
  *
  * A solid cell keeps its temperature and is a wall halfway to its fluid neighbours, held at that
- * temperature, or insulating. Every term is a difference of temperatures, so `t` may as well be
- * the temperatures less a reference, as the GPU holds them.
+ * temperature, or insulating. Every term but the last is a difference of temperatures, so `t`
+ * may as well be the temperatures less a reference, as the GPU holds them.
+ *
+ * The last term, the latent heat, is there only with `latent`: fluid that expands cools and fluid
+ * that is squeezed warms, by T (dp/dT) of the equation of state for each unit of div u. It needs
+ * the temperature itself, so it adds the reference back (and counts a temperature below zero as
+ * zero, as the equation of state does). div u is sum_i w_i c_i . u(x + c_i) over the 18
+ * neighbours and weights of the pseudopotential force, so the two agree about where the fluid
+ * spreads; a solid neighbour's velocity is the mirror of the cell's own, which puts the flow's
+ * wall, where nothing crosses, halfway between them.
  * @param {Float32Array} t temperature per cell
  * @param {Float32Array} flow vec4(u, rho) per cell; solid cells' are not read
  * @param {Dims} dims
@@ -57,9 +68,12 @@ export function d3q7Step(g, flow, dims, kappa) {
  * @param {ArrayLike<number>} [solid] 0 where a cell is fluid, 1 where it is a wall held at its
  *   temperature, 2 where it is an insulating wall (HELD and INSULATING in
  *   src/sim/temperature.js); no walls unless given
+ * @param {{ fluid: import("../physics/peng_robinson.js").Fluid, reference: number }} [latent]
+ *   the fluid whose equation of state gives the latent heat, and what `t` is held less; no
+ *   latent-heat term unless given
  * @returns {Float32Array}
  */
-export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
+export function finiteDifferenceStep(t, flow, dims, conduction, solid, latent) {
   const { cv, lambda = 0, lambdaPerRho = 0 } = conduction;
   const cells = dims.nx * dims.ny * dims.nz;
   const next = new Float32Array(cells);
@@ -91,6 +105,18 @@ export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
         heat += face * (there - t[n]);
       }
       advect += flow[4 * n + k] * (seen[0] - seen[1]) / 2;
+    }
+    if (latent) {
+      let divergence = 0;
+      for (let i = 1; i < Q; i++) {
+        const m = shifted(dims, n, ...C[i]);
+        const sign = solid?.[m] ? -1 : 1, from = solid?.[m] ? n : m;
+        for (let k = 0; k < 3; k++) {
+          divergence += interactionWeight(i) * C[i][k] * sign * flow[4 * from + k];
+        }
+      }
+      const T = Math.max(latent.reference + t[n], 0);
+      heat -= heatOfExpansion(flow[4 * n + 3], T, latent.fluid) * divergence;
     }
     next[n] = t[n] - advect + heat / (flow[4 * n + 3] * cv);
   }

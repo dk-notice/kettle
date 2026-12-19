@@ -1,6 +1,7 @@
 // The D3Q19 collide-and-stream kernels (src/sim/collide_stream.js) against their CPU copy
 // (src/reference/collide_stream.js), and the conservation laws a streaming mistake would break.
 
+import { omegaFor } from "../src/physics/cascaded.js";
 import { C, equilibrium, Q } from "../src/physics/d3q19.js";
 import { criticalPoint, PAPERS_FLUID } from "../src/physics/peng_robinson.js";
 import { SIGMA } from "../src/physics/pseudopotential.js";
@@ -317,7 +318,8 @@ for (const scheme of SCHEMES) {
   // What a fault here would look like: the density pass reading the temperature of the wrong
   // step or cell, the reference not added back, a wall's psi taken at the grid's temperature, or
   // a held wall density lost. Every cell's temperature differs and changes each step, by
-  // conduction and by the flow, and the walls have hysteresis windows.
+  // conduction, by the flow and by the latent heat of the lattice's own fluid, and the walls
+  // have hysteresis windows.
   Deno.test(`a heated fluid on the ${scheme} kernel, its pressure following each cell's temperature, matches the CPU copies of the flow and the temperature`, async () => {
     const device = await openDevice();
     const cells = DIMS.nx * DIMS.ny * DIMS.nz;
@@ -363,7 +365,10 @@ for (const scheme of SCHEMES) {
         const thermal = { ...options, temperature: Array.from(stored, (t) => t + reference) };
         const flow = flowOf(f, DIMS, thermal);
         f = collideAndStream(f, DIMS, thermal);
-        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid);
+        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid, {
+          fluid: PHASE.fluid,
+          reference,
+        });
       }
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginComputePass();
@@ -393,6 +398,47 @@ for (const scheme of SCHEMES) {
     device.destroy();
   });
 }
+
+Deno.test("liquid at rest with small noise in its density stays at rest with latent heat on", async () => {
+  // The latent heat and the pressure drive each other: squeezed fluid warms, and warmer fluid
+  // pushes back harder. With div u taken over the six neighbours along the axes, where the
+  // force uses eighteen, the two disagreed about the sign of short diagonal ripples and this
+  // liquid was lost within 200 steps (temperatures past 7 Tc); a wave along one axis never
+  // showed it. Liquid is where the temperature's share of the stiffness is largest.
+  const device = await openDevice();
+  const dims = { nx: 24, ny: 24, nz: 24 }, cells = 24 ** 3;
+  const { Tc } = criticalPoint(PAPERS_FLUID);
+  const f = new Float32Array(cells * Q);
+  for (let n = 0; n < cells; n++) {
+    // Noise of 0.1%, different in every cell and the same in every run.
+    const rho = 6.5 * (1 + 1e-3 * Math.sin(12.9898 * n) * Math.cos(78.233 * n));
+    for (let i = 0; i < Q; i++) f[i * cells + n] = equilibrium(i, rho, 0, 0, 0);
+  }
+  const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
+    // The papers' settings, as the validation suites run them.
+    flow: {
+      omega: omegaFor(0.1),
+      rates: { bulk: 0.8, third: 1.2, fourth: 1.2 },
+      phase: { fluid: PAPERS_FLUID, temperature: 0.86 * Tc, sigma: SIGMA },
+    },
+    conduction: { cv: 6, lambda: 0.028 },
+  });
+  fluid.upload(f, new Float32Array(cells).fill(0.86 * Tc));
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  fluid.encode(pass, 400);
+  pass.end();
+  device.queue.submit([encoder.finish()]);
+  const t = await fluid.heat.read();
+  let worst = 0;
+  for (const v of t) worst = Math.max(worst, Math.abs(v / Tc - 0.86));
+  // Squeezing by 0.1% warms this liquid by about 2e-4 Tc; lost, it is NaN or several Tc.
+  if (!(worst < 1e-3)) {
+    throw new Error(`the liquid's temperature moved by ${worst} Tc in 400 steps; expected < 0.001`);
+  }
+  fluid.destroy();
+  device.destroy();
+});
 
 Deno.test("both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force", async () => {
   // Both collisions conserve both exactly on a periodic grid, and the pseudopotential force sums

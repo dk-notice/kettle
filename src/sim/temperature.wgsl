@@ -1,14 +1,15 @@
 // The temperature update, two ways: as a D3Q7 lattice (seven values a cell) on a periodic grid, or
 // as a single finite-difference field (one value a cell), which the simulation uses and which has
 // walls. temperature.js writes in front of this file: `Pop`, WORKGROUP, the Cell helpers from
-// cell.wgsl, and the per-direction functions from unrolled.js for D3Q7 (gather_two_buffer,
-// store_two_buffer, moments, relax).
+// cell.wgsl, and the per-direction functions from unrolled.js: for D3Q7 gather_two_buffer,
+// store_two_buffer, moments and relax, and for the latent heat divergence.
 //
 // Both read the velocity from the flow field the forced collide-and-stream kernel writes; the
 // finite-difference update reads the density there too.
 //
-// Neither has the latent-heat term yet, -(T / rho cv)(dp/dT) div u (Li et al. 2015, Eq. 16), which
-// step 7b2 adds. The D3Q7 kernel is a cost stand-in with one diffusivity everywhere.
+// The finite-difference update has the latent-heat term, -(T / rho cv)(dp/dT) div u (Li et al.
+// 2015, Eq. 16), when LATENT is set. The D3Q7 kernel is a cost stand-in with one diffusivity
+// everywhere and no latent heat.
 
 struct Params {
   nx: u32,
@@ -21,6 +22,14 @@ struct Params {
   cv: f32,
   lambda: f32,
   lambda_per_rho: f32,
+  // Finite difference with LATENT: the fluid's equation of state, as the flow's kernel has it
+  // (collide_stream.wgsl), and the reference the field holds each temperature less.
+  r: f32,
+  a: f32,
+  b: f32,
+  kappa: f32,
+  tc: f32,
+  t_reference: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -30,15 +39,18 @@ struct Params {
 @group(0) @binding(4) var<storage, read> t_in: array<f32>;
 @group(0) @binding(5) var<storage, read_write> t_out: array<f32>;
 // The temperature's own wall mask per cell (heatWalls in temperature.js), read by the
-// finite-difference update when WALLS is set: bit k (0 to 5: +x, -x, +y, -y, +z, -z), the
-// neighbour that way is solid; bit 8 + k, it is an insulating wall; bit 31, the cell is solid.
+// finite-difference update when WALLS is set: bit i - 1 (i from 1 to 18, the directions of D3Q19:
+// first +x, -x, +y, -y, +z, -z, then the diagonals), the neighbour that way is solid; bit 20 + k
+// (k from 0 to 5, the six along the axes), it is an insulating wall; bit 31, the cell is solid.
 @group(0) @binding(6) var<storage, read> wall_mask: array<u32>;
 
 // Set per pipeline, so the compiler drops the wall branches where there are no walls.
 override WALLS: bool = false;
+// Set per pipeline: the finite-difference update has its latent-heat term.
+override LATENT: bool = false;
 
 const SELF_SOLID: u32 = 0x80000000u;
-const INSULATING: u32 = 0x100u;
+const INSULATING: u32 = 0x100000u;
 
 // D3Q7, two buffers, pull: gather, relax towards w_i T (1 + c_i . u / cs²), write to the cell's
 // own place. Also writes the temperature to a field of its own.
@@ -61,6 +73,20 @@ fn conductivity(rho: f32) -> f32 {
   return params.lambda + params.lambda_per_rho * rho;
 }
 
+// T (dp/dT) at constant density of the Peng-Robinson equation of state, as heatOfExpansion in
+// src/physics/peng_robinson.js: the heat a unit of fluid takes up for each unit its volume grows
+// by. `stored` is the cell's temperature as the field holds it, less the reference; a temperature
+// below zero counts as zero, as in the flow's equation of state (eos_at in collide_stream.wgsl).
+// With alpha'(T) = -kappa s / sqrt(T Tc) the product T alpha' needs no division by sqrt(T).
+fn heat_of_expansion(rho: f32, stored: f32) -> f32 {
+  let t = max(params.t_reference + stored, 0.0);
+  let root = sqrt(t / params.tc);
+  let s = 1.0 + params.kappa * (1.0 - root);
+  let b_rho = params.b * rho;
+  return rho * params.r * t / (1.0 - b_rho)
+    + params.a * params.kappa * s * root * rho * rho / (1.0 + 2.0 * b_rho - b_rho * b_rho);
+}
+
 // One neighbour of a fluid cell, for the finite-difference update: vec2f(T, lambda_face), the
 // temperature to difference against and the conductivity of the face between the two cells.
 //
@@ -74,7 +100,7 @@ fn conductivity(rho: f32) -> f32 {
 // insulating wall the cell's own temperature comes back, so no heat crosses.
 //
 // `wall` is the cell's mask shifted so the neighbour's solid bit is bit 0 and its insulating
-// bit is bit 8.
+// bit is bit 20.
 fn neighbour(n: u32, wall: u32, t_here: f32, lambda_here: f32) -> vec2f {
   let t = t_in[n];
   if ((wall & 1u) != 0u) {
@@ -85,12 +111,19 @@ fn neighbour(n: u32, wall: u32, t_here: f32, lambda_here: f32) -> vec2f {
 }
 
 // Finite difference, explicit Euler with central differences:
-// T' = T - u . grad T + div(lambda grad T) / (rho cv) (Li et al. 2015, Eq. 16, without the
-// latent-heat term), the conduction in conservative form: the sum over the cell's six faces of
-// the heat crossing each. Solid cells keep their temperature.
+// T' = T - u . grad T + div(lambda grad T) / (rho cv) - (T / rho cv)(dp/dT) div u (Li et al.
+// 2015, Eq. 16), the conduction in conservative form: the sum over the cell's six faces of the
+// heat crossing each. Solid cells keep their temperature.
 //
-// The field holds each temperature less a reference the host code chose (temperature.js): the
-// update is the same for either, as every term is a difference of temperatures.
+// The last term, with LATENT, is the latent heat: fluid that expands (liquid becoming vapor)
+// cools, fluid that is squeezed warms. div u is taken over the 18 neighbours the flow's
+// pseudopotential force uses, with its weights (divergence, generated by unrolled.js): with the
+// six along the axes alone, the force and the latent heat disagree about the sign of short
+// diagonal ripples, each feeds the other, and liquid at rest blows up within 200 steps.
+//
+// The field holds each temperature less a reference the host code chose (temperature.js). Every
+// term but the latent heat is a difference of temperatures, the same for either; the latent heat
+// adds the reference back.
 @compute @workgroup_size(WORKGROUP)
 fn finite_difference(
   @builtin(global_invocation_id) gid: vec3u,
@@ -118,7 +151,10 @@ fn finite_difference(
   let zp = neighbour(index(c.x, c.y, c.zp), walls >> 4u, t, l);
   let zm = neighbour(index(c.x, c.y, c.zm), walls >> 5u, t, l);
   let grad = 0.5 * vec3f(xp.x - xm.x, yp.x - ym.x, zp.x - zm.x);
-  let heat = xp.y * (xp.x - t) + xm.y * (xm.x - t) + yp.y * (yp.x - t) + ym.y * (ym.x - t)
+  var heat = xp.y * (xp.x - t) + xm.y * (xm.x - t) + yp.y * (yp.x - t) + ym.y * (ym.x - t)
     + zp.y * (zp.x - t) + zm.y * (zm.x - t);
+  if (LATENT) {
+    heat -= heat_of_expansion(here.w, t) * divergence(c, walls, here.xyz);
+  }
   t_out[c.n] = t - dot(here.xyz, grad) + heat / (here.w * params.cv);
 }

@@ -7,14 +7,15 @@ collision, the Peng-Robinson force, the finite-difference temperature), coupled 
 simulation couples them. Written by `tests/validation/saturation_test.js`
 (`scripts/test.sh validation`); all values in lattice units.
 
-The temperature has no latent-heat term yet (step 7b2): nothing here evaporates or condenses
-because of heat.
+The temperature's latent-heat term is switched off here, so nothing evaporates or condenses
+because of heat and each slab stays at the temperature its pressure is compared at: this page
+checks the pressure alone. The term has [a page of its own](latent-heat.md).
 
 ## Summary
 
-The pass marks are proposed (step 7b1), for the engineer reviewing the physics to approve.
+The pass marks are approved (step 7b1; engineer, 2026-12-19).
 
-| Test | Found | Pass mark (proposed) | Result |
+| Test | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Saturation pressure at 0.8 Tc | 0.910% from the equation of state's | within 2% | pass |
 | Saturation pressure at 0.86 Tc | 0.137% from the equation of state's | within 2% | pass |
@@ -79,9 +80,9 @@ density is a large change of pressure.
 
 ## Not covered here
 
-- Latent heat, and so evaporation and condensation driven by heat: step 7b2.
-- A liquid-vapor interface in a temperature gradient: without latent heat, the heat an
-  interface should take up or give off is missing, so such a run would not mean much yet.
+- Latent heat, and so evaporation and condensation driven by heat: the
+  [latent-heat page](latent-heat.md).
+- A liquid-vapor interface in a temperature gradient: step 7c's evaporating droplet.
 - Walls at a contact angle other than 90°, and hysteresis, at uneven temperatures: the kernel
   tests compare those with the CPU copy; no physical result is checked.
 
@@ -106,4 +107,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 4b1a42e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

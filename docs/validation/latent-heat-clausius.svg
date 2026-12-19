@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">Latent heat against temperature</text>
+<line x1="152.3" x2="152.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="152.3" y="360" text-anchor="middle">0.8</text>
+<line x1="290.6" x2="290.6" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="290.6" y="360" text-anchor="middle">0.85</text>
+<line x1="429.0" x2="429.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="429.0" y="360" text-anchor="middle">0.9</text>
+<line x1="567.4" x2="567.4" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="567.4" y="360" text-anchor="middle">0.95</text>
+<line x1="72" x2="620" y1="292.1" y2="292.1" stroke="#e4e4e4"/>
+<text x="66" y="296.1" text-anchor="end">0.25</text>
+<line x1="72" x2="620" y1="233.1" y2="233.1" stroke="#e4e4e4"/>
+<text x="66" y="237.1" text-anchor="end">0.3</text>
+<line x1="72" x2="620" y1="174.1" y2="174.1" stroke="#e4e4e4"/>
+<text x="66" y="178.1" text-anchor="end">0.35</text>
+<line x1="72" x2="620" y1="115.1" y2="115.1" stroke="#e4e4e4"/>
+<text x="66" y="119.1" text-anchor="end">0.4</text>
+<line x1="72" x2="620" y1="56.1" y2="56.1" stroke="#e4e4e4"/>
+<text x="66" y="60.1" text-anchor="end">0.45</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">T / Tc</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">latent heat</text>
+<circle cx="152.3" cy="68.9" r="3.5" fill="#1f6fb4"/>
+<circle cx="318.3" cy="137.1" r="3.5" fill="#1f6fb4"/>
+<circle cx="429.0" cy="196.8" r="3.5" fill="#1f6fb4"/>
+<circle cx="484.4" cy="233.3" r="3.5" fill="#1f6fb4"/>
+<circle cx="567.4" cy="301.6" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="52">from the term</text>
+<path d="M96.9 50.0 L124.6 59.2 L152.3 68.9 L179.9 78.9 L207.6 89.4 L235.3 100.5 L263.0 112.1 L290.6 124.2 L318.3 137.1 L346.0 150.7 L373.7 165.1 L401.4 180.4 L429.0 196.8 L456.7 214.3 L484.4 233.3 L512.1 253.9 L539.7 276.5 L567.4 301.6 L595.1 330.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">Clausius-Clapeyron</text>
+</svg>

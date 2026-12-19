@@ -8,7 +8,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d, and 7b into 7b1 and 7b2; 7a and 7b1 are done and 7b2 is
+ahead of 6b, split into 7a to 7d, and 7b into 7b1 and 7b2; 7a, 7b1 and 7b2 are done and 7c is
 next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
@@ -106,31 +106,12 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 ### 7 — Heat and phase change
 
 Split in four (recommended, owner OK'd, 2026-12-18): conduction first and on its own, so a wrong
-number later points at one cause. 7a, conduction and the temperature's walls, is done
-([conduction report](validation/conduction.md), [temperature.md](features/temperature.md)); its
-findings are under 7b2, 7c and step 8.
-
-#### 7b2 — Latent heat
-
-7b was split in two (recommended, owner OK'd, 2026-12-18): 7b1, the fluid feeling its
-temperature, is done ([pressure and temperature report](validation/saturation.md),
-[heated-fluid.md](features/heated-fluid.md)).
-
-- The latent-heat term, −(T/ρc_v)(∂p/∂T)_ρ ∇·u, in the temperature update, with the full α'(T)
-  in (∂p/∂T)_ρ and the same floor on T as the equation of state has (Gemini's review,
-  2026-12-17). The GPU holds each temperature less a reference, so the term adds it back.
-- Latent heat against Clausius-Clapeyron, dp/dT = L/(T·Δv): on the CPU, the heat the term
-  gives along an isotherm against the saturation curve's slope; and in a simulation, the heat
-  a known mass of evaporating liquid takes up.
-- From step 7b1: the temperature update will need the fluid's constants, as the flow's
-  `Params` now has them, and ∇·u from the neighbours' velocities, which at a wall are the
-  mirror of the cell's own (halfway bounce-back). Each entry point must stay within Chrome's
-  10 storage buffers a shader stage. Next to a wall the temperature changes towards, the
-  fluid's density is up to 0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known
-  limits"): if that disturbs boiling at the heater, the wall's ψ needs the temperature's
-  gradient into the wall.
-- The conduction suite's and the pressure-and-temperature suite's pass marks are still
-  *proposed*.
+number later points at one cause. Done: 7a, conduction and the temperature's walls
+([conduction report](validation/conduction.md), [temperature.md](features/temperature.md));
+7b1, the fluid feeling its temperature
+([pressure and temperature report](validation/saturation.md),
+[heated-fluid.md](features/heated-fluid.md)); and 7b2, latent heat
+([latent-heat report](validation/latent-heat.md)). Their findings are under 7c and step 8.
 
 #### 7c — An evaporating droplet
 
@@ -148,7 +129,17 @@ temperature, is done ([pressure and temperature report](validation/saturation.md
   is settled here.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
   line.
-- A mark for the heat spurious currents carry across an interface (from 6b).
+- A mark for the heat spurious currents carry across an interface (from 6b). **Measured in
+  step 7b2** ([latent-heat report](validation/latent-heat.md)): round a droplet at rest of
+  radius 22.5 at 0.86 Tc, viscosity 0.1 and the papers' conductivity, cells inside the surface
+  settle 2.2% of Tc too cold and 2.8% too warm, as large as the superheats of Li et al. 2015's
+  boiling curve (0.01 to 0.025). Before the D² law means anything, find how the false heat
+  changes with the droplet's size, the viscosity and the conductivity, and whether it must be
+  brought down (weaker spurious currents; the papers' vapor viscosity of 0.5/3).
+- From step 7b2: the papers take every first derivative of the temperature equation over the
+  lattice's neighbours with its weights (Fei et al. 2020, Eq. 18). ∇·u now is; the advection's
+  ∇T still uses the six along the axes. Decide here, with the time stepping.
+- The latent-heat suite's pass marks are still *proposed*.
 - The owner sees: a droplet evaporating in hot vapor.
 
 #### 7d — Bubbles with heat
@@ -205,6 +196,17 @@ temperature, is done ([pressure and temperature report](validation/saturation.md
   as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
 - From step 7a: the temperature's walls are held at a temperature or insulate; glass that
   conducts heat is not built. Whether the kettle's glass needs it is settled here.
+- From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
+  0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
+  boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
+- From step 7b2: next to a wall the latent heat's ∇·u gives the part along the wall 5/12 of
+  its weight in place of 1/2 ([temperature.md](features/temperature.md), "Known limits").
+  Check latent heat at the heater against a known heat before trusting the boiling curve; an
+  exact mirror needs to know which way each wall faces.
+- From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
+  energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
+  below closes only as far as that allows: measure it against the heat along the fluid's
+  path, as the latent-heat suite's sealed box does, before blaming the kettle.
 - Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
   Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation
   (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5

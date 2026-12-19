@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (step 7b1, the fluid feels its temperature, done; the owner picks what is next)
+Updated: 2026-12-19 (step 7b2, latent heat, done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,16 +32,17 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a and 7b1 are done. Step 7 (heat) is built ahead
-  of 6b and split into 7a to 7d, and 7b into 7b1 and 7b2 (all recommended, owner OK'd,
-  2026-12-18; why: `docs/plan.md`). Nothing boils yet. **Next for Kettle Lab: step 7b2**,
-  latent heat.
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a, 7b1 and 7b2 are done. Step 7 (heat) is built
+  ahead of 6b and split into 7a to 7d, and 7b into 7b1 and 7b2 (all recommended, owner OK'd,
+  2026-12-18; why: `docs/plan.md`). Nothing boils yet. **Next for Kettle Lab: step 7c**, an
+  evaporating droplet.
+- **Step 7b2 found false heat round a droplet** (2 to 3% of Tc, the size of the papers'
+  boiling superheats): step 7c's first job (`docs/plan.md`, 7c).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
   (`docs/features/validation-report.md`).
-- Step 6 is split into 6a (done), 6b and 6c (recommended, owner OK'd, 2026-12-18); the box
-  planned for 6b cannot hold a bubble, and which to use is open (`docs/plan.md`, 6b).
+- Step 6 is split into 6a (done), 6b and 6c (recommended, owner OK'd, 2026-12-18).
 - Step 5f's open points: `docs/ideas.md`.
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
@@ -134,6 +135,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   and uploaded through `createHeatedFluid`; its `phase.temperature` is the reference. The
   one-temperature path stays beside it, so a change to the shader's equation of state is
   made on both (`docs/features/heated-fluid.md`).
+- The latent heat's ∇·u uses the pseudopotential force's neighbours and weights, or liquid
+  at rest blows up: `tests/collide_stream_test.js`.
 - A member added to a shader's `Params` is added to its JavaScript list in the same place:
   `tests/uniform_layout_test.js`.
 - A physics step's validation runs on the RTX 4090: push the branch, then
@@ -188,11 +191,9 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
-- Every pass mark through step 6a is approved, and the reports' findings accepted (engineer,
-  2026-12-18; listed in `docs/testing.md`, reasons on the feature pages). Step 7a's conduction
-  marks and step 7b1's pressure-and-temperature marks are still *proposed*; their numbers are
-  the guard's baseline (owner, 2026-12-18).
-  Later steps' marks stay *proposed* until measured.
+- Every pass mark through step 7b1 is approved (engineer, 2026-12-18; steps 7a's and 7b1's,
+  2026-12-19; listed in `docs/testing.md`). Step 7b2's are *proposed*, as later steps' are
+  until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

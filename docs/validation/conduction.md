@@ -9,10 +9,10 @@ units. Temperatures are shown as a share of the way from the cold wall (0) to th
 
 ## Summary
 
-The pass marks are proposed (step 7a), for the engineer reviewing the physics to approve. Each
+The pass marks are approved (step 7a; engineer, 2026-12-19). Each
 temperature error is the largest over the slab's cells, as a share of the walls' difference.
 
-| Test | Found | Pass mark (proposed) | Result |
+| Test | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Uniform slab of vapor, Fo = 0.02 | 0.150% | within 1% | pass |
 | Uniform slab of vapor, Fo = 0.1 | 0.031% | within 1% | pass |
@@ -121,7 +121,7 @@ vapor.
 
 ## Not covered here
 
-- Latent heat: step 7b2. The temperature acting on the fluid:
+- Latent heat: the [latent-heat page](latent-heat.md). The temperature acting on the fluid:
   [pressure and temperature](saturation.md).
 - A fluid that moves on its own: here the velocity is given and uniform.
 - Walls that conduct: a solid cell is held at a temperature or insulates.
@@ -146,4 +146,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

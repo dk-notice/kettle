@@ -6,6 +6,7 @@ import { coexistence } from "../src/physics/maxwell.js";
 import {
   chemicalPotential,
   criticalPoint,
+  heatOfExpansion,
   PAPERS_FLUID,
   pressure,
 } from "../src/physics/peng_robinson.js";
@@ -82,5 +83,34 @@ Deno.test("the Maxwell construction gives the papers' coexisting densities at 0.
       0,
       1e-9,
     );
+  }
+});
+
+Deno.test("the latent heat the temperature equation's term gives from liquid to vapor is Clausius-Clapeyron's, from 0.65 to 0.95 Tc", () => {
+  // Two routes to the latent heat that share nothing but the pressure: the integral of
+  // T (dp/dT) over the volume from saturated liquid to saturated vapor, which is the heat the
+  // term takes from fluid crossing over at a fixed temperature; and L = T (v_v - v_l) dp_sat/dT,
+  // from the slope of the Maxwell construction's saturation pressure. A slip in alpha'(T), or
+  // the term's sign or factor of T, breaks the match.
+  const { Tc } = criticalPoint(PAPERS_FLUID);
+  for (const fraction of [0.65, 0.8, 0.86, 0.95]) {
+    const T = fraction * Tc;
+    const { rhoL, rhoV } = coexistence(T, PAPERS_FLUID);
+    // Simpson's rule in ln v: the integrand is smooth there from liquid to vapor.
+    const from = Math.log(1 / rhoL), to = Math.log(1 / rhoV);
+    const steps = 2000, h = (to - from) / steps;
+    let sum = 0;
+    for (let k = 0; k <= steps; k++) {
+      const v = Math.exp(from + k * h);
+      const weight = k === 0 || k === steps ? 1 : k % 2 ? 4 : 2;
+      sum += weight * heatOfExpansion(1 / v, T, PAPERS_FLUID) * v;
+    }
+    const term = sum * h / 3;
+    const dT = 1e-4 * Tc;
+    const slope =
+      (coexistence(T + dT, PAPERS_FLUID).pSat - coexistence(T - dT, PAPERS_FLUID).pSat) /
+      (2 * dT);
+    const clausius = T * (1 / rhoV - 1 / rhoL) * slope;
+    near(`latent heat at ${fraction} Tc`, term / clausius, 1, 1e-5);
   }
 });
