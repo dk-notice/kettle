@@ -65,8 +65,8 @@ solid cells in it should be the simulation's.
 - **The camera** orbits the box's centre with the grid's z axis up. Its elevation stops at 85°,
   short of the poles, where "up" has no direction. It starts 1.6 box diagonals away, 20° above
   the horizontal, with a 36° field of view; zoom stops between a quarter of the diagonal and
-  four times it. Panning moves the point it orbits, across the picture's plane and kept inside the
-  box. The depth view's scale is measured from the box's center, so it still spans the box then.
+  four times it. Panning moves the point it orbits, across the picture's plane, as far as the
+  edge of the box's outline in the picture. The depth view's scale is measured from the box's center, so it still spans the box then.
 - **The simulation's buffer is only read.** The renderer copies the density into its own texture
   and writes nothing back.
 - **The debug views carry numbers.** Alpha is 1 on a surface and 0 off it; normals and rays are

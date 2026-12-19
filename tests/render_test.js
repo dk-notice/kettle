@@ -207,7 +207,7 @@ Deno.test("the orbit camera keeps its distance, looks at its target, and stops s
   }
 });
 
-Deno.test("panning moves the point looked at with the cursor, without turning, and keeps it inside the grid", () => {
+Deno.test("panning moves the point looked at with the cursor, without turning or changing its depth, and stops at the grid's outline", () => {
   const dims = { nx: 400, ny: 500, nz: 600 };
   const start = orbit(cameraFor(dims), 0.7, 0.3);
   const [right, up] = [0.12, -0.07];
@@ -226,8 +226,19 @@ Deno.test("panning moves the point looked at with the cursor, without turning, a
   }
   for (const [r, u] of [[50, 50], [-50, 50], [50, -50], [-50, -50]]) {
     const { target } = pan(start, r, u, dims);
-    if (target.some((t, k) => t < 0 || t > [dims.nx, dims.ny, dims.nz][k])) {
-      throw new Error(`panning by ${r}, ${u} left the grid: ${target}`);
+    const frame = cameraFrame(start);
+    const along = (/** @type {number[]} */ axis) =>
+      target.reduce((sum, t, k) => sum + (t - start.target[k]) * axis[k], 0);
+    if (Math.abs(along(frame.forward)) > 1e-9) {
+      throw new Error(`panning by ${r}, ${u} moved the scene nearer or farther`);
+    }
+    // The grid's outline in the picture is as wide and high as its corners reach.
+    for (const axis of [frame.right, frame.up]) {
+      const reach = (Math.abs(axis[0]) * dims.nx + Math.abs(axis[1]) * dims.ny +
+        Math.abs(axis[2]) * dims.nz) / 2;
+      if (Math.abs(Math.abs(along(axis)) - reach) > 1e-9) {
+        throw new Error(`panning by ${r}, ${u} stopped ${along(axis)} cells out, not ${reach}`);
+      }
     }
   }
 });

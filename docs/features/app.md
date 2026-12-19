@@ -38,9 +38,10 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
 <http://127.0.0.1:8000/>.
 
-- **Drag** turns the view; **scroll** zooms. **Right-drag**, or **Shift-drag**, slides the scene
+- **Drag** turns the view; **scroll** zooms. **Right-drag**, or **Shift-drag** (or
+  Ctrl-drag, a Mac's right-click), slides the scene
   with the cursor; turning and zooming then center on the new spot. The slide stops when the
-  middle of the picture reaches the edge of the simulated box, so the scene can't be lost.
+  middle of the picture reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
 - **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
   the glass column, the kettle or the pool; the new scene starts from the beginning.
@@ -59,7 +60,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the three
   sliders' settings); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
-  until a reset's steps are done, and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
+  until a reset's steps are done, and while a scene is changing; dragging, double-click, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.
 - If the GPU is lost or reports an error, the simulation stops and the page says so in red.
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
@@ -72,7 +73,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   The choice is not kept when the page is reloaded.
 - The line beside the controls shows the step count and the steps run each second.
 
-The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md)).
+The benchmark is linked at the end of the first note under the controls ([benchmark.md](benchmark.md)).
 
 ## How it works
 
@@ -110,7 +111,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   finish and then for the display's next refresh. Work can't pile up, and the rate shown is what
   the GPU managed, at most the steps per frame times the display's refresh rate.
 - **The picture** is drawn at the screen's own pixels, up to two per CSS pixel. Its
-  size on the page is the style sheet's (`web/index.html`): never taller than 16:10, so a narrow
+  size on the page is the style sheet's (`web/index.html`): about 16:10 at the tallest, so a narrow
   window doesn't cut off the scene's sides.
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
@@ -141,8 +142,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   right-drag and Shift-drag, these two with events sent by a script, not a mouse.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
-  there is tested; on a touch screen there is no way to zoom.
-- Speed was measured on one machine only: in the built-in Chromium on the M4 Max, at eight
+  there is tested; on a touch screen there is no way to zoom or slide.
+- Speed was measured on one machine only, with a picture of at most 992 × 620, now the Small size: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
   (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps

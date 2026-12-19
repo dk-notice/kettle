@@ -50,8 +50,8 @@ export function orbitView(view, dAzimuth, dElevation) {
 }
 
 /**
- * Slide the scene across the picture; turning and zooming then centre on the new spot, which stays
- * inside the grid.
+ * Slide the scene across the picture; turning and zooming then centre on the new spot. It stops
+ * at the edge of the grid's outline in the picture.
  * @param {View} view
  * @param {number} right @param {number} up how far the scene moves, in picture heights
  */

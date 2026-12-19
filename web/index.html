@@ -22,7 +22,7 @@
       max-width: 62rem;
     }
     /* Large fills the window's width and leaves room below for the controls; Medium is halfway
-    between Small and Large each way. No picture is taller than 16:10, so a narrow window doesn't
+    between Small and Large each way. A picture is about 16:10 at the tallest, so a narrow window doesn't
     cut off the scene's sides. */
     canvas {
       --large-height: min(80vh, 62.5vw);
@@ -104,7 +104,7 @@
       <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
     <span id="steps-value">3</span></label>
       <label>View <select id="mode"></select></label>
-      <label>Picture size <select id="size">
+      <label>Picture size <select id="size" autocomplete="off">
           <option value="small">Small</option>
           <option value="medium">Medium</option>
           <option value="large" selected>Large</option>
