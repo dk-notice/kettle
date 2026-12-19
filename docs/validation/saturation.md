@@ -63,13 +63,14 @@ own temperature.
 
 ![Density across the gap](saturation-gap.svg)
 
-| Fluid | Walls (T/Tc) | Starting density | Largest density error | 5 cells or more from a wall | Largest pressure difference | Change over the last 5,000 steps | Mass's change |
+| Fluid | Walls (T/Tc) | Starting density | Largest density error | 10 cells or more from a wall | Largest pressure difference | Change over the last 5,000 steps | Mass's change |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Vapor | 0.96 and 0.86 | 0.25 | 0.582% | 2.6e-4 | 0.476% | 7.9e-7 | -9.0e-7 |
-| Liquid | 0.86 and 0.8 | 7 | 0.150% | 6.6e-6 | 4.292% | 1.3e-6 | -9.5e-6 |
+| Vapor | 0.96 and 0.86 | 0.25 | 0.582% | 3.3e-6 | 0.476% | 7.9e-7 | -9.0e-7 |
+| Liquid | 0.86 and 0.8 | 7 | 0.150% | 2.9e-6 | 4.292% | 1.3e-6 | -9.5e-6 |
 
-Away from the walls the density follows the equation of state to a few parts in a million. The
-largest errors are in the three or four cells next to each wall. A wall at 90° shows the fluid
+The error is largest in the cell next to each wall and falls away over the cells after it: ten
+cells or more from a wall it is 3.3e-6 at
+most. A wall at 90° shows the fluid
 its own neighbour mirrored: the same density at the same temperature. That is right where
 nothing changes towards the wall, but here the temperature does, so the wall's side of the
 balance is slightly off and the fluid next to it settles at a slightly different density. The
@@ -102,4 +103,4 @@ This suite has no approved numbers on file yet, so nothing was compared
 
 ---
 
-*Produced at commit 88eeaa9, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

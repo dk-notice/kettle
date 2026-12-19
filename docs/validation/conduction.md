@@ -121,7 +121,8 @@ vapor.
 
 ## Not covered here
 
-- Latent heat, and the temperature acting on the fluid: step 7b.
+- Latent heat: step 7b2. The temperature acting on the fluid:
+  [pressure and temperature](saturation.md).
 - A fluid that moves on its own: here the velocity is given and uniform.
 - Walls that conduct: a solid cell is held at a temperature or insulates.
 
@@ -145,4 +146,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 88eeaa9, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

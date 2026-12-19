@@ -18,7 +18,7 @@ Checked ([pressure and temperature report](../validation/saturation.md)):
   the same slabs run with one temperature for the grid.
 - Vapor at rest between a wall at 0.96 Tc and one at 0.86 Tc keeps one pressure: each cell's
   density is within 0.58% of the equation of state's at that cell's temperature, and within
-  0.03% five cells or more from a wall. Liquid between 0.86 and 0.80 Tc: 0.15% and 7×10⁻⁶.
+  3×10⁻⁶ ten cells or more from a wall. Liquid between 0.86 and 0.80 Tc: 0.15% and 3×10⁻⁶.
 
 The temperature has no latent-heat term yet (step 7b2): liquid that evaporates takes no heat
 with it, so nothing boils or condenses because of heat.

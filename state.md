@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (step 7a, heat conduction, done; the owner picks what is next)
+Updated: 2026-12-18 (step 7b1, the fluid feels its temperature, done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,10 +32,12 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a and 7a are done. Step 7 (heat) is built ahead of
-  6b and split into 7a to 7d (both recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`).
-  7a is heat conduction (`docs/features/temperature.md`); the fluid does not feel the
-  temperature yet. **Next for Kettle Lab: step 7b**, heat meets the fluid.
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a and 7b1 are done. Step 7 (heat) is built ahead
+  of 6b and split into 7a to 7d, and 7b into 7b1 and 7b2 (all recommended, owner OK'd,
+  2026-12-18; why: `docs/plan.md`). 7a is heat conduction (`docs/features/temperature.md`);
+  7b1 makes the pressure follow each cell's temperature (`docs/features/heated-fluid.md`).
+  Nothing boils yet: the temperature has no latent heat. **Next for Kettle Lab: step 7b2**,
+  latent heat.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; the M4 Max's numbers are within the guard of them. A run skips
@@ -127,14 +129,24 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
-- With a hysteresis window, a solid cell keeps its ψ between steps in its own entry of the ψ
-  buffer: the density pass must never write solid cells' ψ, and `upload()`/`fillRest()` reset it
-  to −1 (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
+- With a hysteresis window, a solid cell keeps its density between steps in its own entry of
+  the `wall_rho` buffer (a density, not ψ, which is right at one temperature only): the density
+  pass must never write solid cells' entries, and `upload()`/`fillRest()` reset them to −1
+  (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
 - The GPU holds each temperature less a reference: code that needs the temperature itself
   adds it back. Its update divides by the flow field's density, so the flow runs a step
-  first (`docs/features/temperature.md`).
+  first (`docs/features/temperature.md`). A fluid that feels its temperature is made, stepped
+  and uploaded through `createHeatedFluid`, which keeps that order and gives the flow and the
+  heat one solid map; its `phase.temperature` is the reference
+  (`docs/features/heated-fluid.md`).
+- A kernel's `Params` is filled by member name from a list in its JavaScript: a member added
+  to the shader's struct is added to that list in the same place
+  (`tests/uniform_layout_test.js`).
+- Runs without a temperature field take the one-temperature path, kept so that earlier
+  steps' approved numbers hold: a change to the equation of state in the shader is made on
+  both paths (`docs/features/heated-fluid.md`, "Decisions").
 - A physics step's validation runs on the RTX 4090: push the branch, then
   `scripts/validate-remote.sh` (`docs/howto.md`, "Project-specific checks"); a run on the Mac
   is a check whose pages are discarded. Run either in the background, and meanwhile don't edit
@@ -189,7 +201,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   `docs/features/real-speed.md`'s table.
 - Every pass mark through step 6a is approved, and the reports' findings accepted (engineer,
   2026-12-18; listed in `docs/testing.md`, reasons on the feature pages). Step 7a's conduction
-  marks are still *proposed*; its numbers are the guard's baseline (owner, 2026-12-18).
+  marks and step 7b1's pressure-and-temperature marks are still *proposed*; their numbers are
+  the guard's baseline (owner, 2026-12-18).
   Later steps' marks stay *proposed* until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.

@@ -1,0 +1,39 @@
+{
+  "run": "commit 3232a3e, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "liquid between walls: density": {
+      "error": 0.0014989782371603866,
+      "mark": 0.01
+    },
+    "saturation pressure at 0.8 Tc": {
+      "error": 0.009103998666077806,
+      "mark": 0.02
+    },
+    "saturation pressure at 0.86 Tc": {
+      "error": 0.0013708314544971234,
+      "mark": 0.02
+    },
+    "saturation pressure at 0.9 Tc": {
+      "error": 0.0005720322590752058,
+      "mark": 0.02
+    },
+    "saturation pressure at 0.92 Tc": {
+      "error": 0.0007963856456136842,
+      "mark": 0.02
+    },
+    "saturation pressure at 0.95 Tc": {
+      "error": 0.0005747747388722413,
+      "mark": 0.02
+    },
+    "slab densities: per-cell against one temperature": {
+      "error": 0.0000026503753645101824,
+      "mark": 0.0001,
+      "rounding": true
+    },
+    "vapor between walls: density": {
+      "error": 0.005818582787656679,
+      "mark": 0.01
+    }
+  }
+}
