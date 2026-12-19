@@ -36,10 +36,10 @@ Keeping it short without losing anything:
   (below). **Next for Kettle Lab: a faster validation run** (a small job, owner, 2026-12-18;
   `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b (recommended, owner
   OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
-- The validation guard's approved numbers are the M4 Max's. The first validation run on the
-  RTX 4090 will show whether any number differs by more than twice between the two machines;
-  one that does gets its own factor, settled with the owner
-  (`docs/features/validation-report.md`, "Known limits").
+- The validation guard's approved numbers are the M4 Max's. On the RTX 4090 one number is
+  outside the guard, the hydrostatic pool's largest speed at rest (rounding noise), so that
+  suite fails there until its factor is settled with the owner; the other 45 agree
+  (`docs/features/validation-report.md`, "Known limits"). The full run takes 11 minutes there.
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one

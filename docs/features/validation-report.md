@@ -107,9 +107,13 @@ and still pass. So each suite also compares its numbers with those of its last a
   Rerunning on another GPU may change the last digits.
 - The guard covers only the numbers with a pass mark: a number reported without one (a sweep
   over viscosity, a profile) can move unseen.
-- The approved numbers are the M4 Max's. Whether any differs by more than twice on the RTX 4090
-  is not yet known: the first validation run there will say, and a number that does gets its
-  own factor, settled with the owner.
+- The approved numbers are the M4 Max's. On the RTX 4090 (run at commit 2918f21, 2026-12-18)
+  45 of the 46 numbers are within the guard and one is not: the hydrostatic pool's largest
+  speed at rest, 1.44×10⁻⁵ against 4.27×10⁻⁶ approved, where the guard allows 1×10⁻⁵ and the
+  pass mark 1×10⁻⁴. It is what is left of the motion in a pool that has come to rest: rounding
+  noise, which differs between graphics cards. So that suite fails on the 4090 until this
+  number's factor is settled with the owner. The full run took 11 min 3 s there, against about
+  23 on the M4 Max.
 - The guard cannot tell a number that got worse from one measured differently: both trip.
 
 ## Decisions
