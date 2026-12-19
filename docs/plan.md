@@ -125,6 +125,12 @@ under 7d and step 8.
   denser vapor round a droplet takes Li, Yu & Luo's droplet from 37% to 25%; the false heat is a
   few percent, by estimate. The rest, about 20%, is unexplained: a limit of the method or a
   mistake, neither ruled out.
+- From step 7c2's trials (M4 Max, by hand, not in a suite): the heat round a droplet balances to
+  0.1%. Theory started from the temperature measured 5 cells outside the surface leaves 6 to 12%,
+  and 1 to 5% after the false heat and the droplet's own cooling: the excess arises at the
+  surface, not in the vapor. With the pressure raised to a droplet's own balance it still sits
+  0.005 to 0.022 Tc colder than that balance, by more the faster it evaporates; flat layers cool
+  too (0.014 Tc at a 14-cell gap) and yet keep near theory's rate.
 - First check: a cylinder of liquid, curved one way only. An excess between the flat layer's and
   the droplet's would point to the curvature itself.
 - Then whatever that points to, the spurious currents round a curved surface once vapor flows out
