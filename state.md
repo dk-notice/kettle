@@ -176,21 +176,10 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
-- The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
-  steps 2a to 5c's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
-  3b's page has three findings for them, and two marks set there with the owner's OK
-  (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
-  Laplace fit's surface of tension within 3 cells of the measured radius. Both approved
-  (engineer, 2026-12-18).
-  The hysteresis suite's marks are approved, and its finding accepted (the droplet breaks
-  free at 1.2–1.3 times Furmidge's force): engineer, 2026-12-18, `docs/features/contact-angle.md`.
-  Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
-  (`docs/testing.md`). Step 6a adds the still bubble's mark and three findings: bubbles need a
-  sealed box, none lasts under a free surface, and the bubble's shifted densities (engineer
-  accepted, 2026-12-18) (`docs/validation/still-bubble.md`).
-  Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
-  beside each proposed mark; do they want tighter regression guards beside the marks too, as
-  Gemini's review suggested?
+- Every pass mark through step 6a is approved, and the reports' findings accepted (engineer,
+  2026-12-18; listed in `docs/testing.md`, reasons on the feature pages). Later steps' marks
+  stay *proposed* until measured. Still to ask the engineer (recommended, owner OK'd,
+  2026-12-17): tighter regression guards beside the marks, as Gemini's review suggested?
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

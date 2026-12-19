@@ -167,9 +167,9 @@ does): a sharp step can be unstable.
   stays uniform while it is timed. In
   Chrome on the M4 Max the simulation's kernel ran at 2,025 MLUPS at 128³ and 1,989 at 256³,
   the same as with the stand-in.
-- **Pass marks, proposed for the engineer to approve:** at 0.86 Tc, liquid within 2% and vapor
+- **Pass marks, approved by the engineer (2026-12-18):** at 0.86 Tc, liquid within 2% and vapor
   within 5% of Maxwell (`research/validation.md`). Other temperatures carry no mark.
-- **Droplet pass marks** (step 3b; proposed, for the engineer): Laplace R² above 0.99; spurious
+- **Droplet pass marks** (step 3b; approved by the engineer, 2026-12-18): Laplace R² above 0.99; spurious
   currents below 2×10⁻³ at viscosity 0.1; round within one cell; settled (the pressure jump
   changes by less than 1×10⁻³ over the last 2,000 steps).
   - **"Intercept near zero" is checked as a length** (recommended, owner OK'd, 2026-12-17): the
@@ -186,8 +186,8 @@ does): a sharp step can be unstable.
 - **Droplets in two boxes** (step 3b): Fei et al. 2020's 160³ for starting radii 30 to 48, and
   96³ for 20 to 28, which evaporate in the large box. The plan's radii 15–40 and Fei's 24–48
   are both covered by settled radii 17 to 47 (recommended, owner OK'd, 2026-12-17).
-- **Bubble pass mark** (step 6a; proposed, for the engineer; the 5% recommended, owner OK'd,
-  2026-12-18; the 10% added by Claude in the step's review, not yet put to the owner): bubbles started 20 and 32 cells across, in a cube 3 diameters across at
+- **Bubble pass mark** (step 6a; approved by the engineer, 2026-12-18, the 10% added by Claude
+  in the step's review included): bubbles started 20 and 32 cells across, in a cube 3 diameters across at
   viscosity 0.1, settle within 10% of the diameter they started at and then keep their volume
   within 5% over 20,000 steps. The 5% is the mark of the visual engine's first experiment (K1),
   so the engines compare; the 10% is there because a bubble can balloon to a new size and hold

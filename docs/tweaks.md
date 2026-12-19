@@ -6,6 +6,11 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
+- **Report pages still say "proposed"** (2026-12-18): the engineer approved every pass mark
+  through step 6a, but each page under `docs/validation/` heads its table "Pass mark (proposed)"
+  and says the marks await approval. The wording is written by the suites in
+  `tests/validation/`: change it there and run `scripts/test.sh validation` to rewrite the pages.
+
 - **Chart legends can cover data** (seen 2026-12-17, step 3a): on the flat-slab density profile
   (`docs/validation/flat-slab-profile.svg`) the legend sits on the top right of the plot, over
   the liquid plateau's dots. Put the legend outside the plot area in

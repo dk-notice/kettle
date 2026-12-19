@@ -83,7 +83,7 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
 - **Bisection over Newton's method** for the Maxwell construction (step 2b): it needs no starting
   guess and can't wander off the loop near Tc or at low T, where the vapor density is tiny. It
   runs once per temperature, so its speed doesn't matter.
-- **Pass marks, proposed for the engineer to approve:** the 0.86 Tc values match the papers to
+- **Pass marks, approved by the engineer (2026-12-18):** the 0.86 Tc values match the papers to
   the digits they publish: half the last digit, which is 0.8% for ρl, 1.3% for ρv and 0.3% for
   p_sat (recommended, owner OK'd, 2026-12-17). The fitted exponent
   near Tc is within 0.02 of the mean-field 0.5; this mark was added while building the step, as
