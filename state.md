@@ -34,15 +34,12 @@ Keeping it short without losing anything:
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a and 7b1 are done. Step 7 (heat) is built ahead
   of 6b and split into 7a to 7d, and 7b into 7b1 and 7b2 (all recommended, owner OK'd,
-  2026-12-18; why: `docs/plan.md`). 7a is heat conduction (`docs/features/temperature.md`);
-  7b1 makes the pressure follow each cell's temperature (`docs/features/heated-fluid.md`).
-  Nothing boils yet: the temperature has no latent heat. **Next for Kettle Lab: step 7b2**,
+  2026-12-18; why: `docs/plan.md`). Nothing boils yet. **Next for Kettle Lab: step 7b2**,
   latent heat.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
-  `scripts/validate-remote.sh`; the M4 Max's numbers are within the guard of them. A run skips
-  suites whose files are unchanged; all of them take ten to twelve minutes on the 4090, about
-  twenty-one and a half on the M4 Max (`docs/features/validation-report.md`).
+  `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
+  (`docs/features/validation-report.md`).
 - Step 6 is split into 6a (done), 6b and 6c (recommended, owner OK'd, 2026-12-18); the box
   planned for 6b cannot hold a bubble, and which to use is open (`docs/plan.md`, 6b).
 - Step 5f's open points: `docs/ideas.md`.
@@ -60,8 +57,6 @@ Keeping it short without losing anything:
 - The app is online at <https://dk-notice.github.io/kettle/> (GitHub Pages from `main`), for
   trying on other hardware.
   Every push to `main` republishes it within minutes, so `main` is what visitors see.
-- Research done before step 0 is in `research/`; the papers are in `research/papers/` (local
-  only; the list is `research/README.md`).
 
 **Kettle Lab's Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
@@ -123,30 +118,24 @@ Only what a step in any area must respect, one line each, with who decided and w
   less evaporated completely. A bubble needs about 2% of a sealed box of liquid (1% at 32
   cells) and a start near the model's own balance, not Maxwell's densities; under a free
   surface it does not last without heat (`docs/features/liquid-vapor-force.md`, "Known limits").
-- The wall pass (`src/sim/wetting.wgsl`) loops over the face and edge directions from tables
-  `wallDirections` in `src/sim/unrolled.js` writes from the velocity set; at 90° it takes the
-  neighbour's ψ straight away (without that shortcut, walls cost 14% at 128³).
+- The wall pass keeps its shortcut at 90° (without it, walls cost 14% at 128³):
+  `docs/features/contact-angle.md`, "Decisions".
 - Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
 - With a hysteresis window, a solid cell keeps its density between steps in its own entry of
-  the `wall_rho` buffer (a density, not ψ, which is right at one temperature only): the density
-  pass must never write solid cells' entries, and `upload()`/`fillRest()` reset them to −1
+  the `wall_rho` buffer: the density pass must never write solid cells' entries, and `upload()`/`fillRest()` reset them to −1
   (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
 - The GPU holds each temperature less a reference: code that needs the temperature itself
   adds it back. Its update divides by the flow field's density, so the flow runs a step
   first (`docs/features/temperature.md`). A fluid that feels its temperature is made, stepped
-  and uploaded through `createHeatedFluid`, which keeps that order and gives the flow and the
-  heat one solid map; its `phase.temperature` is the reference
-  (`docs/features/heated-fluid.md`).
-- A kernel's `Params` is filled by member name from a list in its JavaScript: a member added
-  to the shader's struct is added to that list in the same place
-  (`tests/uniform_layout_test.js`).
-- Runs without a temperature field take the one-temperature path, kept so that earlier
-  steps' approved numbers hold: a change to the equation of state in the shader is made on
-  both paths (`docs/features/heated-fluid.md`, "Decisions").
+  and uploaded through `createHeatedFluid`; its `phase.temperature` is the reference. The
+  one-temperature path stays beside it, so a change to the shader's equation of state is
+  made on both (`docs/features/heated-fluid.md`).
+- A member added to a shader's `Params` is added to its JavaScript list in the same place:
+  `tests/uniform_layout_test.js`.
 - A physics step's validation runs on the RTX 4090: push the branch, then
   `scripts/validate-remote.sh` (`docs/howto.md`, "Project-specific checks"); a run on the Mac
   is a check whose pages are discarded. Run either in the background, and meanwhile don't edit
