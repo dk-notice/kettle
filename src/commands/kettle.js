@@ -34,9 +34,8 @@ export const KETTLE_BOX = { nx: 64, ny: 64, nz: 160 };
 export const HEATER = { width: 28, height: 12 };
 /** The pool's depth over the floor, in cells, at the start. */
 export const POOL_DEPTH = 100;
-/** The angle liquid meets the block at, in degrees: it wets the metal, so a growing bubble's
- * foot narrows and the bubble pinches off. At the column's 110° the vapor covered the block and
- * stayed. */
+/** The angle liquid meets the block at, in degrees: it wets the metal, so less of the block's
+ * top dries under the growing vapor than at the column's 110°, where nearly all of it did. */
 export const HEATER_ANGLE = 40;
 /** The lid starts wet, with a film of liquid this many cells thick: vapor condenses on liquid
  * but not on a dry wall, where nothing starts a droplet, and the column's pressure climbs. */
@@ -224,6 +223,10 @@ export function stepKettle(scene, count) {
   scene.device.queue.submit([encoder.finish()]);
 }
 
+/** Layers of vapor are measured this many cells or more from the nearest layer with liquid or
+ * wall in it. */
+const SURFACE_CLEAR = 8;
+
 /**
  * @typedef {object} KettleMeasure what the kettle is doing now
  * @property {number} mass the fluid's mass over its mass at the start
@@ -236,7 +239,8 @@ export function stepKettle(scene, count) {
  * @property {number} fastest the fastest flow, in cells a step
  * @property {number} vaporLow the lowest and
  * @property {number} vaporHigh the highest mean density among the layers of cells that hold
- *   vapor alone: how even the vapor over the pool is (0 with no such layer)
+ *   vapor alone, well clear of liquid and walls: how even the vapor over the pool is, and how
+ *   its pressure moves (0 with no such layer)
  * @property {number} hottest the hottest and
  * @property {number} coldest the coldest fluid, as shares of Tc
  * @property {boolean} failed a density or temperature is no longer a number
@@ -260,7 +264,8 @@ export async function measureKettle(scene) {
   const blockTop = GLASS_LAYERS + HEATER.height;
   const poolTop = GLASS_LAYERS + poolDepth - 6;
   let mass = 0, fastest = 0, hottest = -Infinity, coldest = Infinity, failed = false;
-  let vaporLow = Infinity, vaporHigh = 0;
+  // Each layer's mean density if it holds vapor alone, else 0.
+  const vaporLayers = new Float32Array(nz);
   // 1: vapor in the pool, not yet known to touch the block; 2: known to.
   const vapor = new Uint8Array(cells);
   let poolVapor = 0;
@@ -283,10 +288,15 @@ export async function measureKettle(scene) {
         poolVapor++;
       }
     }
-    if (count > 0 && allVapor) {
-      vaporLow = Math.min(vaporLow, sum / count);
-      vaporHigh = Math.max(vaporHigh, sum / count);
-    }
+    if (count > 0 && allVapor) vaporLayers[z] = sum / count;
+  }
+  // A layer counts only well clear of liquid and walls: the surface between liquid and vapor is
+  // several cells thick, and its outer layers are below the surface's density too.
+  let vaporLow = Infinity, vaporHigh = 0;
+  for (let z = SURFACE_CLEAR; z < nz - SURFACE_CLEAR; z++) {
+    if (vaporLayers.subarray(z - SURFACE_CLEAR, z + SURFACE_CLEAR + 1).includes(0)) continue;
+    vaporLow = Math.min(vaporLow, vaporLayers[z]);
+    vaporHigh = Math.max(vaporHigh, vaporLayers[z]);
   }
   // Spread from the vapor next to the block through vapor that shares a face.
   const steps = [1, -1, nx, -nx, layer, -layer];

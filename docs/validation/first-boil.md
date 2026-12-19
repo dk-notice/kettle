@@ -1,0 +1,110 @@
+# First boil: does the kettle boil by itself?
+
+Step 8a's measurement: a sealed glass column with a pool of liquid over a metal block held hotter
+than boiling, a lid held at the boiling temperature (0.86 Tc) and glass that insulates, under
+gravity. The fluid feels its temperature ([heated fluid](../features/heated-fluid.md)) and
+nothing places a bubble. Written by `tests/validation/first_boil_test.js`
+(`scripts/test.sh validation`), through the commands the app's Kettle scene runs
+(`src/commands/kettle.js`); values in lattice units, temperatures as shares of the critical
+temperature Tc.
+
+The kettle is 60 cells across inside and 156 tall, with a pool 100 cells deep over a block 28 cells across and 12 tall
+that liquid meets at 40°. The lid starts wet, with 5 cells of liquid. Gravity is
+3e-5, as buoyancy measured from the density of vapor at the lid's temperature
+([walls and gravity](../features/walls-and-gravity.md)). Viscosity 0.1; conduction is Li et al.
+2015's (c_v = 6, a conductivity of 0.028 times the density). A run is looked at every 2,000 steps, so "first" below means the first look that saw it. Vapor in the pool counts as a
+bubble that has left the block when 100 cells or more of it touch neither the block nor vapor
+that does.
+
+## Summary
+
+The pass marks are proposed (step 8a), for the engineer reviewing the physics to approve.
+
+| Test | Found | Pass mark (proposed) | Result |
+| --- | --- | --- | --- |
+| Vapor forms on the block by itself at 14% of Tc above boiling | by step 16,000 | it does | pass |
+| A bubble leaves the block | 3 in 240,000 steps, the first at step 102,000, 17 cells across | at least one | pass |
+| The kettle's mass, at its furthest from the start | 3.0e-5 | within 1e-3 | pass |
+| The vapor over the pool: its densest layer against its thinnest, at worst | 760.4% | within 5% | **fail** |
+| Runs that ended in numbers that are not numbers | none | none | pass |
+
+## How hot the block must be
+
+Each run starts with the pool at the boiling temperature and the block at its superheat, and is
+given 40,000 steps (the kettle's own, at 14%, 240,000).
+
+| Block above boiling | Vapor first on the block (step) | Hottest fluid by then or at the end |
+| --- | --- | --- |
+| 8% of Tc | none in 40,000 steps | 0.937 Tc |
+| 10% of Tc | none in 40,000 steps | 0.957 Tc |
+| 12% of Tc | none in 40,000 steps | 0.977 Tc |
+| 14% of Tc | 16,000 | 0.992 Tc |
+
+Li et al. 2015's kettle, in 2D with an open top, shows no boiling at a wall 9.1% of Tc above
+boiling and boiling at 12.5% (`research/validation.md`).
+
+## The kettle's run
+
+| Bubble | First seen clear of the block (step) | Across then (cells) | Followed for (steps) | Its underside last seen over the block's top (cells) |
+| --- | --- | --- | --- | --- |
+| 1 | 102,000 | 17 | 12,000 | 57 |
+| 2 | 162,000 | 19 | 16,000 | 70 |
+| 3 | 218,000 | 19 | 16,000 | 70 |
+
+The pool over the block's top is 82 cells deep, less its surface's own 6. A bubble no longer
+seen has condensed in the pool or reached its surface; which is not told apart here.
+
+![Vapor on the block and clear of it](first-boil-vapor.svg)
+
+![The kettle's first bubble, through the middle of the column](first-boil-kettle.svg)
+
+Vapor is white, liquid coloured from blue at the boiling temperature to orange at the critical
+one, the block and the lid dark, the glass grey.
+
+## What the settings change
+
+Each run is the kettle with one thing changed, at 14% of Tc above boiling.
+
+| Run | Steps | Vapor first on the block (step) | Most of the block's top dry (of 784 cells) | Bubbles that left the block | Fastest flow (cells a step) | Vapor's density over the pool, first look → last |  |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The kettle | 240,000 | 16,000 | 332 | 3: step 102,000 (17 cells), step 162,000 (19 cells), step 218,000 (19 cells) | 0.007 | 2.736 → 2.932 |  |
+| Block at 110°, as the column's | 160,000 | 16,000 | 712 | 2: step 92,000 (25 cells), step 142,000 (26 cells) | 0.017 | 2.745 → 2.232 |  |
+| Pool 48 cells deep, in the app's column | 120,000 | 10,000 | 456 | none | 0.070 | 3.059 → 2.850 |  |
+| The same, with a dry lid | 120,000 | 10,000 | 440 | none | 0.086 | 3.062 → 2.452 |  |
+| The same, at gravity 1×10⁻⁴ | 60,000 | 18,000 | 32 | none | 0.006 | 2.738 → 2.923 |  |
+| Column twice as wide (124 cells inside) | 160,000 | 16,000 | 224 | none | 0.003 | 2.507 → 2.398 |  |
+
+![The block at 110°](first-boil-110.svg)
+
+![The pool 48 cells deep](first-boil-shallow.svg)
+
+![The column twice as wide](first-boil-wide.svg)
+
+## Not covered here
+
+- Condensate dripping from the lid, the side pocket and the liquid's way back to the pool: step
+  8b. Here the film on the lid only thickens.
+- The boiling curve, the heat the block gives against the heat the lid takes, and the size of a
+  bubble as it leaves against Fritz's: step 8c.
+- A block held at a power, not a temperature; glass that conducts heat.
+- Superheats between those tried, and above 14%, where the block would be hotter than
+  the critical temperature.
+- Runs long enough for the pool to warm through: a bubble here rises into liquid still near the
+  temperature it started at.
+- Whether a bubble no longer seen condensed or reached the surface.
+
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| Vapor forms on the block | none | true | new |
+| A bubble leaves the block | none | true | new |
+| The kettle's mass off its start | none | 3.04e-5 | new (rounding noise) |
+| The vapor's unevenness | none | 7.6 | new |
+
+---
+
+*Produced at commit ba73931, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

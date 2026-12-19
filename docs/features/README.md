@@ -26,6 +26,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [heated-fluid.md](heated-fluid.md) | The fluid feeling its temperature: the pressure of each cell from its own temperature, with the flow and the temperature stepped in turn |
 | [renderer.md](renderer.md) | The renderer: raymarching the simulated density and walls, the glass look with glass and steel walls, the studio, the orbit camera, the debug views |
 | [app.md](app.md) | The app page and its scenes: a stretched blob that pulls itself round, droplets on a floor at three contact angles, one pushed along a floor with hysteresis, and the glass column with a steel block, live |
+| [kettle.md](kettle.md) | The kettle, a first try: a pool over a hot block in a sealed column, where vapor forms by itself, leaves the block as a bubble and rises |
 | [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |
 | [real-speed.md](real-speed.md) | The real-speed table: how close a full step comes to real speed, per grid and cell size |
 | [equation-of-state.md](equation-of-state.md) | The Peng-Robinson equation of state and the Maxwell construction: coexisting liquid and vapor densities, on the CPU |

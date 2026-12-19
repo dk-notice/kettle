@@ -48,7 +48,8 @@ const t = await heat.read(); // T per cell
 
 `conduction: { cv: 6, lambda: 0.028 }` is one conductivity for liquid and vapor alike.
 `kappa: 0.1` in place of `conduction` is one diffusivity everywhere, and the only form D3Q7 takes.
-`heat.fillRest()` starts from temperature 1 everywhere. For a fluid whose pressure follows the
+`heat.setHeld(first, count, T)` gives a row of a held wall's cells a new temperature while it runs
+(a heater turned up or down). `heat.fillRest()` starts from temperature 1 everywhere. For a fluid whose pressure follows the
 temperature, `createHeatedFluid` makes the lattice and the temperature together
 ([heated-fluid.md](heated-fluid.md)).
 

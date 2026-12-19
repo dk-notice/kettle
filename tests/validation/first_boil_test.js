@@ -34,7 +34,7 @@ const LOOK = 2000;
 const CHUNK = 500;
 /** Superheats tried for the onset, as shares of Tc, and how long each is given. */
 const ONSET_SUPERHEATS = [0.08, 0.10, 0.12, 0.14];
-const ONSET_STEPS = 40000;
+const ONSET_STEPS = 80000;
 /** The kettle's own run. */
 const KETTLE_STEPS = 240000;
 /** Vapor in the pool that does not touch the block counts as a bubble from this many cells. */

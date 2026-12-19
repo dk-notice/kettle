@@ -90,7 +90,7 @@ what it describes.
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
 | `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
-| `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
+| `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, the kettle and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites, which write `docs/validation/` |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |
