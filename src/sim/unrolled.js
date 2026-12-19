@@ -266,6 +266,30 @@ ${lines.join("\n")}
 }
 
 /**
+ * How much a flow `u` changes a cell's temperature in one step by carrying it, over the
+ * neighbours and weights of the flow's lattice, to second order in time (Lax & Wendroff 1960):
+ * -u . grad T + (1/2) (u . grad)² T. The two together are weighted as the lattice's own
+ * equilibrium is: sum_i w_i (T(x - c_i) - T) (c_i . u / cs² + (c_i . u)² / 2 cs⁴ - u² / 2 cs²). For a cell with no
+ * solid neighbour. As a WGSL function named `carried`.
+ * @param {VelocitySet} C @param {ReadonlyArray<number>} W
+ * @returns {string}
+ */
+export function carried(C, W) {
+  const lines = C.flatMap((dir, i) =>
+    i === 0 ? [] : [
+      `  { let cu = 3.0 * (${dot(dir, "u")});
+    s += ${float(W[i])} * (t_in[${neighbourIndex(dir, -1)}] - t) * (cu + 0.5 * (cu * cu - uu)); }`,
+    ]
+  );
+  return `fn carried(c: Cell, u: vec3f, t: f32) -> f32 {
+  let uu = 3.0 * dot(u, u);
+  var s = 0.0;
+${lines.join("\n")}
+  return s;
+}`;
+}
+
+/**
  * BGK relaxation of a temperature lattice towards w_i T (1 + c_i . u / cs²).
  * @param {VelocitySet} C @param {ReadonlyArray<number>} W @param {number} cs2
  * @returns {string}

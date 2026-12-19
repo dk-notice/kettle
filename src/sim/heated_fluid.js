@@ -15,19 +15,22 @@
 // takes heat with it, and vapor that condenses gives it back.
 
 import { createCollideStream } from "./collide_stream.js";
-import { createTemperature } from "./temperature.js";
+import { createTemperature, OPEN } from "./temperature.js";
 
 /**
  * @typedef {object} HeatedFluidOptions
  * @property {Omit<import("./collide_stream.js").CollideStreamOptions,
- *   "solid" | "temperatureField" | "phase"> & { phase: import("../physics/pseudopotential.js").Phase }} flow
+ *   "solid" | "openEdge" | "temperatureField" | "phase"> & { phase: import("../physics/pseudopotential.js").Phase }} flow
  *   the lattice's options. `phase.temperature` is the reference: a temperature in the middle of
  *   those expected, which the GPU holds each cell's temperature less
  *   (docs/features/temperature.md, "Decisions").
  * @property {import("./temperature.js").Conduction} conduction the specific heat and conductivity
  * @property {ArrayLike<number>} [solid] 0 where a cell is fluid; where it is solid, HELD (a wall
- *   at the temperature its cell was uploaded with) or INSULATING, from temperature.js. One map
- *   for the flow and the heat. Leave out for no walls.
+ *   at the temperature its cell was uploaded with) or INSULATING, from temperature.js; or OPEN, fluid
+ *   at the open edge, kept at the temperature its cell was uploaded with. One map for the flow
+ *   and the heat. Leave out for no walls and no open edge.
+ * @property {number} [openEdgeDensity] the density OPEN cells are held at, so with their
+ *   temperature their pressure is: fluid leaves or comes in there. Needed with OPEN cells.
  * @property {boolean} [latentHeat] false leaves the latent-heat term out of the temperature
  *   update, so the fluid feels its temperature but evaporating and condensing move no heat: for
  *   checks of the pressure alone. True unless given.
@@ -43,11 +46,23 @@ export async function createHeatedFluid(
   device,
   dims,
   scheme,
-  { flow, conduction, solid, latentHeat = true },
+  { flow, conduction, solid, openEdgeDensity, latentHeat = true },
 ) {
+  const kinds = solid ? Array.from(solid) : [];
+  const open = kinds.some((kind) => kind === OPEN);
+  if (open !== (openEdgeDensity !== undefined)) {
+    throw new Error("an open edge needs OPEN cells and openEdgeDensity, both");
+  }
+  // To the flow the open edge is fluid, so without other walls it has none.
+  const walls = kinds.some((kind) => kind && kind !== OPEN)
+    ? kinds.map((kind) => (kind && kind !== OPEN ? 1 : 0))
+    : undefined;
   const lattice = await createCollideStream(device, dims, scheme, {
     ...flow,
-    solid,
+    solid: walls,
+    openEdge: openEdgeDensity === undefined
+      ? undefined
+      : { cells: kinds.map((kind) => (kind === OPEN ? 1 : 0)), rho: openEdgeDensity },
     temperatureField: true,
   });
   const heat = await createTemperature(device, dims, "finite-difference", {

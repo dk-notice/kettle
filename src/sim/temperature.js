@@ -10,6 +10,7 @@ import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
 import { uniformBytes } from "./uniform_layout.js";
 import {
+  carried,
   divergence,
   gatherTwoBuffer,
   moments,
@@ -58,14 +59,20 @@ export const PARAMS = [
 export const HELD = 1;
 /** In a `solid` map: a wall no heat crosses. */
 export const INSULATING = 2;
+/**
+ * Not a wall: a cell of fluid at the open edge, kept at the temperature it was uploaded with, for
+ * fluid to leave through or come in at (createHeatedFluid's `openEdgeDensity`).
+ */
+export const OPEN = 3;
 
 /**
  * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit i - 1 (i from 1 to
  * 18, the directions of D3Q19, the six along the axes first), the neighbour that way is solid;
  * bit 20 + k (k from 0 to 5: +x, -x, +y, -y, +z, -z), it is insulating; bit 31, the cell itself
- * is solid. Its own, not the flow's (walls.js): heat needs to know which kind of wall. Heat
+ * keeps its temperature (solid, or at the open edge, which is no wall to its neighbours). Its
+ * own, not the flow's (walls.js): heat needs to know which kind of wall. Heat
  * crosses the six faces only; the diagonal neighbours are for the latent heat's div u.
- * @param {Dims} dims @param {ArrayLike<number>} solid 0, HELD or INSULATING a cell
+ * @param {Dims} dims @param {ArrayLike<number>} solid 0, HELD, INSULATING or OPEN a cell
  * @returns {Uint32Array}
  */
 function heatWalls({ nx, ny, nz }, solid) {
@@ -78,7 +85,7 @@ function heatWalls({ nx, ny, nz }, solid) {
     C.slice(1).forEach(([dx, dy, dz], k) => {
       const there =
         solid[(x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz))];
-      if (there) m |= 1 << k;
+      if (there && there !== OPEN) m |= 1 << k;
       // The first six directions are the ones along the axes.
       if (there === INSULATING && k < 6) m |= 1 << (20 + k);
     });
@@ -103,6 +110,7 @@ async function shaderSource() {
     moments(C7),
     relaxTemperature(C7, W7, CS2_7),
     divergence(C, W),
+    carried(C, W),
     await wgsl("temperature.wgsl"),
   ].join("\n\n");
 }
@@ -141,7 +149,8 @@ function memoryIndex(dims, n, i) {
  *   never in its solid cells), or the temperature is lost to a division by zero.
  * @param {ArrayLike<number>} [options.solid] finite difference only: 0 where a cell is fluid,
  *   and where it is solid (the same cells the flow is given) HELD, a wall held at the
- *   temperature the cell was uploaded with, or INSULATING
+ *   temperature the cell was uploaded with, or INSULATING; or OPEN, fluid held at the
+ *   temperature it was uploaded with
  * @param {number} [options.reference] finite difference only: a temperature in the middle of
  *   those expected; 0 unless given. The GPU holds each temperature less this, which keeps
  *   float32 rounding from stalling slow conduction: a step adds a change to the stored number,

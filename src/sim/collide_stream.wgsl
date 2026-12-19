@@ -61,6 +61,8 @@ struct Params {
   nu_per_rho: f32,
   rho_vapor: f32,
   rho_liquid: f32,
+  // With OPEN_EDGE: the density the cells of the open edge are held at.
+  rho_edge: f32,
   // Gravity's acceleration as a vector, applied as buoyancy, (rho - rho_mean) g (Fei et al. 2020,
   // Eq. 21; Li et al. 2015, Eq. 9): (0, 0, -g) for gravity along -z; sideways to push a droplet
   // along a floor.
@@ -78,7 +80,7 @@ struct Params {
 // External force per cell, vec4f(F, unused), times params.external_scale: for validation flows.
 @group(0) @binding(7) var<storage, read> external_force: array<vec4f>;
 // Wall mask per cell (src/sim/walls.js): bit i, the neighbour in direction i is solid; bit 31,
-// the cell is.
+// the cell is; bit 30, the cell is at the open edge.
 @group(0) @binding(8) var<storage, read> wall_mask: array<u32>;
 // The contact angle's hysteresis window per cell, vec2f(cot θR, cot θA), both ends equal for a
 // fixed angle (wall_psi); read in solid cells only.
@@ -101,10 +103,13 @@ override GRAVITY: bool = false;
 override WALLS: bool = false;
 override THERMAL: bool = false;
 override VAPOR_VISCOSITY: bool = false;
+// Whether some cells are an open edge, held at a density.
+override OPEN_EDGE: bool = false;
 override ANY_FORCE: bool = FORCED || EXTERNAL || GRAVITY;
 override EVEN: bool = true;
 
 const SELF_SOLID: u32 = 0x80000000u;
+const AT_EDGE: u32 = 0x40000000u;
 
 // The cell's wall mask; 0 (no solid anywhere) without walls, read from nowhere.
 fn walls_of(c: Cell) -> u32 {
@@ -112,6 +117,15 @@ fn walls_of(c: Cell) -> u32 {
     return wall_mask[c.n];
   }
   return 0u;
+}
+
+// The factor that brings a cell of this density to the open edge's, if it is there: fluid leaves
+// the grid or comes in, and its velocity stays. 1 in any other cell.
+fn edge_factor(n: u32, rho: f32) -> f32 {
+  if (OPEN_EDGE) {
+    return select(1.0, params.rho_edge / rho, (wall_mask[n] & AT_EDGE) != 0u);
+  }
+  return 1.0;
 }
 
 // A cell's temperature as the field holds it, less the reference; 0, read from nowhere, without
@@ -161,7 +175,14 @@ fn shear_rate(rho: f32) -> f32 {
 
 // Collide one cell's post-stream populations in place.
 fn collide(f: ptr<function, array<f32, 19>>, c: Cell) {
-  let m = moments(*f);
+  var m = moments(*f);
+  if (OPEN_EDGE) {
+    let factor = edge_factor(c.n, m.x);
+    for (var i = 0u; i < 19u; i++) {
+      (*f)[i] *= factor;
+    }
+    m *= factor;
+  }
   let rho = m.x;
   var force = vec3f(0.0);
   var eta = 0.0;
@@ -246,7 +267,8 @@ fn two_buffer_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  let rho = moments(gather_two_buffer(c, walls)).x;
+  var rho = moments(gather_two_buffer(c, walls)).x;
+  rho *= edge_factor(c.n, rho);
   psi_out[c.n] = psi_of(rho, eos_at(stored_temperature(c.n)));
   if (WALLS) {
     wall_rho[c.n] = rho;
@@ -266,7 +288,8 @@ fn esoteric_pull_density(
   if ((walls & SELF_SOLID) != 0u) {
     return;
   }
-  let rho = moments(load_esoteric(c, walls)).x;
+  var rho = moments(load_esoteric(c, walls)).x;
+  rho *= edge_factor(c.n, rho);
   psi_out[c.n] = psi_of(rho, eos_at(stored_temperature(c.n)));
   if (WALLS) {
     wall_rho[c.n] = rho;

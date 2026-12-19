@@ -32,8 +32,9 @@ const CASES = [
 
 /**
  * A smooth velocity field in every direction, and a lumpy temperature. With walls: a density
- * that varies fourfold, and solid cells scattered so that fluid cells meet walls on every side,
- * some held at a temperature and some insulating.
+ * that varies fourfold, and solid cells scattered over one layer so that fluid cells meet walls
+ * on every side, some held at a temperature and some insulating, while the cells of another layer
+ * meet none: what the flow carries is worked out differently beside a wall.
  * @param {boolean} walls
  * @returns {{ flow: Float32Array, t: Float32Array, solid: Uint8Array }}
  */
@@ -47,9 +48,9 @@ function start(walls) {
     const rho = walls ? 2.5 + 1.5 * Math.sin(0.8 * x + 1.9 * y + 2.7 * z) : 1;
     flow.set([0.05 * Math.sin(y), -0.04 * Math.cos(z + x), 0.03 * Math.sin(x - y), rho], 4 * n);
     t[n] = 1 + 0.2 * Math.sin(1.3 * x + 0.7 * y) * Math.cos(0.9 * z) + 0.01 * Math.sin(5.1 * n);
-    // A neighbour along x, y or z changes the sum by 1, 2 or 3, never by a multiple of 5, so
-    // solid cells have fluid on all six sides; and its kind alternates along every axis.
-    if (walls && (x + 2 * y + 3 * z) % 5 === 0) solid[n] = (x + y + z) % 2 ? HELD : INSULATING;
+    // A neighbour along x or y changes the sum by 1 or 2, never by a multiple of 5, so solid
+    // cells have fluid on all six sides; and their kind alternates along both axes.
+    if (walls && z === 0 && (x + 2 * y) % 5 === 0) solid[n] = (x + y) % 2 ? HELD : INSULATING;
   }
   return { flow, t, solid };
 }

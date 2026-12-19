@@ -59,6 +59,8 @@ import { wettingSlope } from "../physics/wetting.js";
  *   updates it, as the GPU keeps it in solid cells from step to step
  * @property {import("../physics/cascaded.js").VaporViscosity} [vaporViscosity] a viscosity for
  *   the vapor apart from the liquid's; absent for one viscosity everywhere
+ * @property {{ cells: ArrayLike<number>, rho: number }} [openEdge] cells held at the density
+ *   `rho`, their velocity staying their own; absent for none
  * @property {ArrayLike<number>} [temperature] the temperature of each cell, which the equation of
  *   state then takes in place of phase.temperature (the GPU's `temperatureField`)
  */
@@ -271,6 +273,24 @@ function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
 }
 
 /**
+ * The populations with each cell of the open edge scaled to the edge's density: fluid leaves or
+ * comes in there, and the velocity stays.
+ * @param {ArrayLike<number>} f @param {number} cells @param {StepOptions["openEdge"]} openEdge
+ * @returns {ArrayLike<number>}
+ */
+function atOpenEdge(f, cells, openEdge) {
+  if (!openEdge) return f;
+  const held = Float64Array.from(f);
+  for (let n = 0; n < cells; n++) {
+    if (!openEdge.cells[n]) continue;
+    let rho = 0;
+    for (let i = 0; i < Q; i++) rho += f[i * cells + n];
+    for (let i = 0; i < Q; i++) held[i * cells + n] *= openEdge.rho / rho;
+  }
+  return held;
+}
+
+/**
  * Velocity and density of every cell, as the GPU's flow buffer holds them: [ux, uy, uz, rho],
  * with u = (j + F/2) / rho (Guo et al. 2002; Li et al. 2016 review, Eq. 26; Fei 2018, Eq. 9);
  * zero in solid cells.
@@ -281,6 +301,7 @@ function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
  */
 export function flowOf(f, dims, options = {}) {
   const cells = dims.nx * dims.ny * dims.nz;
+  f = atOpenEdge(f, cells, /** @type {StepOptions} */ (options).openEdge);
   // Reading a flow must not move the walls' held densities on: only a step does.
   const step = /** @type {StepOptions} */ (options);
   const { rho, force } = densityAndForce(f, dims, { ...step, held: step.held?.slice() });
@@ -371,15 +392,16 @@ export function cascadedEquilibrium(rho, ux, uy, uz) {
  * 2020's consistency term; BGK has no such term), then stream each population to the neighbour
  * in its direction, wrapping round the grid's edges. A population streamed into a solid cell comes
  * back to its sender reversed (halfway bounce-back); solid cells hold zeros.
- * @param {Float32Array} f post-stream populations before the step
+ * @param {Float32Array} populations post-stream, before the step
  * @param {Dims} dims grid size
  * @param {StepOptions} options
  * @returns {Float32Array} post-stream populations after the step
  */
-export function collideAndStream(f, dims, options) {
+export function collideAndStream(populations, dims, options) {
   const { omega, collision = "cascaded" } = options;
   const rates = ratesFor(omega, options.rates);
   const cells = dims.nx * dims.ny * dims.nz;
+  const f = atOpenEdge(populations, cells, options.openEdge);
   const flow = flowOf(f, dims, options);
   const { force, eta } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
