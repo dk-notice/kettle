@@ -155,7 +155,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     other temperatures.
   - **Hysteresis** (`tests/validation/hysteresis_test.js`): a droplet with the volume of a
     sphere of radius 20, settled on a floor at a fixed 90°, then given a window. All
-    *proposed*: in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
+    approved by the engineer (2026-12-18): in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
     and 100°–140° it settles within 3° of 80° and 100°; pushed sideways by gravity along the
     floor, with the 70°–110° window, it moves less than a cell over the last 12,000 of 24,000
     steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 2

@@ -182,9 +182,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
   Laplace fit's surface of tension within 3 cells of the measured radius. Both approved
   (engineer, 2026-12-18).
-  The hysteresis report has one (steps 5c and 5f): without a wind in the vapor the droplet
-  breaks free at 1.2–1.3 times Furmidge's force, somewhat harder than real drops, though it
-  meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
+  The hysteresis suite's marks are approved, and its finding accepted (the droplet breaks
+  free at 1.2–1.3 times Furmidge's force): engineer, 2026-12-18, `docs/features/contact-angle.md`.
   Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
   (`docs/testing.md`). Step 6a adds the still bubble's mark and three findings: bubbles need a
   sealed box, none lasts under a free surface, and the bubble's shifted densities (engineer
