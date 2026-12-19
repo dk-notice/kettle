@@ -199,6 +199,10 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 - From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
   0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
   boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
+- From step 7b2: next to a wall the latent heat's ∇·u gives the part along the wall 5/12 of
+  its weight in place of 1/2 ([temperature.md](features/temperature.md), "Known limits").
+  Check latent heat at the heater against a known heat before trusting the boiling curve; an
+  exact mirror needs to know which way each wall faces.
 - From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
   energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
   below closes only as far as that allows: measure it against the heat along the fluid's

@@ -146,8 +146,8 @@ models struggle.
 
 - Whether the simulated liquid and vapor reach these densities: the flat-slab coexistence test
   in step 3, against this curve.
-- Latent heat against Clausius-Clapeyron: step 7b2. The simulated saturation pressure:
-  [pressure and temperature](saturation.md).
+- Latent heat against Clausius-Clapeyron: the [latent-heat page](latent-heat.md). The
+  simulated saturation pressure: [pressure and temperature](saturation.md).
 `;
 
   /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */

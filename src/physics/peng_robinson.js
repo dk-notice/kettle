@@ -126,29 +126,3 @@ export function heatOfExpansion(rho, T, fluid) {
   return rho * R * T / (1 - b * rho) +
     a * k * s * root * rho * rho / (1 + 2 * b * rho - b * b * rho * rho);
 }
-
-/**
- * Internal energy per unit mass of a fluid with a constant specific heat cv, up to a constant:
- * du = cv dT + (T dp/dT - p) dv, integrated from the ideal gas (v to infinity) at T. For
- * Peng-Robinson T dp/dT - p = a (alpha - T alpha') / (v² + 2 b v - b²), and
- * alpha - T alpha' = s (1 + kappa), so
- *
- *   u = cv T + a s (1 + kappa) / (2 sqrt(2) b) ln((v + b - sqrt(2) b) / (v + b + sqrt(2) b))
- *
- * This is the energy the temperature equation with its latent-heat term conserves, but for the
- * heat friction makes and the energy of the interfaces.
- * @param {number} rho
- * @param {number} T
- * @param {Fluid} fluid
- * @param {number} cv
- * @returns {number}
- */
-export function internalEnergy(rho, T, fluid, cv) {
-  const { a, b } = fluid;
-  const k = kappa(fluid);
-  const s = 1 + k * (1 - Math.sqrt(T / criticalPoint(fluid).Tc));
-  const v = 1 / rho;
-  const s2 = Math.SQRT2;
-  return cv * T +
-    a * s * (1 + k) / (2 * s2 * b) * Math.log((v + b - s2 * b) / (v + b + s2 * b));
-}

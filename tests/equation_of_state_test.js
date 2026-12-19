@@ -7,7 +7,6 @@ import {
   chemicalPotential,
   criticalPoint,
   heatOfExpansion,
-  internalEnergy,
   PAPERS_FLUID,
   pressure,
 } from "../src/physics/peng_robinson.js";
@@ -114,24 +113,4 @@ Deno.test("the latent heat the temperature equation's term gives from liquid to 
     const clausius = T * (1 / rhoV - 1 / rhoL) * slope;
     near(`latent heat at ${fraction} Tc`, term / clausius, 1, 1e-5);
   }
-});
-
-Deno.test("the internal energy changes with volume by T dp/dT - p and with temperature by cv", () => {
-  // du = cv dT + (T dp/dT - p) dv: the energy a sealed, insulated box must keep, which the
-  // latent-heat validation suite balances its heat with.
-  const { Tc } = criticalPoint(PAPERS_FLUID);
-  const cv = 6, T = 0.86 * Tc;
-  for (const rho of [0.38, 2, 6.5]) {
-    const v = 1 / rho, dv = 1e-6 * v;
-    const byVolume = (internalEnergy(1 / (v + dv), T, PAPERS_FLUID, cv) -
-      internalEnergy(1 / (v - dv), T, PAPERS_FLUID, cv)) / (2 * dv);
-    const expected = heatOfExpansion(rho, T, PAPERS_FLUID) - pressure(rho, T, PAPERS_FLUID);
-    near(`du/dv at density ${rho}`, byVolume / expected, 1, 1e-6);
-  }
-  // At a fixed volume the attraction's energy changes with temperature too, through alpha(T):
-  // cv is the ideal-gas part alone, so the slope is cv only as the density goes to zero.
-  const dT = 1e-6 * Tc;
-  const byTemperature = (internalEnergy(1e-9, T + dT, PAPERS_FLUID, cv) -
-    internalEnergy(1e-9, T - dT, PAPERS_FLUID, cv)) / (2 * dT);
-  near("du/dT of a thin gas", byTemperature, cv, 1e-6);
 });

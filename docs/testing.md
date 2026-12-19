@@ -76,8 +76,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
   coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. The latent heat of the
   temperature update's term (T ∂p/∂T added up from liquid to vapor) is Clausius-Clapeyron's
-  within 10⁻⁵ from 0.65 to 0.95 Tc, and the internal energy changes with volume by
-  T ∂p/∂T − p. That the simulation reaches
+  within 10⁻⁵ from 0.65 to 0.95 Tc. That the simulation reaches
   these densities is the flat-slab validation suite's.
 - **Cap fit** (`tests/cap_fit_test.js`): the contact-angle measurement on droplets drawn exactly
   (a spherical cap with the starting profile, volume radius 24, in the contact-angle suite's
@@ -265,7 +264,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     the energy balance gives. Reported without a mark: the same box with the term off; and the
     false heat spurious currents make round a droplet at rest (temperatures up to 2.8% of Tc
     off inside its surface). Not checked: an interface moving through a temperature gradient
-    (step 7c), latent heat at a wall, other temperatures than 0.86 Tc in the box.
+    (step 7c), latent heat at a wall (∇·u is approximate there:
+    [temperature.md](features/temperature.md), "Known limits"), other temperatures than
+    0.86 Tc in the box.
 
 
 ## Removed with the owner's OK

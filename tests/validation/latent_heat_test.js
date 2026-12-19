@@ -53,7 +53,8 @@ const FLOW = {
   rates: RATES,
   phase: { fluid: FLUID, temperature: T0, sigma: SIGMA },
 };
-// The wave and the box vary along z only; 4 cells across is enough for the force's neighbours.
+// The wave and the box vary along z only: a column 4 cells by 4 across, 16 cells a layer, is
+// enough for the force's neighbours.
 const ACROSS = 16;
 
 /**
@@ -546,7 +547,9 @@ The chart shows each wave at the moment its density had moved furthest.
 
 A slab of liquid ${BOX.liquid} cells thick in its vapor, in a box ${BOX.nz} cells long with no
 walls (it wraps round), so no heat and no mass leave. It is settled at 0.86 Tc for
-${steps(BOX.settle)} steps. Then the vapor's temperature is changed by 0.05 Tc, from 8 cells
+${
+    steps(BOX.settle)
+  } steps with latent heat off, so it starts at that temperature exactly. Then the vapor's temperature is changed by 0.05 Tc, from 8 cells
 outside the liquid's surface on: a known heat, added or taken away. The box is run
 ${steps(BOX.steps)} steps, with one diffusivity of ${BOX_HEAT.lambdaPerRho / CV} so it comes to
 one temperature in that time.

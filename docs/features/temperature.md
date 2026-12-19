@@ -11,7 +11,7 @@ a time. There are two kernels:
   expands cools and fluid that is squeezed warms, so evaporating takes heat and condensing
   gives it back.
 - **D3Q7:** a second lattice, seven numbers a cell, collided and streamed like the fluid. Kept
-  as the fallback, as step 1b left it: one diffusivity everywhere, no walls.
+  as the fallback, as step 1b left it: one diffusivity everywhere, no walls, no latent heat.
 
 Both read the velocity from the flow field the forced collide-and-stream kernel writes
 ([collide-and-stream.md](collide-and-stream.md)), the finite-difference one the density too,
@@ -26,8 +26,8 @@ the latent heat against thermodynamics ([the latent-heat report](../validation/l
 - In a sound wave, squeezed liquid and vapor warm within 0.5% of what the equation of state
   says.
 - A sealed, insulated box of liquid and vapor whose vapor is warmed or cooled by 0.05 Tc ends
-  within 1.5% of the temperature the energy balance gives, with 2.4% more mass evaporated or
-  condensed. Without the term the temperature moves 3.2 times as far.
+  within 1.5% of the temperature the energy balance gives, and its evaporated or condensed
+  mass within 2.4% of the balance's. Without the term the temperature moves 3.2 times as far.
 
 ## How to use it
 
@@ -109,6 +109,16 @@ follows the temperature, `createHeatedFluid` makes the lattice and the temperatu
   boiling curve are of the same size: no boiling at 0.01 or less, the critical heat flux near
   0.021 to 0.025 (`research/validation.md`). On a flat surface the currents are
   hundreds of times weaker and it does not show. Step 7c proposes a mark for it.
+- **Next to a wall ∇·u is approximate.** A solid neighbour's velocity is taken as the mirror
+  of the cell's own. For the neighbour straight across the wall that is exact; for the
+  diagonal neighbours on the wall's side it leaves out how the flow changes along the wall,
+  so that part of ∇·u gets 5/12 of its weight where it should get 1/2: up to 17% too little
+  latent heat for fluid stretching along a wall. The wall mask does not say which way a wall
+  faces, which an exact mirror would need. The CPU copy does the same, and no check so far has
+  latent heat at a wall: step 8 measures whether it matters at the heater.
+- **The latent heat's fluid must be the flow's.** `createTemperature` takes the fluid apart
+  from the flow field it reads and cannot check the two belong together;
+  `createHeatedFluid` passes the lattice's own.
 - **The energy the update keeps is not exactly the equation of state's.** The update is the
   entropy balance with one specific heat c_v for liquid and vapor, as in the papers. With
   Peng-Robinson's α(T) the true heat capacity changes with density, so no exact energy is
@@ -173,7 +183,7 @@ follows the temperature, `createHeatedFluid` makes the lattice and the temperatu
   sum) disagree about the sign of ripples that are short along two axes, so each feeds the
   other: liquid at rest at 0.86 Tc with 0.1% noise in its density reached temperatures past
   7 Tc within 200 steps, and a droplet was lost within 400. A wave along one axis never showed
-  it. With the force's own neighbours and weights the same liquid stays within 10⁻⁴ Tc
+  it. With the force's own neighbours and weights the same liquid stays within 10⁻³ Tc
   (`tests/collide_stream_test.js` holds it). It is the first derivative Fei et al. 2020
   (Eq. 18) and Gabbana et al. 2025 (Eq. 20) use for the temperature equation. Tried first and
   dropped: giving the flow a temperature carried one step ahead, which did not help. The
