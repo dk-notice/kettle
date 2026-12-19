@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (7d done)
+Updated: 2026-12-19 (8a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,22 +32,21 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7d are done. Step 7 (heat) is built
-  ahead of 6b. Nothing boils yet. **Next:** step 8 (sub-steps
-  proposed); 6b, 6c, 7d2 only if it calls for them; 7c4 optional.
-- **What heat brings** (steps 7c1 to 7d; `docs/plan.md`, step 8): a droplet's false
-  heat is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat
-  layer keeps to it. No fix is tried (a kernel change is the owner's call) and the papers
-  offer none (`research/phase-change-papers.md`). Bubbles of 32 cells or more outlast
-  their estimated rise in a pool at boiling, and hold in a pool 3 to 6% of Tc hotter; under 14
-  cells none can be held (`docs/validation/heated-bubble.md`).
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8a are done. **The kettle boils by
+  itself** (step 8a; `docs/features/kettle.md`, `docs/validation/first-boil.md`): one large
+  bubble leaves the block about every 60,000 steps, only with the block at the critical
+  temperature; the pressure climbs and nothing drips from the lid. **Next:** 8b, the
+  owner's OK on its sub-steps first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for
+  them; 7c4 optional.
+- **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
+  droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
+  owner's call).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
   (`docs/features/validation-report.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
-- The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
@@ -188,13 +187,14 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - What box step 6b uses, if it is built (`docs/plan.md`, 6b).
-- The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
-  `docs/features/real-speed.md`'s table.
-- Every pass mark through step 7b1 is approved (engineer, 2026-12-18; steps 7a's and 7b1's,
-  2026-12-19; listed in `docs/testing.md`). Step 7b2's (latent heat), step 7c1's (false
-  heat), steps 7c2's and 7c3's (evaporation) and 7d's are *proposed*.
-- The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
-  step 8.
+- The cell size for real speed: at step 8d (`docs/features/real-speed.md`). The kettle's box
+  and gravity are step 8a's (`docs/features/kettle.md`).
+- Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
+  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's and 8a's are *proposed*; 8a's
+  vapor-evenness result (5.0%) sits on its 5% mark.
+- Whether one large, slow bubble from a block at the critical temperature is the kettle the
+  owner wants, or what to change (`docs/plan.md`, step 8, "From step 8a").
+- How condensate returns to the pool, and the side pocket's and the lid's shape: at step 8b.
 
 ## Known limits
 

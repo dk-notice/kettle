@@ -2,8 +2,8 @@
 
 ## What it does
 
-The page a visitor opens first. It runs the simulation live and shows it, with no heat yet, in
-one of seven scenes:
+The page a visitor opens first. It runs the simulation live and shows it in
+one of eight scenes:
 
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
@@ -21,6 +21,9 @@ one of seven scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
+- **Kettle (first try):** the sealed column with a pool over a hot steel block, where vapor
+  forms by itself and leaves the block as a bubble. It has a page of its own:
+  [kettle.md](kettle.md).
 - **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
@@ -37,7 +40,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 
 - **Drag** turns the view; **scroll** zooms.
 - **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
-  the glass column or the pool; the new scene starts from the beginning.
+  the glass column, the kettle or the pool; the new scene starts from the beginning.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
@@ -49,6 +52,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   run. A single droplet on a wall held at 1.1 and slid at 1.3
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
+- **Heater** (the kettle only) sets the block's temperature: [kettle.md](kettle.md).
 - **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the three
   sliders' settings); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
@@ -109,6 +113,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - `web/index.html`, `web/app-page.js`: the page and its controls
 - `src/commands/droplet.js`: starting, stepping and resetting the scenes
 - `src/commands/column.js`: the column's walls, block and starting droplets
+- `src/commands/kettle.js`: the kettle ([kettle.md](kettle.md))
 - `src/commands/pool.js`: the pool, its settings and its checks
 - `src/commands/view.js`: the camera and view commands
 - `tests/render_test.js` (the scene through its commands), `tests/serve_test.js`
@@ -122,7 +127,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   and Reset settling it again with the push kept, (step 5d) the column in the glass, shaded,
   normals and rays views, and the floor drawn, and (step 5e) the Gravity slider shown only in the
   column, the droplets clinging at 1, running down to the floor at 3, and Reset putting them
-  back with gravity kept.
+  back with gravity kept, and (step 8a) the kettle: vapor growing on the block, a bubble leaving
+  it, the Heater slider and Reset.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom.
@@ -141,8 +147,8 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
-- The page shows steps a second, not a fraction of real speed: of the droplet scenes only the column has gravity downwards, and
-  the real-time scale is chosen with the kettle's (step 8).
+- The page shows steps a second, not a fraction of real speed: the real-time scale is chosen
+  with the finished kettle's (step 8d).
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones
   through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),
   "Known limits"). Without gravity the lower droplet lost a quarter of its liquid to the upper

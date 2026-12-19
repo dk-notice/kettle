@@ -196,6 +196,15 @@ export async function writeReport(name, markdown, charts, numbers) {
 }
 
 /**
+ * Write a picture a suite drew itself (a cross-section, say) beside its page.
+ * @param {string} file SVG file name without extension @param {string} svg
+ */
+export async function writePicture(file, svg) {
+  await Deno.mkdir(REPORT_DIR, { recursive: true });
+  await Deno.writeTextFile(new URL(`${file}.svg`, REPORT_DIR), svg);
+}
+
+/**
  * Fail the suite if the guard found a number that moved. Called last, after the pass marks'
  * own failures, so those are reported first.
  * @param {string[]} moved what writeReport returned

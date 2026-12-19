@@ -74,8 +74,19 @@ then run down the glass to the floor. Left alone, one droplet slowly evaporates 
 condenses on the other, far faster than in real water.
 The fluid is a model fluid, not
 water: its liquid is about 17 times denser than its vapor and as thick as glycerin. Of these
-scenes only the glass column has gravity downwards, and there is no heat yet; the push is a sideways pull,
+droplet scenes only the glass column has gravity downwards, and none has heat; the push is a sideways pull,
 applied as gravity is.</p>
+    <p
+      class="note">The kettle is a first try at boiling, with the same model fluid: a sealed glass column
+with a pool over a steel block held hotter than boiling, a lid held at the boiling temperature,
+and gravity. Nothing places a bubble. With the heater at 14%, where it starts, the liquid on the block
+turns to vapor by itself after some 16,000 steps; the vapor grows until about step 100,000,
+pinches off as one large bubble and rises into the cooler pool, where it shrinks and condenses
+again. Turn the heater down to a few percent and the vapor on the block condenses away. It is
+slow: raise Steps per frame. It is not yet a kettle to compare with a real one: the bubble is about a third of the column wide,
+nothing drips from the lid, and the block is set by its temperature, not its power. The numbers
+under the picture are the vapor touching the block, the vapor that has left it, the fluid's
+mass, which should not change, and the fastest flow.</p>
     <p
       class="note">The last scene, the pool, is an experiment with a different model: a liquid and a gas that do
 not mix, the liquid 100 times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8
@@ -98,6 +109,9 @@ liquid from gas strays outside 0 to 1, and the fastest flow.</p>
       <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
     step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
     estimated to hold</label>
+      <label id="heater-control" hidden>Heater <input id="heater" type="range" min="0" max="14"
+    step="1" value="14"> <span id="heater-value">14</span>% of the critical temperature above
+    boiling</label>
       <span id="pool-controls" hidden>
         <label>Gravity <input id="pool-gravity" type="range" step="0.1"> <span
             id="pool-gravity-value"></span> × 10⁻⁴</label>

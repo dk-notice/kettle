@@ -113,6 +113,13 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.
+- **Kettle** (`tests/kettle_test.js`): the kettle scene through its commands, in a small box. The
+  block and the lid hold their temperatures, the liquid on the block warms, the pool far from
+  it does not, the mass holds, and turning the heater down cools the block at once and the
+  liquid on it after. Liquid on the block turns to vapor by itself within 30,000 steps at 14%
+  of Tc above boiling and not at 4% (a few seconds: nothing may place the vapor). Not tested
+  here: a bubble leaving the block (the first-boil suite), Reset keeping the heater's setting, the page's Heater slider and readout (all three by hand
+  in the browser, step 8a), and how the kettle is drawn.
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
   numbers made up for the test: an error trips past twice its approved size and not before (a
   rounding-noise number past ten times), a
@@ -136,8 +143,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat, false-heat, evaporation and heated-bubble suites', which are
-  *proposed*.
+  except the latent-heat, false-heat, evaporation, heated-bubble and first-boil suites',
+  which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -300,6 +307,17 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     bubble with Li, Yu & Luo 2022's conduction. Fails too if a pool is lost. Not checked:
     gravity and a moving bubble (step 6b), a bubble at a wall, how fast a bubble grows, the
     latent heat taken up at a bubble's surface (step 7d2).
+    - **First boil** (`tests/validation/first_boil_test.js`; about four and a half minutes on the
+    RTX 4090): the kettle scene through its
+    commands, with nothing placing a bubble. *Proposed:* with the block 14% of Tc above
+    boiling, vapor forms on it; at least one bubble leaves it in 240,000 steps; the fluid's
+    mass stays within 10⁻³ of its start; the vapor over the pool is even within 5% (its densest
+    layer against its thinnest); no run ends in numbers that are not numbers. Reported without
+    a mark: when vapor first forms with the block 8 to 14% of Tc above boiling; each bubble
+    that left the block; and the same kettle with the block at 110°, a pool 48 cells deep, that
+    pool under a dry lid and at gravity 10⁻⁴, and a column twice as wide. Not checked: liquid
+    coming back from the lid (step 8b); the boiling curve, the energy balance and the size of
+    a bubble as it leaves (step 8c); whether a bubble reaches the surface.
 
 
 ## Removed with the owner's OK

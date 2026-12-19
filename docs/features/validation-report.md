@@ -41,7 +41,8 @@ the heated bubble.
   sampled amplitudes, a profile compared point by point.
 - **Pages and charts** come from `tests/validation/report.js`: `writeReport` writes a page and its
   charts to `docs/validation/`, `svgChart` draws a line or dot chart as SVG (linear or log axes,
-  a legend, or the same scale on both axes for a shape), and `table` makes a Markdown table. No charting library: the project has no
+  a legend, or the same scale on both axes for a shape), `table` makes a Markdown table, and
+  `writePicture` saves a picture a suite drew itself (the first-boil suite's cross-sections). No charting library: the project has no
   dependencies.
 - **Writing is fenced:** `scripts/test.sh` gives Deno permission to write to `docs/validation/`
   and `build/validation/` (each run's numbers, for the guard) only, and only when it runs the

@@ -1,0 +1,21 @@
+{
+  "run": "commit 72af49f, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "A bubble leaves the block": {
+      "exact": true
+    },
+    "The kettle's mass off its start": {
+      "error": 0.00003041967836436843,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "The vapor's unevenness": {
+      "error": 0.049824205097781515,
+      "mark": 0.05
+    },
+    "Vapor forms on the block": {
+      "exact": true
+    }
+  }
+}

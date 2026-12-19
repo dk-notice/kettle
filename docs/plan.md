@@ -60,63 +60,25 @@ below. What these steps found is under the step it bears on.
 Heated block, cold lid, side pocket; boiling starts without scripting once the superheat is
 high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
 
-**Sub-steps 8a to 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms
-or changes them when step 8 starts. What earlier steps found is sorted under the sub-step it
-bears on.
+8a, does it boil, is done: vapor forms on the block by itself and leaves it as a bubble
+([kettle.md](features/kettle.md), [first-boil report](validation/first-boil.md)). **Sub-steps
+8b to 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
+them when each starts. What earlier steps found is sorted under the sub-step it bears on.
 
-#### 8a — Does it boil
+From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 
-A heated block and a cold lid in the sealed column, and a first look at whether boiling starts.
-
-- **A sealed column** differs from the papers, which hold the top at constant pressure: here the
-  cold lid sets the pressure, as in a heat pipe, and the pressure moves with the heater and lid
-  temperatures. Found in step 5a: gravity as buoyancy, −(ρ − ρ̄)g, pushes the vapor
-  up, so in a sealed column the vapor's pressure rises with height by (ρ̄ − ρ_v)g a cell; at
-  g = 6×10⁻⁵ over 90 cells of vapor it condenses under the ceiling and the run fails
-  ([hydrostatic report](validation/hydrostatic.md)). Measured from the vapor's density (ρ_v in
-  place of ρ̄), the vapor feels no force: in step 5e's
-  sealed column it stayed even within 0.2% up to g = 6×10⁻⁵
-  ([sealed-column report](validation/sealed-column.md)), and the app's glass column uses it
-  (recommended, owner OK'd, 2026-12-18). The kettle's vapor density follows the lid's
-  temperature, so a fixed ρ_v won't do there: what the reference is in a column with heat is
-  settled here. The same g pulls the liquid harder from ρ_v than from the mean (1.7 times in a
-  half-full column), so the gravity numbers in this plan, worked out for the mean, are redone.
-  Gemini's review (2026-12-17) adds: under
-  gravity on the full density, −ρg, the vapor's compression goes, but a 64-cell pool at g = 3×10⁻⁵
-  raises the pressure at its bottom enough to move the liquid's spinodal from 0.942 Tc to
-  0.957 Tc, close to a 0.96 Tc heater; a pool of about 30–40 cells at g ≈ 2×10⁻⁵ keeps it near
-  0.947 Tc. A fixed-temperature heater and lid let the pressure settle as a heat pipe does. The
-  design is settled with the owner at this step.
-- From step 5f ([hysteresis report](validation/hysteresis.md)): the vapor round a droplet is
-  denser than Maxwell's ρ_v (0.447 against 0.380 in the suite's box), so buoyancy from Maxwell's
-  ρ_v still pushes it a little, and buoyancy from the mean, in a closed box, drives a wind that
-  held a droplet to 1.7 times Furmidge's force where it lets go at 1.2–1.3 without. Whatever the
-  kettle's reference is, check what it does to the vapor.
-- From steps 6a and 7d ([heated-bubble report](validation/heated-bubble.md)): a bubble that
-  leaves the heater enters liquid under a free surface. In liquid at boiling it shrinks, but
-  slowly once heat is followed: a 32-cell bubble lasts about nine times its
-  estimated rise and a 48-cell one over seventeen, a 20-cell one barely its rise. In liquid
-  hotter than boiling it holds at the superheat Laplace's law gives (3% of Tc at 48 cells, 4%
-  at 32, 6% at 20), and no liquid exists past 8.2%. So the kettle's bubbles must be large,
-  about 32 cells or more, or its pool well above boiling; the heater-sized bubble is estimated
-  at 46. Not measured: with gravity, moving, or at a wall.
-- **How wide the kettle must be** (ChatGPT's review, 2026-12-17; moved here from 6c). A bubble
-  leaving the heater is estimated at 46 cells across at g = 3×10⁻⁵
-  ([real-speed.md](features/real-speed.md)); step 5d's column is 60 cells inside, and 6b's
-  bubbles are 16–20. The estimate goes as √(γ/g): lowering g to 2×10⁻⁵ for the sealed column
-  makes it about 56 cells, tuning the surface tension down (6c) shrinks it. Once γ and g are
-  settled, rise one bubble of that size in the 60-cell column and a wider one (speed, shape,
-  clearance from the walls), with heat, so the column's width, or a confined bubble on purpose,
-  is chosen from a measurement.
-- From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
-  wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
-  [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
-  as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
-- From step 7a: the temperature's walls are held at a temperature or insulate; glass that
-  conducts heat is not built. Whether the kettle's glass needs it is settled here.
-- From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
-  0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
-  boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
+- The kettle makes one large bubble about every 60,000 steps, and only with the block at the
+  critical temperature (14% of Tc above boiling). Whether that is the kettle the owner wants,
+  or what would change it (a smaller heated patch, a warmer pool, a block that liquid wets
+  less), is open: ask before building on it.
+- The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
+  bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.
+- The column's pressure climbs as it runs (the vapor's density by a tenth in 240,000 steps):
+  the lid takes heat out more slowly than the block puts it in. 8b's condensation and 8c's
+  energy balance both meet this first.
+- Gravity is buoyancy from the density of vapor at the lid's temperature, which keeps the
+  vapor even while the lid is held at one temperature. A lid whose temperature changes needs
+  the question asked again.
 
 #### 8b — The full loop
 
@@ -124,6 +86,13 @@ Vapor condenses on the lid, drips into the side pocket and gets back to the pool
 
 - Condensate must get back to the pool (an overflow from the side pocket, say), or the pool
   boils dry.
+- From step 8a: vapor condenses only on a lid that is already wet, and the film there
+  thickens without dripping. A guess, not measured: a film hanging under a lid drips only if
+  the lid is wider than about 2π√(γ/(g Δρ)), some 120 cells at this gravity, twice the
+  column's width. The lid's shape (a slope, a point to drip from) is part of this step.
+- From step 7a: the temperature's walls are held at a temperature or insulate; glass that
+  conducts heat is not built. Step 8a's kettle did without it, with glass that insulates; whether condensation on the glass
+  needs it is settled here.
 - From step 5e, not looked into: under gravity the higher of the column's droplets feeds the
   lower through the vapor ([app.md](features/app.md), "Known limits"), which the kettle's
   condensate will do too. The speeds near 1.1×10⁻² seen there at Furmidge's weight match what
@@ -134,7 +103,17 @@ Vapor condenses on the lid, drips into the side pocket and gets back to the pool
 
 The kettle against the papers and against its own books.
 
-- Boiling's onset compared with Li et al. 2015.
+- Boiling's onset compared with Li et al. 2015. From step 8a: here vapor formed only with the
+  block 14% of Tc above boiling, against their 12.5%, under a pool 100 cells deep; why is not
+  looked into (the pool's weight at the block, the surface tension tuned at 0.86 Tc, or the
+  false heat below are the first things to check).
+- From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
+  0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
+  boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
+- From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
+  wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
+  [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
+  as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
 - From step 7c1 ([false-heat report](validation/false-heat.md)): a droplet at rest warms and
   cools itself by about 1.1% of Tc, a tenth of the superheats at which Li et al. 2015's kettle
   starts to boil, whatever its size or viscosity; a vapor viscosity of its own (0.5/3, built

@@ -5,7 +5,7 @@ its suite runs; the committed pages come from the RTX 4090, the reference machin
 `scripts/validate-remote.sh` at the end of a step, for the suites its change could affect, and for all of them at a batch end. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
 pages on 2026-12-18 (the conduction page's and the pressure-and-temperature page's on
-2026-12-19), except the latent-heat, false-heat, evaporation and heated-bubble pages', which are *proposed*. Each page ends with its marked numbers beside those of the last approved
+2026-12-19), except the latent-heat, false-heat, evaporation, heated-bubble and first-boil pages', which are *proposed*. Each page ends with its marked numbers beside those of the last approved
 run: a suite fails when one is more than twice as far off
 ([the guard](../features/validation-report.md#the-guard)). Later steps' marks are *proposed*
 until approved:
@@ -31,5 +31,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [False heat](false-heat.md) | 7c1 | How far a droplet at rest warms and cools itself through the model's spurious currents once latent heat is on, against Li et al. 2015's boiling superheats: the base droplet, and other conductivities, viscosities and sizes |
 | [Evaporation](evaporation.md) | 7c2 | Liquid in hotter vapor: how fast a flat layer and droplets evaporate against theory, and whether a droplet's diameter squared falls in a straight line |
 | [Heated bubble](heated-bubble.md) | 7d | Bubbles under a free surface with heat: how long bubbles of 12 to 64 cells last in a pool at boiling (those up to 48 also without latent heat), and which hold, shrink or grow in pools superheated by 1 to 8% of Tc, against Laplace's law |
+| [First boil](first-boil.md) | 8a | The kettle, with nothing placing a bubble: whether vapor forms on a block held hotter than boiling and at what superheat, whether a bubble leaves it, whether the sealed column's vapor stays even and its mass holds, and what the pool's depth, the column's width, the block's contact angle, a dry lid and stronger gravity change |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).
