@@ -63,6 +63,14 @@ worth keeping goes in the feature page's "Decisions".
   continuous across a flat interface under gravity (needs the pseudopotential's full pressure,
   not the equation of state's, which the reports use in the bulk only). Hysteresis on outer
   corner cells (where a cell meets fluid on two faces) is untested.
+- **Liquid climbing the glass in Kettle's pool** (owner asked, 2026-12-18): the pool's liquid
+  meets the glass at 90°, so its surface is flat to the wall; real water on glass curves up
+  (a meniscus). The phase-field papers give a wall rule for any angle (Fakhari, Geier & Bolster
+  2019, Eq. 24). At a wetting angle near 30° the liquid would climb about the capillary
+  length, √(σ/ρg): about 7 cells at the pool's starting settings (Claude's estimate, not
+  measured), less under stronger gravity. Known cost: walls at another angle than 90° make the
+  liquid's volume drift slowly (`research/phase-field.md`). Kettle's condensing droplets and
+  the bubbles on its heater will need the same rule. Fits K1b or K2, or a step of its own.
 
 ## Not taken
 
