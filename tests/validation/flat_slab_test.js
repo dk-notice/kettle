@@ -10,9 +10,9 @@
 // s_3 = s_4 = 1.2, the papers' fluid. Sigma is this project's own (SIGMA,
 // src/physics/pseudopotential.js); the report shows Fei's 0.102 beside it.
 //
-// Pass marks are *proposed* (step 3a; listed in docs/testing.md until the engineer approves
-// them): at 0.86 Tc, liquid within 2% and vapor within 5% of Maxwell. Other temperatures are
-// reported without a mark: sigma is tuned at 0.86 Tc.
+// Pass marks are approved (engineer, 2026-12-18; step 3a; docs/testing.md): at 0.86 Tc, liquid
+// within 2% and vapor within 5% of Maxwell. Other temperatures are reported without a mark: sigma
+// is tuned at 0.86 Tc.
 //
 // The report also shows what the mechanical stability condition of Li, Luo & Li 2013 predicts
 // for each sigma, worked out here on the CPU: a check on the force that is independent of the
@@ -28,9 +28,9 @@ import { G, psi, SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass marks at 0.86 Tc (docs/plan.md, step 3a; research/validation.md). */
+/** Pass marks at 0.86 Tc (docs/plan.md, step 3a; research/validation.md). */
 const LIQUID_MARK = 0.02;
 const VAPOR_MARK = 0.05;
 /** The temperature the kettle boils at, where the marks apply and sigma is tuned. */
@@ -297,7 +297,7 @@ this project's own (see "Choosing σ").
 
 ## Summary
 
-Pass marks are *proposed* (step 3a) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 3a; engineer, 2026-12-18); they are listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
@@ -306,7 +306,7 @@ ${
       "Simulated",
       "Maxwell",
       "Difference",
-      "Pass mark (proposed)",
+      "Pass mark (approved)",
       "Result",
     ], [
       [
@@ -434,7 +434,13 @@ and 0.114 in their own tests, with another equation of state.
     t,
     ...coexistence(t * Tc, PAPERS_FLUID),
   }));
-  await writeReport("flat-slab", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = {
+    "liquid density from Maxwell": { error: Math.abs(errL), mark: LIQUID_MARK },
+    "vapor density from Maxwell": { error: Math.abs(errV), mark: VAPOR_MARK },
+    "settled: last change": { error: Math.abs(ref.change), mark: SETTLED },
+  };
+  const moved = await writeReport("flat-slab", md, {
     "flat-slab-profile": {
       title: `Density across the slab at ${T_REF} Tc`,
       xLabel: "z (cells)",
@@ -486,12 +492,13 @@ and 0.114 in their own tests, with another equation of state.
         { name: "Maxwell", style: "line", points: [[first.sigma, 0], [last.sigma, 0]] },
       ],
     },
-  });
+  }, numbers);
 
   const failed = [
     ...(passL ? [] : [`liquid density ${percent(errL)} from Maxwell`]),
     ...(passV ? [] : [`vapor density ${percent(errV)} from Maxwell`]),
     ...(settled ? [] : [`the slab was still changing by ${ref.change.toExponential(1)}`]),
   ];
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join(", ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join(", ")}`);
+  failIfMoved(moved);
 });

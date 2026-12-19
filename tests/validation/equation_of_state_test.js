@@ -9,16 +9,16 @@
 //   (mean-field) equation of state has. It checks the construction where it is hardest: the two
 //   phases nearly alike and the loop shallow.
 //
-// Pass marks are *proposed* (step 2b; listed in docs/testing.md until the engineer approves them).
+// Pass marks are approved (engineer, 2026-12-18; step 2b; docs/testing.md).
 
 import { coexistence } from "../../src/physics/maxwell.js";
 import { criticalPoint, PAPERS_FLUID } from "../../src/physics/peng_robinson.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
 /** Published at 0.86 Tc, and the tolerance "to the digits given" (half the last digit). */
 const PUBLISHED = { rhoL: 6.5, rhoV: 0.38, pSat: 0.0185 };
 const TOLERANCE = { rhoL: 0.05, rhoV: 0.005, pSat: 0.00005 };
-/** Mean-field critical exponent beta, and the proposed tolerance on the fitted one. */
+/** Mean-field critical exponent beta, and the tolerance on the fitted one. */
 const BETA = 0.5;
 const BETA_TOLERANCE = 0.02;
 
@@ -75,11 +75,11 @@ T/Tc are the same for the other values of a the papers use (1/49, 3/49).
 
 ## Summary
 
-Pass marks are *proposed* (step 2b) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 2b; engineer, 2026-12-18); they are listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
-    table(["Test", "Computed", "Published or theory", "Pass mark (proposed)", "Result"], [
+    table(["Test", "Computed", "Published or theory", "Pass mark (approved)", "Result"], [
       [
         "Liquid density at 0.86 Tc",
         ref.rhoL.toPrecision(6),
@@ -149,7 +149,23 @@ models struggle.
 - Latent heat against Clausius-Clapeyron, and the simulated saturation pressure: step 7.
 `;
 
-  await writeReport("equation-of-state", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = {
+    "liquid density at 0.86 Tc from published": {
+      error: Math.abs(ref.rhoL - PUBLISHED.rhoL),
+      mark: TOLERANCE.rhoL,
+    },
+    "vapor density at 0.86 Tc from published": {
+      error: Math.abs(ref.rhoV - PUBLISHED.rhoV),
+      mark: TOLERANCE.rhoV,
+    },
+    "saturation pressure at 0.86 Tc from published": {
+      error: Math.abs(ref.pSat - PUBLISHED.pSat),
+      mark: TOLERANCE.pSat,
+    },
+    "critical exponent from 0.5": { error: Math.abs(beta - BETA), mark: BETA_TOLERANCE },
+  };
+  const moved = await writeReport("equation-of-state", md, {
     "equation-of-state-coexistence": {
       title: "Peng-Robinson coexistence curve (a = 2/49, b = 2/21, ω = 0.344)",
       xLabel: "density ρ (lattice units)",
@@ -186,11 +202,12 @@ models struggle.
         { name: "published at 0.86 Tc", style: "dots", points: [[0.86, PUBLISHED.pSat / pc]] },
       ],
     },
-  });
+  }, numbers);
 
   const failed = [
     ...Object.entries(refPass).filter(([, ok]) => !ok).map(([k]) => `${k} at 0.86 Tc`),
     ...(betaPass ? [] : [`critical exponent ${beta}`]),
   ];
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join(", ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join(", ")}`);
+  failIfMoved(moved);
 });

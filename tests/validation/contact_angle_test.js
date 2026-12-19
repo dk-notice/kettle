@@ -22,9 +22,9 @@
 // so the large one, of radius 48, runs at 135° and 150°. It can't run at small angles: at 30° it
 // would spread about 200 cells wide.
 //
-// Pass mark is *proposed* (step 5b; listed in docs/testing.md until the engineer approves it): the
-// settled angle within 3° of the one asked for, at 45° and 90° on the small droplet and 135° on
-// the large one (recommended, owner OK'd, 2026-12-17). The other runs are reported without a mark.
+// Pass mark is approved (engineer, 2026-12-18; step 5b; docs/testing.md): the settled angle within
+// 3° of the one asked for, at 45° and 90° on the small droplet and 135° on the large one
+// (recommended, owner OK'd, 2026-12-17). The other runs are reported without a mark.
 //
 // Takes about seven minutes: seven small droplets of 30,000 steps on a 160 × 160 × 80 grid, and two
 // large ones of 60,000 steps on 128 × 128 × 144.
@@ -40,9 +40,9 @@ import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { measureCap } from "./cap_fit.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass mark (step 5b; docs/testing.md, "Opt-in tests"), in degrees, at the marked runs. */
+/** Pass mark (step 5b; docs/testing.md, "Opt-in tests"), in degrees, at the marked runs. */
 const PASS_MARK = 3;
 
 const NU = 0.1;
@@ -255,6 +255,7 @@ droplet at ${lost.join("; ")} evaporated or blew up.
       found: `${worst.toFixed(2)}° at worst`,
       mark: `within ${PASS_MARK}°`,
       ok: worst <= PASS_MARK,
+      numbers: { "settled angle, degrees off at worst": { error: worst, mark: PASS_MARK } },
     },
     {
       name: `Settled: change of the angle over the last ${
@@ -263,6 +264,12 @@ droplet at ${lost.join("; ")} evaporated or blew up.
       found: `${worstChange.toFixed(3)}°`,
       mark: `below ${SETTLED}°`,
       ok: worstChange < SETTLED,
+      numbers: {
+        "settled: last change of the angle, degrees": {
+          error: Math.abs(worstChange),
+          mark: SETTLED,
+        },
+      },
     },
   ];
 
@@ -347,13 +354,13 @@ Two sizes:
 
 ## Summary
 
-The pass mark is *proposed* (step 5b) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5b; engineer, 2026-12-18); it is listed
 in \`docs/testing.md\`, "Opt-in tests". It applies at 45° and 90° on the small droplet and at 135°
 on the large one.
 
 ${
     table(
-      ["", "Found", "Pass mark (proposed)", "Result"],
+      ["", "Found", "Pass mark (approved)", "Result"],
       marks.map((m) => [m.name, m.found, m.mark, m.ok ? "pass" : "**fail**"]),
     )
   }
@@ -417,7 +424,9 @@ from the start (the mass uploaded) to the last look.
   const settled = (list) =>
     list.flatMap((r) => (r.end && r.end.base > 0 ? [[r.target, r.end.angle]] : []));
   const shown = marked;
-  await writeReport("contact-angle", md, {
+  // What the guard compares with the last approved run (approved.js).
+  const numbers = Object.assign({}, ...marks.map((m) => m.numbers));
+  const moved = await writeReport("contact-angle", md, {
     "contact-angle-angles": {
       title: "Contact angle on a floor at 0.86 Tc",
       xLabel: "angle asked for (degrees)",
@@ -460,8 +469,9 @@ from the start (the mass uploaded) to the last look.
         points: r.history,
       })),
     },
-  });
+  }, numbers);
 
   const failed = marks.filter((m) => !m.ok).map((m) => `${m.name}: ${m.found}`);
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join("; ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join("; ")}`);
+  failIfMoved(moved);
 });

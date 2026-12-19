@@ -15,10 +15,10 @@
 // The column is the hydrostatic suite's, so the two reports compare: the same grid, fill,
 // settings (0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2, σ = SIGMA) and gravities.
 //
-// Pass marks are *proposed* (step 5e; listed in docs/testing.md until the engineer approves
-// them), on the run with the vapor's density as reference at g = 3×10⁻⁵: the vapor under the
-// ceiling is within VAPOR_MARK of the vapor next to the liquid, and the liquid's fitted dp/dz is
-// within GRADIENT_MARK of −(ρ − ρ_v)g.
+// Pass marks are approved (engineer, 2026-12-18; step 5e; docs/testing.md), on the run with the
+// vapor's density as reference at g = 3×10⁻⁵: the vapor under the ceiling is within VAPOR_MARK of
+// the vapor next to the liquid, and the liquid's fitted dp/dz is within GRADIENT_MARK of −(ρ −
+// ρ_v)g.
 //
 // Takes a few seconds: six runs of 100,000 steps on a 4 × 4 × 160 grid.
 
@@ -30,9 +30,9 @@ import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass marks (docs/plan.md, step 5e). */
+/** Pass marks (docs/plan.md, step 5e). */
 const VAPOR_MARK = 0.01;
 const GRADIENT_MARK = 0.01;
 const G_MARKED = 3e-5;
@@ -212,13 +212,13 @@ units.
 
 ## Summary
 
-The pass marks are *proposed* (step 5e) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5e; engineer, 2026-12-18); they are
 listed in \`docs/testing.md\`, "Opt-in tests". Both are on the run with ρ_ref = ρ_v at
 g = ${gLabel(G_MARKED)}.
 
 ${
     table(
-      ["Test", "Measured", "Expected", "Difference", "Pass mark (proposed)", "Result"],
+      ["Test", "Measured", "Expected", "Difference", "Pass mark (approved)", "Result"],
       [
         [
           "Vapor under the ceiling against vapor next to the liquid",
@@ -308,7 +308,16 @@ profile ${START_WIDTH} cells wide, and run ${STEPS.toLocaleString("en-US")} step
 - Droplets on the column's glass under gravity: the [clinging-droplet report](clinging-droplet.md).
 `;
 
-  await writeReport("sealed-column", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = {
+    "run broke down": { exact: Boolean(marked.broke) },
+    "vapor under the ceiling against next to the liquid": {
+      error: Math.abs(excess(marked)),
+      mark: VAPOR_MARK,
+    },
+    "liquid: dp/dz from expected": { error: Math.abs(gradientError(marked)), mark: GRADIENT_MARK },
+  };
+  const moved = await writeReport("sealed-column", md, {
     "sealed-column-density": {
       title: "Sealed column: density against height",
       xLabel: `z (cells; floor at 0, ceiling at ${NZ - 1})`,
@@ -320,7 +329,7 @@ profile ${START_WIDTH} cells wide, and run ${STEPS.toLocaleString("en-US")} step
         points: r.rho.slice(1, NZ - 1).map((v, k) => /** @type {[number, number]} */ ([k + 1, v])),
       })),
     },
-  });
+  }, numbers);
 
   if (marked.broke) throw new Error(`sealed column at g = ${G_MARKED}: ${marked.broke}`);
   if (!vaporPass) {
@@ -335,4 +344,5 @@ profile ${START_WIDTH} cells wide, and run ${STEPS.toLocaleString("en-US")} step
         `(${pct(gradientError(marked))}); expected within ${100 * GRADIENT_MARK}%`,
     );
   }
+  failIfMoved(moved);
 });

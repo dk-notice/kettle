@@ -12,10 +12,10 @@
 // the liquid at the vapor pressure, and the bubble's vapor, squeezed by its surface tension to a
 // higher pressure, condenses.
 //
-// Pass marks are *proposed* (step 6a; docs/testing.md until the engineer approves
-// them): bubbles started 20 and 32 cells across, in a box 3 diameters across at viscosity 0.1,
-// settle within 10% of the diameter they started at and then keep their volume within 5% over
-// HOLD_STEPS steps, longer than either would take to rise through the kettle's pool. Everything else is reported without a mark.
+// Pass marks are approved (engineer, 2026-12-18; step 6a; docs/testing.md): bubbles started 20 and
+// 32 cells across, in a box 3 diameters across at viscosity 0.1, settle within 10% of the diameter
+// they started at and then keep their volume within 5% over HOLD_STEPS steps, longer than either
+// would take to rise through the kettle's pool. Everything else is reported without a mark.
 //
 // Takes about four minutes: 24 sealed bubbles of up to 30,000 steps (the largest box is 192³,
 // but a bubble that balloons or collapses stops its run), and 13 short runs under a free
@@ -35,9 +35,9 @@ import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass mark (step 6a; docs/testing.md): the same as the visual engine's K1. */
+/** Pass mark (step 6a; docs/testing.md): the same as the visual engine's K1. */
 const VOLUME_MARK = 0.05;
 const MARKED_SIZES = [20, 32];
 const MARKED_EDGE = 3;
@@ -432,6 +432,14 @@ Deno.test("still bubble: bubbles of 20 and 32 cells sealed in a box three diamet
         : `${percent(run.drift)}, settled ${percent(moved(run))} from its starting diameter`,
       mark: `within ${percent(VOLUME_MARK)}, settled within ${percent(NEAR)} of its diameter`,
       ok: run.fate === "holds" && run.drift <= VOLUME_MARK && moved(run) < NEAR,
+      numbers: {
+        [`${d0}-cell bubble: fate`]: { exact: run.fate },
+        // A bubble that did not hold has no change of volume to compare (its fate trips instead).
+        ...(run.fate === "holds"
+          ? { [`${d0}-cell bubble: change of volume`]: { error: run.drift, mark: VOLUME_MARK } }
+          : {}),
+        [`${d0}-cell bubble: diameter from its start`]: { error: moved(run), mark: NEAR },
+      },
     };
   });
 
@@ -535,13 +543,13 @@ densities (${MID.toFixed(3)}), and its diameter that of the sphere with that vol
 
 ## Summary
 
-The pass mark is *proposed* (step 6a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 6a; engineer, 2026-12-18); it is listed
 in \`docs/testing.md\`, "Opt-in tests". It is the mark the visual engine's first experiment uses
 (K1 in \`docs/plan.md\`), so the two engines compare.
 
 ${
     table(
-      ["", "Found", "Pass mark (proposed)", "Result"],
+      ["", "Found", "Pass mark (approved)", "Result"],
       marks.map((m) => [m.name, m.found, m.mark, m.ok ? "pass" : "**fail**"]),
     )
   }
@@ -711,7 +719,9 @@ ${
 
   const boxes = EDGES.map((k) => sealedAt(20, k));
   const poolChart = [16, 32, 48, 64].map((d0) => /** @type {Pool} */ (poolAt(d0, NU)));
-  await writeReport("still-bubble", md, {
+  // What the guard compares with the last approved run (approved.js).
+  const numbers = Object.assign({}, ...marks.map((m) => m.numbers));
+  const drifted = await writeReport("still-bubble", md, {
     "still-bubble-boxes": {
       title: "A 20-cell bubble sealed in boxes of four sizes",
       xLabel: "steps",
@@ -757,8 +767,9 @@ ${
         },
       ],
     },
-  });
+  }, numbers);
 
   const failed = marks.filter((m) => !m.ok).map((m) => `${m.name}: ${m.found}`);
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join("; ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join("; ")}`);
+  failIfMoved(drifted);
 });

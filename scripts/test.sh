@@ -7,8 +7,9 @@
 #   scripts/test.sh validation             the physics validation suites (tests/validation/), slow;
 #   scripts/test.sh validation/<group>     one of them. Run at the end of each physics step
 #                                          (docs/howto.md, "Project-specific checks").
-#                                          They may write their report to docs/validation/,
-#                                          the only place a test may write.
+#                                          They may write their report to docs/validation/
+#                                          and what they measured to build/validation/,
+#                                          the only places a test may write.
 #
 # The full log is build/test.log; a JUnit report of the last run is build/junit.xml. Validation
 # runs keep their own, build/validation.log and build/validation-junit.xml, so a fast run started
@@ -75,7 +76,8 @@ code_state() {
 
 perms="--allow-read"
 case "$1" in validation*)
-    perms="--allow-read --allow-write=docs/validation --allow-env=KETTLE_RUN"
+    perms="--allow-read --allow-write=docs/validation,build/validation --allow-env=KETTLE_RUN"
+    mkdir -p build/validation
     if [ -n "$(git status --porcelain --untracked-files=no)$(git ls-files --others --exclude-standard src tests)" ]; then
         changes="with uncommitted changes"
     else

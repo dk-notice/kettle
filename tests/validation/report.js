@@ -3,6 +3,7 @@
 // with no library (CLAUDE.md, "No libraries").
 
 import { adapterNameOf } from "../../src/commands/gpu.js";
+import { FACTOR, guardNumbers } from "./approved.js";
 
 const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
 
@@ -163,27 +164,80 @@ export function svgChart(
 }
 
 /**
- * Write a report page and its charts to docs/validation/.
+ * Write a report page and its charts to docs/validation/, and check the page's marked numbers
+ * against the approved ones (approved.js). The page ends with that comparison.
  * @param {string} name page file name without extension, e.g. "one-phase-flow"
  * @param {string} markdown the page; refer to a chart as `![...](name-chart.svg)`
  * @param {Record<string, Chart>} charts SVG file name (without extension) to chart
+ * @param {import("./approved.js").Numbers} [numbers] the numbers that carry a pass mark; left
+ *   out by a run that failed before it had any
+ * @returns {Promise<string[]>} a line for each number that moved too far from its approved
+ *   value: the suite fails on any, after the page is written
  */
-export async function writeReport(name, markdown, charts) {
+export async function writeReport(name, markdown, charts, numbers) {
   await Deno.mkdir(REPORT_DIR, { recursive: true });
   for (const [file, chart] of Object.entries(charts)) {
     await Deno.writeTextFile(new URL(`${file}.svg`, REPORT_DIR), svgChart(chart));
   }
+  const { run, gpu } = await producedBy();
+  let guard = "";
+  /** @type {string[]} */
+  let moved = [];
+  if (numbers) {
+    const verdict = await guardNumbers(name, numbers, run, gpu);
+    moved = verdict.moved;
+    guard = `\n\n${guardSection(verdict)}`;
+  }
   await Deno.writeTextFile(
     new URL(`${name}.md`, REPORT_DIR),
-    `${markdown.trimEnd()}\n\n---\n\n${await producedBy()}\n`,
+    `${markdown.trimEnd()}${guard}\n\n---\n\n*Produced at ${run}, on ${gpu}.*\n`,
   );
+  return moved;
 }
 
 /**
- * The page's last line: the commit it was produced at and whether the checkout had uncommitted
- * changes (scripts/test.sh passes both in KETTLE_RUN), and the GPU, so a reader can tell which
- * code and machine a number came from.
- * @returns {Promise<string>}
+ * Fail the suite if the guard found a number that moved. Called last, after the pass marks'
+ * own failures, so those are reported first.
+ * @param {string[]} moved what writeReport returned
+ */
+export function failIfMoved(moved) {
+  if (moved.length > 0) {
+    throw new Error(
+      `moved since the last approved run (look at it; docs/features/validation-report.md, ` +
+        `"The guard"): ${moved.join("; ")}`,
+    );
+  }
+}
+
+/**
+ * The page's section on the guard: each marked number beside its approved value.
+ * @param {Awaited<ReturnType<typeof guardNumbers>>} verdict
+ * @returns {string}
+ */
+function guardSection({ moved, unapproved, rows, approvedBy }) {
+  const status = (/** @type {string} */ name) =>
+    moved.some((line) => line.startsWith(name + ":"))
+      ? "**moved**"
+      : unapproved.includes(name)
+      ? "new"
+      : "ok";
+  const intro = approvedBy
+    ? `Each number with a pass mark, as how far it is from where it should be, beside the same ` +
+      `number from the last approved run (${approvedBy}). The suite fails when one is more than ` +
+      `${FACTOR} times as far off as approved, however much room its pass mark leaves\n` +
+      `(\`docs/features/validation-report.md\`, "The guard").`
+    : `This suite has no approved numbers on file yet, so nothing was compared\n` +
+      `(\`docs/features/validation-report.md\`, "The guard").`;
+  return `## Against the last approved run\n\n${intro}\n\n${
+    table(["Number", "Approved", "This run", ""], rows.map((r) => [...r, status(r[0])]))
+  }${moved.length > 0 ? `\n\n${moved.map((line) => `- **${line}**`).join("\n")}` : ""}`;
+}
+
+/**
+ * Where a page came from: the commit it was produced at and whether the checkout had
+ * uncommitted changes (scripts/test.sh passes both in KETTLE_RUN), and the GPU, so a reader can
+ * tell which code and machine a number came from.
+ * @returns {Promise<{ run: string, gpu: string }>}
  */
 async function producedBy() {
   let run = "";
@@ -193,10 +247,10 @@ async function producedBy() {
     // No permission to read it: not run through scripts/test.sh.
   }
   const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-  const gpu = adapter ? adapterNameOf(adapter) : "no GPU";
-  return `*Produced at ${
-    run || "an unknown commit (not run through scripts/test.sh)"
-  }, on ${gpu}.*`;
+  return {
+    run: run || "an unknown commit (not run through scripts/test.sh)",
+    gpu: adapter ? adapterNameOf(adapter) : "no GPU",
+  };
 }
 
 /**

@@ -18,11 +18,11 @@
 // Settings as the other two-phase suites: 0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2,
 // σ = SIGMA. The box is the hysteresis suite's turned on its side, so the two compare directly.
 //
-// Pass marks are *proposed* (step 5e; listed in docs/testing.md until the engineer approves them):
-// on the wall the settled angle lies within ANGLE_MARK degrees of the one asked for; at
-// PINNED_PULL times Furmidge's weight the droplet moves less than HELD_DRIFT cells, and at
-// SLIDING_PULL times more than SLID cells, over the last PULL_WATCH steps; held, it keeps its
-// liquid within KEPT of what it had when the pull began.
+// Pass marks are approved (engineer, 2026-12-18; step 5e; docs/testing.md): on the wall the
+// settled angle lies within ANGLE_MARK degrees of the one asked for; at PINNED_PULL times
+// Furmidge's weight the droplet moves less than HELD_DRIFT cells, and at SLIDING_PULL times more
+// than SLID cells, over the last PULL_WATCH steps; held, it keeps its liquid within KEPT of what
+// it had when the pull began.
 //
 // Takes about three minutes: three runs of 20,000 steps and nine of 24,000 on a 48 × 96 × 128 grid.
 
@@ -37,9 +37,10 @@ import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { measureCap } from "./cap_fit.js";
-import { table, writeReport } from "./report.js";
+import { shortfall } from "./approved.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass marks (step 5e; docs/testing.md, "Opt-in tests"). */
+/** Pass marks (step 5e; docs/testing.md, "Opt-in tests"). */
 const ANGLE_MARK = 3;
 const HELD_DRIFT = 1;
 const PINNED_PULL = 0.5;
@@ -314,6 +315,12 @@ Deno.test("clinging droplet: on a vertical wall a droplet settles at the wall's 
       found: r.end ? `${r.end.angle.toFixed(2)}°` : "gone",
       mark: `within ${ANGLE_MARK}°`,
       ok: r.end !== null && Math.abs(r.end.angle - r.angle) <= ANGLE_MARK,
+      numbers: {
+        [`wall at ${r.angle}°: settled angle, degrees off`]: {
+          error: r.end ? Math.abs(r.end.angle - r.angle) : NaN,
+          mark: ANGLE_MARK,
+        },
+      },
     })),
     {
       name:
@@ -321,12 +328,16 @@ Deno.test("clinging droplet: on a vertical wall a droplet settles at the wall's 
       found: `${pinned.lastMove.toFixed(3)} cells`,
       mark: `below ${HELD_DRIFT} cell`,
       ok: pinned.lastMove < HELD_DRIFT,
+      numbers: {
+        "held: cells moved": { error: Math.abs(pinned.lastMove), mark: HELD_DRIFT },
+      },
     },
     {
       name: `Pulled at ${PINNED_PULL}× Furmidge's weight: liquid kept over the run`,
       found: `${(100 * pinned.kept).toFixed(2)}%`,
       mark: `within ${100 * KEPT}% of the start`,
       ok: Math.abs(pinned.kept - 1) <= KEPT,
+      numbers: { "held: liquid lost or gained": { error: Math.abs(pinned.kept - 1), mark: KEPT } },
     },
     {
       name:
@@ -334,6 +345,7 @@ Deno.test("clinging droplet: on a vertical wall a droplet settles at the wall's 
       found: `${sliding.lastMove.toFixed(1)} cells`,
       mark: `above ${SLID} cells`,
       ok: sliding.lastMove > SLID,
+      numbers: { "sliding: least distance over distance moved": shortfall(sliding.lastMove, SLID) },
     },
   ];
   const held = pulls.filter((p) => p.pull > 0 && p.lastMove < HELD_DRIFT).map((p) => p.pull);
@@ -359,12 +371,12 @@ the volume of a sphere of radius ${VOLUME_RADIUS}.
 
 ## Summary
 
-The pass marks are *proposed* (step 5e) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5e; engineer, 2026-12-18); they are
 listed in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(
-      ["", "Found", "Pass mark (proposed)", "Result"],
+      ["", "Found", "Pass mark (approved)", "Result"],
       marks.map((m) => [m.name, m.found, m.mark, m.ok ? "pass" : "**fail**"]),
     )
   }
@@ -444,7 +456,9 @@ ${
 - Walls that meet, and other temperatures.
 `;
 
-  await writeReport("clinging-droplet", md, {
+  // What the guard compares with the last approved run (approved.js).
+  const numbers = Object.assign({}, ...marks.map((m) => m.numbers));
+  const moved = await writeReport("clinging-droplet", md, {
     "clinging-droplet-angles": {
       title: "Angle against steps on a wall across x, no gravity",
       xLabel: "steps",
@@ -475,8 +489,9 @@ ${
         points: p.liquid,
       })),
     },
-  });
+  }, numbers);
 
   const failed = marks.filter((m) => !m.ok).map((m) => `${m.name}: ${m.found}`);
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join("; ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join("; ")}`);
+  failIfMoved(moved);
 });
