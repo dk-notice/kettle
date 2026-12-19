@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (the validation run is faster, and the RTX 4090 is its reference machine; the owner picks what is next)
+Updated: 2026-12-18 (faster validation run, on the RTX 4090; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -142,10 +142,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   `scripts/validate-remote.sh` (`docs/howto.md`, "Project-specific checks"); a run on the Mac
   is a check whose pages are discarded. Run either in the background, and meanwhile don't edit
   `src/`, `tests/` or the script itself (a shell script edited while it runs breaks).
-- A suite is skipped by what it reads, not by its page: after discarding a page a run wrote,
-  name the suite or use `--all`.
+- A suite is skipped by what it reads, not its page: after discarding a page, use `--all`.
 - The 4090's address is in `validation-remote.local`, not committed: a new checkout needs it
-  written again (`scripts/validate-remote.sh`'s header).
+  again (`scripts/validate-remote.sh`'s header).
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - The studio photograph is loaded as plain floats the project converted itself
