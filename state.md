@@ -39,7 +39,7 @@ Keeping it short without losing anything:
   heat is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat
   layer keeps to it. No fix is tried (a kernel change is the owner's call) and the papers
   offer none (`research/phase-change-papers.md`). Bubbles of 32 cells or more outlast
-  their rise in a pool at boiling, and hold in a pool 3 to 6% of Tc hotter; under 14
+  their estimated rise in a pool at boiling, and hold in a pool 3 to 6% of Tc hotter; under 14
   cells none can be held (`docs/validation/heated-bubble.md`).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by

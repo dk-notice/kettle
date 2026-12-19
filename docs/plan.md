@@ -183,8 +183,8 @@ under 7d2 and step 8.
   is settled here from the measurement; storing each population as its difference from its
   resting value is the usual one (not checked against the code).
 - From steps 6a and 7d ([heated-bubble report](validation/heated-bubble.md)): a bubble that
-  leaves the heater enters liquid under a free surface. In liquid at boiling it shrinks until
-  it is gone, but slowly once heat is followed: a 32-cell bubble lasts about nine times its
+  leaves the heater enters liquid under a free surface. In liquid at boiling it shrinks, but
+  slowly once heat is followed: a 32-cell bubble lasts about nine times its
   estimated rise and a 48-cell one over seventeen, a 20-cell one barely its rise. In liquid
   hotter than boiling it holds at the superheat Laplace's law gives (3% of Tc at 48 cells, 4%
   at 32, 6% at 20), and no liquid exists past 8.2%. So the kettle's bubbles must be large,

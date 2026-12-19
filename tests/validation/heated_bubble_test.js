@@ -15,7 +15,7 @@
 // (step 3b), 2γ/R, and the equation of state's saturation curve: the temperature at which the
 // vapor pressure is the pool's plus 2γ/R. Nothing is fitted.
 //
-// Takes about twelve minutes on the M4 Max.
+// Takes about thirteen minutes on the M4 Max.
 
 import { openGpu } from "../../src/commands/gpu.js";
 import { omegaFor } from "../../src/physics/cascaded.js";
@@ -50,10 +50,10 @@ const GAMMA = 0.068;
 
 /** Starting diameters, in cells: step 6a's pool sizes, without 16 and 24. */
 const SIZES = [12, 20, 32, 48];
-/** One more at boiling only: its box is 9.4 million cells. */
+/** One more at boiling only: its box is 9.6 million cells. */
 const LARGEST = 64;
-/** Superheats tried, as shares of Tc above boiling. Past about 9% no liquid exists at the
- * pool's pressure (spinodalSuperheat). */
+/** Superheats tried, as shares of Tc above boiling. A little past the last no liquid exists at
+ * the pool's pressure (spinodalSuperheat, 8.2% of Tc). */
 const SUPERHEATS = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08];
 /** A bubble at boiling is followed until it is gone, or this long. */
 const LIFE_STEPS = 40000;
@@ -141,7 +141,6 @@ const riseSteps = (d) => POOL_DEPTH / riseSpeed(d);
  * @typedef {object} Pool a bubble in its pool, ready to step
  * @property {import("../../src/sim/heated_fluid.js").HeatedFluid} fluid
  * @property {number} across the box's side along x and y @property {number} nz
- * @property {number} half half the pool's thickness
  */
 
 /**
@@ -187,7 +186,7 @@ async function makePool(device, c) {
     latentHeat: !c.cold,
   });
   fluid.upload(f, T);
-  return { fluid, across, nz, half };
+  return { fluid, across, nz };
 }
 
 /**
@@ -206,10 +205,10 @@ function advanceTo(device, pool, step) {
 /**
  * @typedef {object} Look what one look at a pool measures
  * @property {number} step
- * @property {number} volume vapor cells in the pool's middle
+ * @property {number} volume vapor cells inside the pool
  * @property {number} diameter of the sphere with that volume
- * @property {number} elsewhere vapor cells further than a starting diameter from the centre:
- *   the pool boiling of itself, not the bubble
+ * @property {number} elsewhere vapor cells inside the pool further than a starting diameter
+ *   from the centre: the pool boiling of itself, not the bubble
  * @property {number} inside mean temperature of the vapor cells, as a share of Tc
  */
 
@@ -218,13 +217,21 @@ function advanceTo(device, pool, step) {
  * @returns {Promise<Look>}
  */
 async function lookAt(device, pool, d0) {
-  const { fluid, across, nz, half } = pool, layer = across * across;
+  const { fluid, across, nz } = pool, layer = across * across;
   const t = await fluid.heat.read();
   const flow = await readFloats(device, /** @type {GPUBuffer} */ (fluid.lattice.flow));
   const mid = across / 2, cz = nz / 2;
   let volume = 0, elsewhere = 0, warmth = 0;
-  // Only the layer's middle is counted: the vapor above and below it is not the bubble.
-  for (let k = layer * Math.ceil(cz - half + 4); k < layer * Math.floor(cz + half - 4); k++) {
+  // Only the pool's inside is counted: the vapor above and below it is not the bubble. Where
+  // the pool ends is read from the liquid in the box's corner column, the furthest from the
+  // bubble, since a hot pool's surfaces move in as it evaporates; 4 cells clear of each.
+  const corner = (/** @type {number} */ z) => flow[4 * layer * z + 3];
+  let low = Math.floor(cz), high = Math.floor(cz);
+  while (low > 0 && corner(low - 1) >= MID) low--;
+  while (high < nz - 1 && corner(high + 1) >= MID) high++;
+  // No liquid in the corner at the pool's middle: the pool has boiled away there.
+  if (corner(Math.floor(cz)) < MID) elsewhere++;
+  for (let k = layer * (low + 4); k < layer * (high - 3); k++) {
     const rho = flow[4 * k + 3];
     if (!Number.isFinite(rho) || !Number.isFinite(t[k])) {
       throw new Error(`a ${d0}-cell bubble's pool was lost by step ${fluid.steps}`);
@@ -342,6 +349,16 @@ Deno.test("Heated bubble: under a free surface a bubble lasts many times longer 
       : `over ${count(lastLook(r).step)} (${lastLook(r).diameter.toFixed(1)} cells left)`;
   /** A lifetime as a number: where a bubble outlasted its run, the run. @param {Run} r */
   const lifeSteps = (r) => r.gone ?? lastLook(r).step;
+  /** How many times longer a bubble lasted with heat than without; a bound if it outlasted
+   * its run. @param {Run} r @param {Run} c */
+  const timesLonger = (r, c) =>
+    `${r.gone === null ? "over " : ""}${(lifeSteps(r) / lifeSteps(c)).toFixed(0)}`;
+  /** The sizes whose bubble at boiling was gone before its run ended, with and without heat. */
+  const goneSizes = SIZES.filter((d0) =>
+    of(boiling, d0).gone !== null && of(cold, d0).gone !== null
+  );
+  const ratios = goneSizes.map((d0) => lifeSteps(of(boiling, d0)) / lifeSteps(of(cold, d0)));
+  const stillOpen = boiling.filter((r) => r.gone === null).map((r) => r.c.d0);
 
   const longer = lifeSteps(of(boiling, 20)) / lifeSteps(of(cold, 20));
   const kept32 = firstKept(32);
@@ -353,9 +370,9 @@ Deno.test("Heated bubble: under a free surface a bubble lasts many times longer 
   const marks = [
     {
       name: "A 20-cell bubble at boiling: how many times longer it lasts with heat",
-      found: `${longer.toFixed(0)} times (${life(of(boiling, 20))} steps against ${
-        life(of(cold, 20))
-      })`,
+      found: `${timesLonger(of(boiling, 20), of(cold, 20))} times (${
+        life(of(boiling, 20))
+      } steps against ${life(of(cold, 20))})`,
       mark: `at least ${LONGER_MARK} times`,
       ok: longer >= LONGER_MARK,
     },
@@ -417,17 +434,19 @@ ${
     )
   }
 
-- **Heat slows the collapse ${
-    Math.min(...SIZES.map((d0) => lifeSteps(of(boiling, d0)) / lifeSteps(of(cold, d0)))).toFixed(0)
-  } to ${
-    Math.max(...SIZES.map((d0) => lifeSteps(of(boiling, d0)) / lifeSteps(of(cold, d0)))).toFixed(0)
-  }-fold.** In a pool at boiling a bubble still shrinks until it is gone, as a real one would:
-  its surface tension squeezes its vapor above the pool's pressure. But the vapor can only
-  condense as fast as the heat it gives up is conducted away.
+- **Heat slows the collapse ${Math.min(...ratios).toFixed(0)} to ${
+    Math.max(...ratios).toFixed(0)
+  }-fold** for the bubbles that were gone before their runs ended (${goneSizes.join(", ")} cells${
+    stillOpen.length
+      ? `; those of ${stillOpen.join(" and ")} were still shrinking at step ${count(LIFE_STEPS)}`
+      : ""
+  }). In a pool at boiling a bubble still shrinks, as a real one would: its surface tension
+  squeezes its vapor above the pool's pressure. But the vapor can only condense as fast as the
+  heat it gives up is conducted away.
 - **A pool hot enough holds a bubble open.** The superheat each size needs is close to what
   Laplace's law gives, and large: this model's surface tension is large against its vapor
   pressure (2γ/R is ${percent(2 * GAMMA / 10 / P_POOL, 0)} of the vapor pressure for a 20-cell
-  bubble; for a millimetre bubble in boiling water it is about 0.1%).
+  bubble; for a bubble a millimetre across in boiling water it is about 0.2%).
 - **The pool cannot be hotter than ${percent(spinodalSuperheat)} of Tc above boiling**: past
   that no liquid exists at its pressure, and it boils everywhere at once. So no bubble much
   under ${
@@ -459,7 +478,7 @@ ${
           r.c.d0,
           c ? life(c) : "not run",
           life(r),
-          c ? (lifeSteps(r) / lifeSteps(c)).toFixed(0) : "—",
+          c ? timesLonger(r, c) : "—",
           lookAtStep(r, SETTLED)?.diameter.toFixed(1) ?? "gone",
           lookAtStep(r, SETTLED) ? `${lookAtStep(r, SETTLED)?.inside.toFixed(3)} Tc` : "gone",
           count(riseSteps(r.c.d0)),
@@ -470,13 +489,15 @@ ${
   }
 
 A bubble does not shrink evenly. In its first few hundred steps it is squeezed to a smaller
-size, as fast as without heat, and its vapor warms as it is squeezed; the column "Diameter at
+size, and its vapor warms as it is squeezed; the column "Diameter at
 step ${count(SETTLED)}" is where that leaves it, and the next column how warm its vapor then
 is. From there it shrinks slowly.
 
 With Li, Yu & Luo 2022's conduction instead (c_v = ${LI_2022.cv}, a conductivity of
-${LI_2022.lambda} everywhere, the evaporation suite's), the 20-cell bubble is gone after
-${life(other)} steps, against ${life(of(boiling, 20))}.
+${LI_2022.lambda} everywhere, the evaporation suite's), the 20-cell bubble lasts ${
+    life(other)
+  } steps, against
+${life(of(boiling, 20))}.
 
 ![How long a bubble lasts](heated-bubble-lifetime.svg)
 
@@ -488,7 +509,8 @@ The liquid and the bubble's vapor start hotter than boiling by the superheat; th
 stays at boiling, so the pool's pressure is unchanged and its liquid is hotter than liquid at
 that pressure should be. Each bubble runs ${count(JUDGE_STEPS)} steps and is judged by its
 volume then against its volume at step ${count(SETTLED)}: within ${percent(HOLDS_WITHIN, 0)},
-it holds. A run stops when the bubble is gone or has ${GREW} times its starting volume.
+it holds. A run stops when the bubble is gone or has ${GREW} times its starting volume, or
+vapor opens elsewhere in the pool.
 
 ${
     table(
