@@ -1,6 +1,7 @@
 // The two temperature updates (src/sim/temperature.js) against their CPU copies
 // (src/reference/temperature.js), carried by a moving flow field. The finite-difference update,
-// the one the simulation uses, also gets a density that varies and walls of each kind.
+// the one the simulation uses, also gets a density that varies and walls of each kind, and is run
+// with and without its latent-heat term.
 
 import { Q7, temperatureEquilibrium } from "../src/physics/d3q7.js";
 import { d3q7Step, finiteDifferenceStep } from "../src/reference/temperature.js";
@@ -17,6 +18,17 @@ const CONDUCTION = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
 const REFERENCE = 0.9;
 // docs/plan.md, Part 1: float32 on the GPU against float64 rounded on the CPU.
 const TOLERANCE = 1e-5;
+// For the latent heat: Peng-Robinson with the papers' b and acentric factor, and a chosen so its
+// critical temperature is 1.002, in the middle of the test's temperatures (0.8 to 1.2).
+const FLUID = { a: 0.56, b: 2 / 21, R: 1, omega: 0.344 };
+
+/** @type {ReadonlyArray<{ method: import("../src/sim/temperature.js").Method, latent: boolean }>} */
+const CASES = [
+  ...METHODS.map((method) => ({ method, latent: false })),
+  // What a fault here would look like: div u from the wrong neighbours or with a wall's velocity
+  // not mirrored, the reference not added back, or a slip in T dp/dT.
+  { method: "finite-difference", latent: true },
+];
 
 /**
  * A smooth velocity field in every direction, and a lumpy temperature. With walls: a density
@@ -42,8 +54,11 @@ function start(walls) {
   return { flow, t, solid };
 }
 
-for (const method of METHODS) {
-  Deno.test(`the ${method} temperature update matches the CPU copy, carried by a moving flow`, async () => {
+for (const { method, latent } of CASES) {
+  const named = latent
+    ? `${method} temperature update with latent heat`
+    : `${method} temperature update`;
+  Deno.test(`the ${named} matches the CPU copy, carried by a moving flow`, async () => {
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("no WebGPU adapter");
     const device = await adapter.requestDevice();
@@ -53,7 +68,12 @@ for (const method of METHODS) {
       device,
       DIMS,
       method,
-      lattice ? { kappa: KAPPA } : { conduction: CONDUCTION, solid, reference: REFERENCE },
+      lattice ? { kappa: KAPPA } : {
+        conduction: CONDUCTION,
+        solid,
+        reference: REFERENCE,
+        latentHeat: latent ? FLUID : undefined,
+      },
     );
     device.queue.writeBuffer(field.flow, 0, flow);
     if (!lattice) {
@@ -82,9 +102,14 @@ for (const method of METHODS) {
     if (!lattice) cpu = t.map((v) => v - REFERENCE);
     /** @param {Float32Array} state */
     const step = (state) =>
-      lattice
-        ? d3q7Step(state, flow, DIMS, KAPPA)
-        : finiteDifferenceStep(state, flow, DIMS, CONDUCTION, solid);
+      lattice ? d3q7Step(state, flow, DIMS, KAPPA) : finiteDifferenceStep(
+        state,
+        flow,
+        DIMS,
+        CONDUCTION,
+        solid,
+        latent ? { fluid: FLUID, reference: REFERENCE } : undefined,
+      );
     /** The temperature D3Q7 writes during the tenth step: the sum of its populations before it. */
     const lastT = new Float32Array(CELLS);
     for (let k = 0; k < 10; k++) {
@@ -106,7 +131,7 @@ for (const method of METHODS) {
     for (let k = 0; k < cpu.length; k++) worst = Math.max(worst, Math.abs(gpu[k] - cpu[k]));
     // Relative to the temperature, about 1 (D3Q7 populations are a fraction of it).
     if (!(worst <= TOLERANCE)) {
-      throw new Error(`${method}: worst difference ${worst} after 10 steps; expected ${TOLERANCE}`);
+      throw new Error(`${named}: worst difference ${worst} after 10 steps; expected ${TOLERANCE}`);
     }
     if (field.temperature) {
       const t10 = await readFloats(device, field.temperature);

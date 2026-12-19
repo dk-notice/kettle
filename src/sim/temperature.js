@@ -3,6 +3,7 @@
 // src/reference/temperature.js uses, so tests can compare the two.
 
 import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3q7.js";
+import { fluidConstants } from "../physics/pseudopotential.js";
 import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
@@ -38,6 +39,12 @@ export const PARAMS = [
   ["cv", "f32"],
   ["lambda", "f32"],
   ["lambda_per_rho", "f32"],
+  ["r", "f32"],
+  ["a", "f32"],
+  ["b", "f32"],
+  ["kappa", "f32"],
+  ["tc", "f32"],
+  ["t_reference", "f32"],
 ];
 
 /** In a `solid` map: a wall held at the temperature its cell was uploaded with. */
@@ -130,17 +137,23 @@ function memoryIndex(dims, n, i) {
  *   those expected; 0 unless given. The GPU holds each temperature less this, which keeps
  *   float32 rounding from stalling slow conduction: a step adds a change to the stored number,
  *   and a change under half its last digit is lost.
+ * @param {import("../physics/peng_robinson.js").Fluid} [options.latentHeat] finite difference
+ *   only: the fluid whose equation of state gives the update its latent-heat term, so fluid that
+ *   expands cools and fluid that is squeezed warms; the fluid of the lattice whose flow field
+ *   is read. Without one, no latent heat.
  */
 export async function createTemperature(
   device,
   dims,
   method,
-  { kappa, conduction, flow, solid, reference = 0 },
+  { kappa, conduction, flow, solid, reference = 0, latentHeat },
 ) {
   const cells = dims.nx * dims.ny * dims.nz;
   const lattice = method === "d3q7";
-  if (lattice && (conduction || solid || reference !== 0)) {
-    throw new Error("the D3Q7 temperature takes only kappa, and has no walls or reference");
+  if (lattice && (conduction || solid || reference !== 0 || latentHeat)) {
+    throw new Error(
+      "the D3Q7 temperature takes only kappa, and has no walls, reference or latent heat",
+    );
   }
   if ((kappa === undefined) === (conduction === undefined)) {
     throw new Error("the temperature needs kappa or conduction, one of them");
@@ -188,6 +201,9 @@ export async function createTemperature(
     cv,
     lambda,
     lambda_per_rho: lambdaPerRho,
+    ...(latentHeat
+      ? { ...fluidConstants(latentHeat), b: latentHeat.b, t_reference: reference }
+      : {}),
   });
   const params = device.createBuffer({
     size: bytes.byteLength,
@@ -198,9 +214,11 @@ export async function createTemperature(
   const module = device.createShaderModule({ code: await shaderSource() });
   const pipeline = await device.createComputePipelineAsync({
     layout: "auto",
-    compute: lattice
-      ? { module, entryPoint: "d3q7" }
-      : { module, entryPoint: "finite_difference", constants: { WALLS: solid ? 1 : 0 } },
+    compute: lattice ? { module, entryPoint: "d3q7" } : {
+      module,
+      entryPoint: "finite_difference",
+      constants: { WALLS: solid ? 1 : 0, LATENT: latentHeat ? 1 : 0 },
+    },
   });
   const bindGroups = [0, 1].map((p) =>
     device.createBindGroup({

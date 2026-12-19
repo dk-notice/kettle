@@ -1,7 +1,8 @@
 // Slow CPU copies of the two temperature updates (src/sim/temperature.js) on a periodic grid, to
-// check the GPU kernels against. Neither has the latent-heat term yet (see temperature.wgsl). The flow field is vec4(u, rho) per cell, as the GPU's.
+// check the GPU kernels against. The flow field is vec4(u, rho) per cell, as the GPU's.
 
 import { C7, omegaForDiffusivity, Q7, temperatureEquilibrium } from "../physics/d3q7.js";
+import { heatOfExpansion } from "../physics/peng_robinson.js";
 
 /** @typedef {{ nx: number, ny: number, nz: number }} Dims */
 
@@ -42,14 +43,21 @@ export function d3q7Step(g, flow, dims, kappa) {
 
 /**
  * One finite-difference step, explicit Euler with central differences:
- * T' = T - u . grad T + div(lambda grad T) / (rho cv) (Li et al. 2015, Eq. 16, without the
- * latent-heat term), with lambda = conduction.lambda + conduction.lambdaPerRho * rho. The
+ * T' = T - u . grad T + div(lambda grad T) / (rho cv) - (T / rho cv)(dp/dT) div u (Li et al.
+ * 2015, Eq. 16), with lambda = conduction.lambda + conduction.lambdaPerRho * rho. The
  * conduction is the sum over a cell's six faces of the heat crossing each; a face between two
  * fluid cells conducts with the harmonic mean of theirs (Patankar 1980, section 4.2-3).
  *
  * A solid cell keeps its temperature and is a wall halfway to its fluid neighbours, held at that
- * temperature, or insulating. Every term is a difference of temperatures, so `t` may as well be
- * the temperatures less a reference, as the GPU holds them.
+ * temperature, or insulating. Every term but the last is a difference of temperatures, so `t`
+ * may as well be the temperatures less a reference, as the GPU holds them.
+ *
+ * The last term, the latent heat, is there only with `latent`: fluid that expands cools and fluid
+ * that is squeezed warms, by T (dp/dT) of the equation of state for each unit of div u. It needs
+ * the temperature itself, so it adds the reference back (and counts a temperature below zero as
+ * zero, as the equation of state does). div u is a central difference of the neighbours'
+ * velocities; a solid neighbour's is the mirror of the cell's own, which puts the flow's wall,
+ * where nothing crosses, halfway between them.
  * @param {Float32Array} t temperature per cell
  * @param {Float32Array} flow vec4(u, rho) per cell; solid cells' are not read
  * @param {Dims} dims
@@ -57,9 +65,12 @@ export function d3q7Step(g, flow, dims, kappa) {
  * @param {ArrayLike<number>} [solid] 0 where a cell is fluid, 1 where it is a wall held at its
  *   temperature, 2 where it is an insulating wall (HELD and INSULATING in
  *   src/sim/temperature.js); no walls unless given
+ * @param {{ fluid: import("../physics/peng_robinson.js").Fluid, reference: number }} [latent]
+ *   the fluid whose equation of state gives the latent heat, and what `t` is held less; no
+ *   latent-heat term unless given
  * @returns {Float32Array}
  */
-export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
+export function finiteDifferenceStep(t, flow, dims, conduction, solid, latent) {
   const { cv, lambda = 0, lambdaPerRho = 0 } = conduction;
   const cells = dims.nx * dims.ny * dims.nz;
   const next = new Float32Array(cells);
@@ -72,25 +83,34 @@ export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
       continue;
     }
     const here = conductivity(n);
-    let advect = 0, heat = 0;
+    let advect = 0, heat = 0, divergence = 0;
     for (let k = 0; k < 3; k++) {
       const d = [0, 0, 0];
       d[k] = 1;
       /** @type {number[]} the temperatures to difference against, forward and back */
       const seen = [];
+      /** @type {number[]} the neighbours' velocities along this axis, forward and back */
+      const along = [];
       for (const side of [1, -1]) {
         const m = shifted(dims, n, side * d[0], side * d[1], side * d[2]);
-        let there = t[m], face = here;
+        let there = t[m], face = here, velocity = flow[4 * m + k];
         if (solid?.[m]) {
           there = solid[m] === 2 ? t[n] : 2 * t[m] - t[n];
+          velocity = -flow[4 * n + k];
         } else {
           const other = conductivity(m);
           face = 2 * here * other / (here + other);
         }
         seen.push(there);
+        along.push(velocity);
         heat += face * (there - t[n]);
       }
       advect += flow[4 * n + k] * (seen[0] - seen[1]) / 2;
+      divergence += (along[0] - along[1]) / 2;
+    }
+    if (latent) {
+      const T = Math.max(latent.reference + t[n], 0);
+      heat -= heatOfExpansion(flow[4 * n + 3], T, latent.fluid) * divergence;
     }
     next[n] = t[n] - advect + heat / (flow[4 * n + 3] * cv);
   }

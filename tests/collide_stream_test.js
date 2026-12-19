@@ -317,7 +317,8 @@ for (const scheme of SCHEMES) {
   // What a fault here would look like: the density pass reading the temperature of the wrong
   // step or cell, the reference not added back, a wall's psi taken at the grid's temperature, or
   // a held wall density lost. Every cell's temperature differs and changes each step, by
-  // conduction and by the flow, and the walls have hysteresis windows.
+  // conduction, by the flow and by the latent heat of the lattice's own fluid, and the walls
+  // have hysteresis windows.
   Deno.test(`a heated fluid on the ${scheme} kernel, its pressure following each cell's temperature, matches the CPU copies of the flow and the temperature`, async () => {
     const device = await openDevice();
     const cells = DIMS.nx * DIMS.ny * DIMS.nz;
@@ -363,7 +364,10 @@ for (const scheme of SCHEMES) {
         const thermal = { ...options, temperature: Array.from(stored, (t) => t + reference) };
         const flow = flowOf(f, DIMS, thermal);
         f = collideAndStream(f, DIMS, thermal);
-        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid);
+        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid, {
+          fluid: PHASE.fluid,
+          reference,
+        });
       }
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginComputePass();

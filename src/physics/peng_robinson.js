@@ -102,3 +102,53 @@ export function chemicalPotential(rho, T, fluid) {
     a * al / (2 * s2 * b) * Math.log((v + b - s2 * b) / (v + b + s2 * b));
   return f + pressureAtAlpha(rho, T, al, fluid) * v;
 }
+
+/**
+ * The heat a unit of fluid takes up for each unit its volume grows by at a fixed temperature,
+ * T (dp/dT) at constant density (from Maxwell's relation (ds/dv)_T = (dp/dT)_v). It is the
+ * factor of the latent-heat term of the temperature equation, -(T / rho cv)(dp/dT) div u (Li et
+ * al. 2015, Eq. 16), and its integral over the volume from saturated liquid to saturated vapor is
+ * the latent heat. With alpha'(T) = -kappa s / sqrt(T Tc), s = 1 + kappa (1 - sqrt(T / Tc)):
+ *
+ *   T dp/dT = rho R T / (1 - b rho) + a kappa s sqrt(T / Tc) rho² / (1 + 2 b rho - b² rho²)
+ *
+ * Multiplied through by T it needs no division by sqrt(T), so it is finite down to T = 0.
+ * @param {number} rho density, below 1/b
+ * @param {number} T
+ * @param {Fluid} fluid
+ * @returns {number}
+ */
+export function heatOfExpansion(rho, T, fluid) {
+  const { a, b, R } = fluid;
+  const k = kappa(fluid);
+  const root = Math.sqrt(T / criticalPoint(fluid).Tc);
+  const s = 1 + k * (1 - root);
+  return rho * R * T / (1 - b * rho) +
+    a * k * s * root * rho * rho / (1 + 2 * b * rho - b * b * rho * rho);
+}
+
+/**
+ * Internal energy per unit mass of a fluid with a constant specific heat cv, up to a constant:
+ * du = cv dT + (T dp/dT - p) dv, integrated from the ideal gas (v to infinity) at T. For
+ * Peng-Robinson T dp/dT - p = a (alpha - T alpha') / (v² + 2 b v - b²), and
+ * alpha - T alpha' = s (1 + kappa), so
+ *
+ *   u = cv T + a s (1 + kappa) / (2 sqrt(2) b) ln((v + b - sqrt(2) b) / (v + b + sqrt(2) b))
+ *
+ * This is the energy the temperature equation with its latent-heat term conserves, but for the
+ * heat friction makes and the energy of the interfaces.
+ * @param {number} rho
+ * @param {number} T
+ * @param {Fluid} fluid
+ * @param {number} cv
+ * @returns {number}
+ */
+export function internalEnergy(rho, T, fluid, cv) {
+  const { a, b } = fluid;
+  const k = kappa(fluid);
+  const s = 1 + k * (1 - Math.sqrt(T / criticalPoint(fluid).Tc));
+  const v = 1 / rho;
+  const s2 = Math.SQRT2;
+  return cv * T +
+    a * s * (1 + k) / (2 * s2 * b) * Math.log((v + b - s2 * b) / (v + b + s2 * b));
+}
