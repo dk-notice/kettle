@@ -92,13 +92,14 @@ from the start (the mass uploaded) to the last look.
 Each number with a pass mark, as how far it is from where it should be, beside the same
 number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
+10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | settled angle, degrees off at worst | 1.71 | 1.71 | ok |
-| settled: last change of the angle, degrees | 0.00842 | 0.00842 | ok |
+| settled: last change of the angle, degrees | 0.00842 | 0.00842 | ok (come to rest) |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 3df6c22, with no uncommitted changes, on Apple M4 Max.*

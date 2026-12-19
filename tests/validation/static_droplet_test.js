@@ -437,7 +437,13 @@ ${lost.join("; ")} evaporated or blew up.
       found: sci(worstChange),
       mark: `below ${sci(SETTLED)}`,
       ok: worstChange < SETTLED,
-      numbers: { "settled: last change of Δp": { error: Math.abs(worstChange), mark: SETTLED } },
+      numbers: {
+        "settled: last change of Δp": {
+          error: Math.abs(worstChange),
+          mark: SETTLED,
+          settling: true,
+        },
+      },
     },
     {
       name: `Mass: change over ${DRIFT_STEPS.toLocaleString("en-US")} steps`,

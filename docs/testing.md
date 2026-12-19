@@ -95,7 +95,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
-  numbers made up for the test: an error trips past twice its approved size and not before, a
+  numbers made up for the test: an error trips past twice its approved size and not before (a
+  come-to-rest number past ten times), a
   zero error past a tenth of its pass mark, and a changed count, yes/no result or pass mark, or
   a number no longer measured, trips; a new number does not. Every validation suite has
   approved numbers on file. Not checked: that each suite hands the guard the right numbers

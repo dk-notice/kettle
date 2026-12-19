@@ -438,7 +438,7 @@ and 0.114 in their own tests, with another equation of state.
   const numbers = {
     "liquid density from Maxwell": { error: Math.abs(errL), mark: LIQUID_MARK },
     "vapor density from Maxwell": { error: Math.abs(errV), mark: VAPOR_MARK },
-    "settled: last change": { error: Math.abs(ref.change), mark: SETTLED },
+    "settled: last change": { error: Math.abs(ref.change), mark: SETTLED, settling: true },
   };
   const moved = await writeReport("flat-slab", md, {
     "flat-slab-profile": {

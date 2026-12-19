@@ -18,6 +18,15 @@ const FRESH_DIR = new URL("../../build/validation/", import.meta.url);
 export const FACTOR = 2;
 
 /**
+ * The factor for a number that says a run has come to rest (the last change of a settled value,
+ * the largest speed in a still pool). What is left there is rounding noise, which differs
+ * between graphics cards: the hydrostatic pool's largest speed is 3.4 times larger on the RTX
+ * 4090 than on the M4 Max, seven times inside its pass mark. An instability grows by hundreds of
+ * times, so ten still catches it (recommended, owner OK'd, 2026-12-18).
+ */
+export const SETTLING_FACTOR = 10;
+
+/**
  * An approved error below this share of its pass mark counts as this share: twice 0.000 cells is
  * still nothing, so a number that small trips once it has used more than FACTOR × FLOOR = 10% of
  * its mark (recommended, owner OK'd, 2026-12-18).
@@ -26,8 +35,10 @@ export const FLOOR = 0.05;
 
 /**
  * A number that carries a pass mark: how far it is from where it should be (never negative) and
- * the mark, in the same unit; or a count or yes/no result, which must not change at all.
- * @typedef {{ error: number, mark: number } | { exact: number | string | boolean }} Marked
+ * the mark, in the same unit, with `settling` set if it only says the run has come to rest
+ * (SETTLING_FACTOR); or a count or yes/no result, which must not change at all.
+ * @typedef {{ error: number, mark: number, settling?: boolean } |
+ *   { exact: number | string | boolean }} Marked
  */
 
 /** @typedef {Record<string, Marked>} Numbers a suite's marked numbers by name */
@@ -89,11 +100,14 @@ export function compare(approved, fresh) {
       out.moved.push(`${name}: its pass mark changed from ${was.mark} to ${now.mark}`);
     } else if (!Number.isFinite(now.error)) {
       out.moved.push(`${name}: approved ${shown(was)}, now not a number`);
-    } else if (now.error > FACTOR * Math.max(was.error, FLOOR * was.mark)) {
-      out.moved.push(
-        `${name}: approved ${shown(was)}, now ${shown(now)} (pass mark ${now.mark}), ` +
-          `more than ${FACTOR} times its approved size or floor`,
-      );
+    } else {
+      const factor = now.settling ? SETTLING_FACTOR : FACTOR;
+      if (now.error > factor * Math.max(was.error, FLOOR * was.mark)) {
+        out.moved.push(
+          `${name}: approved ${shown(was)}, now ${shown(now)} (pass mark ${now.mark}), ` +
+            `more than ${factor} times its approved size or floor`,
+        );
+      }
     }
   }
   return out;

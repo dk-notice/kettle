@@ -59,6 +59,10 @@ and still pass. So each suite also compares its numbers with those of its last a
   the mark, so a number measured at 0.000 trips only once it has used more than a tenth of its
   mark. A count or yes/no result must not change. A changed pass mark trips, and so does an
   approved number the run no longer measures. A better number never trips.
+- **Come-to-rest numbers get ten times, not twice:** the last change of a settled value and the
+  largest speed in a still pool (five numbers, flagged `settling` in their suites and marked
+  "come to rest" on the page). What is left there is rounding noise, which differs between
+  graphics cards.
 - **"At least" marks** (a droplet must slide more than 10 cells) are compared as the least
   allowed over what was found: it doubles when the droplet slides half as far.
 - **Where the numbers are:** approved, `tests/validation/approved/<page>.json`, committed, with
@@ -108,12 +112,9 @@ and still pass. So each suite also compares its numbers with those of its last a
 - The guard covers only the numbers with a pass mark: a number reported without one (a sweep
   over viscosity, a profile) can move unseen.
 - The approved numbers are the M4 Max's. On the RTX 4090 (run at commit 2918f21, 2026-12-18)
-  45 of the 46 numbers are within the guard and one is not: the hydrostatic pool's largest
-  speed at rest, 1.44×10⁻⁵ against 4.27×10⁻⁶ approved, where the guard allows 1×10⁻⁵ and the
-  pass mark 1×10⁻⁴. It is what is left of the motion in a pool that has come to rest: rounding
-  noise, which differs between graphics cards. So that suite fails on the 4090 until this
-  number's factor is settled with the owner. The full run took 11 min 3 s there, against about
-  23 on the M4 Max.
+  45 of the 46 numbers were within twice their approved value; the full run took 11 min 3 s
+  there, against about 23 on the M4 Max. The one outside is why come-to-rest numbers get ten
+  times ("Decisions").
 - The guard cannot tell a number that got worse from one measured differently: both trip.
 
 ## Decisions
@@ -121,6 +122,11 @@ and still pass. So each suite also compares its numbers with those of its last a
 - **A guard at twice the approved error** (recommended, owner OK'd, 2026-12-18): the pass marks come from the physics and are not tightened; the guard catches a
   result drifting inside them. Twice, because the suites run on two machines and float32
   results differ a little between graphics cards.
+- **Ten times for come-to-rest numbers** (recommended, owner OK'd, 2026-12-18): on the RTX 4090
+  the hydrostatic pool's largest speed at rest was 1.44×10⁻⁵ against 4.27×10⁻⁶ on the M4 Max,
+  3.4 times larger and seven times inside its pass mark, while the same suite's pressure
+  gradients agreed within 5%. An instability grows by hundreds of times, so ten still catches
+  it. Everything that measures physics keeps twice.
 - **A floor of 5% of the pass mark, and exact counts** (recommended, owner OK'd, 2026-12-18):
   twice an error of zero is zero, which any rounding would trip.
 - **A run never stores its own numbers** (recommended, owner OK'd, 2026-12-18): the approved
