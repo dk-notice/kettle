@@ -14,6 +14,16 @@ import {
 } from "../src/commands/droplet.js";
 import { openGpu, watchGpu } from "../src/commands/gpu.js";
 import {
+  endKettle,
+  MAX_SUPERHEAT,
+  measureKettle,
+  resetKettle,
+  setHeater,
+  START_SUPERHEAT,
+  startKettle,
+  stepKettle,
+} from "../src/commands/kettle.js";
+import {
   endPool,
   measurePool,
   POOL_GRAVITY,
@@ -47,9 +57,10 @@ const MAX_PIXEL_RATIO = 2;
 /**
  * The scenes the page offers: the floating droplet, one on a floor at each angle, one held on a
  * floor by hysteresis and pushed along it, droplets clinging to the glass column under gravity,
- * and Kettle's pool, an experiment with the phase-field model (`pool`; the rest are droplet
- * scenes with these options).
- * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean }>}
+ * the kettle, a pool over a hot block (`kettle`), and Kettle's pool, an experiment with the
+ * phase-field model (`pool`; the rest are droplet scenes with these options).
+ * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean,
+ *   kettle?: boolean }>}
  */
 const SCENES = [
   { name: "Floating droplet", options: {} },
@@ -62,19 +73,26 @@ const SCENES = [
     options: { pushed: true },
   },
   { name: "Glass column", options: { column: true } },
+  { name: "Kettle (first try)", kettle: true },
   { name: "Pool with bubbles (experiment)", pool: true },
 ];
 
-/** How often the pool is measured for the readout, in milliseconds. */
+/** How often the pool or the kettle is measured for the readout, in milliseconds. */
 const MEASURE_EVERY = 1000;
 
 /**
  * @typedef {import("../src/commands/droplet.js").DropletScene} DropletScene
  * @typedef {import("../src/commands/pool.js").PoolScene} PoolScene
+ * @typedef {import("../src/commands/kettle.js").KettleScene} KettleScene
+ * @typedef {DropletScene | PoolScene | KettleScene} Scene
  */
 
-/** @param {DropletScene | PoolScene} scene @returns {scene is PoolScene} */
+/** @param {Scene} scene @returns {scene is PoolScene} */
 const isPool = (scene) => "bubbles" in scene;
+/** @param {Scene} scene @returns {scene is KettleScene} */
+const isKettle = (scene) => "fluid" in scene;
+/** @param {Scene} scene @returns {scene is DropletScene} */
+const isDroplet = (scene) => !isPool(scene) && !isKettle(scene);
 
 /** @param {string} text @param {boolean} [error] */
 function readout(text, error = false) {
@@ -103,12 +121,18 @@ async function main() {
   context.configure({ device: gpu.device, format, alphaMode: "opaque" });
 
   readout("Starting the simulation…");
-  /** @type {DropletScene | PoolScene} */
+  /** @type {Scene} */
   let scene = await startDroplet(gpu);
   let view = await createView(scene, format);
   /** @param {number} count */
-  const step = (count) => isPool(scene) ? stepPool(scene, count) : stepDroplet(scene, count);
-  const end = () => isPool(scene) ? endPool(scene) : endDroplet(scene);
+  const step = (count) =>
+    isPool(scene)
+      ? stepPool(scene, count)
+      : isKettle(scene)
+      ? stepKettle(scene, count)
+      : stepDroplet(scene, count);
+  const end = () =>
+    isPool(scene) ? endPool(scene) : isKettle(scene) ? endKettle(scene) : endDroplet(scene);
 
   // Called every frame: the page's size and the screen's pixel ratio (a window dragged to
   // another display) can both change, and setting a canvas's size clears it.
@@ -148,16 +172,22 @@ async function main() {
     byId("push-control").hidden = true;
     byId("gravity-control").hidden = true;
     byId("pool-controls").hidden = true;
+    byId("heater-control").hidden = true;
     endView(view);
     end();
     const chosen = SCENES[Number(shown)];
-    scene = chosen.pool ? await startPool(gpu) : await startDroplet(gpu, chosen.options);
+    scene = chosen.pool
+      ? await startPool(gpu)
+      : chosen.kettle
+      ? await startKettle(gpu)
+      : await startDroplet(gpu, chosen.options);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
     showBox();
     showPush();
     showGravity();
     showPool();
+    showHeater();
     checks = "";
     measuredAt = 0;
     reset.disabled = false;
@@ -171,26 +201,26 @@ async function main() {
   const push = /** @type {HTMLInputElement} */ (byId("push"));
   push.max = String(MAX_PUSH);
   const showPush = () => {
-    byId("push-control").hidden = isPool(scene) || !scene.pushed;
+    byId("push-control").hidden = !isDroplet(scene) || !scene.pushed;
     push.value = "0";
     byId("push-value").textContent = "0.0";
   };
   push.oninput = () => {
     byId("push-value").textContent = Number(push.value).toFixed(1);
-    if (!isPool(scene) && scene.pushed && !switching) setPush(scene, Number(push.value));
+    if (isDroplet(scene) && scene.pushed && !switching) setPush(scene, Number(push.value));
   };
 
   // Gravity, shown and used only in the glass column; it starts at none in each new scene.
   const gravity = /** @type {HTMLInputElement} */ (byId("gravity"));
   gravity.max = String(MAX_GRAVITY);
   const showGravity = () => {
-    byId("gravity-control").hidden = isPool(scene) || !scene.column;
+    byId("gravity-control").hidden = !isDroplet(scene) || !scene.column;
     gravity.value = "0";
     byId("gravity-value").textContent = "0.0";
   };
   gravity.oninput = () => {
     byId("gravity-value").textContent = Number(gravity.value).toFixed(1);
-    if (!isPool(scene) && scene.column && !switching) {
+    if (isDroplet(scene) && scene.column && !switching) {
       setColumnGravity(scene, Number(gravity.value));
     }
   };
@@ -220,10 +250,38 @@ async function main() {
     byId("pool-controls").hidden = !isPool(scene);
     for (const toStart of poolSliders) toStart();
   };
-  // The pool's checks, measured about once a second: the text for the readout, and the liquid's
-  // volume when the scene started.
+  // The kettle's heater, shown and used only there, in percent of the critical temperature
+  // above boiling; it starts where the scene does.
+  const heater = /** @type {HTMLInputElement} */ (byId("heater"));
+  heater.max = String(Math.round(100 * MAX_SUPERHEAT));
+  const showHeater = () => {
+    byId("heater-control").hidden = !isKettle(scene);
+    heater.value = String(Math.round(100 * START_SUPERHEAT));
+    byId("heater-value").textContent = heater.value;
+  };
+  heater.oninput = () => {
+    byId("heater-value").textContent = heater.value;
+    if (isKettle(scene) && !switching) setHeater(scene, Number(heater.value) / 100);
+  };
+
+  // The pool's or the kettle's checks, measured about once a second: the text for the readout,
+  // and the pool's liquid volume when the scene started.
   let checks = "", measuredAt = 0, liquidAtStart = 0;
   const measure = async () => {
+    if (isKettle(scene)) {
+      const kettle = scene;
+      const m = await measureKettle(kettle);
+      if (kettle !== scene) return;
+      const cells = (/** @type {number} */ n) => n.toLocaleString("en-US");
+      checks = m.failed
+        ? " · the run has failed: press Reset"
+        : ` · vapor on the block ${cells(m.attached)} cells · bubbles clear of it ${
+          cells(m.risen)
+        } cells · mass ${(100 * (m.mass - 1)).toFixed(4)}% · fastest flow ${
+          m.fastest.toFixed(3)
+        } cells a step`;
+      return;
+    }
     if (!isPool(scene)) return;
     const pool = scene;
     const m = await measurePool(pool);
@@ -261,7 +319,8 @@ async function main() {
     if (isPool(scene)) {
       resetPool(scene);
       liquidAtStart = 0;
-    } else resetDroplet(scene);
+    } else if (isKettle(scene)) resetKettle(scene);
+    else resetDroplet(scene);
     await gpu.device.queue.onSubmittedWorkDone();
     if (!switching) reset.disabled = false;
   };
@@ -310,7 +369,7 @@ async function main() {
     await gpu.device.queue.onSubmittedWorkDone();
     await new Promise(requestAnimationFrame);
     let now = performance.now();
-    if (isPool(scene) && now - measuredAt >= MEASURE_EVERY) {
+    if (!isDroplet(scene) && now - measuredAt >= MEASURE_EVERY) {
       measuredAt = now;
       await measure();
       // Measuring reads the whole field back: its time is no part of the simulation's speed.
@@ -330,7 +389,9 @@ async function main() {
       : ` · ${Math.round(rate).toLocaleString("en-US")} steps a second`;
     if (!failure) {
       readout(
-        `Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}${isPool(scene) ? checks : ""}`,
+        `Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}${
+          isDroplet(scene) ? "" : checks
+        }`,
       );
     }
   }

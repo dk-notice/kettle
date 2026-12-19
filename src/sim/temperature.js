@@ -312,6 +312,20 @@ export async function createTemperature(
       device.queue.writeBuffer(current(), 0, memory);
     },
 
+    /**
+     * Finite difference only: set the temperature of `count` cells in a row along x, starting at
+     * cell `first`, for the steps submitted after this call. For a held wall's cells, which keep
+     * what they are given (a heater turned up or down); a fluid cell would only be nudged.
+     * @param {number} first @param {number} count @param {number} T
+     */
+    setHeld(first, count, T) {
+      if (lattice) throw new Error("only the finite-difference temperature has held walls");
+      const row = new Float32Array(count).fill(T - reference);
+      // Both fields: a solid cell copies its own from the one read to the one written, but the
+      // fluid next to it reads whichever is current.
+      for (const state of states) device.queue.writeBuffer(state, first * 4, row);
+    },
+
     /** Start again from temperature 1 everywhere, walls held at 1 too. */
     fillRest() {
       steps = 0;
