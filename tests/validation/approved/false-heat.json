@@ -1,0 +1,50 @@
+{
+  "run": "commit e3ce6b3, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "false heat, 0.028 everywhere (step 7b2's)": {
+      "error": 0.02700609070397565,
+      "mark": 0.01252530709047027
+    },
+    "false heat, 0.1 everywhere": {
+      "error": 0.013756408914927805,
+      "mark": 0.01252530709047027
+    },
+    "false heat, 0.2 everywhere": {
+      "error": 0.008403098115054401,
+      "mark": 0.01252530709047027
+    },
+    "false heat, radius 16 in 64³": {
+      "error": 0.010754373822242133,
+      "mark": 0.01252530709047027
+    },
+    "false heat, radius 32 in 128³": {
+      "error": 0.012127037317307996,
+      "mark": 0.01252530709047027
+    },
+    "false heat, the base droplet": {
+      "error": 0.011411876828315183,
+      "mark": 0.01252530709047027
+    },
+    "false heat, vapor viscosity 0.167": {
+      "error": 0.011472467237421837,
+      "mark": 0.01252530709047027
+    },
+    "false heat, vapor viscosity 0.500": {
+      "error": 0.011737920665514734,
+      "mark": 0.01252530709047027
+    },
+    "false heat, viscosity 0.050": {
+      "error": 0.014002019277361378,
+      "mark": 0.01252530709047027
+    },
+    "false heat, viscosity 0.167": {
+      "error": 0.01135067336279261,
+      "mark": 0.01252530709047027
+    },
+    "false heat, viscosity 0.300": {
+      "error": 0.011370291168102016,
+      "mark": 0.01252530709047027
+    }
+  }
+}
