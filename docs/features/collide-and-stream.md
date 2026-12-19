@@ -65,6 +65,9 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 
 - **Layout:** populations are stored direction by direction (index `i * cells + n`, with
   `n = x + nx * (y + ny * z)`), so neighbouring GPU threads read neighbouring addresses.
+- **The open edge:** a cell marked for it (bit 30 of the wall mask) has its populations scaled to
+  the edge's density in the density pass and again in the collision (`edge_factor` in
+  `src/sim/collide_stream.wgsl`), so the force and the collision see the same density.
 - **Two-buffer pull:** each cell gathers from its neighbours what they sent it, collides, and writes
   the result to its own place in the other buffer.
 - **Esoteric Pull:** the 18 moving directions come in opposite pairs (direction `i + 1` reverses odd

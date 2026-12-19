@@ -29,3 +29,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **A comment line in `src/sim/collide_stream.wgsl` runs past 100 columns** (seen 2026-12-19,
   step 7c1): the one above `override FORCED`. Rewrap it with the next change to that file: a
   change to a shader makes every validation suite run again, which a comment alone is not worth.
+- **Step counts on a report's charts repeat** (seen 2026-12-19, step 7c2): `tickLabel` in
+  `tests/validation/report.js` rounds to one digit, so an axis reads 3e+4, 4e+4, 4e+4, 5e+4. One
+  more digit fixes it, with the next change that runs every suite anyway: all of them load the file.

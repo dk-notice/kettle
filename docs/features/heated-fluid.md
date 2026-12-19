@@ -29,14 +29,14 @@ run with the term switched off, so they are of the pressure alone.
 
 ```js
 import { createHeatedFluid } from "../src/sim/heated_fluid.js";
-import { HELD, INSULATING } from "../src/sim/temperature.js";
+import { HELD, INSULATING, OPEN } from "../src/sim/temperature.js";
 
 const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
   // The lattice's options, as on collide-and-stream.md. Here phase.temperature is the
   // reference: a temperature in the middle of those expected.
   flow: { omega, rates, phase: { fluid: PAPERS_FLUID, temperature: 0.91 * Tc, sigma: SIGMA } },
   conduction: { cv: 6, lambdaPerRho: 0.028 }, // as on temperature.md
-  solid, // per cell: 0 fluid, HELD or INSULATING; one map for the flow and the heat
+  solid, // per cell: 0 fluid, HELD, INSULATING or OPEN; one map for the flow and the heat
   // openEdgeDensity: the density cells marked OPEN in `solid` are held at (below)
   // latentHeat: false leaves the latent-heat term out, for checks of the pressure alone
 });
@@ -82,7 +82,8 @@ if one was started again without the other. Read, and change gravity or the cont
 - `src/sim/uniform_layout.js`: where each member of a kernel's `Params` sits
 - `src/physics/pseudopotential.js` (`fluidConstants`), `src/physics/peng_robinson.js` (`kappa`)
 - Tests: `tests/collide_stream_test.js` (a heated fluid against the CPU copies),
-  `tests/uniform_layout_test.js`, `tests/validation/saturation_test.js`
+  `tests/uniform_layout_test.js`, `tests/validation/saturation_test.js`,
+  `tests/validation/evaporation_test.js`
 
 ## Known limits
 
@@ -145,8 +146,8 @@ if one was started again without the other. Read, and change gravity or the cont
   after two reviews by Gemini, owner OK'd, 2026-12-19). The step set out to hold a droplet to 10%
   of theory; none came near. Two other marks for droplets were dropped: theory started from the
   temperature measured just outside the surface passes whatever the surface does, and theory
-  started 2.6 cells outside the surface rested on an offset that settled flat layers put at about
-  half a cell, with which it misses by 14 to 27%. The droplets' rates are reported in full.
+  started 2.6 cells outside the surface rested on an offset that settled flat layers put at half a
+  cell to a cell, with which it misses by 10 to 27%. The droplets' rates are reported in full.
 - **Droplets rest before the vapor is hot** (step 7c2): started in hot vapor with latent heat on,
   a droplet 75 cells across rang so hard it was lost. A layer or droplet still settling in
   temperature evaporates at the wrong rate too: heat needs about 13,000 steps to cross 14 cells of

@@ -9,8 +9,8 @@ time. There are two kernels:
   one (Decisions). It conducts differently through liquid and vapor, has walls held at a temperature
   (a heater, a cold lid) or insulating, and has the latent-heat term: fluid that expands cools and
   fluid that is squeezed warms, so evaporating takes heat and condensing gives it back.
-- **D3Q7:** a second lattice, seven numbers a cell, collided and streamed like the fluid. Kept as
-  the fallback, as step 1b left it: one diffusivity everywhere, no walls, no latent heat.
+- **D3Q7:** a second lattice, seven numbers a cell, collided and streamed like the fluid. Kept for
+  comparison, as step 1b left it: one diffusivity everywhere, no walls, no latent heat.
 
 Both read the velocity from the flow field the forced collide-and-stream kernel writes
 ([collide-and-stream.md](collide-and-stream.md)), the finite-difference one the density too, and
@@ -30,7 +30,7 @@ latent heat against thermodynamics ([the latent-heat report](../validation/laten
 ## How to use it
 
 ```js
-import { createTemperature, HELD, INSULATING } from "../src/sim/temperature.js";
+import { createTemperature, HELD, INSULATING, OPEN } from "../src/sim/temperature.js";
 
 const heat = await createTemperature(device, dims, "finite-difference", {
   // Specific heat, and a conductivity lambda + lambdaPerRho * rho. Li et al. 2015's: cv 6 and
@@ -165,7 +165,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - Stability needs the six faces' conductivities over ρc_v to sum to less than 1 in every cell
   (worked out from the update, not measured): λ/(ρc_v) below 1/6 where the conductivity is even,
   less beside a held wall (the halfway wall counts twice) and in vapor beside liquid when the
-  conductivity follows the density. The kernel does not check.
+  conductivity follows the density. What the flow carries adds about u² to the sum, 0.01 at 0.1
+  cells a step. The kernel does not check.
 - The D3Q7 kernel is step 1b's cost stand-in.
 
 ## Decisions
@@ -183,7 +184,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   numbers, 2026-12-18). Held as they are, a settled slab stopped 0.5% short in vapor and 9% in
   liquid; less a reference, 0.007% and 0.13%.
 - **The temperature's own wall mask, not the flow's** (step 7a). Heat needs to know whether a wall
-  is held or insulating, which the flow's mask has no bits for, and only for six neighbours. A
+  is held or insulating, which the flow's mask has no bits for; the kind matters for the six
+  neighbours along the axes, whether there is a wall for all 18. A
   marker value in the temperature itself (a negative number) was tried first and dropped: it cannot
   coexist with temperatures held less a reference.
 - **Walls halfway, like the flow's** (step 7a), so the heater's surface is in one place for the
@@ -207,7 +209,7 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   matters: the false heat round a droplet at rest was 1.11 to 1.15% of Tc against 1.13 to 1.14%
   over the six. It came with the second-order term, which needs the diagonals.
 - **Latent heat behind a switch** (step 7b2; recommended, owner OK'd, 2026-12-19). Without the fluid
-  the update is step 7a's, which the conduction suite and the pressure-and-temperature suite run, so
+  the update has conduction and what the flow carries, no more, which the conduction suite and the pressure-and-temperature suite run, so
   their approved numbers stand for the pressure and the conduction alone.
 - **Pass marks, proposed** (step 7b2): the term's latent heat within 0.1% of Clausius-Clapeyron's; a
   sound wave's warming within 5%; the sealed box's temperature change and evaporated mass within 5%

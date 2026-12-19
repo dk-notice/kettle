@@ -115,7 +115,7 @@ const BASE = {
   measure: 20000,
   press: 1,
 };
-/** The same shape at other sizes: waits and measuring times go with the size squared. */
+/** The same shape at other sizes: the waits go roughly with the size squared. */
 const SMALL = {
   ...BASE,
   name: "Two thirds the size",
@@ -255,7 +255,7 @@ async function evaporate(device, c) {
     samples.push(await look());
   }
   fluid.destroy();
-  /** What falls in a straight line with the edge at a radius (theoryRate). @param {number} D */
+  /** What falls in a straight line with the edge at a radius (dropletRate). @param {number} D */
   const straight = (D) => D * D - D ** 3 / (3 * edge);
   const line = samples.map((
     s,
@@ -397,8 +397,10 @@ shapes: a flat layer, where the theory's assumptions hold, and a droplet, whose 
 should fall in a straight line (the D² law). The droplet's setup is Li, Yu & Luo 2022's
 (arXiv 2201.06039, Sec. IV A): ${2 * BASE.radius} cells across at the start, in vapor at 1.00 Tc
 with boiling at 0.86 Tc, c_v = ${CV}, a conductivity of ${LAMBDA} everywhere, viscosity ${NU}.
-They show the straight line and compare two codes with each other; they do not compare its slope
-with theory's. Written by \`tests/validation/evaporation_test.js\`
+They hold the faces of a box 100 cells across at 1.00 Tc and start in hot vapor; here an open
+edge surrounds the droplet, which rests before the vapor is hot, and the equation of state's a is
+2/49, not their 1/49. They show the straight line and compare their model with two others; they do
+not compare its slope with theory's. Written by \`tests/validation/evaporation_test.js\`
 (\`scripts/test.sh validation\`); values in lattice units.
 
 ## Summary
@@ -477,7 +479,8 @@ The liquid is colder than the 0.86 Tc it boils at, and the faster it evaporates 
 by ${(0.86 - narrow.liquid).toFixed(3)} Tc at the narrowest gap and
 ${(0.86 - flat.liquid).toFixed(3)} Tc at the widest. The surface is about five cells thick and
 takes up heat through all of it, so the temperature still falls on the way in through it; that is
-the likely reason, not a tested one. The rate hardly notices.
+the likely reason, not a tested one. The rate is off by more the narrower the gap, as if the heat were
+taken up about a cell outside the surface.
 
 ## Droplets
 
@@ -516,8 +519,10 @@ The pressure is a share of that of boiling at 0.86 Tc. Each droplet rests ${
     REST.toLocaleString("en-US")
   } steps in a closed box first, then settles in the hot vapor
 (${BASE.settle.toLocaleString("en-US")} steps for Li, Yu & Luo's), then is measured
-(${BASE.measure.toLocaleString("en-US")} steps); other sizes' times go roughly with their size
-squared. The pressure by the edge stayed within
+(${BASE.measure.toLocaleString("en-US")} steps); other sizes' waits go roughly with their size
+squared, and the largest is measured over ${
+    LARGE.measure.toLocaleString("en-US")
+  } steps. The pressure by the edge stayed within
 ${pct(Math.max(...all.map((r) => r.pressureOff)), 2)} of what it is held at, the fastest flow was
 ${Math.max(...all.map((r) => r.fastest)).toExponential(1)} cells a step, and no droplet moved
 more than ${Math.max(...all.map((r) => r.last.drift)).toFixed(1)} cells from the middle.
@@ -544,8 +549,8 @@ For the kettle: expect small droplets to evaporate markedly faster than a real f
 
 ## Not covered here
 
-- Other conductivities: 0.2 everywhere is Li, Yu & Luo's choice, seven times or more what the
-  kettle's vapor would have with Li et al. 2015's.
+- Other conductivities: 0.2 everywhere is Li, Yu & Luo's choice. Li et al. 2015's, 0.028 times the
+  density, gives liquid about the same and vapor about a nineteenth of it.
 - A droplet on a wall, or falling, or a bubble.
 - Condensation.
 - The theory's own error from taking everything as steady: not separated out.

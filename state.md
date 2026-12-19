@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (step 7c2, evaporation, done; the owner picks what is next)
+Updated: 2026-12-19 (step 7c2, evaporation, done; 7c3 is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves

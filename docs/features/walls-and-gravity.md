@@ -52,7 +52,8 @@ all six faces. `read()` gives zeros in solid cells.
 ## How it works
 
 - **The wall mask:** `src/sim/walls.js` packs, for every cell, which of its 18 neighbours are solid
-  into one 32-bit number (bit i for direction i, bit 31 for the cell itself). A cell reads its own
+  into one 32-bit number (bit i for direction i, bit 31 for the cell itself; bit 30 marks the
+  [open edge](collide-and-stream.md), which is no wall). A cell reads its own
   mask once in each pass and never a neighbour's: 4 bytes a cell, against 76 bytes of populations.
 - **Bounce-back:** a population whose sender is solid is the cell's own, sent the opposite way
   last step. Two buffers: read it from the cell's own slot for the opposite direction. Esoteric

@@ -413,7 +413,7 @@ density is a large change of pressure.
 
 - Latent heat, and so evaporation and condensation driven by heat: the
   [latent-heat page](latent-heat.md).
-- A liquid-vapor interface in a temperature gradient: step 7c2's evaporating droplet.
+- A liquid-vapor interface in a temperature gradient: the [evaporation page](evaporation.md).
 - Walls at a contact angle other than 90°, and hysteresis, at uneven temperatures: the kernel
   tests compare those with the CPU copy; no physical result is checked.
 `;

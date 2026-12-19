@@ -39,8 +39,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   runs between set inside the start's range. With a force, the flow field matches too. A heated fluid
   (`createHeatedFluid`) matches the CPU copies of the flow and the temperature run in turn, on
   both schemes after 5 and 6 steps: a different temperature in every cell, changing each step,
-  with gravity, held and insulating walls, hysteresis windows and the latent heat of the
-  lattice's fluid. Liquid at rest at 0.86 Tc with 0.1% noise in its density, on a 24³ grid
+  with gravity, held and insulating walls, hysteresis windows, an open edge (with walls and
+  without) and the latent heat of the lattice's fluid. Liquid at rest at 0.86 Tc with 0.1% noise in its density, on a 24³ grid
   with latent heat, keeps its temperature within 0.001 Tc over 400 steps (with ∇·u taken over
   six neighbours it was lost within 200). The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
@@ -146,8 +146,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
-  seven, the still bubble about four, the clinging droplet about three, hysteresis about two
-  and a half; the others a few seconds each.
+  seven, evaporation about six, the still bubble about four, the clinging droplet and the false
+  heat about three, hysteresis about two and a half; the others a few seconds each.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (approved) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -277,9 +277,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   - **Evaporation** (`tests/validation/evaporation_test.js`): liquid in hotter vapor held at a
     fixed pressure, against steady conduction with the equation of state's own heat. *Proposed:* a
     flat layer 65 cells from the open edge evaporates within 10% of theory's rate; the diameter
-    squared of Li, Yu & Luo 2022's droplet falls in a line straight to 2% of its fall. Reported
+    squared of Li, Yu & Luo 2022's droplet, corrected for the edge's distance, falls in a line
+    straight to 2% of its fall. Reported
     without a mark: droplets' own rates, which are well above theory's, at three sizes, a lower
-    vapor temperature, a higher pressure and a wider edge; flat layers nearer the edge. Fails too
+    vapor temperature, a higher pressure and a wider edge; flat layers nearer the edge or in cooler vapor. Fails too
     if a droplet is lost, does not shrink or moves over 3 cells. So nothing guards a droplet's rate
     from getting worse. Not checked: a bubble, condensation, a surface at a wall.
 

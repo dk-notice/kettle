@@ -94,7 +94,7 @@ fi
 rm -rf build/validate-remote-out && mkdir -p build/validate-remote-out/pages build/validate-remote-out/numbers
 find docs/validation -type f -newer build/validate-remote-started -exec cp {} build/validate-remote-out/pages/ \;
 find build/validation -maxdepth 1 -name '*.json' -newer build/validate-remote-started -exec cp {} build/validate-remote-out/numbers/ \;
-echo "Took \$(( \$(date +%s) - start )) s there, $jobs at a time."
+echo "Took \$(( \$(date +%s) - start )) s there."
 exit \$status
 EOF
 status=$?
