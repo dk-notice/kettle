@@ -2,13 +2,20 @@
 // finite-difference field, and converts between the GPU's memory and the plain form
 // src/reference/temperature.js uses, so tests can compare the two.
 
+import { C, W } from "../physics/d3q19.js";
 import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3q7.js";
 import { fluidConstants } from "../physics/pseudopotential.js";
 import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
 import { uniformBytes } from "./uniform_layout.js";
-import { gatherTwoBuffer, moments, relaxTemperature, storeTwoBuffer } from "./unrolled.js";
+import {
+  divergence,
+  gatherTwoBuffer,
+  moments,
+  relaxTemperature,
+  storeTwoBuffer,
+} from "./unrolled.js";
 
 /** The two ways to update the temperature. @typedef {"d3q7" | "finite-difference"} Method */
 
@@ -53,26 +60,27 @@ export const HELD = 1;
 export const INSULATING = 2;
 
 /**
- * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit k (0 to 5: +x,
- * -x, +y, -y, +z, -z), the neighbour that way is solid; bit 8 + k, it is insulating; bit 31, the
- * cell itself is solid. Its own, not the flow's (walls.js): heat needs to know which kind of
- * wall, and only the six axis neighbours.
+ * The temperature's wall mask of every cell, as temperature.wgsl reads it: bit i - 1 (i from 1 to
+ * 18, the directions of D3Q19, the six along the axes first), the neighbour that way is solid;
+ * bit 20 + k (k from 0 to 5: +x, -x, +y, -y, +z, -z), it is insulating; bit 31, the cell itself
+ * is solid. Its own, not the flow's (walls.js): heat needs to know which kind of wall. Heat
+ * crosses the six faces only; the diagonal neighbours are for the latent heat's div u.
  * @param {Dims} dims @param {ArrayLike<number>} solid 0, HELD or INSULATING a cell
  * @returns {Uint32Array}
  */
 function heatWalls({ nx, ny, nz }, solid) {
   const cells = nx * ny * nz;
   if (solid.length !== cells) throw new Error("the solid map needs one value a cell");
-  const axes = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const mask = new Uint32Array(cells);
   for (let n = 0; n < cells; n++) {
     const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
     let m = solid[n] ? 1 << 31 : 0;
-    axes.forEach(([dx, dy, dz], k) => {
+    C.slice(1).forEach(([dx, dy, dz], k) => {
       const there =
         solid[(x + dx + nx) % nx + nx * ((y + dy + ny) % ny + ny * ((z + dz + nz) % nz))];
       if (there) m |= 1 << k;
-      if (there === INSULATING) m |= 1 << (8 + k);
+      // The first six directions are the ones along the axes.
+      if (there === INSULATING && k < 6) m |= 1 << (20 + k);
     });
     mask[n] = m >>> 0;
   }
@@ -94,6 +102,7 @@ async function shaderSource() {
     storeTwoBuffer(C7, "dst"),
     moments(C7),
     relaxTemperature(C7, W7, CS2_7),
+    divergence(C, W),
     await wgsl("temperature.wgsl"),
   ].join("\n\n");
 }

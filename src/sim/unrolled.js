@@ -239,6 +239,32 @@ ${lines.join("\n")}
 }
 
 /**
+ * The divergence of the velocity in the flow field, sum_i w_i c_i . u(x + c_i), with the weights
+ * and neighbours of the pseudopotential interaction above, so the latent heat of the temperature
+ * update sees the fluid spread out exactly where the force's pressure pushes it apart
+ * (docs/features/temperature.md, "Decisions"). Bit i - 1 of `walls` says the neighbour along
+ * direction i is solid: its velocity is then the mirror of the cell's own, `here`, which puts
+ * the wall, where nothing crosses, halfway between the two.
+ * @param {VelocitySet} C @param {ReadonlyArray<number>} W
+ * @returns {string}
+ */
+export function divergence(C, W) {
+  const lines = C.flatMap((dir, i) =>
+    i === 0 ? [] : [
+      `  { let u = select(flow[${neighbourIndex(dir, 1)}].xyz, -here, (walls & ${
+        1 << (i - 1)
+      }u) != 0u);
+    s += ${float(3 * W[i])} * (${dot(dir, "u")}); }`,
+    ]
+  );
+  return `fn divergence(c: Cell, walls: u32, here: vec3f) -> f32 {
+  var s = 0.0;
+${lines.join("\n")}
+  return s;
+}`;
+}
+
+/**
  * BGK relaxation of a temperature lattice towards w_i T (1 + c_i . u / cs²).
  * @param {VelocitySet} C @param {ReadonlyArray<number>} W @param {number} cs2
  * @returns {string}
