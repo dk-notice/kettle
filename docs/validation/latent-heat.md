@@ -23,10 +23,10 @@ The pass marks are proposed (step 7b2), for the engineer reviewing the physics t
 | Latent heat at 0.95 Tc, the term against Clausius-Clapeyron | 4.3e-8 apart | within 0.1% | pass |
 | Sound wave in liquid: warming where squeezed | 0.32% from thermodynamics' | within 5% | pass |
 | Sound wave in vapor: warming where squeezed | 0.39% from thermodynamics' | within 5% | pass |
-| Sealed box, vapor warmed: the temperature's change | 1.69% from the energy balance's | within 5% | pass |
-| Sealed box, vapor warmed: mass evaporated | 2.63% from the energy balance's | within 5% | pass |
-| Sealed box, vapor cooled: the temperature's change | 1.40% from the energy balance's | within 5% | pass |
-| Sealed box, vapor cooled: mass condensed | 2.37% from the energy balance's | within 5% | pass |
+| Sealed box, vapor warmed: the temperature's change | 1.46% from the energy balance's | within 5% | pass |
+| Sealed box, vapor warmed: mass evaporated | 2.34% from the energy balance's | within 5% | pass |
+| Sealed box, vapor cooled: the temperature's change | 1.12% from the energy balance's | within 5% | pass |
+| Sealed box, vapor cooled: mass condensed | 1.95% from the energy balance's | within 5% | pass |
 
 ## The term's latent heat against Clausius-Clapeyron
 
@@ -88,20 +88,20 @@ evaporated is the gain of the vapor's mass, its density times the volume the liq
 
 | Run | Heat alone would move the temperature by | It moved by | Energy balance | Difference | Vapor's mass changed by | Energy balance | Difference |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Vapor warmed | +0.00499 Tc | +0.00156 Tc | +0.00153 Tc | 1.69% | +0.3053 | +0.2975 | 2.63% |
-| Vapor cooled | −0.00499 Tc | −0.00157 Tc | −0.00155 Tc | 1.40% | −0.3019 | −0.2949 | 2.37% |
+| Vapor warmed | +0.00499 Tc | +0.00156 Tc | +0.00153 Tc | 1.46% | +0.3044 | +0.2975 | 2.34% |
+| Vapor cooled | −0.00499 Tc | −0.00156 Tc | −0.00155 Tc | 1.12% | −0.3007 | −0.2949 | 1.95% |
 
 The vapor's mass is 18.18 at the start, of
 122.23 in the box (per unit of the box's cross-section).
 
 | Run | Temperature's spread at the end | Total mass's change | Liquid density, start to end | Vapor density, start to end |
 | --- | --- | --- | --- | --- |
-| Vapor warmed | 1.9e-6 Tc | -6.2e-5 | 6.4986 to 6.4777 | 0.37889 to 0.38528 |
-| Vapor cooled | 1.4e-6 Tc | 5.8e-5 | 6.4986 to 6.5195 | 0.37889 to 0.37257 |
-| Vapor warmed, latent heat off | 3.1e-7 Tc | 4.8e-6 | 6.4986 to 6.4311 | 0.37889 to 0.39969 |
+| Vapor warmed | 1.7e-6 Tc | -3.5e-5 | 6.4986 to 6.4777 | 0.37889 to 0.38527 |
+| Vapor cooled | 2.4e-6 Tc | 2.9e-5 | 6.4986 to 6.5194 | 0.37889 to 0.37259 |
+| Vapor warmed, latent heat off | 3.1e-7 Tc | 5.6e-6 | 6.4986 to 6.4311 | 0.37889 to 0.39969 |
 
 With the term switched off the same warmed box ends +0.00499 Tc from where it
-started, the whole of the added heat, and its vapor gains 0.9925:
+started, the whole of the added heat, and its vapor gains 0.9924:
 3.3 times as much liquid evaporates, for
 free.
 
@@ -114,8 +114,7 @@ is a part of the differences above: mass that goes missing takes its heat with i
 - The false heat the model's spurious currents make round a droplet at rest: its own page,
   [false heat](false-heat.md).
 - A liquid-vapor interface that moves through a temperature gradient at a rate theory gives
-  (an evaporating droplet's D² law): step 7c2.
-- Whether explicit Euler stepping is enough once the flow is fast: step 7c2.
+  (an evaporating droplet's D² law): [its own page](evaporation.md).
 - Latent heat at a heated wall, and bubbles that heat keeps open: steps 7d and 8.
 
 ## Against the last approved run
@@ -135,11 +134,11 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 | latent heat at 0.95 Tc: the term against Clausius-Clapeyron | 4.31e-8 | 4.31e-8 | ok (rounding noise) |
 | sound wave in liquid: warming | 0.00319 | 0.00319 | ok |
 | sound wave in vapor: warming | 0.00388 | 0.00388 | ok |
-| sealed box, vapor warmed: temperature | 0.0169 | 0.0169 | ok |
-| sealed box, vapor warmed: mass | 0.0263 | 0.0263 | ok |
-| sealed box, vapor cooled: temperature | 0.014 | 0.014 | ok |
-| sealed box, vapor cooled: mass | 0.0237 | 0.0237 | ok |
+| sealed box, vapor warmed: temperature | 0.0169 | 0.0146 | ok |
+| sealed box, vapor warmed: mass | 0.0263 | 0.0234 | ok |
+| sealed box, vapor cooled: temperature | 0.014 | 0.0112 | ok |
+| sealed box, vapor cooled: mass | 0.0237 | 0.0195 | ok |
 
 ---
 
-*Produced at commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c86a175, with uncommitted changes, on NVIDIA GeForce RTX 4090.*

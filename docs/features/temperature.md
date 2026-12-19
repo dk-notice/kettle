@@ -116,8 +116,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   (radius 14 to 31), with the viscosity (0.05 to 0.3) or with a vapor viscosity of its own; more
   conduction lowers it, less than in proportion (0.2 everywhere, seven times step 7b2's 0.028
   everywhere, leaves a third). The cooling and the warming do not cancel:
-  the mean temperature of the droplet and its vapor rises by 3.5×10⁻⁸ Tc a step, which would be
-  0.35% of Tc in 100,000 steps if it held (measured over 4,000). Most of the extra heat does not
+  the mean temperature of the droplet and its vapor rises by 4.5×10⁻⁸ Tc a step, which would be
+  0.45% of Tc in 100,000 steps if it held (measured over 4,000). Most of the extra heat does not
   show there, as it goes into evaporating the droplet: with a conductivity of 0.2 everywhere and
   c_v 5, counted by hand, 6 to 8×10⁻⁶ a step for each cell of surface, so a droplet at rest slowly
   evaporates. On a flat surface the currents

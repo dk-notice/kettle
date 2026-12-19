@@ -95,7 +95,8 @@ perms="--allow-read"
 case "$1" in validation*)
     perms="--allow-read --allow-write=docs/validation,build/validation --allow-env=KETTLE_RUN"
     mkdir -p build/validation
-    if [ -n "$(git status --porcelain --untracked-files=no)$(git ls-files --others --exclude-standard src tests)" ]; then
+    # Report pages don't count: an earlier suite of the same run may just have written them.
+    if [ -n "$(git status --porcelain --untracked-files=no -- . ':!docs/validation')$(git ls-files --others --exclude-standard src tests)" ]; then
         changes="with uncommitted changes"
     else
         changes="with no uncommitted changes"

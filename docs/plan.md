@@ -212,8 +212,8 @@ under 7d and step 8.
   as the `vaporViscosity` option) does not lower it. Not measured on a bubble or at a wall,
   where boiling starts: measure it on a bubble at the heater before reading the boiling
   curve's onset, and use the papers' vapor viscosity when comparing with their curve. The
-  droplet and its vapor also gain heat from nowhere, 3.5×10⁻⁸ Tc a step in their mean
-  temperature (0.35% of Tc in 100,000 steps if it holds): count it in the energy balance
+  droplet and its vapor also gain heat from nowhere, 4.5×10⁻⁸ Tc a step in their mean
+  temperature (0.45% of Tc in 100,000 steps if it holds): count it in the energy balance
   below. Step 7c2 found that most of that heat goes into evaporating the droplet instead, so the
   mean temperature understates it ([temperature.md](features/temperature.md), "Known limits").
 - From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
