@@ -73,9 +73,19 @@ column, two droplets cling to glass that accepts the same angles; raise Gravity 
 then run down the glass to the floor. Left alone, one droplet slowly evaporates and its liquid
 condenses on the other, far faster than in real water.
 The fluid is a model fluid, not
-water: its liquid is about 17 times denser than its vapor and as thick as glycerin. Only the
-glass column has gravity downwards, and there is no heat yet; the push is a sideways pull,
+water: its liquid is about 17 times denser than its vapor and as thick as glycerin. Of these
+scenes only the glass column has gravity downwards, and there is no heat yet; the push is a sideways pull,
 applied as gravity is.</p>
+    <p
+      class="note">The last scene, the pool, is an experiment with a different model: a liquid and a gas that do
+not mix, the liquid 100 times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8
+to 20 cells across, start near the floor of a sealed glass box, rise through the pool and burst
+at its surface; nothing makes new ones, so press Reset to see them again. Gravity, surface
+tension and the liquid's viscosity are in the simulation's own units and can be changed while
+it runs. Large bubbles under strong gravity with a thin liquid move faster than the method can
+follow and the run fails: the page says so, and Reset starts it again. The numbers under the
+picture are checks: the liquid's volume, which should not change, how far the field that tells
+liquid from gas strays outside 0 to 1, and the fastest flow.</p>
 
     <canvas id="view"></canvas>
 
@@ -88,6 +98,14 @@ applied as gravity is.</p>
       <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
     step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
     estimated to hold</label>
+      <span id="pool-controls" hidden>
+        <label>Gravity <input id="pool-gravity" type="range" step="0.1"> <span
+            id="pool-gravity-value"></span> × 10⁻⁴</label>
+        <label>Surface tension <input id="pool-tension" type="range" step="0.5"> <span
+            id="pool-tension-value"></span> × 10⁻³</label>
+        <label>Viscosity <input id="pool-viscosity" type="range" step="0.001"> <span
+            id="pool-viscosity-value"></span></label>
+      </span>
       <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
     <span id="steps-value">3</span></label>
       <label>View <select id="mode"></select></label>

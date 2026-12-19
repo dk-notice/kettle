@@ -3,7 +3,7 @@
 ## What it does
 
 The page a visitor opens first. It runs the simulation live and shows it, with no heat yet, in
-one of six scenes:
+one of seven scenes:
 
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
@@ -21,6 +21,13 @@ one of six scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
+- **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
+  a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
+  to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
+  **Surface tension** and **Viscosity** sliders change the simulation as it runs, in its own
+  units. The readout adds three checks: the liquid's volume since the start, the range of the
+  field that tells liquid from gas, and the fastest flow. Settings too fast for the method make
+  the run fail; the readout says so, and Reset starts it again.
 
 ## How to use it
 
@@ -29,8 +36,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 <http://127.0.0.1:8000/>.
 
 - **Drag** turns the view; **scroll** zooms.
-- **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet or
-  the glass column; the new scene starts from the beginning.
+- **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
+  the glass column or the pool; the new scene starts from the beginning.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
@@ -42,7 +49,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   run. A single droplet on a wall held at 1.1 and slid at 1.3
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
-- **Reset** puts the droplet back to its start; the step count starts again (in the pushed
+- **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the three
+  sliders' settings); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
   until a reset's steps are done, and while a scene is changing; dragging, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.
@@ -91,14 +99,17 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
   finish and then for the display's next refresh. Work can't pile up, and the rate shown is what
   the GPU managed, at most the steps per frame times the display's refresh rate.
 - **The picture** is drawn at the screen's own pixels, up to two per CSS pixel.
-- **One step runs before the first picture:** the renderer reads the density from the flow
-  field, which the simulation fills as it steps.
+- **One step runs before a droplet scene's first picture:** the renderer reads the density from
+  the flow field, which the simulation fills as it steps. The pool writes its field at the start.
+- **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle's kernel
+  ([phase-field.md](phase-field.md)); the page draws it as it draws the others.
 
 ## Files
 
 - `web/index.html`, `web/app-page.js`: the page and its controls
 - `src/commands/droplet.js`: starting, stepping and resetting the scenes
 - `src/commands/column.js`: the column's walls, block and starting droplets
+- `src/commands/pool.js`: the pool, its settings and its checks
 - `src/commands/view.js`: the camera and view commands
 - `tests/render_test.js` (the scene through its commands), `tests/serve_test.js`
 
@@ -130,7 +141,7 @@ The benchmark is linked at the bottom of the page ([benchmark.md](benchmark.md))
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
-- The page shows steps a second, not a fraction of real speed: only the column has gravity downwards, and
+- The page shows steps a second, not a fraction of real speed: of the droplet scenes only the column has gravity downwards, and
   the real-time scale is chosen with the kettle's (step 8).
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones
   through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),

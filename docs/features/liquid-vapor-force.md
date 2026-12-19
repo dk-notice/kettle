@@ -120,8 +120,10 @@ does): a sharp step can be unstable.
   effect gives 6.378 and Maxwell 6.499) and the vapor is thinner (0.238 against 0.353), the
   mirror of the droplet's dense vapor. A bubble started at Maxwell's densities, or at
   thermodynamics', collapses within 2,000 steps: start the liquid at Maxwell's density less
-  about 3.2 over the diameter and the vapor near 0.23. Whether heat keeps a bubble open is
-  step 7's to measure.
+  about 3.2 over the diameter and the vapor near 0.23. The engineer reviewing the physics
+  accepted both: bubbles start at the model's own densities, and the thin vapor needs no fix
+  before heat is added (engineer, 2026-12-18). Whether heat keeps a bubble open is step 7's to
+  measure.
 - **Mass drifts in float32.** Round a droplet the total mass grew by 5.6×10⁻⁵ of itself over
   100,000 steps (a 96³ box, settled radius 17), about 6×10⁻¹⁰ a step once settled. Uniform
   fluid at rest holds its mass exactly, and so does the CPU copy on a settled slab (float64
@@ -165,23 +167,27 @@ does): a sharp step can be unstable.
   stays uniform while it is timed. In
   Chrome on the M4 Max the simulation's kernel ran at 2,025 MLUPS at 128³ and 1,989 at 256³,
   the same as with the stand-in.
-- **Pass marks, proposed for the engineer to approve:** at 0.86 Tc, liquid within 2% and vapor
+- **Pass marks, approved by the engineer (2026-12-18):** at 0.86 Tc, liquid within 2% and vapor
   within 5% of Maxwell (`research/validation.md`). Other temperatures carry no mark.
-- **Droplet pass marks** (step 3b; proposed, for the engineer): Laplace R² above 0.99; spurious
+- **Droplet pass marks** (step 3b; approved by the engineer, 2026-12-18): Laplace R² above 0.99; spurious
   currents below 2×10⁻³ at viscosity 0.1; round within one cell; settled (the pressure jump
   changes by less than 1×10⁻³ over the last 2,000 steps).
   - **"Intercept near zero" is checked as a length** (recommended, owner OK'd, 2026-12-17): the
     surface of tension within 3 cells of the mid-density radius. A plain line through Δp against
     1/R has an intercept of 12% of the smallest pressure jump, which is what a 2-cell offset
-    inside a 4-cell interface looks like on that plot.
+    inside a 4-cell interface looks like on that plot. Approved by the engineer
+    (2026-12-18): bubbles put it 2.65 cells the other way, on the vapor's side too.
   - **Mass within 2×10⁻⁴ over 100,000 steps** (recommended, owner OK'd, 2026-12-17), in place
     of the plan's first 1×10⁻⁶, a guess made before any measurement. The mark guards against
-    the drift growing; it does not say the drift is acceptable, which is the engineer's call.
+    the drift growing; it does not say the drift is acceptable. Approved by the engineer as
+    that guard (2026-12-18). At real speed with 1 mm cells 100,000 steps are 5.5 seconds, and
+    the measured rate would add about 4% in an hour (65 million steps; an extrapolation, not
+    measured), so step 8 measures the drift over a long run with boiling (`docs/plan.md`).
 - **Droplets in two boxes** (step 3b): Fei et al. 2020's 160³ for starting radii 30 to 48, and
   96³ for 20 to 28, which evaporate in the large box. The plan's radii 15–40 and Fei's 24–48
   are both covered by settled radii 17 to 47 (recommended, owner OK'd, 2026-12-17).
-- **Bubble pass mark** (step 6a; proposed, for the engineer; the 5% recommended, owner OK'd,
-  2026-12-18; the 10% added by Claude in the step's review, not yet put to the owner): bubbles started 20 and 32 cells across, in a cube 3 diameters across at
+- **Bubble pass mark** (step 6a; approved by the engineer, 2026-12-18, the 10% added by Claude
+  in the step's review included): bubbles started 20 and 32 cells across, in a cube 3 diameters across at
   viscosity 0.1, settle within 10% of the diameter they started at and then keep their volume
   within 5% over 20,000 steps. The 5% is the mark of the visual engine's first experiment (K1),
   so the engines compare; the 10% is there because a bubble can balloon to a new size and hold

@@ -54,6 +54,10 @@ what it describes.
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
   boiling papers do; in the sealed glass column, relative to the vapor's density
   ([walls-and-gravity.md](features/walls-and-gravity.md)).
+- **Phase field:** Kettle's way of telling a liquid from a gas that does not mix with it: a
+  number per cell, 1 in the liquid and 0 in the gas, carried by a lattice of its own, with a
+  boundary a few cells wide ([phase-field.md](features/phase-field.md)). Kettle Lab has one
+  fluid whose density says which it is.
 - **MLUPS:** million lattice cell updates a second, the usual speed measure for lattice Boltzmann.
 - **Real speed:** one second on screen for one second of physics ([real-speed.md](features/real-speed.md)).
 - **Unrolled code:** WGSL written out direction by direction by `src/sim/unrolled.js` instead of a
@@ -78,9 +82,9 @@ what it describes.
 |---|---|
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
-| `src/sim/` | WGSL kernels, the code that runs them, and buffer read-back |
+| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
-| `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
+| `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |
 | `tests/` | Fast tests; `tests/validation/` holds the slow physics suites, which write `docs/validation/` |
 | `research/` | Notes on prior work, methods and benchmarks; the papers themselves stay local |

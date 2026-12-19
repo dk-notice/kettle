@@ -187,6 +187,12 @@ shows droplets clinging to vertical glass under gravity ([app.md](app.md)).
   layers') changed the angle the wall measures by 1.4° at most over every run of the hysteresis suite,
   worked out from the fields; the shader was not changed. Qin et al. 2021's averaging over the
   contact line was not tried: what is left to explain is 0.1 to 0.2 of Furmidge's force.
+  The engineer accepted that as it stands (2026-12-18), with the hysteresis suite's six pass
+  marks: a drop slides when its weight (its size cubed) beats its grip (its width), so a grip
+  a quarter stronger means drops about 12% wider, less than real glass varies. A guess, not
+  checked: Furmidge's width is taken at the mid-density surface, 47 cells, and the surface of
+  tension lies 2 cells further out ([liquid-vapor force](liquid-vapor-force.md)), which would
+  be 8% more.
 - **The angle is per cell** (recommended, owner OK'd, 2026-12-17): step 8 may want different
   angles or windows on the heater and the glass, and a hysteresis window is kept per cell too.
 - **135° is marked on a droplet twice the size** (recommended, owner OK'd, 2026-12-17): the

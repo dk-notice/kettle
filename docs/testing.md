@@ -87,6 +87,13 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
   parallel at any index), the page's controls and frame loop (both by hand in the browser, step
   4a), or Chrome's shader compiler beyond that hand check.
+- **Phase field and pool** (`tests/phase_field_test.js`): Kettle's kernels have no CPU copy
+  (`CLAUDE.md`, "Two engines"). At equal densities a still bubble keeps its volume, stays
+  within −0.01 to 1.01 and builds a pressure within 15% of Laplace's; a pool at rest under
+  gravity flows at under 5×10⁻³ cells a step; a 10-cell bubble rises, keeps its volume within 5% on the way, and bursts,
+  with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
+  speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
+  failed run's message, and how the pool is drawn.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
@@ -94,33 +101,36 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 ## Opt-in tests
 
+- **Every pass mark of the suites below is approved** by the engineer reviewing the physics
+  (2026-12-18). The report pages still head their tables "proposed" until each suite is next
+  run (`docs/tweaks.md`).
 - **Physics validation:** `scripts/test.sh validation`, about twenty-four minutes on the M4 Max
   (the static droplet takes about six and a half, the contact angle about seven, the still
   bubble about four, the clinging droplet about three, hysteresis about two and a half; the
   others a few seconds each).
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
-    profile each within 1% (*proposed*) at ν = 0.1; lower viscosities down to 0.002 reported,
+    profile each within 1% (approved) at ν = 0.1; lower viscosities down to 0.002 reported,
     without a pass mark. Not checked: walls, two phases, or stability in sharp flows (steps 5, 3
     and 6).
   - **Equation of state** (`tests/validation/equation_of_state_test.js`): on the CPU, the
     Peng-Robinson coexistence curve from 0.5 to 0.999 Tc. At 0.86 Tc, ρl, ρv and p_sat match the
-    published 6.5, 0.38 and 0.0185 to the digits given (*proposed*). Near Tc, the fitted exponent
-    of ρl − ρv against 1 − T/Tc is within 0.02 of the mean-field 0.5 (*proposed*).
+    published 6.5, 0.38 and 0.0185 to the digits given (approved). Near Tc, the fitted exponent
+    of ρl − ρv against 1 − T/Tc is within 0.02 of the mean-field 0.5 (approved).
   - **Flat slab** (`tests/validation/flat_slab_test.js`): with the simulation's kernel and the
     Peng-Robinson force, a slab of liquid in its vapor settles at the Maxwell construction's
-    densities at 0.86 Tc: liquid within 2%, vapor within 5% (*proposed*), and no longer changing.
+    densities at 0.86 Tc: liquid within 2%, vapor within 5% (approved), and no longer changing.
     Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
     densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
     condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces (the
     static droplet's), lower viscosities (step 6), a temperature that varies (step 7).
   - **Static droplet** (`tests/validation/static_droplet_test.js`): droplets at rest at 0.86 Tc,
-    settled radii 17 to 47, in Fei et al. 2020's setup. All *proposed*: the Laplace fit of the
+    settled radii 17 to 47, in Fei et al. 2020's setup. All approved: the Laplace fit of the
     pressure jump against 1/R has R² above 0.99, and the surface the tension acts on lies within
-    3 cells of the mid-density radius (the plan's "intercept near zero"; owner OK'd,
-    2026-12-17); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
+    3 cells of the mid-density radius (the plan's "intercept near zero"; approved by
+    the engineer, 2026-12-18); the largest spurious current at viscosity 0.1 is below 2×10⁻³; the droplet is
     round within one cell; the total mass moves by less than 2×10⁻⁴ over 100,000 steps (in place
-    of a first 1×10⁻⁶, which float32 can't hold; owner OK'd, 2026-12-17); and every fitted
+    of a first 1×10⁻⁶, which float32 can't hold; approved by the engineer, 2026-12-18); and every fitted
     droplet has settled (its pressure jump changes by less than 1×10⁻³ over the last 2,000
     steps). Reported without a
     mark: the surface tension beside Fei's, at their σ too; the vapor density round each droplet
@@ -129,18 +139,18 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     that differs between the phases.
   - **Poiseuille flow** (`tests/validation/poiseuille_test.js`): flow driven by a uniform force
     between two bounce-back walls, 32 cells apart; the profile within 1% (relative L2,
-    *proposed*) of the exact parabola at ν = 0.1, with the rates all 1 and with Fei et al.
+    approved) of the exact parabola at ν = 0.1, with the rates all 1 and with Fei et al.
     2020's. Reported without a mark: ν from 1/6 to 0.01, and where the wall lands. Not checked:
     walls next to two phases (the contact angle's), walls off the grid's axes (none planned).
   - **Hydrostatic pool** (`tests/validation/hydrostatic_test.js`): a liquid pool under its vapor
     between a floor and a ceiling at 0.86 Tc, with gravity as buoyancy; the fitted dp/dz of
-    p_EOS(ρ) within 1% (*proposed*) of −(ρ − ρ̄)g in the liquid and in the vapor, at
+    p_EOS(ρ) within 1% (approved) of −(ρ − ρ̄)g in the liquid and in the vapor, at
     g = 3×10⁻⁵, with the column at rest (gradients changing by less than 10⁻³ over the last
     20,000 steps, no speed above 10⁻⁴). Reported without a mark: g = 1×10⁻⁵, and 6×10⁻⁵, where the vapor under the
     ceiling condenses and the run fails. Not checked: a column as tall as the kettle's (step 8).
   - **Contact angle** (`tests/validation/contact_angle_test.js`): droplets on a floor at 0.86 Tc,
     no gravity, each started 15° from its angle towards 90°; the angle read from a sphere fitted
-    to the upper surface. The settled angle within 3° (*proposed*) of the one asked for at 45°
+    to the upper surface. The settled angle within 3° (approved) of the one asked for at 45°
     and 90° on a droplet with the volume of a sphere of radius 24, and at 135° on one of radius
     48 (owner OK'd, 2026-12-17), each no longer changing (by less than 0.2° over the last 2,000
     steps). Reported without a mark: 30°, 60°, 120°, 135° and 150° on the small droplet, 150° on
@@ -148,7 +158,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     other temperatures.
   - **Hysteresis** (`tests/validation/hysteresis_test.js`): a droplet with the volume of a
     sphere of radius 20, settled on a floor at a fixed 90°, then given a window. All
-    *proposed*: in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
+    approved by the engineer (2026-12-18): in 70°–110° it moves less than a cell and its angle less than 1°; in 40°–80°
     and 100°–140° it settles within 3° of 80° and 100°; pushed sideways by gravity along the
     floor, with the 70°–110° window, it moves less than a cell over the last 12,000 of 24,000
     steps at 0.5 times Furmidge's force (with his factor of 1), and more than 10 cells at 2
@@ -160,7 +170,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     window, which slides. Not checked: other windows and droplet sizes, drying, walls that meet.
   - **Sealed column** (`tests/validation/sealed_column_test.js`): a still pool under its vapor
     between a floor and a ceiling, 158 cells of fluid, with buoyancy measured from the fluid's
-    mean density and from the vapor's, at g = 1, 3 and 6×10⁻⁵. Both *proposed*, on the run from
+    mean density and from the vapor's, at g = 1, 3 and 6×10⁻⁵. Both approved, on the run from
     the vapor's density at g = 3×10⁻⁵: the vapor under the ceiling within 1% of the vapor next
     to the liquid, and the liquid's dp/dz within 1% of −(ρ − ρ_v)g. Reported without a mark: the
     other five runs (from the mean the vapor is 14% and 47% denser under the ceiling, and the run
@@ -168,7 +178,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     the lid (step 8).
   - **Clinging droplet** (`tests/validation/clinging_droplet_test.js`): a droplet with the
     volume of a sphere of radius 20 on a vertical wall, in the hysteresis suite's box turned on
-    its side. All *proposed*: without gravity, at 60°, 90° and 120°, the settled angle within 3°
+    its side. All approved: without gravity, at 60°, 90° and 120°, the settled angle within 3°
     of the one asked for; settled at 90°, then given a 70°–110° window and gravity down the wall
     as buoyancy from the vapor's density, it moves less than a cell over the last 12,000 of
     24,000 steps at 0.5 times Furmidge's weight and keeps its liquid within 2%, and moves more
@@ -177,7 +187,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     droplets in one box, buoyancy from the mean under gravity, other windows and sizes, walls
     that meet.
   - **Still bubble** (`tests/validation/still_bubble_test.js`): a vapor bubble at rest at
-    0.86 Tc, without gravity or walls. *Proposed*: bubbles started 20 and 32 cells across, in a
+    0.86 Tc, without gravity or walls. Approved: bubbles started 20 and 32 cells across, in a
     cube of liquid 3 diameters across at viscosity 0.1, settle within 10% of the diameter they
     started at and then keep their volume within 5% over 20,000 steps (the mark of the visual
     engine's K1). Reported without a mark: bubbles

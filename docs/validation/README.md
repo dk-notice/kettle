@@ -2,7 +2,9 @@
 
 Results of the physics validation suites (`tests/validation/`), rewritten by
 `scripts/test.sh validation` at the end of every step that changes the physics. All values are in
-lattice units unless stated. Pass marks marked *proposed* await the reviewing engineer's approval:
+lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
+pages on 2026-12-18; the pages head their tables "proposed" until each suite is next run. Later
+steps' marks are *proposed* until approved:
 a step's marks are in its section of `docs/plan.md` while it is ahead, and in `docs/testing.md`,
 "Opt-in tests", once it is built (sources in `research/validation.md`).
 

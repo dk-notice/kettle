@@ -7,8 +7,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-6a done; step 6b is next. Kettle: not begun; K1 is its first
-experiment (below, "Kettle").
+6a done; a guard on the validation numbers is next, then step 7, ahead of 6b. Kettle: experiment K1a done; K1b or
+K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
 
@@ -45,6 +45,14 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   against correlations (about ±10%), with Clift's wall correction. The Grace diagram assumes a
   density ratio near 1000 and this fluid's is about 17: how well the regimes hold is part of what
   the report shows, for the engineer to judge.
+- **How it is judged** (recommended, owner OK'd, 2026-12-18): terminal speed is a pass mark,
+  within ±10% of the correlations with the wall correction; shape is the owner's judgment of
+  the report, each bubble shown beside its predicted regime, with no number. The temperature is
+  not lowered to raise the density ratio: that would test a different fluid from the one that
+  boils. The ratio is expected to cost a few percent (Claude's estimate, not measured: Δρ is
+  94% of the liquid's density, and Hadamard–Rybczynski gives a rise about 3% slower if the
+  vapor's viscosity is 1/17 of the liquid's). Open again when this step's box and gravity are
+  chosen.
 - Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
   published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
 - **From step 6a: that box cannot hold a bubble**, and the choice of another is open, to settle
@@ -57,14 +65,21 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   tolerate a smaller share. A bubble must start near the model's own balance (liquid at
   Maxwell's density less about 3.2 over the diameter, vapor near 0.23), not at Maxwell's
   densities, or it collapses within 2,000 steps.
-- Not yet agreed (Claude's suggestion, 2026-12-18): do step 7 before this one. In the kettle a
-  bubble rises under a free surface, where step 6a found it gone in a few hundred steps unless
-  heat keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
+- **Step 7 is built before this one** (recommended, owner OK'd, 2026-12-18). In the kettle a bubble
+  rises under a free surface, where step 6a found it gone in a few hundred steps unless heat
+  keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
 - **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
   can be stable where a moving interface isn't.
 - From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
   a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
   spurious-current mark from the reviewing engineer.
+- **That mark** (recommended, owner OK'd, 2026-12-18): the largest spurious current round a
+  still bubble stays under 10% of that bubble's measured rise speed, at the same size and
+  viscosity. No published pass mark was found (searched 2026-12-18): Li et al.'s review (arXiv
+  1508.00940) says only that spurious currents as large as the flow's own velocities cannot be
+  told from it. On step 3b's droplet and an estimated rise of 0.026 for a 46-cell bubble, it
+  allows viscosity 0.05 (7%) and not 0.02 (32%). A mark for the heat spurious currents carry
+  across an interface is step 7's to propose.
 - Claude's estimate (2026-12-18, not measured): at g = 3×10⁻⁵ a 20-cell bubble has Eo ≈ 1, the
   spherical regime only; Eo = 40 at 20 cells needs g ≈ 1×10⁻³ and a rise near 0.1 cells a step.
   Which regimes are in reach is settled in this step's proposal, with the gravity it chooses.
@@ -85,6 +100,27 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   check so far is at rest); a viscosity that depends on density, ν(ρ), as an option if the vapor's
   spurious currents limit the liquid's viscosity (no extra memory read, but the CPU copy must
   match).
+
+### Before step 7 — A guard on the validation numbers
+
+A small job of its own (recommended, owner OK'd, 2026-12-18), done before step 7 so that heat
+starts with it in place.
+
+- Most pass marks are 10 to 100 times looser than what is measured (the flat slab's vapor
+  density is 0.19% off against a mark of 5%), so a change could make a result many times worse
+  and still pass. Each validation suite keeps the measurements of its last approved run in a
+  small file; a run in which an error is more than twice as large stops and names the number
+  that moved. The pass marks themselves are not tightened: they come from the physics.
+- Twice, because the suites run on two machines and float32 results differ a little between
+  graphics cards. If the two machines differ by more than that on some number, say so and
+  settle that number's factor with the owner.
+- A guard that trips means "look at it", as for any stored reference (`CLAUDE.md`,
+  "Testing"): the stored measurements are replaced only after showing the owner the old and
+  new numbers.
+- In the same job, since both need the validation run: the report pages say "approved" for
+  the marks approved on 2026-12-18 (`docs/tweaks.md`).
+- Still to settle in the job's proposal: where the file lives and its format, and what a number
+  with no error to double (a count, a distance of 0.000 cells) is compared by.
 
 ### 7 — Heat and phase change
 
@@ -143,6 +179,12 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   ρ_v still pushes it a little, and buoyancy from the mean, in a closed box, drives a wind that
   held a droplet to 1.7 times Furmidge's force where it lets go at 1.2–1.3 without. Whatever the
   kettle's reference is, check what it does to the vapor.
+- **Mass over a long run** (recommended, owner OK'd, 2026-12-18): measure the total mass
+  through a long boiling run. Round a still droplet it grows by 5.8×10⁻¹⁰ of itself a step in
+  float32 ([static droplet report](validation/static-droplet.md)), which would be about 4% in an
+  hour at real speed with 1 mm cells if it holds (an extrapolation). Whether it needs a remedy
+  is settled here from the measurement; storing each population as its difference from its
+  resting value is the usual one (not checked against the code).
 - From step 6a: a bubble that leaves the heater enters liquid under a free surface, where
   without heat it lasts a few hundred steps (step 7 measures it with heat). 6c's rise of a
   heater-sized bubble in the column meets the same limit.
@@ -180,22 +222,21 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 
 # Kettle — the visual engine
 
-Not begun. The owner's direction for it, and the rules that differ from Kettle Lab's, are in
+Its first experiment, K1a, is done and kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
 droplets (droplets of radius 13 are gone in 6,000 steps), its gravity is capped near 3×10⁻⁵,
 which makes bubbles about 46 cells across, and its spurious currents reach 4×10⁻² at viscosity
 0.005 ([liquid-vapor-force.md](features/liquid-vapor-force.md),
 [real-speed.md](features/real-speed.md)). Reviewed by Claude and by Gemini, 2026-12-18.
 
-**Design** (recommended, with Gemini's changes; owner OK'd, 2026-12-18). Nothing here is
-measured yet: every number is an estimate until an experiment replaces it.
+**Design** (recommended, with Gemini's changes; owner OK'd, 2026-12-18). Its numbers
+are estimates, except where an experiment below has replaced them.
 
 - **Grid fluid:** a conservative Allen-Cahn phase-field lattice Boltzmann model: two fluids
   that do not mix, with a tracked boundary 3–4 cells wide, so surface tension, viscosity,
   gravity and density ratio are set independently. Esoteric Pull, the D3Q19 tables, the wall
-  mask and the temperature kernel carry over; the collision is rewritten in a pressure-based
-  form (Fakhari et al. 2017 or Liang et al. 2018, to be read) and the wall pass for the new
-  field.
+  mask and the temperature kernel carry over; the collision and the wall rule are the model's own (Fakhari et al.
+  2017, built in K1a: [phase-field.md](features/phase-field.md)).
 - **Small bubbles as particles:** born at fixed sites on the heater when the wall there is hot
   enough, taking their heat from the temperature field, pushing on the liquid and pushed by it,
   until they burst at the surface. They become grid bubbles only when merged past about 12
@@ -213,16 +254,30 @@ measured yet: every number is an estimate until an experiment replaces it.
   (sharper small bubbles, no simulated vapor), then a pressure-projection solver (real speed,
   shares no simulation code).
 
-### K1 — Does the phase-field core work, and is its motion lively enough?
+### K1b — Livelier motion, if wanted
 
-On a throwaway branch, without heat: density ratio 100, 96×96×192, a 60-cell pool with a free
-surface, gravity 1–5×10⁻⁴, viscosity 0.01 or lower (a Smagorinsky eddy viscosity if it helps),
-drawn live in the glass view. Pass marks (*proposed* by Claude and Gemini):
+K1 was split in two (recommended, owner OK'd, 2026-12-18). K1a, the phase-field core and the
+pool, is done and kept (owner, 2026-12-18): [phase-field.md](features/phase-field.md) has what
+was built and measured, [research/phase-field.md](../research/phase-field.md) what the
+literature says. Of its pass marks (*proposed* by Claude and Gemini), the liquid's volume and
+the small bubbles' volume were met; **speed is not settled** (at least 600 steps a second in
+Chrome on the M4 Max: 460 to 640 measured), and the owner's judgment of the motion is open.
 
-- at least 600 steps a second in Chrome on the M4 Max;
-- the liquid's volume within 0.1% over 50,000 steps;
-- single bubbles 8, 10 and 12 cells across each keep their volume within 5% over a full rise;
-- the owner watches it and judges the motion.
+K1b, only if the owner finds K1a's motion too slow or dull: a D3Q7 phase lattice for speed,
+compared bubble for bubble with D3Q19; lower viscosity, with an eddy viscosity if it helps; a
+deeper pool or a stream of bubbles, so wakes can set bubbles wobbling.
+
+From K1a, for the rest of Kettle's design:
+
+- The gas compresses, far more than a real gas at these pressures: gravity can only be applied
+  as buoyancy from a reference that leaves a resting pool without pressure, and bubbles swell
+  and shrink with each other. The design's "gravity is set independently" holds only within
+  that.
+- Flow near 0.1 cells a step is the limit: in a pool 48 cells wide, 20-cell bubbles failed at
+  viscosity 0.003 and gravity 3×10⁻⁴.
+- One bubble released in a 60-cell pool surfaces before it could wobble (Tripathi et al. 2015).
+- Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
+  model.
 
 ### K2 — A plume of particle bubbles
 

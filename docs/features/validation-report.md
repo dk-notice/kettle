@@ -44,7 +44,7 @@ bubble.
   `scripts/test.sh` passes the commit and its state in `KETTLE_RUN`, the one environment
   variable the suites may read.
 - **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
-  listed in `docs/testing.md`, "Opt-in tests". While they are *proposed*, the report says so.
+  listed in `docs/testing.md`, "Opt-in tests". While they are *proposed*, the report says so; approved marks are dated where they are listed.
 
 ## Files
 

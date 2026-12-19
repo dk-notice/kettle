@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (step 6a done; step 6b or step 7 next, the owner's choice)
+Updated: 2026-12-18 (Kettle's K1a done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -26,23 +26,24 @@ Keeping it short without losing anything:
 ## Now
 
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
-  is its plan), and Kettle, a visual engine not yet begun. Rules: `CLAUDE.md`, "Two engines";
-  Kettle's design and first experiment, K1: `docs/plan.md`, "Kettle".
-- Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 6b is next** (bubble rise:
-  `docs/plan.md`), or step 7 ("Open questions").
-- Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a: does a
-  bubble last? Only sealed in liquid, with about 2% of the box or more (1% at 32 cells); under a free surface,
-  as in the kettle's pool, every bubble from 12 to 64 cells is gone in 75 to 950 steps
-  (`docs/features/liquid-vapor-force.md`). The box planned for 6b cannot hold a bubble
+  is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
+  design: `docs/plan.md`, "Kettle".
+- **Kettle's K1a is done and kept** (owner, 2026-12-18): a phase-field fluid and the app's
+  pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
+  the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
+  next, the owner's choice (`docs/plan.md`, "Kettle").
+- Part 1 (a boiling kettle). Steps 1a to 6a are done. **Next: a guard on the validation
+  numbers** (a small job, `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b
+  (both recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
+- Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
+  that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
+  (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
   (`docs/plan.md`, 6b).
-- Step 5f: why droplets cling too hard (`docs/features/contact-angle.md`; what is left,
-  `docs/ideas.md`).
-- Step 5e: the glass column's droplets cling and run down under a Gravity slider
-  (`docs/features/app.md`); its findings are carried to step 8 in `docs/plan.md`. Not yet
-  checked by the owner in Chrome on the RTX 4090, nor step 5d's walls.
+- Step 5f's open points: `docs/ideas.md`.
+- Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
+  the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The column is square in cross-section (owner, 2026-12-17): flat, axis-aligned walls.
-- Steps 4a and 4b: the live app page and the glass look (`docs/features/renderer.md`,
-  `app.md`); ran without errors in Chrome on the RTX 4090 under Linux (owner, 2026-12-17).
+- Steps 4a and 4b ran without errors in Chrome on the RTX 4090 (owner, 2026-12-17).
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
@@ -87,7 +88,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   (recommended, owner OK'd, 2026-12-16; reasons on `docs/features/collide-and-stream.md` and
   `temperature.md`).
 - Validation pass marks: steps are built and tested with the *proposed* marks, labelled proposed
-  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16).
+  in the report until the engineer approves them (recommended, owner OK'd, 2026-12-16). The owner
+  is that engineer (owner, 2026-12-18).
 - Gravity as buoyancy, −(ρ − ρ̄)g, with lattice gravity near 2–4×10⁻⁵ so hydrostatic pressure stays
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - In a sealed column, and for the app's push along a floor, buoyancy is measured from the
@@ -172,27 +174,12 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
-- Which comes next, step 6b or step 7 (Claude's suggestion, 2026-12-18, not yet agreed: step
-  7). Step 6a found that a bubble under a free surface lasts only if heat keeps it open, so a
-  rise measured without heat, in a small sealed box, says little about the kettle's bubbles.
-  And what box 6b uses, if it is built (`docs/plan.md`, 6b).
+- What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
-- The engineer's approval of the *proposed* pass marks (`docs/plan.md`, `research/validation.md`;
-  steps 2a to 5c's in `docs/testing.md`) and a read of the report, `docs/validation/`. Step
-  3b's page has three findings for them, and two marks set there with the owner's OK
-  (2026-12-17): mass within 2×10⁻⁴ over 100,000 steps, in place of a guessed 1×10⁻⁶, and the
-  Laplace fit's surface of tension within 3 cells of the measured radius.
-  The hysteresis report has one (steps 5c and 5f): without a wind in the vapor the droplet
-  breaks free at 1.2–1.3 times Furmidge's force, somewhat harder than real drops, though it
-  meets the marks agreed for the step (held at half Furmidge's force, sliding at twice it).
-  Step 5e adds the sealed column's and the clinging droplet's marks, proposed by Claude
-  (`docs/testing.md`). Step 6a adds the still bubble's mark and three findings: bubbles need a
-  sealed box, none lasts under a free surface, and the liquid round a bubble is stretched more
-  than thermodynamics predicts (`docs/validation/still-bubble.md`).
-  Also to ask them (recommended, owner OK'd, 2026-12-17): the report shows the measured value
-  beside each proposed mark; do they want tighter regression guards beside the marks too, as
-  Gemini's review suggested?
+- Every pass mark through step 6a is approved, and the reports' findings accepted (engineer,
+  2026-12-18; listed in `docs/testing.md`, reasons on the feature pages). Later steps' marks
+  stay *proposed* until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

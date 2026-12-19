@@ -15,7 +15,10 @@ export { VIEW_MODES };
 
 /**
  * A view of a scene, with the camera showing the whole grid.
- * @param {import("./droplet.js").DropletScene} scene
+ * @param {{ device: GPUDevice, lattice: { dims: import("../sim/collide_stream.js").Dims },
+ *   density: GPUBuffer, surfaceDensity: number, materials: Uint8Array | null }} scene a droplet
+ *   scene or the pool: its field, vec4f a cell with the density (or phase field) in w, the value
+ *   drawn as the surface, and its material map
  * @param {GPUTextureFormat} format the format of the pictures it will draw into
  * @returns {Promise<View>}
  */

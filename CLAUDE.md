@@ -164,7 +164,7 @@ renderer, the controls and the test harness:
 - **Kettle Lab**, the scientific engine: everything built through step 5 (pseudopotential,
   Peng-Robinson), wanted for its own sake. Its validation suites are gates, with pass marks an
   engineer approves, and each of its GPU kernels has a CPU copy.
-- **Kettle**, the visual engine (`docs/plan.md`, "Kettle"; not begun): a photorealistic
+- **Kettle**, the visual engine (`docs/plan.md`, "Kettle"; begun with experiment K1a): a photorealistic
   apparatus to leave running like a lava lamp. Its priorities, in order (owner, 2026-12-18):
   visual appeal, emergent physically motivated behavior, real-time performance, scientific
   accuracy. Nonphysical parameters, artificial forces and hybrid methods are fine; scripted or

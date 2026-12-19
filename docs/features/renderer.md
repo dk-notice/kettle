@@ -54,7 +54,8 @@ solid cells in it should be the simulation's.
   threshold, vapor otherwise. Outside the box is vapor. When the answer changes, eight bisections
   place the surface to about 0.003 cells.
 - **The surfaces.** The liquid's is at the density threshold, halfway between the vapor's and the
-  liquid's density at the scene's temperature (the Maxwell construction's values). A wall's is at
+  liquid's density at the scene's temperature (the Maxwell construction's values); in the pool,
+  where the phase field is 0.5. A wall's is at
   the solid value's half level: on a flat wall exactly halfway between the last fluid cell and
   the first solid one, where the simulation's bounce-back puts it. Liquid reaching a face of the
   box is cut flat there.
