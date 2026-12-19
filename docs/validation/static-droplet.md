@@ -152,7 +152,8 @@ this rate would change the mass by about 0.06%.
 Each number with a pass mark, as how far it is from where it should be, beside the same
 number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
 The suite fails when one is more than 2 times as far off as approved, however much
-room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+room its pass mark leaves; a number that only says the run has come to rest (rounding noise) may be
+10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
@@ -160,9 +161,9 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 | Laplace law: surface of tension, cells from the radius | 2 | 2 | ok |
 | largest spurious current | 0.00163 | 0.00163 | ok |
 | roundness, cells | 0.108 | 0.108 | ok |
-| settled: last change of Δp | 3.83e-5 | 3.83e-5 | ok |
+| settled: last change of Δp | 3.83e-5 | 3.83e-5 | ok (come to rest) |
 | mass: change over the long run | 5.59e-5 | 5.59e-5 | ok |
 
 ---
 
-*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 14fa2e4, with no uncommitted changes, on Apple M4 Max.*
