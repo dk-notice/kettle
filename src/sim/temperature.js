@@ -102,7 +102,10 @@ function memoryIndex(dims, n, i) {
  *   way, and for the finite-difference update short for `conduction: { cv: 1, lambdaPerRho: kappa }`
  * @param {Conduction} [options.conduction] finite difference only, in place of `kappa`
  * @param {GPUBuffer} [options.flow] the flow field to read, vec4f(u, rho) per cell, from a forced
- *   collide-and-stream lattice; without one, the temperature gets its own, at rest with density 1
+ *   collide-and-stream lattice; without one, the temperature gets its own, at rest with density 1.
+ *   The finite-difference update divides by the density, so every cell that is fluid here must
+ *   hold one: the lattice must have run a step first (it writes the field as it steps, and
+ *   never in its solid cells), or the temperature is lost to a division by zero.
  * @param {ArrayLike<number>} [options.solid] finite difference only: 0 where a cell is fluid,
  *   and where it is solid (the same cells the flow is given) HELD, a wall held at the
  *   temperature the cell was uploaded with, or INSULATING
@@ -127,6 +130,14 @@ export async function createTemperature(
   }
   const { cv, lambda = 0, lambdaPerRho = 0 } = conduction ??
     { cv: 1, lambdaPerRho: /** @type {number} */ (kappa) };
+  // A face conducts with the harmonic mean of two cells' conductivities, which is 0/0 if both
+  // are zero.
+  if (!lattice && !(cv > 0 && lambda >= 0 && lambdaPerRho >= 0 && lambda + lambdaPerRho > 0)) {
+    throw new Error(
+      "the finite-difference temperature needs cv and a conductivity above zero; got " +
+        `cv ${cv}, lambda ${lambda}, lambdaPerRho ${lambdaPerRho}`,
+    );
+  }
   if (flow && flow.size < cells * 16) {
     throw new Error(`the flow field holds ${flow.size} bytes; ${cells} cells need ${cells * 16}`);
   }

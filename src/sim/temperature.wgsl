@@ -4,8 +4,8 @@
 // cell.wgsl, and the per-direction functions from unrolled.js for D3Q7 (gather_two_buffer,
 // store_two_buffer, moments, relax).
 //
-// Both read the velocity and density from the flow field the forced collide-and-stream kernel
-// writes.
+// Both read the velocity from the flow field the forced collide-and-stream kernel writes; the
+// finite-difference update reads the density there too.
 //
 // Neither has the latent-heat term yet, -(T / rho cv)(dp/dT) div u (Li et al. 2015, Eq. 16), which
 // step 7b adds. The D3Q7 kernel is a cost stand-in with one diffusivity everywhere.
@@ -41,7 +41,7 @@ const SELF_SOLID: u32 = 0x80000000u;
 const INSULATING: u32 = 0x100u;
 
 // D3Q7, two buffers, pull: gather, relax towards w_i T (1 + c_i . u / cs²), write to the cell's
-// own place. Also writes the temperature, which the equation of state will read in step 7.
+// own place. Also writes the temperature to a field of its own.
 @compute @workgroup_size(WORKGROUP)
 fn d3q7(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) groups: vec3u) {
   let c = cell_at(gid, groups);

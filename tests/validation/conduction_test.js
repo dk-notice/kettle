@@ -1,5 +1,5 @@
 // Heat conduction on the GPU with the simulation's own temperature kernel (the finite-difference
-// update of src/sim/temperature.js), against exact solutions (docs/plan.md, step 7a): a slab
+// update of src/sim/temperature.js), against exact solutions (step 7a): a slab
 // between a hot and a cold wall as it warms and once settled, a liquid layer beside a vapor
 // layer, and the heat held in a closed, insulated box. Also measures, without a mark, where
 // explicit Euler with central differences stops carrying a temperature wave faithfully. Writes
@@ -8,17 +8,18 @@
 // The fluid is given, not simulated: the density and velocity are written straight into the flow
 // field the kernel reads, so this tests the temperature update alone. Nothing here boils.
 //
-// Pass marks are proposed (docs/plan.md, step 7a): temperatures within 1% of the difference
-// between the walls; the box's heat within 10⁻⁵ of itself.
+// Pass marks are proposed (docs/testing.md, "Opt-in tests"): temperatures within 1% of the
+// difference between the walls; the box's heat within 10⁻⁵ of itself.
 //
-// Takes a few seconds: the slabs are one cell long and wide, so a run is dispatch-bound.
+// Takes about 17 seconds on the M4 Max and 9 on the RTX 4090, most of it the two slabs of liquid
+// (2.85 million steps each): the slabs are one cell long and wide, so a run is dispatch-bound.
 
 import { coexistence } from "../../src/physics/maxwell.js";
 import { criticalPoint, PAPERS_FLUID } from "../../src/physics/peng_robinson.js";
 import { createTemperature, HELD, INSULATING } from "../../src/sim/temperature.js";
 import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Pass mark, as a share of the walls' temperature difference (docs/plan.md, step 7a). */
+/** Pass mark, as a share of the walls' temperature difference (docs/testing.md). */
 const PASS_MARK = 0.01;
 /** Pass mark on the heat of a closed box: its change over the run, as a share of itself. */
 const HEAT_MARK = 1e-5;

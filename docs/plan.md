@@ -107,7 +107,7 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 Split in four (recommended, owner OK'd, 2026-12-18): conduction first and on its own, so a wrong
 number later points at one cause. 7a, conduction and the temperature's walls, is done
 ([conduction report](validation/conduction.md), [temperature.md](features/temperature.md)); its
-findings are under 7b and 7c.
+findings are under 7b, 7c and step 8.
 
 #### 7b — Heat meets the fluid
 

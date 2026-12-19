@@ -11,8 +11,9 @@ a time. There are two kernels:
 - **D3Q7:** a second lattice, seven numbers a cell, collided and streamed like the fluid. Kept
   as the fallback, as step 1b left it: one diffusivity everywhere, no walls.
 
-Both read the velocity and density from the flow field the forced collide-and-stream kernel
-writes ([collide-and-stream.md](collide-and-stream.md)), and both match a slow CPU copy to 10⁻⁵.
+Both read the velocity from the flow field the forced collide-and-stream kernel writes
+([collide-and-stream.md](collide-and-stream.md)), the finite-difference one the density too,
+and both match a slow CPU copy to 10⁻⁵.
 
 Neither has the latent-heat term that makes liquid boil and vapor condense, and the fluid does
 not yet feel the temperature (step 7b). Conduction is validated against exact solutions:
@@ -84,14 +85,19 @@ takes. `heat.fillRest()` starts from temperature 1 everywhere.
   chooses.
 - **Float32 still limits the slowest conduction.** A step's change smaller than half the last
   digit of the stored number is lost. With the reference midway between walls 0.1 Tc apart, a
-  32-cell slab of liquid settles 0.13% from the exact line (9% without the reference); wider
-  slabs and smaller differences do worse.
+  32-cell slab of liquid settles 0.13% from the exact line (9% without the reference). Wider
+  slabs and smaller differences should do worse (expected from the rounding, not measured).
 - Walls do not conduct: a solid cell is held at a temperature or insulates. Glass that carries
   heat would need a temperature update inside the solid.
-- The `solid` map is given separately to the flow and to the temperature; nothing checks they
-  are the same cells.
-- Stability needs λ/(ρc_v) below 1/6 everywhere, a little less beside a held wall (the halfway
-  wall counts twice); the kernel does not check.
+- The update divides by the density it reads from the flow field. A fluid cell with density 0
+  there loses the temperature to a division by zero: the lattice must have run a step before
+  the temperature does (it writes the field as it steps), and the `solid` map, given
+  separately to the flow and to the temperature, must mark the same cells. Nothing checks
+  either. `createTemperature` does refuse a conductivity that is not above zero.
+- Stability needs the six faces' conductivities over ρc_v to sum to less than 1 in every cell
+  (worked out from the update, not measured): λ/(ρc_v) below 1/6 where the conductivity is
+  even, less beside a held wall (the halfway wall counts twice) and in vapor beside liquid when
+  the conductivity follows the density. The kernel does not check.
 - The D3Q7 kernel is step 1b's cost stand-in.
 
 ## Decisions
@@ -100,7 +106,7 @@ takes. `heat.fillRest()` starts from temperature 1 everywhere.
   20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full step
   (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback until
   step 7c has settled the time stepping. Step 7a's conduction made the kernel 28% slower at 128³
-  in Deno on the M4 Max (0.065 to 0.083 ms a step), under 2% of a full step.
+  in Deno on the M4 Max (0.065 to 0.083 ms a step), which adds under 2% to a full step.
 - **Conduction as heat across faces, with harmonic means** (step 7a; Gemini's review,
   2026-12-17, asked for the conservative form). Differencing λ∇T any other way lets heat appear
   or vanish where λ jumps 17-fold; this way a closed box keeps its heat to rounding, and a sharp

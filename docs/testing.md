@@ -45,8 +45,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test); the finite-difference one with a density
-  that varies, both parts of the conductivity, held and insulating walls on every side of some
-  cell, and a reference. Its accuracy is the conduction validation suite's. Not checked: a
+  that varies, both parts of the conductivity, held and insulating walls on each of a cell's six
+  sides, and a reference; and it refuses a conductivity of zero. Its accuracy is the conduction validation suite's. Not checked: a
   temperature update reading the flow field a collide-and-stream kernel wrote (the two are only
   run together on the benchmark page, at rest).
 - **Benchmark** (`tests/benchmark_test.js`): a run through the command gives a speed for every kernel

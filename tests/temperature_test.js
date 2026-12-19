@@ -35,7 +35,9 @@ function start(walls) {
     const rho = walls ? 2.5 + 1.5 * Math.sin(0.8 * x + 1.9 * y + 2.7 * z) : 1;
     flow.set([0.05 * Math.sin(y), -0.04 * Math.cos(z + x), 0.03 * Math.sin(x - y), rho], 4 * n);
     t[n] = 1 + 0.2 * Math.sin(1.3 * x + 0.7 * y) * Math.cos(0.9 * z) + 0.01 * Math.sin(5.1 * n);
-    if (walls && n % 5 === 0) solid[n] = n % 2 === 0 ? INSULATING : HELD;
+    // A neighbour along x, y or z changes the sum by 1, 2 or 3, never by a multiple of 5, so
+    // solid cells have fluid on all six sides; and its kind alternates along every axis.
+    if (walls && (x + 2 * y + 3 * z) % 5 === 0) solid[n] = (x + y + z) % 2 ? HELD : INSULATING;
   }
   return { flow, t, solid };
 }
@@ -54,6 +56,14 @@ for (const method of METHODS) {
       lattice ? { kappa: KAPPA } : { conduction: CONDUCTION, solid, reference: REFERENCE },
     );
     device.queue.writeBuffer(field.flow, 0, flow);
+    if (!lattice) {
+      // No conductivity at all would make every face's harmonic mean 0/0.
+      let refused = false;
+      await createTemperature(device, DIMS, method, { kappa: 0 }).catch(() => {
+        refused = true;
+      });
+      if (!refused) throw new Error("a finite-difference temperature with no conductivity ran");
+    }
     // D3Q7 starts at equilibrium with a ripple per direction, so a population sent the wrong way
     // shows.
     /** @type {Float32Array} */
