@@ -112,8 +112,8 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 ([pressure and temperature report](validation/saturation.md),
 [heated-fluid.md](features/heated-fluid.md)); 7b2, latent heat
 ([latent-heat report](validation/latent-heat.md)); and 7c1, the false heat round a droplet at
-rest ([false-heat report](validation/false-heat.md)). 7c was split in two (recommended, owner
-OK'd, 2026-12-19). Their findings are under 7c2 and step 8.
+rest ([false-heat report](validation/false-heat.md)). 7b was split in two (recommended, owner
+OK'd, 2026-12-18), and 7c (recommended, owner OK'd, 2026-12-19). Their findings are under 7c2 and step 8.
 
 #### 7c2 — An evaporating droplet
 

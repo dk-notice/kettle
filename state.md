@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (step 7c1, the false heat round a droplet, done; the owner picks what is next)
+Updated: 2026-12-19 (step 7c1, false heat, done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -33,18 +33,13 @@ Keeping it short without losing anything:
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a, 7b1, 7b2 and 7c1 are done. Step 7 (heat) is
-  built ahead of 6b and split into 7a to 7d, 7b into 7b1 and 7b2 (all recommended, owner OK'd,
-  2026-12-18; why: `docs/plan.md`), and 7c into 7c1 and 7c2 (recommended, owner OK'd,
-  2026-12-19). Nothing boils yet. **Next for Kettle Lab: step 7c2**, an evaporating droplet.
-- **The false heat round a droplet is about 1.1% of Tc** (step 7c1), a tenth of the superheats
-  at which Li et al. 2015's kettle starts to boil, not their size as step 7b2 had it. A vapor
-  viscosity of its own does not lower it. Not yet measured on a bubble or at a wall
-  (`docs/validation/false-heat.md`; `docs/plan.md`, 7c2 and step 8).
+  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next for Kettle Lab: step 7c2**, an evaporating droplet.
+- **The false heat round a droplet is about 1.1% of Tc** (step 7c1), a tenth of the papers'
+  boiling superheats; not yet measured on a bubble or at a wall (`docs/plan.md`, 7c2, step 8).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
   (`docs/features/validation-report.md`).
-- Step 6 is split into 6a (done), 6b and 6c (recommended, owner OK'd, 2026-12-18).
 - Step 5f's open points: `docs/ideas.md`.
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
@@ -93,10 +88,8 @@ Only what a step in any area must respect, one line each, with who decided and w
   below the vapor pressure (recommended, owner OK'd, 2026-12-16).
 - In a sealed column, and for the app's push along a floor, buoyancy is measured from the
   vapor's density, not the mean (recommended, owner OK'd, 2026-12-18): the
-  `buoyancyReference` option. From the mean, in a closed box, the vapor is pushed the other way
-  and blows past whatever is being pushed. The same g then pulls the liquid
-  harder, so gravities worked out for the mean don't carry over
-  (`docs/features/walls-and-gravity.md`).
+  `buoyancyReference` option. Gravities worked out for the mean don't carry over
+  (`docs/features/walls-and-gravity.md`, which has why).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
 - Browsers: Chrome only, on macOS and on Linux (RTX 4090). Safari is not a target: its WebGPU
@@ -139,10 +132,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   made on both (`docs/features/heated-fluid.md`).
 - The latent heat's ∇·u uses the pseudopotential force's neighbours and weights, or liquid
   at rest blows up: `tests/collide_stream_test.js`.
-- Li et al. 2015's heat is a conductivity of 0.028 times the density (`lambdaPerRho: 0.028`
-  with `cv: 6`), not 0.028 everywhere, and their temperatures are in their own lattice units
-  (a = 3/49, Tc 0.1094; this fluid has a = 2/49, Tc 0.0729): compare superheats as shares of
-  Tc (`research/validation.md`; found in step 7c1, after steps 7a and 7b2 had both wrong).
+- Li et al. 2015's conductivity is 0.028 times the density (`lambdaPerRho: 0.028`), not 0.028
+  everywhere, and their superheats are in their own units: compare them as shares of Tc
+  (`docs/features/temperature.md`, "Decisions").
 - A member added to a shader's `Params` is added to its JavaScript list in the same place:
   `tests/uniform_layout_test.js`.
 - A physics step's validation runs on the RTX 4090: push the branch, then
