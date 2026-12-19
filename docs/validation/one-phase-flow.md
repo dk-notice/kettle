@@ -69,17 +69,17 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | Taylor-Green: stable | true | true | ok |
-| Taylor-Green: viscosity error | 8.62e-5 | 5.59e-5 | ok |
+| Taylor-Green: viscosity error | 5.59e-5 | 5.59e-5 | ok |
 | Kolmogorov: stable | true | true | ok |
-| Kolmogorov: profile error | 7.36e-4 | 0.00106 | ok |
+| Kolmogorov: profile error | 0.00106 | 0.00106 | ok |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

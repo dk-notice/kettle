@@ -150,20 +150,20 @@ this rate would change the mass by about 0.03%.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
 long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Laplace law: 1 − R² | 6.09e-4 | 6.10e-4 | ok |
+| Laplace law: 1 − R² | 6.10e-4 | 6.10e-4 | ok |
 | Laplace law: surface of tension, cells from the radius | 2 | 2 | ok |
 | largest spurious current | 0.00163 | 0.00163 | ok |
-| roundness, cells | 0.108 | 0.117 | ok |
-| settled: last change of Δp | 3.83e-5 | 8.95e-5 | ok (rounding noise) |
-| mass: change over the long run | 5.59e-5 | 2.65e-5 | ok (rounding noise) |
+| roundness, cells | 0.117 | 0.117 | ok |
+| settled: last change of Δp | 8.95e-5 | 8.95e-5 | ok (rounding noise) |
+| mass: change over the long run | 2.65e-5 | 2.65e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

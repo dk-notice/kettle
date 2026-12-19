@@ -10,9 +10,9 @@
 #   scripts/test.sh validation --all       every one of them, changed or not;
 #   scripts/test.sh validation/<group>     one of them, changed or not. Run at the end of each
 #                                          physics step (docs/howto.md, "Project-specific checks").
-#                                          Three suites run at a time, the fastest measured
-#                                          (11% quicker than one on the RTX 4090, 6% on the M4
-#                                          Max); VALIDATION_JOBS=<n> sets another number.
+#                                          Three suites run at a time, the fastest measured,
+#                                          though by little (docs/features/validation-report.md,
+#                                          "Skipping"); VALIDATION_JOBS=<n> sets another number.
 #                                          They may write their report to docs/validation/
 #                                          and what they measured to build/validation/,
 #                                          the only places a test may write.

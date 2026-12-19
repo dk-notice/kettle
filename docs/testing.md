@@ -122,8 +122,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   twice as far off, however much room its mark leaves
   ([validation-report.md](features/validation-report.md), "The guard").
 - **Physics validation:** `scripts/test.sh validation` runs the suites whose files changed
-  since they last passed on that machine, three at a time; `--all` runs every one, in about ten
-  and a half minutes on the RTX 4090 and twenty-one and a half on the M4 Max
+  since they last passed on that machine, three at a time; `--all` runs every one, in ten to
+  twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
   seven, the still bubble about four, the clinging droplet about three, hysteresis about two

@@ -66,18 +66,18 @@ under the ceiling than next to the liquid.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
 long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid: dp/dz from expected | 4.32e-4 | 4.21e-4 | ok |
-| vapor: dp/dz from expected | 2.19e-4 | 2.07e-4 | ok |
-| at rest: last change of the gradient | 6.43e-4 | 7.49e-4 | ok (rounding noise) |
-| at rest: largest speed | 4.27e-6 | 1.44e-5 | ok (rounding noise) |
+| liquid: dp/dz from expected | 4.21e-4 | 4.21e-4 | ok |
+| vapor: dp/dz from expected | 2.07e-4 | 2.07e-4 | ok |
+| at rest: last change of the gradient | 7.49e-4 | 7.49e-4 | ok (rounding noise) |
+| at rest: largest speed | 1.44e-5 | 1.44e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

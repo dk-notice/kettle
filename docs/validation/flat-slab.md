@@ -97,17 +97,17 @@ and 0.114 in their own tests, with another equation of state.
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
 long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| liquid density from Maxwell | 3.03e-5 | 2.62e-5 | ok |
-| vapor density from Maxwell | 0.00187 | 0.00186 | ok |
-| settled: last change | 9.86e-6 | 1.17e-5 | ok (rounding noise) |
+| liquid density from Maxwell | 2.62e-5 | 2.62e-5 | ok |
+| vapor density from Maxwell | 0.00186 | 0.00186 | ok |
+| settled: last change | 1.17e-5 | 1.17e-5 | ok (rounding noise) |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

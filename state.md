@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (the validation numbers are guarded; the owner picks what is next)
+Updated: 2026-12-18 (the validation run is faster, and the RTX 4090 is its reference machine; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,14 +32,14 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a are done, and the validation numbers are guarded
-  (below). **Next for Kettle Lab: a faster validation run** (a small job, owner, 2026-12-18;
-  `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b (recommended, owner
-  OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
-- The validation guard's approved numbers are the M4 Max's. The RTX 4090 agrees with them
-  within the guard, once the numbers that only say a run has come to rest are allowed ten
-  times (owner OK'd, 2026-12-18; `docs/features/validation-report.md`, "Decisions"). The full
-  run takes 11 minutes there, against about 23 on the M4 Max.
+- Part 1 (a boiling kettle). Steps 1a to 6a are done, the validation numbers are guarded and
+  the validation run is faster (below). **Next for Kettle Lab: step 7** (heat), ahead of 6b
+  (recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
+- **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
+  numbers and the committed report pages are its, brought to the Mac by
+  `scripts/validate-remote.sh`; the M4 Max's numbers are within the guard of them. A run skips
+  suites whose files are unchanged; all of them take ten to twelve minutes on the 4090, about
+  twenty-one and a half on the M4 Max (`docs/features/validation-report.md`).
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
@@ -116,7 +116,7 @@ Only what a step in any area must respect, one line each, with who decided and w
   on: `tests/collide_stream_test.js`.
 - The server serves only `web/` and `src/` on 127.0.0.1: `tests/serve_test.js`.
 - A validation suite fails when a marked number is more than twice as far off (ten times for
-  a come-to-rest number) as in its last approved run (`tests/validation/approved/`). That means "look at it": the approved numbers
+  a rounding-noise number) as in its last approved run (`tests/validation/approved/`). That means "look at it": the approved numbers
   change only through `scripts/approve-validation.py --store`, after the owner has seen old
   against new, and a new suite's numbers are stored the same way in its step
   (`docs/features/validation-report.md`, "The guard"; `tests/approved_numbers_test.js`).
@@ -138,10 +138,14 @@ Only what a step in any area must respect, one line each, with who decided and w
   to −1 (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
 - A droplet that hysteresis holds must be settled first: from its starting profile it loses
   liquid and flattens to θR (`docs/features/contact-angle.md`, "Known limits").
-- `scripts/test.sh validation` now takes about twenty-four minutes (the static droplet's 160³
-  boxes, the contact angle's droplets, the still bubbles and the clinging droplet's); run it in
-  the background,
-  and don't edit `src/` while it runs: each suite reads the shader files as it starts.
+- A physics step's validation runs on the RTX 4090: push the branch, then
+  `scripts/validate-remote.sh` (`docs/howto.md`, "Project-specific checks"); a run on the Mac
+  is a check whose pages are discarded. Run either in the background, and meanwhile don't edit
+  `src/`, `tests/` or the script itself (a shell script edited while it runs breaks).
+- A suite is skipped by what it reads, not by its page: after discarding a page a run wrote,
+  name the suite or use `--all`.
+- The 4090's address is in `validation-remote.local`, not committed: a new checkout needs it
+  written again (`scripts/validate-remote.sh`'s header).
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - The studio photograph is loaded as plain floats the project converted itself

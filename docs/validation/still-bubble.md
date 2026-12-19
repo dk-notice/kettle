@@ -179,19 +179,19 @@ Hadamard-Rybczynski speed of a small round bubble and the Davies-Taylor speed of
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
 | 20-cell bubble: fate | holds | holds | ok |
-| 20-cell bubble: change of volume | 0.0131 | 0.0142 | ok |
-| 20-cell bubble: diameter from its start | 0.0642 | 0.0649 | ok |
+| 20-cell bubble: change of volume | 0.0142 | 0.0142 | ok |
+| 20-cell bubble: diameter from its start | 0.0649 | 0.0649 | ok |
 | 32-cell bubble: fate | holds | holds | ok |
-| 32-cell bubble: change of volume | 0.00192 | 0.00128 | ok |
-| 32-cell bubble: diameter from its start | 0.0265 | 0.0264 | ok |
+| 32-cell bubble: change of volume | 0.00128 | 0.00128 | ok |
+| 32-cell bubble: diameter from its start | 0.0264 | 0.0264 | ok |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

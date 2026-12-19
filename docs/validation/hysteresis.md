@@ -185,19 +185,19 @@ In the three runs that are not pushed, the fastest speed is 1.7e-3, in the first
 ## Against the last approved run
 
 Each number with a pass mark, as how far it is from where it should be, beside the same
-number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+number from the last approved run (commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
 The suite fails when one is more than 2 times as far off as approved, however much
 room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| held: cells moved | 0 | 0.00158 | ok |
-| held: change of angle, degrees | 0.198 | 0.199 | ok |
-| window 40°–80°: degrees off 80° | 1.35 | 1.34 | ok |
+| held: cells moved | 0.00158 | 0.00158 | ok |
+| held: change of angle, degrees | 0.199 | 0.199 | ok |
+| window 40°–80°: degrees off 80° | 1.34 | 1.34 | ok |
 | window 100°–140°: degrees off 100° | 0.866 | 0.866 | ok |
-| pushed, held: cells moved | 0.00121 | 6.07e-4 | ok |
+| pushed, held: cells moved | 6.07e-4 | 6.07e-4 | ok |
 | pushed, sliding: least distance over distance moved | 0.197 | 0.197 | ok |
 
 ---
 
-*Produced at commit 18d8cfd, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

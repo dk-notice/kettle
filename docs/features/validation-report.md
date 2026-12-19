@@ -86,8 +86,9 @@ A full run takes many minutes, most of it in suites a change cannot have affecte
   | 2 | 12 min 11 s | 21 min 44 s |
   | 3 | 10 min 29 s | 21 min 31 s |
 
-  The large suites fill the GPU on their own, so the gain is small: 11% on the RTX 4090, about
-  6% on the M4 Max.
+  The large suites fill the GPU on their own, so the gain is small, and no larger than the
+  spread between runs: two more runs at three at a time on the RTX 4090 took 10 min 3 s and
+  11 min 34 s. Three is kept because it was never slower than one.
 
 ## On another machine
 
