@@ -1,32 +1,45 @@
 // The two temperature updates (src/sim/temperature.js) against their CPU copies
-// (src/reference/temperature.js), carried by a moving flow field.
+// (src/reference/temperature.js), carried by a moving flow field. The finite-difference update,
+// the one the simulation uses, also gets a density that varies and walls of each kind.
 
 import { Q7, temperatureEquilibrium } from "../src/physics/d3q7.js";
 import { d3q7Step, finiteDifferenceStep } from "../src/reference/temperature.js";
 import { readFloats } from "../src/sim/readback.js";
-import { createTemperature, METHODS } from "../src/sim/temperature.js";
+import { createTemperature, HELD, INSULATING, METHODS } from "../src/sim/temperature.js";
 
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
 const DIMS = { nx: 7, ny: 5, nz: 4 };
 const CELLS = DIMS.nx * DIMS.ny * DIMS.nz;
 const KAPPA = 0.1;
+// Both parts of the conductivity, so a slip in either shows.
+const CONDUCTION = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
+// The GPU holds the finite-difference temperatures less this; the CPU copy is run the same way.
+const REFERENCE = 0.9;
 // docs/plan.md, Part 1: float32 on the GPU against float64 rounded on the CPU.
 const TOLERANCE = 1e-5;
 
 /**
- * A smooth velocity field in every direction, and a lumpy temperature.
- * @returns {{ flow: Float32Array, t: Float32Array }}
+ * A smooth velocity field in every direction, and a lumpy temperature. With walls: a density
+ * that varies fourfold, and solid cells scattered so that fluid cells meet walls on every side,
+ * some held at a temperature and some insulating.
+ * @param {boolean} walls
+ * @returns {{ flow: Float32Array, t: Float32Array, solid: Uint8Array }}
  */
-function start() {
+function start(walls) {
   const flow = new Float32Array(4 * CELLS);
   const t = new Float32Array(CELLS);
+  const solid = new Uint8Array(CELLS);
   for (let n = 0; n < CELLS; n++) {
     const x = n % DIMS.nx, y = Math.floor(n / DIMS.nx) % DIMS.ny;
     const z = Math.floor(n / (DIMS.nx * DIMS.ny));
-    flow.set([0.05 * Math.sin(y), -0.04 * Math.cos(z + x), 0.03 * Math.sin(x - y), 1], 4 * n);
+    const rho = walls ? 2.5 + 1.5 * Math.sin(0.8 * x + 1.9 * y + 2.7 * z) : 1;
+    flow.set([0.05 * Math.sin(y), -0.04 * Math.cos(z + x), 0.03 * Math.sin(x - y), rho], 4 * n);
     t[n] = 1 + 0.2 * Math.sin(1.3 * x + 0.7 * y) * Math.cos(0.9 * z) + 0.01 * Math.sin(5.1 * n);
+    // A neighbour along x, y or z changes the sum by 1, 2 or 3, never by a multiple of 5, so
+    // solid cells have fluid on all six sides; and its kind alternates along every axis.
+    if (walls && (x + 2 * y + 3 * z) % 5 === 0) solid[n] = (x + y + z) % 2 ? HELD : INSULATING;
   }
-  return { flow, t };
+  return { flow, t, solid };
 }
 
 for (const method of METHODS) {
@@ -34,9 +47,23 @@ for (const method of METHODS) {
     const adapter = await navigator.gpu.requestAdapter();
     if (!adapter) throw new Error("no WebGPU adapter");
     const device = await adapter.requestDevice();
-    const { flow, t } = start();
-    const field = await createTemperature(device, DIMS, method, { kappa: KAPPA });
+    const lattice = method === "d3q7";
+    const { flow, t, solid } = start(!lattice);
+    const field = await createTemperature(
+      device,
+      DIMS,
+      method,
+      lattice ? { kappa: KAPPA } : { conduction: CONDUCTION, solid, reference: REFERENCE },
+    );
     device.queue.writeBuffer(field.flow, 0, flow);
+    if (!lattice) {
+      // No conductivity at all would make every face's harmonic mean 0/0.
+      let refused = false;
+      await createTemperature(device, DIMS, method, { kappa: 0 }).catch(() => {
+        refused = true;
+      });
+      if (!refused) throw new Error("a finite-difference temperature with no conductivity ran");
+    }
     // D3Q7 starts at equilibrium with a ripple per direction, so a population sent the wrong way
     // shows.
     /** @type {Float32Array} */
@@ -52,7 +79,12 @@ for (const method of METHODS) {
       }
     }
     field.upload(cpu);
-    const step = method === "d3q7" ? d3q7Step : finiteDifferenceStep;
+    if (!lattice) cpu = t.map((v) => v - REFERENCE);
+    /** @param {Float32Array} state */
+    const step = (state) =>
+      lattice
+        ? d3q7Step(state, flow, DIMS, KAPPA)
+        : finiteDifferenceStep(state, flow, DIMS, CONDUCTION, solid);
     /** The temperature D3Q7 writes during the tenth step: the sum of its populations before it. */
     const lastT = new Float32Array(CELLS);
     for (let k = 0; k < 10; k++) {
@@ -61,7 +93,7 @@ for (const method of METHODS) {
           for (let n = 0; n < CELLS; n++) lastT[n] += cpu[i * CELLS + n];
         }
       }
-      cpu = step(cpu, flow, DIMS, KAPPA);
+      cpu = step(cpu);
     }
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass();
@@ -69,6 +101,7 @@ for (const method of METHODS) {
     pass.end();
     device.queue.submit([encoder.finish()]);
     const gpu = await field.read();
+    if (!lattice) cpu = cpu.map((v) => v + REFERENCE);
     let worst = 0;
     for (let k = 0; k < cpu.length; k++) worst = Math.max(worst, Math.abs(gpu[k] - cpu[k]));
     // Relative to the temperature, about 1 (D3Q7 populations are a fraction of it).

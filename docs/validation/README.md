@@ -4,7 +4,7 @@ Results of the physics validation suites (`tests/validation/`). Each page is rew
 its suite runs; the committed pages come from the RTX 4090, the reference machine, through
 `scripts/validate-remote.sh` at the end of every step that changes the physics. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
-pages on 2026-12-18. Each page ends with its marked numbers beside those of the last approved
+pages on 2026-12-18, except the conduction page's, which are *proposed*. Each page ends with its marked numbers beside those of the last approved
 run: a suite fails when one is more than twice as far off
 ([the guard](../features/validation-report.md#the-guard)). Later steps' marks are *proposed*
 until approved:
@@ -24,5 +24,6 @@ a step's marks are in its section of `docs/plan.md` while it is ahead, and in `d
 | [Sealed column](sealed-column.md) | 5e | A still pool under its vapor between a floor and a ceiling, with buoyancy measured from the fluid's mean density and from the vapor's: how much denser the vapor is under the ceiling |
 | [Clinging droplet](clinging-droplet.md) | 5e | A droplet on a vertical wall: the angle it settles at, and with a hysteresis window under gravity, where it clings, where it slides and how much liquid it keeps |
 | [Still bubble](still-bubble.md) | 6a | A vapor bubble at rest, 12 to 64 cells across: which sizes hold sealed in boxes of liquid of four sizes, how long each lasts under a free surface, and its pressure jump, at three viscosities |
+| [Heat conduction](conduction.md) | 7a | The temperature update over a given fluid: a slab between a hot and a cold wall as it warms and once settled, a liquid layer beside a vapor layer, the heat of a closed box, and how fast a flow explicit Euler can follow |
 
 How the report is made: [docs/features/validation-report.md](../features/validation-report.md).
