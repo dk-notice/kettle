@@ -222,9 +222,10 @@ function guardSection({ moved, unapproved, rows, approvedBy }) {
       ? "new"
       : "ok";
   const intro = approvedBy
-    ? `Each number with a pass mark, as how far it is from where it should be, beside the same ` +
-      `number from the last approved run (${approvedBy}). The suite fails when one is more than ` +
-      `${FACTOR} times as far off as approved, however much room its pass mark leaves\n` +
+    ? `Each number with a pass mark, as how far it is from where it should be, beside the same\n` +
+      `number from the last approved run (${approvedBy}).\n` +
+      `The suite fails when one is more than ${FACTOR} times as far off as approved, however much\n` +
+      `room its pass mark leaves ` +
       `(\`docs/features/validation-report.md\`, "The guard").`
     : `This suite has no approved numbers on file yet, so nothing was compared\n` +
       `(\`docs/features/validation-report.md\`, "The guard").`;

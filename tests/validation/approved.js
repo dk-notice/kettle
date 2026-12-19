@@ -54,7 +54,11 @@ export function shortfall(found, least) {
 function shown(m) {
   if (!m) return "none";
   if ("exact" in m) return String(m.exact);
-  return typeof m.error === "number" ? Number(m.error.toPrecision(3)).toString() : "not a number";
+  if (typeof m.error !== "number" || !Number.isFinite(m.error)) return "not a number";
+  // Small errors as 9.86e-6, not a row of zeros.
+  return m.error !== 0 && m.error < 1e-3
+    ? m.error.toExponential(2)
+    : String(Number(m.error.toPrecision(3)));
 }
 
 /**
@@ -88,7 +92,7 @@ export function compare(approved, fresh) {
     } else if (now.error > FACTOR * Math.max(was.error, FLOOR * was.mark)) {
       out.moved.push(
         `${name}: approved ${shown(was)}, now ${shown(now)} (pass mark ${now.mark}), ` +
-          `more than ${FACTOR} times as far off`,
+          `more than ${FACTOR} times its approved size or floor`,
       );
     }
   }
