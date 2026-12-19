@@ -44,9 +44,11 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   2a, 3a, 5a, 5b and 5c. Not checked: speed, or grids larger than 24×20×16. That
   the force separates phases at the right densities is the flat-slab validation suite's.
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
-  carried by a moving flow field (filled by the test). Not checked: accuracy against the heat
-  equation (step 7), or a temperature update reading the flow field a collide-and-stream kernel
-  wrote (the two are only run together on the benchmark page, at rest).
+  carried by a moving flow field (filled by the test); the finite-difference one with a density
+  that varies, both parts of the conductivity, held and insulating walls on every side of some
+  cell, and a reference. Its accuracy is the conduction validation suite's. Not checked: a
+  temperature update reading the flow field a collide-and-stream kernel wrote (the two are only
+  run together on the benchmark page, at rest).
 - **Benchmark** (`tests/benchmark_test.js`): a run through the command gives a speed for every kernel
   and grid, uses GPU time when the GPU has timestamps, and stops when asked. Not checked: that the
   numbers are right (compared once with the wall clock, step 1a).
@@ -116,7 +118,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 ## Opt-in tests
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
-  (2026-12-18).
+  (2026-12-18), except the conduction suite's, which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -217,6 +219,16 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     cells last in a layer of liquid under a free surface, beside an estimate of the time to
     rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b), heat
     (step 7), walls.
+  - **Conduction** (`tests/validation/conduction_test.js`): the temperature update alone, over
+    a fluid that is given, not simulated. *Proposed:* temperatures within 1% of the walls'
+    difference in a slab of vapor between a hot and a cold wall as it warms and once settled,
+    a settled slab of liquid, and a liquid layer beside a vapor layer with a sharp step and
+    with an interface 4 cells wide; the heat of a closed, insulated box within 10⁻⁵ of itself
+    over 100,000 steps. Reported without a mark: the settled slabs with temperatures held as
+    they are, not less a reference; a temperature wave and random noise carried by uniform
+    flows of 0.02 to 0.1 at three diffusivities, which shows where explicit Euler fails. Not
+    checked: latent heat and the temperature acting on the fluid (step 7b), a fluid that moves
+    on its own, walls that conduct, the D3Q7 kernel.
 
 
 ## Removed with the owner's OK

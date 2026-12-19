@@ -8,7 +8,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d. Kettle: experiment K1a
+ahead of 6b, split into 7a to 7d; 7a is done and 7b is next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -105,23 +105,9 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 ### 7 — Heat and phase change
 
 Split in four (recommended, owner OK'd, 2026-12-18): conduction first and on its own, so a wrong
-number later points at one cause.
-
-#### 7a — Heat conduction
-
-- The temperature update chosen in step 1b, a single-field finite-difference update
-  (`docs/features/temperature.md`), with the conductive term in conservative form, ∇·(λ∇T), so
-  heat flux stays continuous across the 17:1 interface (Gemini's review, 2026-12-17: the step-1b
-  kernel is a constant-κ timing stand-in). No latent heat yet, and the fluid is not coupled to
-  the temperature.
-- The temperature's own walls: solid cells held at a temperature (the heater, the lid) or
-  insulating.
-- Conduction through a slab against the exact solution (*proposed:* within 1%): a uniform slab
-  as it warms and once settled, and a liquid layer beside a vapor layer.
-- The advection limit of explicit Euler with central differences, |u|² ≤ 2κ, which bubble speeds
-  may exceed (Gemini's review): measured on a temperature wave carried by a uniform flow,
-  reported without a mark, for 7c's choice of time stepping.
-- The owner sees: the conduction report.
+number later points at one cause. 7a, conduction and the temperature's walls, is done
+([conduction report](validation/conduction.md), [temperature.md](features/temperature.md)); its
+findings are under 7b and 7c.
 
 #### 7b — Heat meets the fluid
 
@@ -135,6 +121,10 @@ number later points at one cause.
   `collide_stream.wgsl` already declares 10, so each entry point must stay within 10.
 - Saturation pressure against temperature, against the equation of state; latent heat against
   Clausius-Clapeyron.
+- From step 7a: the GPU holds each temperature less a reference, so the latent-heat term and
+  the equation of state add it back where they need the temperature itself. The flow and the
+  temperature are each given the solid cells; give both one map. The conduction suite's pass
+  marks are still *proposed*.
 
 #### 7c — An evaporating droplet
 
@@ -144,6 +134,12 @@ number later points at one cause.
   1b's choice was made on one Euler stage. The D3Q7 kernel writes T(t) where the
   finite-difference one writes T(t + 1): align them if D3Q7 is used (Gemini's review,
   2026-12-17).
+- From step 7a ([conduction report](validation/conduction.md)): explicit Euler with central
+  differences lets long temperature waves grow once u² > 2χ. In the papers' liquid
+  (χ = 0.00072) that is a flow of about 0.038 cells a step: noise grew 27-fold in 20,000 steps
+  at 0.05 and without bound at 0.1. Below the limit a wave fades as if χ were χ − u²/2. Whether
+  a boiling pool's flow stays under it, or the update needs Runge-Kutta or upwind differences,
+  is settled here.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
   line.
 - A mark for the heat spurious currents carry across an interface (from 6b).
@@ -201,6 +197,8 @@ number later points at one cause.
   wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
   [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
   as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
+- From step 7a: the temperature's walls are held at a temperature or insulate; glass that
+  conducts heat is not built. Whether the kettle's glass needs it is settled here.
 - Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
   Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation
   (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5
