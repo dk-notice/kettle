@@ -89,8 +89,8 @@ if one was started again without the other. Read, and change gravity or the cont
 
 - **Droplets evaporate faster than theory.** A flat layer of liquid evaporates at theory's rate;
   droplets 23 to 65 cells across evaporate markedly faster ([evaporation
-  report](../validation/evaporation.md), which has the numbers). Three measured effects account
-  for it to within 8%: at a droplet's surface the latent-heat term takes up 12 to 19% less heat
+  report](../validation/evaporation.md), which has the numbers). Three measured effects, with
+  the liquid's higher density counted, account for it to within 8%: at a droplet's surface the latent-heat term takes up 12 to 19% less heat
   than the evaporation needs, the heat is taken up 1.3 to 1.6 cells outside the surface (0.7 to
   0.8 on a flat layer), and the surface is colder than the boiling temperature, partly from the
   denser vapor this model keeps round a droplet. Why the term falls short on a curved surface
@@ -159,7 +159,9 @@ if one was started again without the other. Read, and change gravity or the cont
   and the droplet's would have named no cause. Droplets with no superheat and at half the
   viscosity are the two checks kept. No kernel was changed. The two marks (proposed): Li, Yu &
   Luo's droplet's latent heat under 20% short, and its rate within 10% of what the three
-  effects give; a droplet's rate against plain theory still carries none.
+  effects give. Only the first guards the kernel: the second is worked out from the run's own
+  measurements, like the two marks step 7c2 dropped (above), and says only that the account
+  still adds up. A droplet's rate against plain theory still carries none.
 - **Droplets rest before the vapor is hot** (step 7c2): started in hot vapor with latent heat on,
   a droplet 75 cells across rang so hard it was lost. A layer or droplet still settling in
   temperature evaporates at the wrong rate too: heat needs about 13,000 steps to cross 14 cells of

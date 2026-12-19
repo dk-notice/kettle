@@ -283,10 +283,12 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     theory's once that shortfall, where the heat is taken up and the surface's temperature are
     counted. Reported
     without a mark: droplets' own rates, which are well above theory's, at three sizes, a lower
-    vapor temperature, a higher pressure, a wider edge, half the viscosity and no superheat, each
-    with the same account; flat layers nearer the edge or in cooler vapor. Fails too
-    if a droplet is lost, does not shrink or moves over 3 cells. So a droplet's rate is guarded only
-    through those two marks. Not checked: a bubble, condensation, a surface at a wall.
+    vapor temperature, a higher pressure, a wider edge and half the viscosity, each with the same
+    account; a droplet with no superheat, with the heat its latent-heat term makes; flat layers
+    nearer the edge or in cooler vapor. Fails too if a droplet is lost, or one in hotter vapor
+    does not shrink or moves over 3 cells. The second new mark is worked out from the run's own
+    measurements, so it guards the account and not the droplet: a droplet's rate is guarded only
+    through the shortfall's mark. Not checked: a bubble, condensation, a surface at a wall.
 
 
 ## Removed with the owner's OK

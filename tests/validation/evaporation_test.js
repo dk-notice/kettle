@@ -14,7 +14,7 @@
 // with the flow of vapor outwards against it (Stefan flow), and the heat each unit of fluid
 // takes up on its way out worked out from the equation of state (heatIntegral). Nothing is fitted.
 //
-// Takes about eight minutes on the M4 Max.
+// Takes about seven minutes on the M4 Max.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { C, Q, W } from "../../src/physics/d3q19.js";
@@ -331,12 +331,16 @@ async function evaporate(device, c) {
       moment += taken * (d - R);
     }
   }
-  const mean = shells.map((s) => ({ T: s.T / s.n, rho: s.rho / s.n }));
+  // Near the middle some shells hold no cell (cells' centres are at half-integers): left out.
+  const profile = shells.flatMap((s, b) =>
+    s.n ? [{ r: (b + 0.5) / FINE, T: s.T / s.n, rho: s.rho / s.n }] : []
+  );
   // The heat a unit of liquid has to take up to cross this surface, from its own densities and
   // temperatures: the sum the latent-heat term would make on a smooth flow straight outwards.
   let needed = 0;
-  for (let b = Math.floor((R - REACH) * FINE); b < Math.floor((R + REACH) * FINE); b++) {
-    const a = mean[b], next = mean[b + 1];
+  for (let b = 0; b + 1 < profile.length; b++) {
+    const a = profile[b], next = profile[b + 1];
+    if (a.r < R - REACH || next.r > R + REACH) continue;
     needed += heatOfExpansion((a.rho + next.rho) / 2, (a.T + next.T) / 2, FLUID) *
       (1 / next.rho - 1 / a.rho);
   }
@@ -345,7 +349,11 @@ async function evaporate(device, c) {
   const D = last.diameter;
   const massRate = rhoLiquid * Math.PI * D * -slope / (4 * (1 - D / (2 * edge)));
   const taken = sink / massRate, offset = moment / sink;
-  const tSurface = mean[Math.floor((R + offset) * FINE)]?.T ?? NaN;
+  // The temperature where the heat is taken up: the shell nearest to it.
+  const tSurface =
+    profile.reduce((best, s) =>
+      Math.abs(s.r - R - offset) < Math.abs(best.r - R - offset) ? s : best
+    ).T;
   // Theory's mass rate (less 4πλ) from a surface at a temperature and radius, with a latent heat.
   const flowFrom = (
     /** @type {number} */ from,
@@ -446,7 +454,8 @@ async function flatLayer(device, { half, tVapor, settle }) {
     // and temperatures call for, as for a droplet (evaporate). Nothing changes across the
     // layer, so the kernel's divergence is half the difference of the velocities either side.
     let sink = 0, moment = 0, needed = 0;
-    for (let z = Math.ceil(surface - 8); z < surface + 8; z++) {
+    // Not below z = 2: z - 1 would be the plate, whose velocity means nothing.
+    for (let z = Math.max(2, Math.ceil(surface - 8)); z < surface + 8; z++) {
       const taken = heatOfExpansion(rho(z), t[at(z)], FLUID) *
         (flow[4 * at(z + 1) + 2] - flow[4 * at(z - 1) + 2]) / 2;
       sink += taken;
@@ -491,7 +500,10 @@ async function flatLayer(device, { half, tVapor, settle }) {
 const RATE_MARK = 0.1, BEND_MARK = 0.02;
 /** Pass marks, proposed (step 7c3), both on Li, Yu & Luo's droplet: how far short of what its
  * evaporation needs the latent heat taken up falls, and how much of its rate is left once the
- * measured effects are counted. Set from the first runs (13% and 5%), with room. */
+ * measured effects are counted. Set from the first runs (14% and 5%), with room. The first
+ * guards the kernel. The second does not: it is worked out from what the run itself measured,
+ * so a worse latent-heat term leaves it where it is. It guards the account, that the effects
+ * named still add up to the rate. */
 const SHORTFALL_MARK = 0.2, LEFT_MARK = 0.1;
 
 Deno.test("Evaporation: a flat layer of liquid in hotter vapor evaporates at theory's rate, and a droplet's diameter squared falls in a straight line", async () => {
@@ -569,8 +581,9 @@ ${Math.min(...offsets).toFixed(1)} to ${
     Math.max(...offsets).toFixed(1)
   } cells outside the surface, and the surface is colder than theory takes it to
 be. The droplets' rates carry no pass mark; the shortfall and what the three effects leave over
-do. The marks are proposed (steps 7c2 and 7c3), for the engineer reviewing the physics to
-approve.
+do. Only the shortfall's guards the simulation: what is left over is worked out from the run's own
+measurements, so its mark says the account still adds up, not that the droplet is right. The
+marks are proposed (steps 7c2 and 7c3), for the engineer reviewing the physics to approve.
 
 ${
     table(
@@ -849,7 +862,7 @@ untried.
     },
   }, numbers);
 
-  for (const r of all) {
+  for (const r of [...all, thin]) {
     if (!(r.last.diameter < r.first.diameter) || r.last.drift > 3) {
       throw new Error(`${r.name}: it did not shrink in place (moved ${r.last.drift} cells)`);
     }
@@ -859,11 +872,17 @@ untried.
   }
   if (!(Math.abs(shortfall(base)) < SHORTFALL_MARK)) {
     throw new Error(
-      `the latent heat taken up is ${pct(shortfall(base))} short; expected under 20%`,
+      `the latent heat taken up is ${pct(shortfall(base))} short; expected under ${
+        pct(SHORTFALL_MARK, 0)
+      }`,
     );
   }
   if (!(Math.abs(base.leftOver - 1) < LEFT_MARK)) {
-    throw new Error(`the measured effects leave ${base.leftOver} of the rate; expected within 10%`);
+    throw new Error(
+      `the measured effects leave ${base.leftOver} of the rate; expected within ${
+        pct(LEFT_MARK, 0)
+      } of it`,
+    );
   }
   if (!(base.bend < BEND_MARK)) {
     throw new Error(`the line is ${pct(base.bend)} off straight; expected under 2%`);
