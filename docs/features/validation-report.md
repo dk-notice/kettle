@@ -15,8 +15,13 @@ bubble.
 
 ## How to use it
 
-- `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. How long they take: `docs/testing.md`, "Opt-in tests".
+- `scripts/test.sh validation` runs the suites whose files changed since they last passed on
+  this machine, says which it skipped, and rewrites the pages of those it ran ("Skipping",
+  below). `scripts/test.sh validation --all` runs every suite; `scripts/test.sh
+  validation/one_phase_flow` runs one, changed or not. How long they take: `docs/testing.md`,
+  "Opt-in tests".
+- `scripts/validate-remote.sh` does the same on another machine over SSH and brings the pages
+  and numbers back ("On another machine", below).
 - A suite fails when a result misses its pass mark, or when the guard finds a number that
   moved (below), after writing the report, so the page shows what failed.
 - Each page ends with what produced it: the commit, whether the checkout had uncommitted changes,
@@ -44,6 +49,46 @@ bubble.
   variable the suites may read.
 - **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
   listed in `docs/testing.md`, "Opt-in tests". Each page says its marks are approved, by whom and when; a later step's marks are *proposed* on its page until approved.
+
+## Skipping
+
+A full run takes many minutes, most of it in suites a change cannot have affected.
+
+- **A fingerprint a suite:** when a suite passes whole, `scripts/test.sh` keeps a fingerprint
+  (SHA-256) of every file it loads: the suite itself, each module it imports, followed through,
+  the shaders those modules name, its approved numbers, and Deno's version. The next run skips
+  a suite whose fingerprint is unchanged and prints the names of those it skipped.
+- **What that saves:** ten of the eleven suites load the collide-and-stream kernel, so a change
+  to the physics still runs them all. A change to one suite, to Kettle's phase-field kernel,
+  to the temperature kernel or to the renderer runs only the suites that load the changed file,
+  often none.
+- **By file, not by folder:** Kettle's kernel sits beside Kettle Lab's in `src/sim/`.
+- **Shaders** are fetched at run time, not imported, so they are found as `"name.wgsl"` text in
+  the module that loads them. `tests/fingerprint_test.js` fails if a shader exists that no
+  module beside it names in full.
+- **Per machine, not committed:** the fingerprints are in `build/validation/passed/`. A suite
+  that fails, or a run narrowed to some tests by name, keeps none. The fingerprint is taken
+  before the suite runs, so a file edited during a run does not count as tested.
+- **A skipped suite's page is left as it is:** it still ends with the commit and GPU that
+  produced it.
+- **Side by side:** `VALIDATION_JOBS=3 scripts/test.sh validation` runs three suites at a time
+  (Deno's `--parallel`). No suite measures speed, so sharing the GPU cannot change a result.
+
+## On another machine
+
+`scripts/validate-remote.sh` (`--all` for every suite) runs the suites on a second machine with
+its own checkout of the repository, reached over SSH.
+
+- The other machine fetches the commit this checkout is on from GitHub, so the commit must be
+  pushed first; the script refuses when it is not, or when anything but report pages is
+  uncommitted here.
+- It runs `scripts/test.sh validation` there, copies the report pages and the run's numbers
+  back, and puts that checkout back as it was. Nothing is stored, committed or pushed there.
+- The pages arrive as uncommitted changes, to look at and commit; the numbers are what
+  `scripts/approve-validation.py` shows and stores.
+- Which machine is in `validation-remote.local` (two lines, `host=` and `dir=`), which is not
+  committed. The connection never asks for a password: if the machine is asleep or the key is
+  not loaded, the script says so and stops.
 
 ## The guard
 
@@ -86,6 +131,8 @@ and still pass. So each suite also compares its numbers with those of its last a
 - `tests/validation/approved.js`: the guard's rule; `tests/validation/approved/`: the approved
   numbers; `scripts/approve-validation.py`: shows and stores them;
   `tests/approved_numbers_test.js`: the rule's own test
+- `tests/validation/fingerprint.js`: which suites a run may skip; `tests/fingerprint_test.js`:
+  its test; `scripts/validate-remote.sh`: the run on another machine
 - `tests/validation/one_phase_flow_test.js`: Taylor-Green and Kolmogorov flow
 - `tests/validation/equation_of_state_test.js`: the coexistence curve
 - `tests/validation/flat_slab_test.js`: a slab of liquid in its vapor against that curve

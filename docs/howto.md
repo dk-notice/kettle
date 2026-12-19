@@ -21,7 +21,11 @@ Always `scripts/test.sh` (`CLAUDE.md`, "Testing"), as a command of its own:
 - `scripts/test.sh architecture`: one file, `tests/architecture_test.js`.
 - `scripts/test.sh architecture "layer table"`: the tests in that file whose name contains the
   text.
-- `scripts/test.sh validation`, `scripts/test.sh validation/<group>`: the slow physics suites.
+- `scripts/test.sh validation`: the slow physics suites whose files changed since they last
+  passed on this machine; `scripts/test.sh validation --all`: all of them;
+  `scripts/test.sh validation/<group>`: one. `scripts/validate-remote.sh` runs them on the
+  RTX 4090 from the Mac (`docs/features/validation-report.md`, "Skipping" and "On another
+  machine").
 
 It prints one summary line (and the failing tests); the full log is `build/test.log`, a JUnit
 report `build/junit.xml` (for validation runs, `build/validation.log` and
