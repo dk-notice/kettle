@@ -34,7 +34,8 @@ esac
 jobs=${VALIDATION_JOBS:-1}
 case "$jobs" in *[!0-9]*|"") echo "VALIDATION_JOBS must be a number."; exit 1 ;; esac
 
-if [ -n "$(git status --porcelain)" ]; then
+# Report pages an earlier run left uncommitted don't count: they are written, never read.
+if [ -n "$(git status --porcelain -- . ':!docs/validation')" ]; then
     echo "Uncommitted changes here: the other machine runs a commit. Commit, push, run this again."
     exit 1
 fi

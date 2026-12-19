@@ -129,7 +129,11 @@ if [ -n "${before:-}" ]; then
 fi
 
 # A validation suite that passed whole keeps its fingerprint, so the next run can skip it.
-case "$1" in validation*) [ -z "$filter" ] && $fingerprint record "$junit" ;; esac
+case "$1" in validation*)
+    [ -z "$filter" ] && $fingerprint record "$junit"
+    echo "Time: ${seconds}s, ${VALIDATION_JOBS:-1} at a time"
+    ;;
+esac
 
 if [ $# -eq 0 ]; then
     python3 - "$seconds" "$BUDGET" <<'EOF'
