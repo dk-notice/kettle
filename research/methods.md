@@ -46,7 +46,7 @@ JAX-LaB reports density ratios up to ~5×10⁵ for PR in isothermal tests, so hi
 
 | Paper | Dim | Settings |
 |---|---|---|
-| Li et al. 2015 IJHMT (read) | 2D, MRT | 0.86 Tc; νL = 0.1, νV = 0.5/3; cv = 6; ρcvχ = 0.028; g = 3×10⁻⁵; grid 600×150; ε = 1.2; contact angles 50° and 55.5° |
+| Li et al. 2015 IJHMT (read) | 2D, MRT | 0.86 Tc; νL = 0.1, νV = 0.5/3; cv = 6; λ = 0.028ρ (c_vχ = 0.028); a = 3/49; g = 3×10⁻⁵; grid 600×150; ε = 1.2; contact angles 50° and 55.5° |
 | Li, Yu & Luo 2022, arXiv 2201.06039 (read) | 3D, MRT + D3Q7 thermal | 0.86 Tc; ν = 0.1 (τ = 0.8); cv = 5; χ = 0.08; 200×200×280; wall 0.96 Tc; g ≈ 1–2.4×10⁻⁵ |
 | Li, Yu & Wen 2020, arXiv 2005.07326 | 2D | superheat 0.04–0.135 Tc; g = 4×10⁻⁵ |
 | Fei 2020 via Gabbana 2025 (read) | 3D, cascaded | PR as above; buoyancy −(ρ − ρ̄)g; bottom wall fixed T; top constant pressure; periodic sides; starts half liquid; up to 1024³ |

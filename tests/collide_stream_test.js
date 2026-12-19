@@ -174,6 +174,11 @@ function wallAngles({ nx, ny, nz }) {
 const GRAVITY = 1e-3;
 /** Gravity tilted, as a vector: pushes along x and y as well as down. */
 const TILTED = [4e-4, -3e-4, -1e-3];
+/**
+ * A vapor nearly three times as viscous as OMEGA's liquid, between two densities inside the
+ * lumpy start's range (0.9 to 1.1), so cells fall on the line between them and beyond either end.
+ */
+const VAPOR_VISCOSITY = { nu: 0.25, rhoVapor: 0.95, rhoLiquid: 1.05 };
 /** A density for buoyancy to be measured from, away from the test fluid's mean. */
 const BUOYANCY_REFERENCE = 0.5;
 
@@ -208,7 +213,7 @@ function fluidMeanDensity(f, solid, cells) {
 /**
  * @type {Array<{ collision: "bgk" | "cascaded", forced?: boolean, external?: boolean,
  *   precision?: "f32" | "f16", walls?: boolean, angles?: boolean, windows?: boolean,
- *   gravity?: boolean, tilted?: boolean, name: string }>}
+ *   gravity?: boolean, tilted?: boolean, vapor?: boolean, name: string }>}
  */
 const VARIANTS = [
   { collision: "bgk", name: ", BGK," },
@@ -238,12 +243,32 @@ const VARIANTS = [
     windows: true,
     name: ", cascaded, with the force, tilted gravity and walls with hysteresis windows",
   },
+  // A fault here: the viscosity read at the wrong end, not held beyond the two densities, or
+  // left at the liquid's. One variant for each collision, since each asks for the rate itself.
+  { collision: "bgk", vapor: true, name: ", BGK, with a vapor viscosity of its own" },
+  {
+    collision: "cascaded",
+    forced: true,
+    vapor: true,
+    name: ", cascaded, with the force and a vapor viscosity of its own",
+  },
 ];
 
 for (const scheme of SCHEMES) {
   for (
-    const { collision, forced, external, precision, walls, angles, windows, gravity, tilted, name }
-      of VARIANTS
+    const {
+      collision,
+      forced,
+      external,
+      precision,
+      walls,
+      angles,
+      windows,
+      gravity,
+      tilted,
+      vapor,
+      name,
+    } of VARIANTS
   ) {
     Deno.test(`the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`, async () => {
       const device = await openDevice();
@@ -281,6 +306,7 @@ for (const scheme of SCHEMES) {
         contactAngle: angles ? wallAngles(DIMS) : windows ? wallWindows(DIMS) : undefined,
         // The solid cells' psi, kept from step to step inside a window, as the GPU keeps it.
         held: windows ? new Float64Array(cells).fill(-1) : undefined,
+        vaporViscosity: vapor ? VAPOR_VISCOSITY : undefined,
       };
       // Tilted gravity is set after creation, so setGravity is checked too.
       const lattice = await createCollideStream(device, DIMS, scheme, {

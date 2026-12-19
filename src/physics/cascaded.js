@@ -81,6 +81,32 @@ export function omegaFor(nu) {
 }
 
 /**
+ * A vapor viscosity apart from the liquid's: the viscosity follows the density in a straight
+ * line from `nu` at `rhoVapor` to the liquid's own (the lattice's omega) at `rhoLiquid`, and
+ * stays at either end beyond. Li et al. 2015 (Sec. 3.1) give their liquid 0.1 and their vapor
+ * 0.5/3 without saying what lies between; a straight line in the density is the usual choice.
+ * @typedef {object} VaporViscosity
+ * @property {number} nu the vapor's kinematic viscosity
+ * @property {number} rhoVapor the density that has it
+ * @property {number} rhoLiquid the density that has the liquid's
+ */
+
+/**
+ * The shear relaxation rate of a cell of density rho: omega itself, or with a vapor viscosity
+ * the rate of the viscosity at that density.
+ * @param {number} omega the liquid's shear rate
+ * @param {number} rho
+ * @param {VaporViscosity} [vapor]
+ * @returns {number}
+ */
+export function shearRateAt(omega, rho, vapor) {
+  if (!vapor) return omega;
+  const { nu, rhoVapor, rhoLiquid } = vapor;
+  const perRho = (viscosityOf(omega) - nu) / (rhoLiquid - rhoVapor);
+  return omegaFor(nu + perRho * (Math.min(Math.max(rho, rhoVapor), rhoLiquid) - rhoVapor));
+}
+
+/**
  * Equilibrium central moments: those of the continuous Maxwell-Boltzmann distribution (Fei 2018,
  * Eq. A5): ρ, then ρc_s² on the diagonal second moments, ρc_s⁴ on the fourth, zero elsewhere.
  * @param {number} rho

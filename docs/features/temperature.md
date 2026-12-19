@@ -34,8 +34,8 @@ import { createTemperature, HELD, INSULATING } from "../src/sim/temperature.js";
 
 const heat = await createTemperature(device, dims, "finite-difference", {
   // Specific heat, and a conductivity lambda + lambdaPerRho * rho. Li et al. 2015's: cv 6 and
-  // one conductivity, 0.028, for liquid and vapor.
-  conduction: { cv: 6, lambda: 0.028 },
+  // a conductivity of 0.028 times the density.
+  conduction: { cv: 6, lambdaPerRho: 0.028 },
   flow: fluid.flow, // leave out to give it its own flow field, at rest with density 1
   solid, // per cell: 0 fluid, HELD or INSULATING; the same solid cells the flow was given
   reference: 0.91 * Tc, // a temperature in the middle of those expected (Decisions)
@@ -46,6 +46,7 @@ heat.upload(T); // T per cell; a HELD cell's is the temperature its wall is held
 const t = await heat.read(); // T per cell
 ```
 
+`conduction: { cv: 6, lambda: 0.028 }` is one conductivity for liquid and vapor alike.
 `kappa: 0.1` in place of `conduction` is one diffusivity everywhere, and the only form D3Q7 takes.
 `heat.fillRest()` starts from temperature 1 everywhere. For a fluid whose pressure follows the
 temperature, `createHeatedFluid` makes the lattice and the temperature together
@@ -92,20 +93,26 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - `src/sim/unrolled.js`: `divergence`, the generated ∇·u
 - Tests: `tests/temperature_test.js`, `tests/collide_stream_test.js` (a heated fluid, and liquid at
   rest), `tests/equation_of_state_test.js` (Clausius-Clapeyron),
-  `tests/validation/conduction_test.js`, `tests/validation/latent_heat_test.js`
+  `tests/validation/conduction_test.js`, `tests/validation/latent_heat_test.js`,
+  `tests/validation/false_heat_test.js`
 
 ## Known limits
 
 - **Spurious currents make false heat at a curved surface.** Round a droplet at rest the model's
   leftover currents (10⁻³ at viscosity 0.1) cross the surface, outwards in some directions and
   inwards in others, and with latent heat fluid that crosses takes heat or gives it. Round a droplet
-  of radius 22.5 at 0.86 Tc, with the papers' conductivity (0.028), cells inside the surface along
-  the box's diagonals settle 2.2% of Tc too cold and 2.8% too warm within 4,000 steps and stay so;
-  the mass-weighted mean drifts by −3×10⁻⁴ Tc in 20,000 steps
-  ([latent-heat report](../validation/latent-heat.md)). The superheats of Li et al. 2015's boiling
-  curve are of the same size: no boiling at 0.01 or less, the critical heat flux near 0.021 to 0.025
-  (`research/validation.md`). On a flat surface the currents are hundreds of times weaker and it
-  does not show. Step 7c proposes a mark for it.
+  of radius 22.5 at 0.86 Tc, with Li et al. 2015's conductivity (0.028 times the density), cells
+  inside the surface along the box's diagonals settle 1.1% of Tc too cold and too warm within
+  4,000 steps and stay so ([false-heat report](../validation/false-heat.md)). That is about a
+  tenth of the superheats at which Li et al. 2015's kettle starts to boil (no boiling at 9.1% of Tc
+  or less, boiling at 12.5%: `research/validation.md`). It hardly changes with the droplet's size
+  (radius 14 to 31), with the viscosity (0.05 to 0.3) or with a vapor viscosity of its own; more
+  conduction lowers it, less than in proportion (0.2 everywhere, seven times step 7b2's 0.028
+  everywhere, leaves a third). The cooling and the warming do not cancel:
+  the mean temperature of the droplet and its vapor rises by 3.5×10⁻⁸ Tc a step, which would be
+  0.35% of Tc in 100,000 steps if it held (measured over 4,000). On a flat surface the currents
+  are hundreds of times weaker and it does not show. Not measured: a bubble, a surface at a wall,
+  other temperatures.
 - **Next to a wall ∇·u is approximate.** A solid neighbour's velocity is taken as the mirror of the
   cell's own. For the neighbour straight across the wall that is exact; for the diagonal neighbours
   on the wall's side it leaves out how the flow changes along the wall, so that part of ∇·u gets
@@ -125,12 +132,14 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   density doubles its pressure. A trial that jumped a whole box by that much did not balance its
   heat (24% short); warming the vapor alone does.
 - **Explicit Euler cannot follow a fast flow where heat spreads slowly.** With central differences,
-  long temperature waves grow instead of fading once u² > 2χ (χ = λ/ρc_v, the diffusivity). With the
-  papers' heat the liquid's χ is 0.00072, so the limit is a flow of about 0.038 cells a step: in a
-  uniform flow, small noise grew 27-fold in 20,000 steps at 0.05 and without bound at 0.1, while the
-  vapor (χ = 0.012) stayed stable at 0.1 ([conduction report](../validation/conduction.md)). Below
-  the limit a wave still fades too slowly, as if χ were χ − u²/2. Li et al. and Fei et al. use
-  fourth-order Runge-Kutta; step 7c chooses.
+  long temperature waves grow instead of fading once u² > 2χ (χ = λ/ρc_v, the diffusivity). With a
+  conductivity of 0.028 everywhere the liquid's χ is 0.00072, so the limit is a flow of about 0.038
+  cells a step: in a uniform flow, small noise grew 27-fold in 20,000 steps at 0.05 and without
+  bound at 0.1, while the vapor (χ = 0.012) stayed stable at 0.1
+  ([conduction report](../validation/conduction.md)). Below the limit a wave still fades too
+  slowly, as if χ were χ − u²/2. With Li et al. 2015's own conductivity χ is 0.0047 in liquid and
+  vapor alike, and the same limit is a flow of 0.097 cells a step (worked out, not run). Li et al.
+  and Fei et al. use fourth-order Runge-Kutta; step 7c2 chooses.
 - **Float32 still limits the slowest conduction.** A step's change smaller than half the last digit
   of the stored number is lost. With the reference midway between walls 0.1 Tc apart, a 32-cell slab
   of liquid settles 0.13% from the exact line (9% without the reference). Wider slabs and smaller
@@ -157,7 +166,7 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **Finite difference, not D3Q7** (recommended, step 1b, 2026-12-16; owner OK'd). In Chrome on the
   M4 Max it ran at 20,000–31,000 MLUPS on 128³–256³ against D3Q7's 6,000–6,300, which made the full
   step (Esoteric Pull with the force, plus temperature) 20–25% faster. D3Q7 stays as the fallback
-  until step 7c has settled the time stepping. Step 7a's conduction made the kernel 28% slower at
+  until step 7c2 has settled the time stepping. Step 7a's conduction made the kernel 28% slower at
   128³ in Deno on the M4 Max (0.065 to 0.083 ms a step), which adds under 2% to a full step.
 - **Conduction as heat across faces, with harmonic means** (step 7a; Gemini's review, 2026-12-17,
   asked for the conservative form). Differencing λ∇T any other way lets heat appear or vanish where
@@ -188,7 +197,15 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   their approved numbers stand for the pressure and the conduction alone.
 - **Pass marks, proposed** (step 7b2): the term's latent heat within 0.1% of Clausius-Clapeyron's; a
   sound wave's warming within 5%; the sealed box's temperature change and evaporated mass within 5%
-  of the energy balance (`research/validation.md` proposes 5% for an energy balance). The false heat
-  round a droplet carries no mark yet.
+  of the energy balance (`research/validation.md` proposes 5% for an energy balance).
+- **The false heat's pass mark, proposed** (step 7c1): with Li et al. 2015's conductivity (0.028
+  times the density) and a viscosity of 0.1 for liquid and vapor alike, under a tenth of the smallest superheat at which they show
+  their kettle boiling (0.0137 in their units, 12.5% of Tc: so under 1.25% of Tc). A tenth, as for
+  the spurious currents' own mark against a bubble's rise (`docs/plan.md`, 6b).
+- **Li et al. 2015's conductivity is 0.028 times the density** (step 7c1; their Sec. 3.1,
+  λ = ρc_vχ with c_vχ = 0.028). Steps 7a and 7b2 read it as 0.028 for liquid and vapor alike, and
+  compared the false heat, a share of Tc, with their superheats, which are in their lattice units
+  (their Tc is 0.1094, a = 3/49; this fluid's is 0.0729, a = 2/49). Superheats are compared as
+  shares of Tc.
 - **Conduction's pass marks approved** (engineer, 2026-12-19): temperatures within 1% of the walls'
   difference; a closed box's heat within 10⁻⁵ of itself.

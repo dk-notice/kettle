@@ -8,8 +8,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d, and 7b into 7b1 and 7b2; 7a, 7b1 and 7b2 are done and 7c is
-next. Kettle: experiment K1a
+ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 and 7c2; 7a, 7b1, 7b2
+and 7c1 are done and 7c2 is next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -110,11 +110,16 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 ([conduction report](validation/conduction.md), [temperature.md](features/temperature.md));
 7b1, the fluid feeling its temperature
 ([pressure and temperature report](validation/saturation.md),
-[heated-fluid.md](features/heated-fluid.md)); and 7b2, latent heat
-([latent-heat report](validation/latent-heat.md)). Their findings are under 7c and step 8.
+[heated-fluid.md](features/heated-fluid.md)); 7b2, latent heat
+([latent-heat report](validation/latent-heat.md)); and 7c1, the false heat round a droplet at
+rest ([false-heat report](validation/false-heat.md)). 7b was split in two (recommended, owner
+OK'd, 2026-12-18), and 7c (recommended, owner OK'd, 2026-12-19). Their findings are under 7c2 and step 8.
 
-#### 7c — An evaporating droplet
+#### 7c2 — An evaporating droplet
 
+- **The papers' heat** (found in step 7c1): Li et al. 2015's conductivity is 0.028 times the
+  density (one diffusivity, 0.0047, for liquid and vapor), not 0.028 everywhere as steps 7a and
+  7b2 took it. Use `lambdaPerRho: 0.028` where their heat is meant.
 - Whether explicit Euler is enough or the update needs Runge-Kutta, as Li et al. 2015 use. If
   neither passes, the D3Q7 lattice with a source term (Li, Yu & Luo 2022) is the fallback. If
   Runge-Kutta is needed, compare finite differences with D3Q7 again by bytes a cell, since step
@@ -122,24 +127,21 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
   finite-difference one writes T(t + 1): align them if D3Q7 is used (Gemini's review,
   2026-12-17).
 - From step 7a ([conduction report](validation/conduction.md)): explicit Euler with central
-  differences lets long temperature waves grow once u² > 2χ. In the papers' liquid
-  (χ = 0.00072) that is a flow of about 0.038 cells a step: noise grew 27-fold in 20,000 steps
-  at 0.05 and without bound at 0.1. Below the limit a wave fades as if χ were χ − u²/2. Whether
-  a boiling pool's flow stays under it, or the update needs Runge-Kutta or upwind differences,
-  is settled here.
+  differences lets long temperature waves grow once u² > 2χ. With a conductivity of 0.028
+  everywhere (liquid χ = 0.00072) that is a flow of about 0.038 cells a step: noise grew 27-fold
+  in 20,000 steps at 0.05 and without bound at 0.1. Below the limit a wave fades as if χ were
+  χ − u²/2. With the papers' own conductivity χ is 0.0047 and the limit works out at 0.097 cells
+  a step, close to the fastest flow the lattice itself carries: measure it there first, since
+  explicit Euler may then be enough.
 - D² law: an evaporating droplet, the fitted slope compared with theory, not only the straight
-  line.
-- A mark for the heat spurious currents carry across an interface (from 6b). **Measured in
-  step 7b2** ([latent-heat report](validation/latent-heat.md)): round a droplet at rest of
-  radius 22.5 at 0.86 Tc, viscosity 0.1 and the papers' conductivity, cells inside the surface
-  settle 2.2% of Tc too cold and 2.8% too warm, as large as the superheats of Li et al. 2015's
-  boiling curve (0.01 to 0.025). Before the D² law means anything, find how the false heat
-  changes with the droplet's size, the viscosity and the conductivity, and whether it must be
-  brought down (weaker spurious currents; the papers' vapor viscosity of 0.5/3).
+  line. Li, Yu & Luo's setup has its vapor 0.14 Tc above the droplet, twelve times the false
+  heat step 7c1 measured (about 1.1% of Tc, hardly changing with the droplet's size or the
+  viscosity): say in the report how much of the slope's error the false heat could explain.
 - From step 7b2: the papers take every first derivative of the temperature equation over the
   lattice's neighbours with its weights (Fei et al. 2020, Eq. 18). ∇·u now is; the advection's
-  ∇T still uses the six along the axes. Decide here, with the time stepping.
-- The latent-heat suite's pass marks are still *proposed*.
+  ∇T still uses the six along the axes. Decide here, with the time stepping, and measure the
+  false heat again if it changes (`tests/validation/false_heat_test.js`).
+- The latent-heat suite's and the false-heat suite's pass marks are still *proposed*.
 - The owner sees: a droplet evaporating in hot vapor.
 
 #### 7d — Bubbles with heat
@@ -203,6 +205,15 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
   its weight in place of 1/2 ([temperature.md](features/temperature.md), "Known limits").
   Check latent heat at the heater against a known heat before trusting the boiling curve; an
   exact mirror needs to know which way each wall faces.
+- From step 7c1 ([false-heat report](validation/false-heat.md)): a droplet at rest warms and
+  cools itself by about 1.1% of Tc, a tenth of the superheats at which Li et al. 2015's kettle
+  starts to boil, whatever its size or viscosity; a vapor viscosity of its own (0.5/3, built
+  as the `vaporViscosity` option) does not lower it. Not measured on a bubble or at a wall,
+  where boiling starts: measure it on a bubble at the heater before reading the boiling
+  curve's onset, and use the papers' vapor viscosity when comparing with their curve. The
+  droplet and its vapor also gain heat from nowhere, 3.5×10⁻⁸ Tc a step in their mean
+  temperature (0.35% of Tc in 100,000 steps if it holds): count it in the energy balance
+  below.
 - From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
   energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
   below closes only as far as that allows: measure it against the heat along the fluid's

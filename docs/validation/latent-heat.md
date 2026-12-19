@@ -27,7 +27,6 @@ The pass marks are proposed (step 7b2), for the engineer reviewing the physics t
 | Sealed box, vapor warmed: mass evaporated | 2.63% from the energy balance's | within 5% | pass |
 | Sealed box, vapor cooled: the temperature's change | 1.40% from the energy balance's | within 5% | pass |
 | Sealed box, vapor cooled: mass condensed | 2.37% from the energy balance's | within 5% | pass |
-| Droplet at rest: false heat from spurious currents | temperature up to 2.8% of Tc off at its surface | none (step 7c proposes one) | reported |
 
 ## The term's latent heat against Clausius-Clapeyron
 
@@ -110,63 +109,37 @@ The total mass changes a little: the float32 drift at an interface, on the
 [static-droplet page](static-droplet.md). It is why the box is small and the run short, and it
 is a part of the differences above: mass that goes missing takes its heat with it.
 
-## A droplet at rest: false heat
-
-A droplet in its vapor in a 96³ box at 0.86 Tc, started 24 cells in
-radius and settled 20,000 steps without latent heat. Then latent heat is
-switched on, from 0.86 Tc everywhere, with the papers' conductivity (0.028, one
-value for liquid and vapor) for 20,000 steps. Nothing should change.
-
-But round a droplet the model's fluid is never quite still: the spurious currents of the
-[static-droplet page](static-droplet.md). They cross the droplet's surface, outwards in some
-directions and inwards in others. With latent heat, fluid that crosses outwards expands and
-takes heat, and fluid that crosses inwards gives it, so the surface is cooled in places and
-warmed in others until conduction carries the difference away. This is false heat: it comes
-from the currents, not from the physics. On a flat surface, as in the sealed box, the currents
-are hundreds of times weaker and it does not show.
-
-![Temperature outwards from the droplet's centre](latent-heat-droplet.svg)
-
-| Step | Coldest cell | its density | Hottest cell | its density | Mean temperature | Fastest current | Droplet's radius |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 4,000 | −0.0229 Tc | 2.33 | +0.0256 Tc | 4.70 | +0.000127 Tc | 1.05e-3 | 22.54 |
-| 8,000 | −0.0223 Tc | 2.25 | +0.0270 Tc | 4.72 | +0.000013 Tc | 1.02e-3 | 22.56 |
-| 12,000 | −0.0222 Tc | 2.22 | +0.0276 Tc | 4.74 | −0.000100 Tc | 1.00e-3 | 22.57 |
-| 16,000 | −0.0222 Tc | 2.23 | +0.0280 Tc | 4.76 | −0.000206 Tc | 9.96e-4 | 22.59 |
-| 20,000 | −0.0223 Tc | 2.20 | +0.0282 Tc | 4.79 | −0.000308 Tc | 9.91e-4 | 22.60 |
-
-The coldest and hottest cells sit inside the surface (their densities lie between the vapor's
-and the liquid's), along the box's diagonals, where the currents are strongest. The false
-temperatures reach their size within the first 4,000 steps and then hold. The
-mean temperature (weighted by mass) drifts slowly. No pass mark is set here: the plan leaves a
-mark for the heat spurious currents carry to step 7c, which this measurement is for.
-
 ## Not covered here
 
+- The false heat the model's spurious currents make round a droplet at rest: its own page,
+  [false heat](false-heat.md).
 - A liquid-vapor interface that moves through a temperature gradient at a rate theory gives
-  (an evaporating droplet's D² law): step 7c.
-- Whether explicit Euler stepping is enough once the flow is fast: step 7c.
+  (an evaporating droplet's D² law): step 7c2.
+- Whether explicit Euler stepping is enough once the flow is fast: step 7c2.
 - Latent heat at a heated wall, and bubbles that heat keeps open: steps 7d and 8.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| latent heat at 0.8 Tc: the term against Clausius-Clapeyron | none | 8.14e-8 | new (rounding noise) |
-| latent heat at 0.86 Tc: the term against Clausius-Clapeyron | none | 5.95e-8 | new (rounding noise) |
-| latent heat at 0.9 Tc: the term against Clausius-Clapeyron | none | 5.04e-8 | new (rounding noise) |
-| latent heat at 0.92 Tc: the term against Clausius-Clapeyron | none | 4.70e-8 | new (rounding noise) |
-| latent heat at 0.95 Tc: the term against Clausius-Clapeyron | none | 4.31e-8 | new (rounding noise) |
-| sound wave in liquid: warming | none | 0.00319 | new |
-| sound wave in vapor: warming | none | 0.00388 | new |
-| sealed box, vapor warmed: temperature | none | 0.0169 | new |
-| sealed box, vapor warmed: mass | none | 0.0263 | new |
-| sealed box, vapor cooled: temperature | none | 0.014 | new |
-| sealed box, vapor cooled: mass | none | 0.0237 | new |
+| latent heat at 0.8 Tc: the term against Clausius-Clapeyron | 8.14e-8 | 8.14e-8 | ok (rounding noise) |
+| latent heat at 0.86 Tc: the term against Clausius-Clapeyron | 5.95e-8 | 5.95e-8 | ok (rounding noise) |
+| latent heat at 0.9 Tc: the term against Clausius-Clapeyron | 5.04e-8 | 5.04e-8 | ok (rounding noise) |
+| latent heat at 0.92 Tc: the term against Clausius-Clapeyron | 4.70e-8 | 4.70e-8 | ok (rounding noise) |
+| latent heat at 0.95 Tc: the term against Clausius-Clapeyron | 4.31e-8 | 4.31e-8 | ok (rounding noise) |
+| sound wave in liquid: warming | 0.00319 | 0.00319 | ok |
+| sound wave in vapor: warming | 0.00388 | 0.00388 | ok |
+| sealed box, vapor warmed: temperature | 0.0169 | 0.0169 | ok |
+| sealed box, vapor warmed: mass | 0.0263 | 0.0263 | ok |
+| sealed box, vapor cooled: temperature | 0.014 | 0.014 | ok |
+| sealed box, vapor cooled: mass | 0.0237 | 0.0237 | ok |
 
 ---
 
-*Produced at commit ba92987, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

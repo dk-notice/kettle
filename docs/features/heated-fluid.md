@@ -35,7 +35,7 @@ const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
   // The lattice's options, as on collide-and-stream.md. Here phase.temperature is the
   // reference: a temperature in the middle of those expected.
   flow: { omega, rates, phase: { fluid: PAPERS_FLUID, temperature: 0.91 * Tc, sigma: SIGMA } },
-  conduction: { cv: 6, lambda: 0.028 }, // as on temperature.md
+  conduction: { cv: 6, lambdaPerRho: 0.028 }, // as on temperature.md
   solid, // per cell: 0 fluid, HELD or INSULATING; one map for the flow and the heat
   // latentHeat: false leaves the latent-heat term out, for checks of the pressure alone
 });
@@ -82,7 +82,7 @@ if one was started again without the other. Read, and change gravity or the cont
 ## Known limits
 
 - **No check yet of an interface moving through a temperature gradient** at a rate theory
-  gives: step 7c's evaporating droplet. The latent heat's own checks and limits, the false
+  gives: step 7c2's evaporating droplet. The latent heat's own checks and limits, the false
   heat round a droplet among them, are on [temperature.md](temperature.md).
 - **Next to a wall the density is slightly off where the temperature changes towards the
   wall.** A wall shows the fluid its neighbour's ψ, which is right where nothing changes

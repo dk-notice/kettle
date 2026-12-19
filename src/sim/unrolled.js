@@ -209,7 +209,7 @@ export function relaxFlow(C, W) {
   });
   return `fn relax(f: ptr<function, array<f32, ${C.length}>>, rho: f32, u: vec3f, force: vec3f,
   eta: f32) {
-  let omega = params.omega;
+  let omega = shear_rate(rho);
   let uu = dot(u, u);
   let uf = dot(u, force);
   let half = 1.0 - 0.5 * omega;
@@ -336,7 +336,7 @@ export function relaxCascaded(C) {
   );
   return `fn relax(f: ptr<function, array<f32, ${q}>>, rho: f32, u: vec3f, force: vec3f,
   eta: f32) {
-  let s_nu = params.omega;
+  let s_nu = shear_rate(rho);
   let s_b = params.omega_bulk;
   let s3 = params.omega_third;
   let s4 = params.omega_fourth;

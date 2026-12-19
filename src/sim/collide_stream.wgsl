@@ -55,6 +55,12 @@ struct Params {
   tc: f32,
   // What the temperature field's values are held less (temperature.js, `reference`).
   t_reference: f32,
+  // With VAPOR_VISCOSITY: the viscosity is nu_vapor at rho_vapor and rises by nu_per_rho a unit
+  // of density up to rho_liquid, where it is the liquid's, 1/omega's.
+  nu_vapor: f32,
+  nu_per_rho: f32,
+  rho_vapor: f32,
+  rho_liquid: f32,
   // Gravity's acceleration as a vector, applied as buoyancy, (rho - rho_mean) g (Fei et al. 2020,
   // Eq. 21; Li et al. 2015, Eq. 9): (0, 0, -g) for gravity along -z; sideways to push a droplet
   // along a floor.
@@ -87,13 +93,14 @@ struct Params {
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
-// whether the pressure follows a temperature field, and which half of Esoteric Pull's in-place
+// whether the pressure follows a temperature field, whether the vapor has a viscosity of its own, and which half of Esoteric Pull's in-place
 // pattern this step uses.
 override FORCED: bool = false;
 override EXTERNAL: bool = false;
 override GRAVITY: bool = false;
 override WALLS: bool = false;
 override THERMAL: bool = false;
+override VAPOR_VISCOSITY: bool = false;
 override ANY_FORCE: bool = FORCED || EXTERNAL || GRAVITY;
 override EVEN: bool = true;
 
@@ -137,6 +144,19 @@ fn psi_of(rho: f32, eos: vec2f) -> f32 {
   let b_rho = params.b * rho;
   let p = rho * eos.x / (1.0 - b_rho) - eos.y * rho * rho / (1.0 + 2.0 * b_rho - b_rho * b_rho);
   return sqrt(max(0.0, 2.0 * (p - rho / 3.0) / params.g));
+}
+
+// The shear relaxation rate of a cell, which `relax` asks for: one for the grid, or, with a vapor
+// viscosity, that of a viscosity that follows the density in a straight line between the
+// vapor's and the liquid's (shearRateAt in src/physics/cascaded.js; Li et al. 2015, Sec. 3.1,
+// give the two ends).
+fn shear_rate(rho: f32) -> f32 {
+  if (VAPOR_VISCOSITY) {
+    let nu = params.nu_vapor
+      + params.nu_per_rho * (clamp(rho, params.rho_vapor, params.rho_liquid) - params.rho_vapor);
+    return 1.0 / (3.0 * nu + 0.5);
+  }
+  return params.omega;
 }
 
 // Collide one cell's post-stream populations in place.

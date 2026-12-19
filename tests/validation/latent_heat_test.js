@@ -1,12 +1,11 @@
 // The latent-heat term of the temperature update, -(T / rho cv)(dp/dT) div u (Li et al. 2015,
 // Eq. 16; step 7b2): fluid that expands cools and fluid that is squeezed warms, which is what
-// makes evaporating cost heat and condensing give it back. Four checks. On the CPU, the latent
+// makes evaporating cost heat and condensing give it back. Three checks. On the CPU, the latent
 // heat the term gives from liquid to vapor against Clausius-Clapeyron. On the GPU, with the
 // simulation's own kernels as createHeatedFluid couples them: a sound wave in liquid and in
 // vapor, whose squeezed parts must warm by the thermodynamic amount; a sealed, insulated box of
 // liquid and vapor whose vapor is given a known heat, where energy says how much must evaporate
-// (or condense) and where the temperature must end; and a droplet at rest, where the heat the
-// model's spurious currents make is measured. Writes docs/validation/latent-heat.md for the
+// (or condense) and where the temperature must end. Writes docs/validation/latent-heat.md for the
 // engineer reviewing the physics.
 //
 // References: Clausius-Clapeyron, dp_sat/dT = L / (T (v_v - v_l)), with the saturation curve of
@@ -17,10 +16,9 @@
 // of Clausius-Clapeyron's from 0.80 to 0.95 Tc; the warming of a sound wave within 5% of
 // thermodynamics' in liquid and in vapor; in the sealed box, the temperature's change and the
 // vapor's gain of mass within 5% of the energy balance's (research/validation.md proposes 5%
-// for an energy balance). The droplet's false heat is reported without a mark: step 7c proposes
-// one.
+// for an energy balance).
 //
-// Takes about 30 seconds on the M4 Max, nearly all of it the droplet's 40,000 steps at 96³.
+// Takes a few seconds: the boxes are columns 16 cells across.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
@@ -29,7 +27,6 @@ import { criticalPoint, heatOfExpansion, PAPERS_FLUID } from "../../src/physics/
 import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createHeatedFluid } from "../../src/sim/heated_fluid.js";
-import { readFloats } from "../../src/sim/readback.js";
 import { failIfMoved, table, writeReport } from "./report.js";
 
 /** Pass marks, proposed (step 7b2). */
@@ -142,7 +139,7 @@ async function soundWave(device, { name, rho: rho0, ripple }) {
     rho0 * (1 + ripple * Math.cos(2 * Math.PI * (z + 0.5) / nz));
   const fluid = await createHeatedFluid(device, { nx: 4, ny: 4, nz }, "esoteric-pull", {
     flow: FLOW,
-    // Next to no conduction: over the run the papers' 0.028 would carry off 5% of the vapor's
+    // Next to no conduction: over the run a conductivity of 0.028 would carry off 5% of the vapor's
     // warming.
     conduction: { cv: CV, lambda: 1e-6 },
   });
@@ -323,93 +320,6 @@ async function sealedBox(device, { name, dT, latentHeat }) {
   };
 }
 
-/** The droplet: its box, starting radius, and the steps it settles and then runs. */
-const DROPLET = { n: 96, radius: 24, settle: 20000, steps: 20000, every: 4000 };
-/** Li et al. 2015's conductivity, one value for liquid and vapor, with their specific heat. */
-const PAPERS_HEAT = { cv: CV, lambda: 0.028 };
-
-/**
- * A droplet at rest in its vapor, settled at T0 without latent heat, then run with it from T0
- * everywhere. Nothing should change. But the model's spurious currents carry fluid through the
- * droplet's surface, out in some directions and in in others, and with latent heat fluid that
- * crosses takes heat or gives it: false heat, which conduction must carry away.
- * @param {GPUDevice} device
- */
-async function stillDroplet(device) {
-  const { n: N, radius } = DROPLET, cells = N ** 3;
-  const dims = { nx: N, ny: N, nz: N };
-  const maxwell = coexistence(T0, FLUID);
-  /** @param {boolean} on */
-  const make = (on) =>
-    createHeatedFluid(device, dims, "esoteric-pull", {
-      flow: FLOW,
-      conduction: PAPERS_HEAT,
-      latentHeat: on,
-    });
-  const settler = await make(false);
-  settler.upload(
-    atRest(cells, (n) => {
-      const x = n % N, y = Math.floor(n / N) % N, z = Math.floor(n / (N * N));
-      const d = Math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2, z + 0.5 - N / 2) - radius;
-      return 0.5 * (maxwell.rhoL + maxwell.rhoV) -
-        0.5 * (maxwell.rhoL - maxwell.rhoV) * Math.tanh(2 * d / 5);
-    }),
-    new Float32Array(cells).fill(T0),
-  );
-  advance(device, settler, DROPLET.settle);
-  const settled = await settler.lattice.read();
-  settler.destroy();
-
-  const fluid = await make(true);
-  fluid.upload(settled, new Float32Array(cells).fill(T0));
-  const samples = [];
-  /** @type {Float32Array} */
-  let t = new Float32Array(0);
-  /** @type {Float32Array} */
-  let flow = new Float32Array(0);
-  for (let done = DROPLET.every; done <= DROPLET.steps; done += DROPLET.every) {
-    advance(device, fluid, DROPLET.every);
-    t = await fluid.heat.read();
-    flow = await readFloats(device, /** @type {GPUBuffer} */ (fluid.lattice.flow));
-    let coldest = 0, hottest = 0, coldAt = 0, hotAt = 0, heat = 0, mass = 0, fastest = 0;
-    let liquidCells = 0;
-    for (let n = 0; n < cells; n++) {
-      const rho = flow[4 * n + 3], d = (t[n] - T0) / Tc;
-      if (d < coldest) [coldest, coldAt] = [d, n];
-      if (d > hottest) [hottest, hotAt] = [d, n];
-      heat += rho * d;
-      mass += rho;
-      fastest = Math.max(fastest, Math.hypot(flow[4 * n], flow[4 * n + 1], flow[4 * n + 2]));
-      if (rho > 0.5 * (maxwell.rhoL + maxwell.rhoV)) liquidCells++;
-    }
-    samples.push({
-      step: done,
-      coldest,
-      hottest,
-      coldDensity: flow[4 * coldAt + 3],
-      hotDensity: flow[4 * hotAt + 3],
-      mean: heat / mass,
-      fastest,
-      radius: Math.cbrt(3 * liquidCells / (4 * Math.PI)),
-    });
-  }
-  fluid.destroy();
-  // The temperature outwards from the centre at the end, along an axis and along a body
-  // diagonal, for the chart.
-  /** @type {Array<[number, number]>} */
-  const axis = [];
-  /** @type {Array<[number, number]>} */
-  const diagonal = [];
-  const c = N / 2;
-  for (let k = 0; k < N / 2; k++) {
-    axis.push([k + 0.5, (t[c + k + N * (c + N * c)] - T0) / Tc]);
-    if (k * Math.sqrt(3) < N / 2) {
-      diagonal.push([(k + 0.5) * Math.sqrt(3), (t[c + k + N * (c + k + N * (c + k))] - T0) / Tc]);
-    }
-  }
-  return { samples, axis, diagonal, last: samples[samples.length - 1] };
-}
-
 Deno.test("Latent heat: the term's latent heat is Clausius-Clapeyron's, a sound wave warms where it is squeezed, and a sealed box evaporates and condenses what its energy allows", async () => {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error("no WebGPU adapter");
@@ -428,7 +338,6 @@ Deno.test("Latent heat: the term's latent heat is Clausius-Clapeyron's, a sound 
     await sealedBox(device, { name: "Vapor cooled", dT: -0.05, latentHeat: true }),
   ];
   const without = await sealedBox(device, { name: "Vapor warmed", dT: 0.05, latentHeat: false });
-  const droplet = await stillDroplet(device);
   device.destroy();
 
   const pct = (/** @type {number} */ v, digits = 2) => `${(100 * v).toFixed(digits)}%`;
@@ -486,14 +395,6 @@ ${
             verdict(b.evaporatedError < BOX_MARK),
           ],
         ]),
-        [
-          "Droplet at rest: false heat from spurious currents",
-          `temperature up to ${
-            pct(Math.max(-droplet.last.coldest, droplet.last.hottest), 1)
-          } of Tc off at its surface`,
-          "none (step 7c proposes one)",
-          "reported",
-        ],
       ],
     )
   }
@@ -621,59 +522,13 @@ The total mass changes a little: the float32 drift at an interface, on the
 [static-droplet page](static-droplet.md). It is why the box is small and the run short, and it
 is a part of the differences above: mass that goes missing takes its heat with it.
 
-## A droplet at rest: false heat
-
-A droplet in its vapor in a ${DROPLET.n}³ box at 0.86 Tc, started ${DROPLET.radius} cells in
-radius and settled ${steps(DROPLET.settle)} steps without latent heat. Then latent heat is
-switched on, from 0.86 Tc everywhere, with the papers' conductivity (${PAPERS_HEAT.lambda}, one
-value for liquid and vapor) for ${steps(DROPLET.steps)} steps. Nothing should change.
-
-But round a droplet the model's fluid is never quite still: the spurious currents of the
-[static-droplet page](static-droplet.md). They cross the droplet's surface, outwards in some
-directions and inwards in others. With latent heat, fluid that crosses outwards expands and
-takes heat, and fluid that crosses inwards gives it, so the surface is cooled in places and
-warmed in others until conduction carries the difference away. This is false heat: it comes
-from the currents, not from the physics. On a flat surface, as in the sealed box, the currents
-are hundreds of times weaker and it does not show.
-
-![Temperature outwards from the droplet's centre](latent-heat-droplet.svg)
-
-${
-    table(
-      [
-        "Step",
-        "Coldest cell",
-        "its density",
-        "Hottest cell",
-        "its density",
-        "Mean temperature",
-        "Fastest current",
-        "Droplet's radius",
-      ],
-      droplet.samples.map((s) => [
-        steps(s.step),
-        `${signed(s.coldest, 4)} Tc`,
-        s.coldDensity.toFixed(2),
-        `${signed(s.hottest, 4)} Tc`,
-        s.hotDensity.toFixed(2),
-        `${signed(s.mean, 6)} Tc`,
-        s.fastest.toExponential(2),
-        s.radius.toFixed(2),
-      ]),
-    )
-  }
-
-The coldest and hottest cells sit inside the surface (their densities lie between the vapor's
-and the liquid's), along the box's diagonals, where the currents are strongest. The false
-temperatures reach their size within the first ${steps(DROPLET.every)} steps and then hold. The
-mean temperature (weighted by mass) drifts slowly. No pass mark is set here: the plan leaves a
-mark for the heat spurious currents carry to step 7c, which this measurement is for.
-
 ## Not covered here
 
+- The false heat the model's spurious currents make round a droplet at rest: its own page,
+  [false heat](false-heat.md).
 - A liquid-vapor interface that moves through a temperature gradient at a rate theory gives
-  (an evaporating droplet's D² law): step 7c.
-- Whether explicit Euler stepping is enough once the flow is fast: step 7c.
+  (an evaporating droplet's D² law): step 7c2.
+- Whether explicit Euler stepping is enough once the flow is fast: step 7c2.
 - Latent heat at a heated wall, and bubbles that heat keeps open: steps 7d and 8.
 `;
 
@@ -749,15 +604,6 @@ mark for the heat spurious currents carry to step 7c, which this measurement is 
         },
       ],
     },
-    "latent-heat-droplet": {
-      title: `Droplet at rest after ${steps(DROPLET.steps)} steps: temperature off 0.86 Tc`,
-      xLabel: "distance from the droplet's centre (cells)",
-      yLabel: "(T − 0.86 Tc) / Tc",
-      series: [
-        { name: "along an axis", style: "line", points: droplet.axis },
-        { name: "along a diagonal", style: "dots", points: droplet.diagonal },
-      ],
-    },
   }, numbers);
 
   for (const c of clausius) {
@@ -783,7 +629,5 @@ mark for the heat spurious currents carry to step 7c, which this measurement is 
       );
     }
   }
-  const worst = Math.max(-droplet.last.coldest, droplet.last.hottest);
-  if (!(worst < 1)) throw new Error("the droplet's temperature was lost");
   failIfMoved(moved);
 });

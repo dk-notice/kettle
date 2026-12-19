@@ -26,9 +26,9 @@ export const METHODS = ["d3q7", "finite-difference"];
 
 /**
  * How the finite-difference update conducts heat: the specific heat cv, and a conductivity
- * lambda + lambdaPerRho * rho. `lambda` alone is one conductivity for liquid and vapor (Li et
- * al. 2015 hold it at 0.028 with cv = 6); `lambdaPerRho` alone is one diffusivity,
- * lambdaPerRho / cv.
+ * lambda + lambdaPerRho * rho. `lambda` alone is one conductivity for liquid and vapor;
+ * `lambdaPerRho` alone is one diffusivity, lambdaPerRho / cv (Li et al. 2015, Sec. 3.1, use
+ * lambdaPerRho = 0.028 with cv = 6).
  * @typedef {{ cv: number, lambda?: number, lambdaPerRho?: number }} Conduction
  */
 
