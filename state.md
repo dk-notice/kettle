@@ -33,8 +33,8 @@ Keeping it short without losing anything:
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7c3 are done. Step 7 (heat) is
-  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next: step 7c4**,
-  the evaporating droplet on screen.
+  built ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next: step 7c4**
+  (the droplet on screen), or 7d first: the owner's choice (`docs/ideas.md`).
 - **Two limits heat brings** (steps 7c1 to 7c3; `docs/plan.md`, 7d and step 8): a droplet's false heat
   is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat layer
   keeps to it, mostly the latent-heat term on a curved surface. No fix is tried: it would

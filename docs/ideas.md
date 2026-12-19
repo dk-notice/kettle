@@ -72,6 +72,24 @@ worth keeping goes in the feature page's "Decisions".
   liquid's volume drift slowly (`research/phase-field.md`). Kettle's condensing droplets and
   the bubbles on its heater will need the same rule. Fits K1b or K2, or a step of its own.
 
+- **Bubbles with heat (7d) before the droplet on screen (7c4)** (advice, 2026-12-19, after
+  step 7c3; the owner asked whether the project is hitting a wall, nothing decided): 7d decides
+  whether the kettle's bubbles reach the surface, the open go/no-go for Part 1; 7c4 is nice to
+  see and decides nothing. With it: stop measuring errors more finely, try no fix for the
+  latent-heat shortfall unless 7d shows bubbles are off by enough to matter, and take Kettle
+  Lab's standard as "boils believably, with its errors measured and stated".
+- **Read the six papers on the latent heat at a curved surface** (2026-12-19; the owner fetched
+  them, `research/README.md`, papers 37 to 42; none read past its abstract): first He et al.
+  2026 (arXiv 2610.36575), whose energy equation needs no divergence of the velocity, the term
+  step 7c3 found short on droplets. Say whether its method would close the shortfall and what
+  it would cost here. A session of its own; it feeds the "not tried" line under 7d in `plan.md`.
+- **Is step 7c3's measurement new?** (the owner asked, 2026-12-19, whether a researcher could
+  push the frontier here; advice, nothing decided): four searches of titles and abstracts found
+  no paper that compares the latent heat taken up with what the evaporating mass needs, flat
+  against curved; weak evidence, not proof. A proper search (papers citing Li, Yu & Luo 2022 and
+  Li et al. 2015) would settle it, then one experiment others would care about: whether another
+  latent-heat term closes the shortfall.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,
