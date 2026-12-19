@@ -228,6 +228,14 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
   built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
   be checked, not yet looked up). Frames would be stamped from simulated time, so the video
   plays at the same speed whatever GPU made it (ChatGPT's review, 2026-12-17).
+- Owner asked (2026-12-19), not yet agreed: the picture's size and shape on the page. It is a
+  16:10 picture in a column at most 62 rem wide, a default from step 4a that was never
+  decided; a tall scene (the glass column) then sits small in a wide picture on a wide
+  screen. Recommended: the picture fills the browser window, with the controls over it or
+  folded away and a full-screen button. Still to settle: whether the picture's shape follows
+  the scene's box (tall for the column) or the window; where the controls and the model-fluid
+  note go; the cost, since drawing time grows with the pixels (2.5 ms a frame at 1,954 ×
+  1,222 on the M4 Max, step 5d).
 - The owner sees: the kettle. Tag `v1.0`.
 
 # Kettle — the visual engine
