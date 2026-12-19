@@ -250,25 +250,21 @@ const SURFACE_CLEAR = 8;
 
 /**
  * Read the kettle back and measure it. Waits for submitted work. "The pool" is the fluid under
- * its surface as it started, less the surface's own 6 cells.
+ * its surface as it now lies, less the surface's own 6 cells.
  * @param {KettleScene} scene
  * @returns {Promise<KettleMeasure>}
  */
 export async function measureKettle(scene) {
-  const { fluid, kinds, materials, poolDepth, surfaceDensity } = scene;
+  const { fluid, kinds, materials, surfaceDensity } = scene;
   const { nx, ny, nz } = fluid.dims;
   const layer = nx * ny, cells = layer * nz;
   const flow = await readFloats(scene.device, scene.density);
   const T = await fluid.heat.read();
   const rho = new Float32Array(cells);
   const blockTop = GLASS_LAYERS + HEATER.height;
-  const poolTop = GLASS_LAYERS + poolDepth - 6;
   let mass = 0, fastest = 0, hottest = -Infinity, coldest = Infinity, failed = false;
-  // Each layer's mean density if it holds vapor alone, else 0.
-  const vaporLayers = new Float32Array(nz);
-  // 1: vapor in the pool, not yet known to touch the block; 2: known to.
-  const vapor = new Uint8Array(cells);
-  let poolVapor = 0;
+  // Each layer's mean density, and whether it holds vapor alone.
+  const layerMean = new Float32Array(nz), vaporAlone = new Uint8Array(nz);
   for (let z = 0; z < nz; z++) {
     let sum = 0, count = 0, allVapor = true;
     for (let n = z * layer; n < (z + 1) * layer; n++) {
@@ -283,20 +279,33 @@ export async function measureKettle(scene) {
       hottest = Math.max(hottest, T[n]);
       coldest = Math.min(coldest, T[n]);
       if (r >= surfaceDensity) allVapor = false;
-      else if (z < poolTop) {
-        vapor[n] = 1;
-        poolVapor++;
-      }
     }
-    if (count > 0 && allVapor) vaporLayers[z] = sum / count;
+    if (count > 0) {
+      layerMean[z] = sum / count;
+      vaporAlone[z] = allVapor ? 1 : 0;
+    }
   }
-  // A layer counts only well clear of liquid and walls: the surface between liquid and vapor is
-  // several cells thick, and its outer layers are below the surface's density too.
+  // A layer counts as vapor over the pool only well clear of liquid and walls: the surface
+  // between liquid and vapor is several cells thick, and its outer layers are below the
+  // surface's density too.
   let vaporLow = Infinity, vaporHigh = 0;
   for (let z = SURFACE_CLEAR; z < nz - SURFACE_CLEAR; z++) {
-    if (vaporLayers.subarray(z - SURFACE_CLEAR, z + SURFACE_CLEAR + 1).includes(0)) continue;
-    vaporLow = Math.min(vaporLow, vaporLayers[z]);
-    vaporHigh = Math.max(vaporHigh, vaporLayers[z]);
+    if (vaporAlone.subarray(z - SURFACE_CLEAR, z + SURFACE_CLEAR + 1).includes(0)) continue;
+    vaporLow = Math.min(vaporLow, layerMean[z]);
+    vaporHigh = Math.max(vaporHigh, layerMean[z]);
+  }
+  // The pool's surface now, not where it started: liquid leaves the pool for the lid. It is the
+  // first layer over the block that is mostly vapor; the pool ends 6 cells under it.
+  let surfaceNow = blockTop + 1;
+  while (surfaceNow < nz - GLASS_LAYERS && layerMean[surfaceNow] >= surfaceDensity) surfaceNow++;
+  const poolTop = surfaceNow - 6;
+  // 1: vapor in the pool, not yet known to touch the block; 2: known to.
+  const vapor = new Uint8Array(cells);
+  let poolVapor = 0;
+  for (let n = 0; n < poolTop * layer; n++) {
+    if (kinds[n] || rho[n] >= surfaceDensity) continue;
+    vapor[n] = 1;
+    poolVapor++;
   }
   // Spread from the vapor next to the block through vapor that shares a face.
   const steps = [1, -1, nx, -nx, layer, -layer];

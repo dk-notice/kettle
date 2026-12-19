@@ -243,11 +243,14 @@ Deno.test("First boil: vapor forms on the kettle's block by itself and bubbles l
   /** The pool over the block, as measureKettle counts it. @param {Run} r */
   const poolOver = (r) => GLASS_LAYERS + r.poolDepth - 6 - blockTop;
   const massOff = Math.max(...kettle.looks.map((l) => Math.abs(l.m.mass - 1)));
-  /** How uneven a run's vapor was at worst: the densest all-vapor layer over the thinnest. */
-  const uneven = (/** @type {Run} */ r) =>
-    Math.max(
-      ...r.looks.filter((l) => l.m.vaporLow > 0).map((l) => l.m.vaporHigh / l.m.vaporLow - 1),
-    );
+  /** How uneven a run's vapor was at worst: the densest layer of vapor over the thinnest, less
+   * one. NaN, which fails its mark, if no look had vapor clear of liquid and walls to measure. */
+  const uneven = (/** @type {Run} */ r) => {
+    const measured = r.looks.filter((l) => l.m.vaporLow > 0);
+    return measured.length === 0
+      ? NaN
+      : Math.max(...measured.map((l) => l.m.vaporHigh / l.m.vaporLow - 1));
+  };
   const unevenKettle = uneven(kettle);
   const failedRuns = [...onset, ...others].filter((r) => last(r).m.failed).map((r) => r.name);
 
@@ -280,7 +283,7 @@ Deno.test("First boil: vapor forms on the kettle's block by itself and bubbles l
     },
     {
       name: "The vapor over the pool: its densest layer against its thinnest, at worst",
-      found: percent(unevenKettle),
+      found: Number.isNaN(unevenKettle) ? "not measured" : percent(unevenKettle),
       mark: `within ${percent(EVEN_MARK, 0)}`,
       ok: unevenKettle <= EVEN_MARK,
     },

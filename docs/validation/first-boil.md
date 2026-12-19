@@ -25,19 +25,19 @@ The pass marks are proposed (step 8a), for the engineer reviewing the physics to
 | Vapor forms on the block by itself at 14% of Tc above boiling | by step 16,000 | it does | pass |
 | A bubble leaves the block | 3 in 240,000 steps, the first at step 102,000, 17 cells across | at least one | pass |
 | The kettle's mass, at its furthest from the start | 3.0e-5 | within 1e-3 | pass |
-| The vapor over the pool: its densest layer against its thinnest, at worst | 760.4% | within 5% | **fail** |
+| The vapor over the pool: its densest layer against its thinnest, at worst | 5.0% | within 5% | pass |
 | Runs that ended in numbers that are not numbers | none | none | pass |
 
 ## How hot the block must be
 
 Each run starts with the pool at the boiling temperature and the block at its superheat, and is
-given 40,000 steps (the kettle's own, at 14%, 240,000).
+given 80,000 steps (the kettle's own, at 14%, 240,000).
 
 | Block above boiling | Vapor first on the block (step) | Hottest fluid by then or at the end |
 | --- | --- | --- |
-| 8% of Tc | none in 40,000 steps | 0.937 Tc |
-| 10% of Tc | none in 40,000 steps | 0.957 Tc |
-| 12% of Tc | none in 40,000 steps | 0.977 Tc |
+| 8% of Tc | none in 80,000 steps | 0.938 Tc |
+| 10% of Tc | none in 80,000 steps | 0.958 Tc |
+| 12% of Tc | none in 80,000 steps | 0.978 Tc |
 | 14% of Tc | 16,000 | 0.992 Tc |
 
 Li et al. 2015's kettle, in 2D with an open top, shows no boiling at a wall 9.1% of Tc above
@@ -67,12 +67,12 @@ Each run is the kettle with one thing changed, at 14% of Tc above boiling.
 
 | Run | Steps | Vapor first on the block (step) | Most of the block's top dry (of 784 cells) | Bubbles that left the block | Fastest flow (cells a step) | Vapor's density over the pool, first look → last |  |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| The kettle | 240,000 | 16,000 | 332 | 3: step 102,000 (17 cells), step 162,000 (19 cells), step 218,000 (19 cells) | 0.007 | 2.736 → 2.932 |  |
-| Block at 110°, as the column's | 160,000 | 16,000 | 712 | 2: step 92,000 (25 cells), step 142,000 (26 cells) | 0.017 | 2.745 → 2.232 |  |
-| Pool 48 cells deep, in the app's column | 120,000 | 10,000 | 456 | none | 0.070 | 3.059 → 2.850 |  |
-| The same, with a dry lid | 120,000 | 10,000 | 440 | none | 0.086 | 3.062 → 2.452 |  |
-| The same, at gravity 1×10⁻⁴ | 60,000 | 18,000 | 32 | none | 0.006 | 2.738 → 2.923 |  |
-| Column twice as wide (124 cells inside) | 160,000 | 16,000 | 224 | none | 0.003 | 2.507 → 2.398 |  |
+| The kettle | 240,000 | 16,000 | 332 | 3: step 102,000 (17 cells), step 162,000 (19 cells), step 218,000 (19 cells) | 0.007 | 0.406 → 0.447 |  |
+| Block at 110°, as the column's | 160,000 | 16,000 | 712 | 2: step 92,000 (25 cells), step 142,000 (26 cells) | 0.017 | 0.406 → 0.457 |  |
+| Pool 48 cells deep, in the app's column | 120,000 | 10,000 | 456 | none | 0.070 | 0.409 → 0.554 |  |
+| The same, with a dry lid | 120,000 | 10,000 | 440 | none | 0.086 | 0.405 → 0.609 |  |
+| The same, at gravity 1×10⁻⁴ | 60,000 | 18,000 | 32 | none | 0.006 | 0.406 → 0.468 |  |
+| Column twice as wide (124 cells inside) | 160,000 | 16,000 | 224 | none | 0.003 | 0.406 → 0.415 |  |
 
 ![The block at 110°](first-boil-110.svg)
 
@@ -103,8 +103,8 @@ This suite has no approved numbers on file yet, so nothing was compared
 | Vapor forms on the block | none | true | new |
 | A bubble leaves the block | none | true | new |
 | The kettle's mass off its start | none | 3.04e-5 | new (rounding noise) |
-| The vapor's unevenness | none | 7.6 | new |
+| The vapor's unevenness | none | 0.0498 | new |
 
 ---
 
-*Produced at commit ba73931, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 681f691, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
