@@ -100,7 +100,7 @@ itself, which is float32 rounding. The spread of temperatures fell from
 
 ## How fast a flow the time stepping can follow
 
-No pass mark: measured for step 7c, which chooses the time stepping. A temperature wave
+No pass mark: measured for step 7c2, which chooses the time stepping. A temperature wave
 64 cells long is carried once round a periodic box by a uniform flow u. Exactly, it moves
 with the flow and fades as exp(−χk²t). Explicit Euler with central differences multiplies a
 wave of wavenumber k by 1 − iu·sin k − 4χ·sin²(k/2) each step; for long waves that is larger
@@ -152,4 +152,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit c27c315, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit f8cc55e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

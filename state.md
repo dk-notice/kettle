@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (step 7b2, latent heat, done; the owner picks what is next)
+Updated: 2026-12-19 (step 7c1, the false heat round a droplet, done; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,12 +32,14 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a, 7b1 and 7b2 are done. Step 7 (heat) is built
-  ahead of 6b and split into 7a to 7d, and 7b into 7b1 and 7b2 (all recommended, owner OK'd,
-  2026-12-18; why: `docs/plan.md`). Nothing boils yet. **Next for Kettle Lab: step 7c**, an
-  evaporating droplet.
-- **Step 7b2 found false heat round a droplet** (2 to 3% of Tc, the size of the papers'
-  boiling superheats): step 7c's first job (`docs/plan.md`, 7c).
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a, 7b1, 7b2 and 7c1 are done. Step 7 (heat) is
+  built ahead of 6b and split into 7a to 7d, 7b into 7b1 and 7b2 (all recommended, owner OK'd,
+  2026-12-18; why: `docs/plan.md`), and 7c into 7c1 and 7c2 (recommended, owner OK'd,
+  2026-12-19). Nothing boils yet. **Next for Kettle Lab: step 7c2**, an evaporating droplet.
+- **The false heat round a droplet is about 1.1% of Tc** (step 7c1), a tenth of the superheats
+  at which Li et al. 2015's kettle starts to boil, not their size as step 7b2 had it. A vapor
+  viscosity of its own does not lower it. Not yet measured on a bubble or at a wall
+  (`docs/validation/false-heat.md`; `docs/plan.md`, 7c2 and step 8).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
@@ -137,6 +139,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   made on both (`docs/features/heated-fluid.md`).
 - The latent heat's ∇·u uses the pseudopotential force's neighbours and weights, or liquid
   at rest blows up: `tests/collide_stream_test.js`.
+- Li et al. 2015's heat is a conductivity of 0.028 times the density (`lambdaPerRho: 0.028`
+  with `cv: 6`), not 0.028 everywhere, and their temperatures are in their own lattice units
+  (a = 3/49, Tc 0.1094; this fluid has a = 2/49, Tc 0.0729): compare superheats as shares of
+  Tc (`research/validation.md`; found in step 7c1, after steps 7a and 7b2 had both wrong).
 - A member added to a shader's `Params` is added to its JavaScript list in the same place:
   `tests/uniform_layout_test.js`.
 - A physics step's validation runs on the RTX 4090: push the branch, then
@@ -192,8 +198,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - The grid, cell size and gravity: picked at step 8 once the column's shape is settled, from
   `docs/features/real-speed.md`'s table.
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18; steps 7a's and 7b1's,
-  2026-12-19; listed in `docs/testing.md`). Step 7b2's are *proposed*, as later steps' are
-  until measured.
+  2026-12-19; listed in `docs/testing.md`). Step 7b2's (latent heat) and step 7c1's (false
+  heat) are *proposed*, as later steps' are until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

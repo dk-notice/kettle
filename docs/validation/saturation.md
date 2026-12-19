@@ -82,7 +82,7 @@ density is a large change of pressure.
 
 - Latent heat, and so evaporation and condensation driven by heat: the
   [latent-heat page](latent-heat.md).
-- A liquid-vapor interface in a temperature gradient: step 7c's evaporating droplet.
+- A liquid-vapor interface in a temperature gradient: step 7c2's evaporating droplet.
 - Walls at a contact angle other than 90°, and hysteresis, at uneven temperatures: the kernel
   tests compare those with the CPU copy; no physical result is checked.
 
@@ -107,4 +107,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit c27c315, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit f8cc55e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

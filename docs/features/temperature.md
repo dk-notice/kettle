@@ -108,8 +108,11 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   or less, boiling at 12.5%: `research/validation.md`). It hardly changes with the droplet's size
   (radius 14 to 31), with the viscosity (0.05 to 0.3) or with a vapor viscosity of its own; more
   conduction lowers it, less than in proportion (0.2 everywhere, seven times step 7b2's 0.028
-  everywhere, leaves a third). On a flat surface the currents are hundreds of times weaker and it
-  does not show. Not measured: a bubble, a surface at a wall, other temperatures.
+  everywhere, leaves a third). The cooling and the warming do not cancel:
+  the mean temperature of the droplet and its vapor rises by 3.5×10⁻⁸ Tc a step, which would be
+  0.35% of Tc in 100,000 steps if it held (measured over 4,000). On a flat surface the currents
+  are hundreds of times weaker and it does not show. Not measured: a bubble, a surface at a wall,
+  other temperatures.
 - **Next to a wall ∇·u is approximate.** A solid neighbour's velocity is taken as the mirror of the
   cell's own. For the neighbour straight across the wall that is exact; for the diagonal neighbours
   on the wall's side it leaves out how the flow changes along the wall, so that part of ∇·u gets

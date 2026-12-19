@@ -114,8 +114,8 @@ is a part of the differences above: mass that goes missing takes its heat with i
 - The false heat the model's spurious currents make round a droplet at rest: its own page,
   [false heat](false-heat.md).
 - A liquid-vapor interface that moves through a temperature gradient at a rate theory gives
-  (an evaporating droplet's D² law): step 7c.
-- Whether explicit Euler stepping is enough once the flow is fast: step 7c.
+  (an evaporating droplet's D² law): step 7c2.
+- Whether explicit Euler stepping is enough once the flow is fast: step 7c2.
 - Latent heat at a heated wall, and bubbles that heat keeps open: steps 7d and 8.
 
 ## Against the last approved run
@@ -142,4 +142,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit c27c315, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit f8cc55e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
