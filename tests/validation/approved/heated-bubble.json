@@ -1,0 +1,14 @@
+{
+  "run": "commit e0bbfe3, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "20-cell bubble: times longer with heat, inverted": {
+      "error": 0.01875,
+      "mark": 0.1
+    },
+    "32-cell bubble: superheat off Laplace's": {
+      "error": 0.0004232551908414581,
+      "mark": 0.015
+    }
+  }
+}
