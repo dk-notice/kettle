@@ -137,7 +137,7 @@ under 7d and step 8.
 - From steps 7c2 and 7c3 ([evaporation report](validation/evaporation.md)): droplets evaporate
   25 to 65% faster than theory while a flat layer keeps to it. The largest part is the
   latent-heat term, which on a droplet takes up 12 to 19% less heat than the evaporation needs
-  (a flat layer's takes up to 3% more); the heat is also taken up about a cell and a half
+  (a flat layer's takes up to 2% more); the heat is also taken up about a cell and a half
   outside the surface, and the surface runs cold. A bubble is curved the other way: measure the
   same three on it (the suite's `evaporate` shows how) before reading much into how long it
   lasts. Whether the term falls short or overshoots there is not known.
