@@ -73,6 +73,13 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 - From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
   a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
   spurious-current mark from the reviewing engineer.
+- **That mark** (recommended, owner OK'd, 2026-12-18): the largest spurious current round a
+  still bubble stays under 10% of that bubble's measured rise speed, at the same size and
+  viscosity. No published pass mark was found (searched 2026-12-18): Li et al.'s review (arXiv
+  1508.00940) says only that spurious currents as large as the flow's own velocities cannot be
+  told from it. On step 3b's droplet and an estimated rise of 0.026 for a 46-cell bubble, it
+  allows viscosity 0.05 (7%) and not 0.02 (32%). A mark for the heat spurious currents carry
+  across an interface is step 7's to propose.
 - Claude's estimate (2026-12-18, not measured): at g = 3×10⁻⁵ a 20-cell bubble has Eo ≈ 1, the
   spherical regime only; Eo = 40 at 20 cells needs g ≈ 1×10⁻³ and a rise near 0.1 cells a step.
   Which regimes are in reach is settled in this step's proposal, with the gravity it chooses.
