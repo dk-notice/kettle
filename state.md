@@ -137,11 +137,9 @@ Only what a step in any area must respect, one line each, with who decided and w
   (`docs/features/temperature.md`, "Decisions").
 - A member added to a shader's `Params` is added to its JavaScript list in the same place:
   `tests/uniform_layout_test.js`.
-- A physics step's validation runs on the RTX 4090: push the branch, then
-  `scripts/validate-remote.sh` (`docs/howto.md`, "Project-specific checks"); a run on the Mac
-  is a check whose pages are discarded. Run either in the background, and meanwhile don't edit
-  `src/`, `tests/` or the script itself (a shell script edited while it runs breaks).
-- A suite is skipped by what it reads, not its page: after discarding a page, use `--all`.
+- A physics step's validation is one run on the RTX 4090, after the review, of only the suites
+  the change could affect; every suite at a batch end (`docs/howto.md`, "Project-specific
+  checks"). Run it in the background, and meanwhile don't edit `src/`, `tests/` or the script.
 - The 4090's address is in `validation-remote.local`, not committed: a new checkout needs it
   again (`scripts/validate-remote.sh`'s header).
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few

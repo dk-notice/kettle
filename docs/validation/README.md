@@ -2,7 +2,7 @@
 
 Results of the physics validation suites (`tests/validation/`). Each page is rewritten when
 its suite runs; the committed pages come from the RTX 4090, the reference machine, through
-`scripts/validate-remote.sh` at the end of every step that changes the physics. All values are in
+`scripts/validate-remote.sh` at the end of a step, for the suites its change could affect, and for all of them at a batch end. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
 pages on 2026-12-18 (the conduction page's and the pressure-and-temperature page's on
 2026-12-19), except the latent-heat, false-heat and evaporation pages', which are *proposed*. Each page ends with its marked numbers beside those of the last approved

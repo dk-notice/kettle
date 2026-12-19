@@ -12,7 +12,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 - **Fast tests** (`tests/*_test.js`): run on every change; the whole set stays under two minutes.
 - **GPU against CPU:** each GPU kernel compared with its CPU copy (`src/reference/`) on a tiny grid.
 - **Physics validation** (`tests/validation/`): slow suites that compare the simulation with
-  theory and published results, run at the end of each physics step; they write the report for
+  theory and published results, run at the end of a physics step (those its change could affect) and of a batch (all); they write the report for
   the engineer reviewing the physics, in `docs/validation/`.
 
 ## What each area's tests cover
