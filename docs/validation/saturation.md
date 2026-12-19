@@ -87,20 +87,23 @@ density is a large change of pressure.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| saturation pressure at 0.8 Tc | none | 0.0091 | new |
-| saturation pressure at 0.86 Tc | none | 0.00137 | new |
-| saturation pressure at 0.9 Tc | none | 5.72e-4 | new |
-| saturation pressure at 0.92 Tc | none | 7.96e-4 | new |
-| saturation pressure at 0.95 Tc | none | 5.75e-4 | new |
-| slab densities: per-cell against one temperature | none | 2.65e-6 | new (rounding noise) |
-| vapor between walls: density | none | 0.00582 | new |
-| liquid between walls: density | none | 0.0015 | new |
+| saturation pressure at 0.8 Tc | 0.0091 | 0.0091 | ok |
+| saturation pressure at 0.86 Tc | 0.00137 | 0.00137 | ok |
+| saturation pressure at 0.9 Tc | 5.72e-4 | 5.72e-4 | ok |
+| saturation pressure at 0.92 Tc | 7.96e-4 | 7.96e-4 | ok |
+| saturation pressure at 0.95 Tc | 5.75e-4 | 5.75e-4 | ok |
+| slab densities: per-cell against one temperature | 2.65e-6 | 2.65e-6 | ok (rounding noise) |
+| vapor between walls: density | 0.00582 | 0.00582 | ok |
+| liquid between walls: density | 0.0015 | 0.0015 | ok |
 
 ---
 
-*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 4b1a42e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
