@@ -307,7 +307,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     bubble with Li, Yu & Luo 2022's conduction. Fails too if a pool is lost. Not checked:
     gravity and a moving bubble (step 6b), a bubble at a wall, how fast a bubble grows, the
     latent heat taken up at a bubble's surface (step 7d2).
-  - **First boil** (`tests/validation/first_boil_test.js`): the kettle scene through its
+    - **First boil** (`tests/validation/first_boil_test.js`; about four and a half minutes on the
+    RTX 4090): the kettle scene through its
     commands, with nothing placing a bubble. *Proposed:* with the block 14% of Tc above
     boiling, vapor forms on it; at least one bubble leaves it in 240,000 steps; the fluid's
     mass stays within 10⁻³ of its start; the vapor over the pool is even within 5% (its densest

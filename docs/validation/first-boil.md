@@ -40,7 +40,7 @@ given 80,000 steps (the kettle's own, at 14%, 240,000).
 | 12% of Tc | none in 80,000 steps | 0.978 Tc |
 | 14% of Tc | 16,000 | 0.992 Tc |
 
-Li et al. 2015's kettle, in 2D with an open top, shows no boiling at a wall 9.1% of Tc above
+Li et al. 2015's kettle, in 2D, shows no boiling at a wall 9.1% of Tc above
 boiling and boiling at 12.5% (`research/validation.md`).
 
 ## The kettle's run
@@ -51,7 +51,7 @@ boiling and boiling at 12.5% (`research/validation.md`).
 | 2 | 162,000 | 19 | 16,000 | 70 |
 | 3 | 218,000 | 19 | 16,000 | 70 |
 
-The pool over the block's top is 82 cells deep, less its surface's own 6. A bubble no longer
+Bubbles are counted in the 82 cells over the block's top, up to 6 cells under the pool's surface. A bubble no longer
 seen has condensed in the pool or reached its surface; which is not told apart here.
 
 ![Vapor on the block and clear of it](first-boil-vapor.svg)
@@ -63,15 +63,15 @@ one, the block and the lid dark, the glass grey.
 
 ## What the settings change
 
-Each run is the kettle with one thing changed, at 14% of Tc above boiling.
+Each run is the kettle with the settings its name gives changed, at 14% of Tc above boiling.
 
 | Run | Steps | Vapor first on the block (step) | Most of the block's top dry (of 784 cells) | Bubbles that left the block | Fastest flow (cells a step) | Vapor's density over the pool, first look → last |  |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | The kettle | 240,000 | 16,000 | 332 | 3: step 102,000 (17 cells), step 162,000 (19 cells), step 218,000 (19 cells) | 0.007 | 0.406 → 0.447 |  |
 | Block at 110°, as the column's | 160,000 | 16,000 | 712 | 2: step 92,000 (25 cells), step 142,000 (26 cells) | 0.017 | 0.406 → 0.457 |  |
-| Pool 48 cells deep, in the app's column | 120,000 | 10,000 | 456 | none | 0.070 | 0.409 → 0.554 |  |
-| The same, with a dry lid | 120,000 | 10,000 | 440 | none | 0.086 | 0.405 → 0.609 |  |
-| The same, at gravity 1×10⁻⁴ | 60,000 | 18,000 | 32 | none | 0.006 | 0.406 → 0.468 |  |
+| Pool 48 cells deep, in the app's column | 120,000 | 10,000 | 456 | 1: step 108,000 (6 cells) | 0.070 | 0.409 → 0.554 |  |
+| Pool 48 cells deep, with a dry lid | 120,000 | 10,000 | 440 | none | 0.086 | 0.405 → 0.609 |  |
+| Pool 48 cells deep, at gravity 1×10⁻⁴ | 60,000 | 18,000 | 32 | none | 0.006 | 0.406 → 0.468 |  |
 | Column twice as wide (124 cells inside) | 160,000 | 16,000 | 224 | none | 0.003 | 0.406 → 0.415 |  |
 
 ![The block at 110°](first-boil-110.svg)
@@ -107,4 +107,4 @@ This suite has no approved numbers on file yet, so nothing was compared
 
 ---
 
-*Produced at commit 681f691, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 72af49f, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

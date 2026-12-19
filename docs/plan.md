@@ -71,8 +71,8 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   critical temperature (14% of Tc above boiling). Whether that is the kettle the owner wants,
   or what would change it (a smaller heated patch, a warmer pool, a block that liquid wets
   less), is open: ask before building on it.
-- The column is 60 cells wide inside and its pool 100 deep: twice as wide, or half as deep,
-  no bubble leaves the block. A change to either is checked against the first-boil suite.
+- The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
+  bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.
 - The column's pressure climbs as it runs (the vapor's density by a tenth in 240,000 steps):
   the lid takes heat out more slowly than the block puts it in. 8b's condensation and 8c's
   energy balance both meet this first.

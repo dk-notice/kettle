@@ -92,10 +92,11 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.mass, m.fastest,
 - **The vapor is even only just within its mark:** its densest layer was 5.0% denser than its
   thinnest at worst, against a proposed mark of 5%.
 - **The column's width and the pool's depth decide whether a bubble leaves.** In a pool 48 cells
-  deep the vapor reaches the surface while still on the block and bursts through it. In a column
-  twice as wide, with the same block, a small cap of vapor sits on the block and nothing leaves it.
-  In the 48-cell pool, stronger gravity (1×10⁻⁴) left only a small patch of vapor on the block; a
-  guess at why, not measured: the pool's weight raises the pressure there. All in the report.
+  deep the vapor reaches the surface while still on the block and bursts through it; a fragment 6
+  cells across is all that comes clear of the block. In a column twice as wide, with the same block,
+  a small cap of vapor sits on the block and nothing leaves it. In the 48-cell pool, stronger
+  gravity (1×10⁻⁴) left only a small patch of vapor on the block; a guess at why, not measured: the
+  pool's weight raises the pressure there. All in the report.
 - **The heater is a temperature, not a power**, and the glass does not conduct heat.
 - **Not compared with anything yet:** the boiling curve, the heat in against the heat out and the
   size of a bubble as it leaves are step 8c's.
