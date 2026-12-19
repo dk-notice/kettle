@@ -1,0 +1,55 @@
+{
+  "run": "commit ba92987, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "latent heat at 0.8 Tc: the term against Clausius-Clapeyron": {
+      "error": 8.144294982859179e-8,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "latent heat at 0.86 Tc: the term against Clausius-Clapeyron": {
+      "error": 5.946306291804149e-8,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "latent heat at 0.9 Tc: the term against Clausius-Clapeyron": {
+      "error": 5.0379402871669754e-8,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "latent heat at 0.92 Tc: the term against Clausius-Clapeyron": {
+      "error": 4.700002964597161e-8,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "latent heat at 0.95 Tc: the term against Clausius-Clapeyron": {
+      "error": 4.3081694323099384e-8,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "sealed box, vapor cooled: mass": {
+      "error": 0.02367919001605534,
+      "mark": 0.05
+    },
+    "sealed box, vapor cooled: temperature": {
+      "error": 0.014012746599014303,
+      "mark": 0.05
+    },
+    "sealed box, vapor warmed: mass": {
+      "error": 0.02632544121656144,
+      "mark": 0.05
+    },
+    "sealed box, vapor warmed: temperature": {
+      "error": 0.016932320026211034,
+      "mark": 0.05
+    },
+    "sound wave in liquid: warming": {
+      "error": 0.003185650705243459,
+      "mark": 0.05
+    },
+    "sound wave in vapor: warming": {
+      "error": 0.0038775373749271314,
+      "mark": 0.05
+    }
+  }
+}
