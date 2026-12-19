@@ -36,10 +36,10 @@ Keeping it short without losing anything:
   (below). **Next for Kettle Lab: a faster validation run** (a small job, owner, 2026-12-18;
   `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b (recommended, owner
   OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
-- The validation guard's approved numbers are the M4 Max's. On the RTX 4090 one number is
-  outside the guard, the hydrostatic pool's largest speed at rest (rounding noise), so that
-  suite fails there until its factor is settled with the owner; the other 45 agree
-  (`docs/features/validation-report.md`, "Known limits"). The full run takes 11 minutes there.
+- The validation guard's approved numbers are the M4 Max's. The RTX 4090 agrees with them
+  within the guard, once the numbers that only say a run has come to rest are allowed ten
+  times (owner OK'd, 2026-12-18; `docs/features/validation-report.md`, "Decisions"). The full
+  run takes 11 minutes there, against about 23 on the M4 Max.
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
@@ -115,8 +115,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 - The D3Q19 direction order (opposite pairs, `src/physics/d3q19.js`) is what Esoteric Pull relies
   on: `tests/collide_stream_test.js`.
 - The server serves only `web/` and `src/` on 127.0.0.1: `tests/serve_test.js`.
-- A validation suite fails when a marked number is more than twice as far off as in its last
-  approved run (`tests/validation/approved/`). That means "look at it": the approved numbers
+- A validation suite fails when a marked number is more than twice as far off (ten times for
+  a come-to-rest number) as in its last approved run (`tests/validation/approved/`). That means "look at it": the approved numbers
   change only through `scripts/approve-validation.py --store`, after the owner has seen old
   against new, and a new suite's numbers are stored the same way in its step
   (`docs/features/validation-report.md`, "The guard"; `tests/approved_numbers_test.js`).
