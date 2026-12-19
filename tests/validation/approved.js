@@ -20,7 +20,7 @@ export const FACTOR = 2;
 /**
  * An approved error below this share of its pass mark counts as this share: twice 0.000 cells is
  * still nothing, so a number that small trips once it has used more than FACTOR × FLOOR = 10% of
- * its mark (recommended, owner OK'd, 2026-12-19).
+ * its mark (recommended, owner OK'd, 2026-12-18).
  */
 export const FLOOR = 0.05;
 

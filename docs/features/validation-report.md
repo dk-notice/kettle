@@ -5,7 +5,8 @@
 Checks the simulation's physics against problems with exact answers and published results, and
 writes what it found as a report an engineer can read on GitHub without running anything:
 Markdown pages with charts in [docs/validation/](../validation/README.md). Each page gives the
-settings, the measured numbers against theory, the pass marks and whether each passed.
+settings, the measured numbers against theory, the pass marks and whether each passed, and ends
+with its marked numbers beside those of the last approved run ("The guard", below).
 
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
 flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
@@ -37,11 +38,12 @@ bubble.
   a legend, or the same scale on both axes for a shape), and `table` makes a Markdown table. No charting library: the project has no
   dependencies.
 - **Writing is fenced:** `scripts/test.sh` gives Deno permission to write to `docs/validation/`
-  only, and only when it runs the validation suites. The fast suite can read but not write.
+  and `build/validation/` (each run's numbers, for the guard) only, and only when it runs the
+  validation suites. The fast suite can read but not write.
   `scripts/test.sh` passes the commit and its state in `KETTLE_RUN`, the one environment
   variable the suites may read.
 - **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
-  listed in `docs/testing.md`, "Opt-in tests". Each page says whether its marks are *proposed* or approved, and by whom and when.
+  listed in `docs/testing.md`, "Opt-in tests". Each page says its marks are approved, by whom and when; a later step's marks are *proposed* on its page until approved.
 
 ## The guard
 
@@ -67,8 +69,9 @@ and still pass. So each suite also compares its numbers with those of its last a
 - **When it trips:** it means "look at it", not "it's broken". Find what changed the number. If
   the new number is right (the physics changed on purpose, a suite measures differently),
   `scripts/approve-validation.py` prints old against new for the owner to see, and with
-  `--store` keeps the run's numbers as approved; it refuses a run made with uncommitted
-  changes. The approved files change only with the owner's OK, as a pass mark does.
+  `--store` keeps the run's numbers as approved. It stores only what the current commit
+  produced with nothing uncommitted, and refuses a number that is not a number (a run that
+  blew up). The approved files change only with the owner's OK, as a pass mark does.
 - **A new number or suite** is listed as "new" and does not fail; its numbers are stored, with
   the owner's OK, in the step that adds it. `tests/approved_numbers_test.js` (fast) fails if a
   suite has no approved file, and checks the rule itself.
@@ -111,13 +114,12 @@ and still pass. So each suite also compares its numbers with those of its last a
 
 ## Decisions
 
-- **A guard at twice the approved error** (recommended, owner OK'd, 2026-12-18; built
-  2026-12-19): the pass marks come from the physics and are not tightened; the guard catches a
+- **A guard at twice the approved error** (recommended, owner OK'd, 2026-12-18): the pass marks come from the physics and are not tightened; the guard catches a
   result drifting inside them. Twice, because the suites run on two machines and float32
   results differ a little between graphics cards.
-- **A floor of 5% of the pass mark, and exact counts** (recommended, owner OK'd, 2026-12-19):
+- **A floor of 5% of the pass mark, and exact counts** (recommended, owner OK'd, 2026-12-18):
   twice an error of zero is zero, which any rounding would trip.
-- **A run never stores its own numbers** (recommended, owner OK'd, 2026-12-19): the approved
+- **A run never stores its own numbers** (recommended, owner OK'd, 2026-12-18): the approved
   files are under `tests/`, not `docs/`, because a change under `docs/` may reach `main`
   without a test run (`docs/howto.md`, "Guards"); they change only through
   `scripts/approve-validation.py --store`, after the owner has seen old against new.

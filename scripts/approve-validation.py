@@ -11,10 +11,16 @@ when asked:
   scripts/approve-validation.py --store [suite..]  copy the run's numbers over the approved ones
 
 Storing is the owner's decision (CLAUDE.md, "Testing": a stored reference is re-approved only
-after showing the owner): show them the table first. --store refuses numbers from a checkout
-with uncommitted changes, so every approved file names a commit that produced it.
+after showing the owner): show them the table first. --store keeps only numbers the current
+commit produced, with nothing uncommitted, and only if every one is a number:
+
+- build/validation/ also holds files from older runs. Storing one would approve the numbers of
+  a commit that may since have been undone.
+- A run that blew up leaves an error that is not a number (null in the file). Stored, it would
+  leave that number with nothing to be compared with.
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,6 +46,9 @@ def main():
     files = [FRESH / f"{s}.json" for s in suites] if suites else sorted(FRESH.glob("*.json"))
     if not files:
         sys.exit("No numbers in build/validation/: run scripts/test.sh validation first.")
+    head = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
     refused = []
     for file in files:
         if not file.exists():
@@ -56,16 +65,20 @@ def main():
             mark = f"  (pass mark {now['mark']:g})" if now and "mark" in now else ""
             print(f"  {name}: {shown(was)} -> {shown(now)}{mark}")
         if store:
-            if "with no uncommitted changes" not in fresh["run"]:
-                refused.append(file.stem)
+            broken = [n for n, v in fresh["numbers"].items() if "error" in v and v["error"] is None]
+            if fresh["run"] != f"commit {head}, with no uncommitted changes":
+                refused.append(f"{file.stem} (its run was at {fresh['run']}, not at commit {head} with nothing uncommitted)")
+                continue
+            if broken:
+                refused.append(f"{file.stem} (not a number: {', '.join(broken)})")
                 continue
             APPROVED.mkdir(exist_ok=True)
             target.write_text(file.read_text())
             print("  stored")
     if refused:
         sys.exit(
-            "\nNot stored, the run had uncommitted changes: " + ", ".join(refused)
-            + ". Commit, run the suite again, then store."
+            "\nNot stored:\n  " + "\n  ".join(refused)
+            + "\nCommit, run the suite again on that commit, then store."
         )
 
 
