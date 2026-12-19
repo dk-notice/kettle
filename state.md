@@ -32,8 +32,9 @@ Keeping it short without losing anything:
   out): `docs/features/phase-field.md`. Open: the owner watches it and says whether it is kept
   (`docs/plan.md`, K1). Kept, it needs its review and fact-check before merging; dropped, the
   branch is tagged and the plan's findings and `research/phase-field.md` go to `main`.
-- Part 1 (a boiling kettle). Steps 1a to 6a are done; **step 7 is next** (heat), ahead of
-  6b (recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
+- Part 1 (a boiling kettle). Steps 1a to 6a are done. **Next: a guard on the validation
+  numbers** (a small job, `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b
+  (both recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
@@ -178,8 +179,7 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
   `docs/features/real-speed.md`'s table.
 - Every pass mark through step 6a is approved, and the reports' findings accepted (engineer,
   2026-12-18; listed in `docs/testing.md`, reasons on the feature pages). Later steps' marks
-  stay *proposed* until measured. Still to ask the engineer (recommended, owner OK'd,
-  2026-12-17): tighter regression guards beside the marks, as Gemini's review suggested?
+  stay *proposed* until measured.
 - The column's proportions, how condensate returns to the pool, and the side pocket's shape: at
   step 8.
 

@@ -10,6 +10,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   through step 6a, but each page under `docs/validation/` heads its table "Pass mark (proposed)"
   and says the marks await approval. The wording is written by the suites in
   `tests/validation/`: change it there and run `scripts/test.sh validation` to rewrite the pages.
+  Planned with the guard on the validation numbers (`docs/plan.md`, "Before step 7").
 
 - **Chart legends can cover data** (seen 2026-12-17, step 3a): on the flat-slab density profile
   (`docs/validation/flat-slab-profile.svg`) the legend sits on the top right of the plot, over
