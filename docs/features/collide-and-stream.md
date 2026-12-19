@@ -111,6 +111,8 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 - `src/sim/unrolled.js`: the generated per-direction WGSL; `src/sim/cell.wgsl`: cell helpers
 - `src/sim/walls.js`: the wall masks ([walls-and-gravity.md](walls-and-gravity.md));
   `src/sim/wetting.wgsl`: the wall pass's contact angle ([contact-angle.md](contact-angle.md))
+- `src/sim/uniform_layout.js`: where each member of a kernel's `Params` sits, from one list
+  of members ([heated-fluid.md](heated-fluid.md), "Decisions")
 - `src/sim/readback.js`: copying GPU buffers back to the CPU; `src/sim/own_file.js`: loading the
   shaders (and the renderer's studio photograph), failing with the file's name if it is missing
 - `src/reference/collide_stream.js`: the CPU copy
@@ -122,8 +124,8 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
   Kolmogorov). How low the viscosity can go with a liquid-vapor interface moving through the
   grid is step 6's measurement.
 - No 16-bit cascaded variant: 16-bit storage is a speed measurement, and the speed is the same.
-- The force reads one temperature for the whole grid; a temperature per cell (one more value per
-  cell in the density pass) comes in step 7.
+- The force reads one temperature for the whole grid, or with `temperatureField` each cell's
+  own from a temperature field ([heated-fluid.md](heated-fluid.md)).
 - The grid wraps round at every edge (periodic) except where solid cells close it.
 - 16-bit storage rounds every stored value to about 5×10⁻⁴: it can't hold mass to what the physics
   needs, so it is a speed measurement, not an option for the simulation.

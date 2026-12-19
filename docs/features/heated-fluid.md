@@ -1,0 +1,122 @@
+# Heated fluid
+
+## What it does
+
+Makes the fluid feel its temperature. The pressure of every cell is worked out from that cell's
+own temperature, read from the temperature field ([temperature.md](temperature.md)), where
+without it the whole grid shares one temperature. A hot region of vapor then pushes harder than
+a cold one, liquid expands as it warms, and the densities liquid and vapor settle at follow the
+temperature where they meet.
+
+It is the flow's lattice ([collide-and-stream.md](collide-and-stream.md)) and the
+finite-difference temperature made together, given the same walls, and stepped in turn.
+
+Checked ([pressure and temperature report](../validation/saturation.md)):
+
+- Flat slabs of liquid in vapor from 0.80 to 0.95 Tc settle within 0.91% of the equation of
+  state's saturation pressure (0.14% at 0.86 Tc), and at the same densities, to 3×10⁻⁶, as
+  the same slabs run with one temperature for the grid.
+- Vapor at rest between a wall at 0.96 Tc and one at 0.86 Tc keeps one pressure: each cell's
+  density is within 0.58% of the equation of state's at that cell's temperature, and within
+  0.03% five cells or more from a wall. Liquid between 0.86 and 0.80 Tc: 0.15% and 7×10⁻⁶.
+
+The temperature has no latent-heat term yet (step 7b2): liquid that evaporates takes no heat
+with it, so nothing boils or condenses because of heat.
+
+## How to use it
+
+```js
+import { createHeatedFluid } from "../src/sim/heated_fluid.js";
+import { HELD, INSULATING } from "../src/sim/temperature.js";
+
+const fluid = await createHeatedFluid(device, dims, "esoteric-pull", {
+  // The lattice's options, as on collide-and-stream.md. Here phase.temperature is the
+  // reference: a temperature in the middle of those expected.
+  flow: { omega, rates, phase: { fluid: PAPERS_FLUID, temperature: 0.91 * Tc, sigma: SIGMA } },
+  conduction: { cv: 6, lambda: 0.028 }, // as on temperature.md
+  solid, // per cell: 0 fluid, HELD or INSULATING; one map for the flow and the heat
+});
+fluid.upload(f, T); // populations, and a temperature per cell (a HELD cell's is its wall's)
+fluid.encode(pass, steps);
+const populations = await fluid.lattice.read();
+const temperature = await fluid.heat.read();
+```
+
+Step and upload through the heated fluid, which keeps the two in turn; read, and change
+gravity or the contact angle, on `fluid.lattice` and `fluid.heat`.
+
+## How it works
+
+- **The pressure at a cell's temperature.** The lattice gets its pressure from ψ
+  ([liquid-vapor-force.md](liquid-vapor-force.md)). With one temperature the kernel is given
+  the equation of state as three numbers worked out on the CPU. With a temperature field it is
+  given the fluid itself (R, a, b, κ, Tc) and works R·T and a·α(T) out in each cell, in the
+  density pass, which already visits every cell. A pipeline constant (`THERMAL`) picks the path.
+- **The reference.** The temperature field holds each temperature less a reference
+  ([temperature.md](temperature.md), "Decisions"). The lattice's `phase.temperature` is that
+  reference, and the kernel adds it back before it takes α(T).
+- **One step** is the lattice's, then the temperature's. The lattice reads the temperature as
+  it stands and writes its velocity and density to the flow field; the temperature update reads
+  that field. So the temperature never divides by a density the lattice has not yet written.
+  The temperature swaps two buffers every step; the lattice binds each in turn.
+- **Walls.** A solid cell's ψ is worked out at the temperature of the fluid cell it faces, so a
+  wall at 90° is still its neighbour mirrored. A wall with a hysteresis window holds a density,
+  not a ψ ([contact-angle.md](contact-angle.md)), and takes ψ of it at its faces' mean
+  temperature each step.
+- **The CPU copy** (`src/reference/collide_stream.js`) takes a temperature per cell as an
+  option and works ψ out through the equation-of-state code, in float64.
+
+## Files
+
+- `src/sim/heated_fluid.js`: makes the lattice and the temperature and steps them in turn
+- `src/sim/collide_stream.wgsl`, `src/sim/wetting.wgsl`: the pressure at a cell's temperature
+- `src/sim/uniform_layout.js`: where each member of a kernel's `Params` sits
+- `src/physics/pseudopotential.js` (`fluidConstants`), `src/physics/peng_robinson.js` (`kappa`)
+- Tests: `tests/collide_stream_test.js` (a heated fluid against the CPU copies),
+  `tests/uniform_layout_test.js`, `tests/validation/saturation_test.js`
+
+## Known limits
+
+- **No latent heat yet** (step 7b2), so no check with a liquid-vapor interface in a
+  temperature gradient: the heat an interface takes up or gives off is missing.
+- **Next to a wall the density is slightly off where the temperature changes towards the
+  wall.** A wall shows the fluid its neighbour's ψ, which is right where nothing changes
+  towards the wall. With a temperature gradient into the wall, the three or four cells next to
+  it settle up to 0.58% off in density (vapor, walls 0.1 Tc apart over 32 cells); the liquid's
+  density is off by 0.15% and its pressure, liquid being stiff, by 4%.
+- **Contact angles and hysteresis at uneven temperatures** are compared with the CPU copy
+  only: no physical result is checked.
+- **A temperature below zero counts as zero** in the equation of state, so the square root in
+  α(T) stays real. Nothing else stops a temperature field that has gone wrong
+  ([temperature.md](temperature.md), "Known limits": explicit Euler in a fast flow).
+- **σ is tuned at 0.86 Tc** ([liquid-vapor-force.md](liquid-vapor-force.md)): the vapor's
+  density is 0.2% from Maxwell's there and up to 2.7% off between 0.65 and 0.95 Tc, and a
+  heated fluid spans a range of temperatures.
+- **Speed:** at 128³ in a closed box (Deno on the M4 Max, a script of its own) a heated fluid
+  ran at 1,575 MLUPS against 1,590 for the same lattice and temperature with one temperature
+  for the grid.
+- Only the finite-difference temperature can be followed, not the D3Q7 lattice.
+
+## Decisions
+
+- **The one-temperature path stays** (step 7b1; recommended, owner OK'd, 2026-12-18). Runs
+  without a temperature field compute what they did before, so the approved validation numbers
+  of earlier steps hold; 128³ ran at 1,767 MLUPS against 1,782 before the step.
+- **The lattice is given the field after it is made** (`followTemperature`; step 7b1). The
+  temperature needs the lattice's flow field and the lattice the temperature's buffers, so
+  neither can be made first with everything it needs. `createHeatedFluid` hides the order.
+- **A wall's ψ at its neighbour's temperature, not its own** (step 7b1). A solid cell's entry
+  in the temperature field is the wall's temperature for a held wall and has no meaning for an
+  insulating one; the neighbour's keeps a 90° wall an exact mirror at any temperature.
+- **`Params` filled by member name** (step 7b1; `docs/plan.md` asked for a test of the
+  offsets). The JavaScript lists each struct's members once and the offsets follow by WGSL's
+  rules; a test compares the lists with the structs in the `.wgsl` files. Written by hand, an
+  offset would have shifted silently when the struct grew by five members.
+- **Each entry point within 10 storage buffers** (step 7b1): Chrome on the M4 Max offers 10 a
+  shader stage. The temperature is one more for the density pass (5) and the wall pass (5);
+  the collision, the largest, stays at 6. The tests' devices ask for no more than WebGPU's
+  default of 8, so a pass that outgrew it would fail to build there.
+- **Pass marks, proposed** (step 7b1): saturation pressure within 2% from 0.80 to 0.95 Tc; the
+  two paths' slab densities within 10⁻⁴ of each other; between a hot and a cold wall, density
+  within 1% of the equation of state's. `research/validation.md` names the saturation curve as
+  a check and gives no mark; these were set from the first run, with room to spare.

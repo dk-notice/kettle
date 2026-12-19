@@ -37,3 +37,4 @@ in `docs/plan.md`.
 ## Batch-end checks
 
 One line per check: when, what it covered, how many points came back and where each went.
+| 7b1 | The fluid feels its temperature: the pressure of each cell from its own temperature (the full Peng-Robinson α(T) on the GPU, with the reference added back), the flow and the temperature made together and stepped in turn from one solid map (`createHeatedFluid`), hysteresis walls holding a density in place of ψ, and the kernels' `Params` filled by member name against a test; the pressure-and-temperature validation suite (saturation pressure within 0.91% from 0.80 to 0.95 Tc; density between a hot and a cold wall within 0.58%). Step 7b split into 7b1 and 7b2 |

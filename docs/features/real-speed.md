@@ -81,7 +81,7 @@ The conversions are in `src/physics/lattice_units.js`.
 - The table assumes cubes; the kettle's column will be taller than it is wide (step 8).
 - The tables were measured with step 1b's temperature kernel. Step 7a's conduction made it
   28% slower at 128³ (Deno, M4 Max), which adds under 2% to a full step, and it has no latent-heat term
-  yet (step 7b, which reads the neighbours' velocities). The flow kernel is the real one; the cascaded collision (step 2a)
+  yet (step 7b2, which reads the neighbours' velocities). The flow kernel is the real one; the cascaded collision (step 2a)
   and the Peng-Robinson force (step 3a) each ran at the speed of what they replaced.
 - Lattice viscosity 0.1 is the papers' value; the lowest stable value is measured in step 6, and
   lowering it brings the viscosity down in proportion.

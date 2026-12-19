@@ -29,6 +29,9 @@ what it describes.
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
   pass for the temperature update and the renderer to read.
+- **Heated fluid:** the flow's lattice and the temperature made together and stepped in turn,
+  the pressure of each cell following its own temperature
+  ([heated-fluid.md](features/heated-fluid.md)).
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here

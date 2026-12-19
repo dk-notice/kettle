@@ -15,9 +15,9 @@ Both read the velocity from the flow field the forced collide-and-stream kernel 
 ([collide-and-stream.md](collide-and-stream.md)), the finite-difference one the density too,
 and both match a slow CPU copy to 10⁻⁵.
 
-Neither has the latent-heat term that makes liquid boil and vapor condense, and the fluid does
-not yet feel the temperature (step 7b). Conduction is validated against exact solutions:
-[the conduction report](../validation/conduction.md).
+Neither has the latent-heat term that makes liquid boil and vapor condense (step 7b2). How the
+fluid feels the temperature is on [heated-fluid.md](heated-fluid.md). Conduction is validated
+against exact solutions: [the conduction report](../validation/conduction.md).
 
 ## How to use it
 
@@ -38,7 +38,9 @@ const t = await heat.read(); // T per cell
 ```
 
 `kappa: 0.1` in place of `conduction` is one diffusivity everywhere, and the only form D3Q7
-takes. `heat.fillRest()` starts from temperature 1 everywhere.
+takes. `heat.fillRest()` starts from temperature 1 everywhere. For a fluid whose pressure
+follows the temperature, `createHeatedFluid` makes the lattice and the temperature together
+([heated-fluid.md](heated-fluid.md)).
 
 ## How it works
 
@@ -72,9 +74,8 @@ takes. `heat.fillRest()` starts from temperature 1 everywhere.
 
 ## Known limits
 
-- No latent-heat term yet: −(T/ρc_v)(∂p/∂T)∇·u (Li et al. 2015, Eq. 16), and the equation of
-  state still takes one temperature for the whole grid. Step 7b adds both; its kernel must add
-  the reference back wherever it needs the temperature itself.
+- No latent-heat term yet: −(T/ρc_v)(∂p/∂T)∇·u (Li et al. 2015, Eq. 16). Step 7b2 adds it;
+  its kernel must add the reference back wherever it needs the temperature itself.
 - **Explicit Euler cannot follow a fast flow where heat spreads slowly.** With central
   differences, long temperature waves grow instead of fading once u² > 2χ (χ = λ/ρc_v, the
   diffusivity). With the papers' heat the liquid's χ is 0.00072, so the limit is a flow of
@@ -91,9 +92,10 @@ takes. `heat.fillRest()` starts from temperature 1 everywhere.
   heat would need a temperature update inside the solid.
 - The update divides by the density it reads from the flow field. A fluid cell with density 0
   there loses the temperature to a division by zero: the lattice must have run a step before
-  the temperature does (it writes the field as it steps), and the `solid` map, given
-  separately to the flow and to the temperature, must mark the same cells. Nothing checks
-  either. `createTemperature` does refuse a conductivity that is not above zero.
+  the temperature does (it writes the field as it steps), and the `solid` map given to the
+  flow and to the temperature must mark the same cells. `createHeatedFluid` sees to both; made
+  separately, nothing checks either. `createTemperature` does refuse a conductivity that is
+  not above zero.
 - Stability needs the six faces' conductivities over ρc_v to sum to less than 1 in every cell
   (worked out from the update, not measured): λ/(ρc_v) below 1/6 where the conductivity is
   even, less beside a held wall (the halfway wall counts twice) and in vapor beside liquid when

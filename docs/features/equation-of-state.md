@@ -73,7 +73,8 @@ A fluid is `{ a, b, R, omega }`; `omega` is the acentric factor, not a collision
   the kettle boils at.
 - **The simulation uses it at one temperature per run:** the force
   ([liquid-vapor-force.md](liquid-vapor-force.md)) gets the pressure curve for the grid's
-  temperature as three numbers. A temperature per cell comes in step 7.
+  temperature as three numbers. With a temperature field the kernel works the pressure out at
+  each cell's own temperature ([heated-fluid.md](heated-fluid.md)).
 
 ## Decisions
 
