@@ -1,0 +1,28 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "20-cell bubble: change of volume": {
+      "error": 0.01305937663242207,
+      "mark": 0.05
+    },
+    "20-cell bubble: diameter from its start": {
+      "error": 0.06420502134575434,
+      "mark": 0.1
+    },
+    "20-cell bubble: fate": {
+      "exact": "holds"
+    },
+    "32-cell bubble: change of volume": {
+      "error": 0.0019173098667715216,
+      "mark": 0.05
+    },
+    "32-cell bubble: diameter from its start": {
+      "error": 0.02651741275871511,
+      "mark": 0.1
+    },
+    "32-cell bubble: fate": {
+      "exact": "holds"
+    }
+  }
+}

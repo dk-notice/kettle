@@ -7,8 +7,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
-6a done; a guard on the validation numbers is next, then step 7, ahead of 6b. Kettle: experiment K1a done; K1b or
-K2 is next, the owner's choice (below, "Kettle").
+6a done, and the validation numbers guarded; step 7 is next, ahead of 6b. Kettle: experiment K1a
+done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
 
@@ -100,27 +100,6 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
   check so far is at rest); a viscosity that depends on density, ν(ρ), as an option if the vapor's
   spurious currents limit the liquid's viscosity (no extra memory read, but the CPU copy must
   match).
-
-### Before step 7 — A guard on the validation numbers
-
-A small job of its own (recommended, owner OK'd, 2026-12-18), done before step 7 so that heat
-starts with it in place.
-
-- Most pass marks are 10 to 100 times looser than what is measured (the flat slab's vapor
-  density is 0.19% off against a mark of 5%), so a change could make a result many times worse
-  and still pass. Each validation suite keeps the measurements of its last approved run in a
-  small file; a run in which an error is more than twice as large stops and names the number
-  that moved. The pass marks themselves are not tightened: they come from the physics.
-- Twice, because the suites run on two machines and float32 results differ a little between
-  graphics cards. If the two machines differ by more than that on some number, say so and
-  settle that number's factor with the owner.
-- A guard that trips means "look at it", as for any stored reference (`CLAUDE.md`,
-  "Testing"): the stored measurements are replaced only after showing the owner the old and
-  new numbers.
-- In the same job, since both need the validation run: the report pages say "approved" for
-  the marks approved on 2026-12-18 (`docs/tweaks.md`).
-- Still to settle in the job's proposal: where the file lives and its format, and what a number
-  with no error to double (a count, a distance of 0.000 cells) is compared by.
 
 ### 7 — Heat and phase change
 

@@ -8,10 +8,10 @@ tests.
 
 ## Summary
 
-Pass marks are *proposed* (step 2a) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 2a; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-| Test | Viscosity | Measured | Pass mark (proposed) | Result |
+| Test | Viscosity | Measured | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- |
 | Taylor-Green decay: viscosity | 0.1 | 0.100009 (+0.009%) | within 1% | pass |
 | Kolmogorov flow: velocity profile, relative L2 error | 0.1 | 0.074% | within 1% | pass |
@@ -66,6 +66,18 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 - Two phases: the pseudopotential force with the Peng-Robinson equation of state is step 3's.
 - Stability where the flow is sharp, at low viscosity: step 6, on rising bubbles.
 
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| Taylor-Green: stable | none | true | new |
+| Taylor-Green: viscosity error | none | 0.0000862 | new |
+| Kolmogorov: stable | none | true | new |
+| Kolmogorov: profile error | none | 0.000736 | new |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*

@@ -12,8 +12,8 @@ const FRESH_DIR = new URL("../../build/validation/", import.meta.url);
 
 /**
  * How much larger than its approved value an error may be. Twice, because the suites run on two
- * machines and float32 results differ a little between graphics cards (docs/plan.md, "Before
- * step 7"; recommended, owner OK'd, 2026-12-18).
+ * machines and float32 results differ a little between graphics cards (recommended, owner OK'd,
+ * 2026-12-18; docs/features/validation-report.md, "Decisions").
  */
 export const FACTOR = 2;
 

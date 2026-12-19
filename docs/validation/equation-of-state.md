@@ -14,10 +14,10 @@ T/Tc are the same for the other values of a the papers use (1/49, 3/49).
 
 ## Summary
 
-Pass marks are *proposed* (step 2b) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 2b; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-| Test | Computed | Published or theory | Pass mark (proposed) | Result |
+| Test | Computed | Published or theory | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- |
 | Liquid density at 0.86 Tc | 6.49921 | 6.5 | ± 0.05 (to the digits published) | pass |
 | Vapor density at 0.86 Tc | 0.379599 | 0.38 | ± 0.005 | pass |
@@ -60,6 +60,18 @@ models struggle.
   in step 3, against this curve.
 - Latent heat against Clausius-Clapeyron, and the simulated saturation pressure: step 7.
 
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| liquid density at 0.86 Tc from published | none | 0.000789 | new |
+| vapor density at 0.86 Tc from published | none | 0.000401 | new |
+| saturation pressure at 0.86 Tc from published | none | 0.0000126 | new |
+| critical exponent from 0.5 | none | 0.00309 | new |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*

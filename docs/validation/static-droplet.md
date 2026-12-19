@@ -14,10 +14,10 @@ fluid. Each droplet starts at rest at the Maxwell construction's densities with 
 
 ## Summary
 
-Pass marks are *proposed* (step 3b) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 3b; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Laplace law: R² of Δp against 1/R | 0.99939 | above 0.99 | pass |
 | Laplace law: surface of tension, from the radius measured | 2.00 cells | within 3 cells | pass |
@@ -77,7 +77,7 @@ that surface a fixed distance δ outside it, Δp = 2γ / (R + δ), the droplets 
 
 - γ = **0.0683**, the surface tension of a flat surface;
 - δ = 2.00 cells, inside the interface (about 4 cells wide). This is the
-  plan's "intercept near zero" as a length; the proposed mark is 3 cells.
+  plan's "intercept near zero" as a length; the mark is 3 cells.
 
 Forced through the origin, as a published "slope of the fitting line" is most likely read, the
 same droplets give γ = 0.0627.
@@ -131,7 +131,7 @@ steps, its total mass read every 5,000:
 
 The plan's first proposed mark was 1×10⁻⁶ over 10⁵ steps, a guess made before any measurement
 (`research/validation.md`). The simulation can't hold it; the mark applied here,
-2.0×10⁻⁴, guards against the drift growing and is for the engineer to judge. Where the
+2.0×10⁻⁴, guards against the drift growing (approved by the engineer, 2026-12-18). Where the
 drift comes from: with nothing moving, uniform liquid or vapor holds its mass exactly; the drift
 appears only with an interface. The CPU copy of the kernel, which computes in float64 and stores
 float32, stops drifting once a slab has settled, so the cause is rounding inside the collision's
@@ -147,6 +147,20 @@ this rate would change the mass by about 0.06%.
 - Other temperatures: every run here is at 0.86 Tc.
 - A viscosity that differs between liquid and vapor.
 
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| Laplace law: 1 − R² | none | 0.000609 | new |
+| Laplace law: surface of tension, cells from the radius | none | 2 | new |
+| largest spurious current | none | 0.00163 | new |
+| roundness, cells | none | 0.108 | new |
+| settled: last change of Δp | none | 0.0000383 | new |
+| mass: change over the long run | none | 0.0000559 | new |
+
 ---
 
-*Produced at commit 01d2db8, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*

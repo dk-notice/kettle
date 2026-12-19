@@ -74,3 +74,26 @@ Deno.test("approved numbers: a count or yes/no result that changes, a changed pa
     throw new Error("a suite with no approved file should report its numbers as new");
   }
 });
+Deno.test("approved numbers: every validation suite has approved numbers on file", () => {
+  const dir = new URL("./validation/", import.meta.url);
+  /** @type {string[]} */
+  const missing = [];
+  for (const entry of Deno.readDirSync(dir)) {
+    if (!entry.name.endsWith("_test.js")) continue;
+    // one_phase_flow_test.js keeps its numbers in approved/one-phase-flow.json, the page's name.
+    const suite = entry.name.replace(/_test\.js$/, "").replaceAll("_", "-");
+    try {
+      const file = JSON.parse(Deno.readTextFileSync(new URL(`approved/${suite}.json`, dir)));
+      if (Object.keys(file.numbers).length === 0) missing.push(`${suite} (no numbers)`);
+    } catch (e) {
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+      missing.push(suite);
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `no approved numbers for: ${missing.join(", ")}. Run the suite, show the owner its ` +
+        `numbers, then scripts/approve-validation.py --store`,
+    );
+  }
+});

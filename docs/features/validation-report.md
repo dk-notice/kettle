@@ -15,12 +15,9 @@ bubble.
 ## How to use it
 
 - `scripts/test.sh validation` runs every suite and rewrites the report; `scripts/test.sh
-  validation/one_phase_flow` runs one. All of them take about fourteen minutes on the M4 Max
-  (13 min 54 s, 2026-12-17), nearly all of it the contact angle's (6 min 42 s) and the static
-  droplet's (5 min 55 s: its 160³ boxes run at 2 ms a step); hysteresis takes about a minute,
-  the others seconds each.
-- A suite fails when a result misses its pass mark, after writing the report, so the page shows
-  what failed.
+  validation/one_phase_flow` runs one. How long they take: `docs/testing.md`, "Opt-in tests".
+- A suite fails when a result misses its pass mark, or when the guard finds a number that
+  moved (below), after writing the report, so the page shows what failed.
 - Each page ends with what produced it: the commit, whether the checkout had uncommitted changes,
   and the GPU (for example "commit 58cb0d8, with no uncommitted changes, on Apple M4 Max").
 - The run keeps its own log, `build/validation.log` (and `build/validation-junit.xml`), so a
@@ -44,11 +41,44 @@ bubble.
   `scripts/test.sh` passes the commit and its state in `KETTLE_RUN`, the one environment
   variable the suites may read.
 - **Pass marks** come from `docs/plan.md`, the step's section; once the step is built they are
-  listed in `docs/testing.md`, "Opt-in tests". While they are *proposed*, the report says so; approved marks are dated where they are listed.
+  listed in `docs/testing.md`, "Opt-in tests". Each page says whether its marks are *proposed* or approved, and by whom and when.
+
+## The guard
+
+Most pass marks are 10 to 100 times looser than what is measured: the flat slab's vapor density
+is 0.19% from Maxwell's against a mark of 5%. A change could make that result twenty times worse
+and still pass. So each suite also compares its numbers with those of its last approved run.
+
+- **What is compared:** every number that carries a pass mark, as how far it is from where it
+  should be (an error, never negative), with its mark. A count or a yes/no result (a bubble's
+  fate, "the run broke down") is kept as it is.
+- **The rule** (`compare` in `tests/validation/approved.js`): the suite fails when an error is
+  more than twice its approved size. An approved error under 5% of its pass mark counts as 5% of
+  the mark, so a number measured at 0.000 trips only once it has used more than a tenth of its
+  mark. A count or yes/no result must not change. A changed pass mark trips, and so does an
+  approved number the run no longer measures. A better number never trips.
+- **"At least" marks** (a droplet must slide more than 10 cells) are compared as the least
+  allowed over what was found: it doubles when the droplet slides half as far.
+- **Where the numbers are:** approved, `tests/validation/approved/<page>.json`, committed, with
+  the commit and GPU that produced them; a run's own, `build/validation/<page>.json`, not
+  committed. A run never writes the approved files.
+- **On the page:** each page ends with "Against the last approved run", a table of every marked
+  number beside its approved value, marked ok, new or **moved**.
+- **When it trips:** it means "look at it", not "it's broken". Find what changed the number. If
+  the new number is right (the physics changed on purpose, a suite measures differently),
+  `scripts/approve-validation.py` prints old against new for the owner to see, and with
+  `--store` keeps the run's numbers as approved; it refuses a run made with uncommitted
+  changes. The approved files change only with the owner's OK, as a pass mark does.
+- **A new number or suite** is listed as "new" and does not fail; its numbers are stored, with
+  the owner's OK, in the step that adds it. `tests/approved_numbers_test.js` (fast) fails if a
+  suite has no approved file, and checks the rule itself.
 
 ## Files
 
 - `tests/validation/report.js`: pages, charts and tables
+- `tests/validation/approved.js`: the guard's rule; `tests/validation/approved/`: the approved
+  numbers; `scripts/approve-validation.py`: shows and stores them;
+  `tests/approved_numbers_test.js`: the rule's own test
 - `tests/validation/one_phase_flow_test.js`: Taylor-Green and Kolmogorov flow
 - `tests/validation/equation_of_state_test.js`: the coexistence curve
 - `tests/validation/flat_slab_test.js`: a slab of liquid in its vapor against that curve
@@ -72,9 +102,25 @@ bubble.
 - Charts are simple: lines and dots, no error bars, one panel per file.
 - The report shows the numbers of the last run on the machine that ran it (the M4 Max so far).
   Rerunning on another GPU may change the last digits.
+- The guard covers only the numbers with a pass mark: a number reported without one (a sweep
+  over viscosity, a profile) can move unseen.
+- The approved numbers are the M4 Max's. Whether any differs by more than twice on the RTX 4090
+  is not yet known: the first validation run there will say, and a number that does gets its
+  own factor, settled with the owner.
+- The guard cannot tell a number that got worse from one measured differently: both trip.
 
 ## Decisions
 
+- **A guard at twice the approved error** (recommended, owner OK'd, 2026-12-18; built
+  2026-12-19): the pass marks come from the physics and are not tightened; the guard catches a
+  result drifting inside them. Twice, because the suites run on two machines and float32
+  results differ a little between graphics cards.
+- **A floor of 5% of the pass mark, and exact counts** (recommended, owner OK'd, 2026-12-19):
+  twice an error of zero is zero, which any rounding would trip.
+- **A run never stores its own numbers** (recommended, owner OK'd, 2026-12-19): the approved
+  files are under `tests/`, not `docs/`, because a change under `docs/` may reach `main`
+  without a test run (`docs/howto.md`, "Guards"); they change only through
+  `scripts/approve-validation.py --store`, after the owner has seen old against new.
 - **Markdown with SVG charts, in the repository** (recommended, owner OK'd, 2026-12-16): GitHub
   shows both in the browser, so the reviewing engineer needs nothing installed. An HTML page
   would not render there.

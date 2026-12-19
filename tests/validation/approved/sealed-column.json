@@ -1,0 +1,17 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "liquid: dp/dz from expected": {
+      "error": 0.00012844572987391611,
+      "mark": 0.01
+    },
+    "run broke down": {
+      "exact": false
+    },
+    "vapor under the ceiling against next to the liquid": {
+      "error": 0.001633903595043451,
+      "mark": 0.01
+    }
+  }
+}

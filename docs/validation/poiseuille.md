@@ -7,10 +7,10 @@ validation`); all values in lattice units.
 
 ## Summary
 
-The pass mark is *proposed* (step 5a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5a; engineer, 2026-12-18); it is listed
 in `docs/testing.md`, "Opt-in tests".
 
-| Test | Viscosity | Rates | Relative L2 error | Pass mark (proposed) | Result |
+| Test | Viscosity | Rates | Relative L2 error | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- |
 | Poiseuille profile | 0.1 | all 1 | 0.029% | within 1% | pass |
 | Poiseuille profile | 0.1 | Fei et al. 2020 | 0.063% | within 1% | pass |
@@ -58,6 +58,16 @@ show the trend toward lower viscosity, nearer water's (how viscosity maps to rea
   ([walls and gravity](../features/walls-and-gravity.md), "Decisions"), so every wall is flat
   and axis-aligned.
 
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| profile error, rates all 1 | none | 0.000293 | new |
+| profile error, rates Fei et al. 2020 | none | 0.000634 | new |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*

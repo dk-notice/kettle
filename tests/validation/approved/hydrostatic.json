@@ -1,0 +1,22 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "at rest: largest speed": {
+      "error": 0.000004267955580543463,
+      "mark": 0.0001
+    },
+    "at rest: last change of the gradient": {
+      "error": 0.0006429537358931814,
+      "mark": 0.001
+    },
+    "liquid: dp/dz from expected": {
+      "error": 0.00043192407207848227,
+      "mark": 0.01
+    },
+    "vapor: dp/dz from expected": {
+      "error": 0.0002185152056891626,
+      "mark": 0.01
+    }
+  }
+}

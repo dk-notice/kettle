@@ -1,0 +1,30 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "Laplace law: 1 − R²": {
+      "error": 0.0006091383734813105,
+      "mark": 0.010000000000000009
+    },
+    "Laplace law: surface of tension, cells from the radius": {
+      "error": 2.0041761806101053,
+      "mark": 3
+    },
+    "largest spurious current": {
+      "error": 0.001626122899392948,
+      "mark": 0.002
+    },
+    "mass: change over the long run": {
+      "error": 0.000055877811248272735,
+      "mark": 0.0002
+    },
+    "roundness, cells": {
+      "error": 0.10780135031771465,
+      "mark": 1
+    },
+    "settled: last change of Δp": {
+      "error": 0.0000382624489703165,
+      "mark": 0.001
+    }
+  }
+}

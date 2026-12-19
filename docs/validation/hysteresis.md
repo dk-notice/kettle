@@ -19,10 +19,10 @@ densities settle, and a pinned droplet that shrinks gets flatter (step 5c, when 
 
 ## Summary
 
-The pass marks are *proposed* (step 5c) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5c; engineer, 2026-12-18); they are
 listed in `docs/testing.md`, "Opt-in tests".
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Held (70°–110°): distance moved | 0.000 cells | below 1 cell | pass |
 | Held (70°–110°): change of angle from the settled 90° droplet | 0.20° | below 1° | pass |
@@ -182,6 +182,20 @@ In the three runs that are not pushed, the fastest speed is 1.7e-3, in the first
 - What is left once the wind is gone: the droplet still holds harder than Furmidge's force from
   its shape's own angles. Not looked into.
 
+## Against the last approved run
+
+This suite has no approved numbers on file yet, so nothing was compared
+(`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| held: cells moved | none | 0 | new |
+| held: change of angle, degrees | none | 0.198 | new |
+| window 40°–80°: degrees off 80° | none | 1.35 | new |
+| window 100°–140°: degrees off 100° | none | 0.866 | new |
+| pushed, held: cells moved | none | 0.00121 | new |
+| pushed, sliding: least distance over distance moved | none | 0.197 | new |
+
 ---
 
-*Produced at commit 01d2db8, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit b0f97e2, with no uncommitted changes, on Apple M4 Max.*
