@@ -1,22 +1,27 @@
-// The temperature update, two ways, on a periodic grid: as a D3Q7 lattice (seven values a cell) or
-// as a single finite-difference field (one value a cell). temperature.js writes in front of this
-// file: `Pop`, WORKGROUP, the Cell helpers from cell.wgsl, and the per-direction functions from
-// unrolled.js for D3Q7 (gather_two_buffer, store_two_buffer, moments, relax).
+// The temperature update, two ways: as a D3Q7 lattice (seven values a cell) on a periodic grid, or
+// as a single finite-difference field (one value a cell), which the simulation uses and which has
+// walls. temperature.js writes in front of this file: `Pop`, WORKGROUP, the Cell helpers from
+// cell.wgsl, the wall mask's bits for the six axis directions (BIT_XP ... BIT_ZM), and the
+// per-direction functions from unrolled.js for D3Q7 (gather_two_buffer, store_two_buffer,
+// moments, relax).
 //
-// Both read the velocity from the flow field the forced collide-and-stream kernel writes.
+// Both read the velocity and density from the flow field the forced collide-and-stream kernel
+// writes.
 //
-// Cost stand-ins: both carry the temperature with the flow and diffuse it, but leave out the
-// latent-heat term, -(T / rho cv)(dp/dT) div u (Li et al. 2015, Eq. 16), which step 7 adds. That
-// term reads the neighbours' velocities, the same extra traffic for either way.
+// Neither has the latent-heat term yet, -(T / rho cv)(dp/dT) div u (Li et al. 2015, Eq. 16), which
+// step 7b adds. The D3Q7 kernel is a cost stand-in with one diffusivity everywhere.
 
 struct Params {
   nx: u32,
   ny: u32,
   nz: u32,
   cells: u32,
-  // D3Q7: relaxation rate. Finite difference: thermal diffusivity.
+  // D3Q7: its relaxation rate.
   omega: f32,
-  kappa: f32,
+  // Finite difference: the specific heat cv, and the conductivity lambda + lambda_per_rho * rho.
+  cv: f32,
+  lambda: f32,
+  lambda_per_rho: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -25,6 +30,13 @@ struct Params {
 @group(0) @binding(3) var<storage, read> flow: array<vec4f>;
 @group(0) @binding(4) var<storage, read> t_in: array<f32>;
 @group(0) @binding(5) var<storage, read_write> t_out: array<f32>;
+// Wall mask per cell (src/sim/walls.js), read by the finite-difference update when WALLS is set.
+@group(0) @binding(6) var<storage, read> wall_mask: array<u32>;
+
+// Set per pipeline, so the compiler drops the wall branches where there are no walls.
+override WALLS: bool = false;
+
+const SELF_SOLID: u32 = 0x80000000u;
 
 // D3Q7, two buffers, pull: gather, relax towards w_i T (1 + c_i . u / cs²), write to the cell's
 // own place. Also writes the temperature, which the equation of state will read in step 7.
@@ -41,8 +53,37 @@ fn d3q7(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) grou
   t_out[c.n] = t;
 }
 
+// The conductivity at a density: constant, proportional to the density (a constant diffusivity),
+// or between the two.
+fn conductivity(rho: f32) -> f32 {
+  return params.lambda + params.lambda_per_rho * rho;
+}
+
+// One neighbour of a fluid cell, for the finite-difference update: vec2f(T, lambda_face), the
+// temperature to difference against and the conductivity of the face between the two cells.
+//
+// Between two fluid cells the face's conductivity is the harmonic mean of the cells', which is
+// what keeps the heat flux continuous where the conductivity jumps (Patankar 1980, "Numerical
+// Heat Transfer and Fluid Flow", section 4.2-3).
+//
+// A solid neighbour is a wall halfway to it, where the flow's bounce-back puts it. A solid cell
+// holds the wall's temperature, and the value returned is the one that makes the straight line
+// through the cell's own temperature pass through it at the wall, 2 T_wall - T. A negative
+// temperature in a solid cell means an insulating wall: the cell's own temperature comes back,
+// so no heat crosses.
+fn neighbour(n: u32, solid: bool, t_here: f32, lambda_here: f32) -> vec2f {
+  let t = t_in[n];
+  if (solid) {
+    return vec2f(select(2.0 * t - t_here, t_here, t < 0.0), lambda_here);
+  }
+  let lambda_there = conductivity(flow[n].w);
+  return vec2f(t, 2.0 * lambda_here * lambda_there / (lambda_here + lambda_there));
+}
+
 // Finite difference, explicit Euler with central differences:
-// T' = T - u . grad T + kappa lap T (Li et al. 2015, Eq. 16, without the latent-heat term).
+// T' = T - u . grad T + div(lambda grad T) / (rho cv) (Li et al. 2015, Eq. 16, without the
+// latent-heat term), the conduction in conservative form: the sum over the cell's six faces of
+// the heat crossing each. Solid cells keep their temperature.
 @compute @workgroup_size(WORKGROUP)
 fn finite_difference(
   @builtin(global_invocation_id) gid: vec3u,
@@ -53,13 +94,24 @@ fn finite_difference(
     return;
   }
   let t = t_in[c.n];
-  let xp = t_in[index(c.xp, c.y, c.z)];
-  let xm = t_in[index(c.xm, c.y, c.z)];
-  let yp = t_in[index(c.x, c.yp, c.z)];
-  let ym = t_in[index(c.x, c.ym, c.z)];
-  let zp = t_in[index(c.x, c.y, c.zp)];
-  let zm = t_in[index(c.x, c.y, c.zm)];
-  let grad = 0.5 * vec3f(xp - xm, yp - ym, zp - zm);
-  let lap = xp + xm + yp + ym + zp + zm - 6.0 * t;
-  t_out[c.n] = t - dot(flow[c.n].xyz, grad) + params.kappa * lap;
+  var walls = 0u;
+  if (WALLS) {
+    walls = wall_mask[c.n];
+  }
+  if ((walls & SELF_SOLID) != 0u) {
+    t_out[c.n] = t;
+    return;
+  }
+  let here = flow[c.n];
+  let l = conductivity(here.w);
+  let xp = neighbour(index(c.xp, c.y, c.z), (walls & BIT_XP) != 0u, t, l);
+  let xm = neighbour(index(c.xm, c.y, c.z), (walls & BIT_XM) != 0u, t, l);
+  let yp = neighbour(index(c.x, c.yp, c.z), (walls & BIT_YP) != 0u, t, l);
+  let ym = neighbour(index(c.x, c.ym, c.z), (walls & BIT_YM) != 0u, t, l);
+  let zp = neighbour(index(c.x, c.y, c.zp), (walls & BIT_ZP) != 0u, t, l);
+  let zm = neighbour(index(c.x, c.y, c.zm), (walls & BIT_ZM) != 0u, t, l);
+  let grad = 0.5 * vec3f(xp.x - xm.x, yp.x - ym.x, zp.x - zm.x);
+  let heat = xp.y * (xp.x - t) + xm.y * (xm.x - t) + yp.y * (yp.x - t) + ym.y * (ym.x - t)
+    + zp.y * (zp.x - t) + zm.y * (zm.x - t);
+  t_out[c.n] = t - dot(here.xyz, grad) + heat / (here.w * params.cv);
 }

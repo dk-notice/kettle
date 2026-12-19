@@ -1,6 +1,5 @@
 // Slow CPU copies of the two temperature updates (src/sim/temperature.js) on a periodic grid, to
-// check the GPU kernels against. Both are cost stand-ins without the latent-heat term (see
-// temperature.wgsl). The flow field is vec4(u, rho) per cell, as the GPU's.
+// check the GPU kernels against. Neither has the latent-heat term yet (see temperature.wgsl). The flow field is vec4(u, rho) per cell, as the GPU's.
 
 import { C7, omegaForDiffusivity, Q7, temperatureEquilibrium } from "../physics/d3q7.js";
 
@@ -43,27 +42,54 @@ export function d3q7Step(g, flow, dims, kappa) {
 
 /**
  * One finite-difference step, explicit Euler with central differences:
- * T' = T - u . grad T + kappa lap T (Li et al. 2015, Eq. 16, without the latent-heat term).
+ * T' = T - u . grad T + div(lambda grad T) / (rho cv) (Li et al. 2015, Eq. 16, without the
+ * latent-heat term), with lambda = conduction.lambda + conduction.lambdaPerRho * rho. The
+ * conduction is the sum over a cell's six faces of the heat crossing each; a face between two
+ * fluid cells conducts with the harmonic mean of theirs (Patankar 1980, section 4.2-3).
+ *
+ * A solid cell keeps its temperature and is a wall halfway to its fluid neighbours, held at that
+ * temperature, or insulating if it is negative.
  * @param {Float32Array} t temperature per cell
- * @param {Float32Array} flow vec4(u, rho) per cell
+ * @param {Float32Array} flow vec4(u, rho) per cell; solid cells' are not read
  * @param {Dims} dims
- * @param {number} kappa thermal diffusivity
+ * @param {{ cv: number, lambda?: number, lambdaPerRho?: number }} conduction
+ * @param {ArrayLike<number>} [solid] 1 where a cell is solid; no walls unless given
  * @returns {Float32Array}
  */
-export function finiteDifferenceStep(t, flow, dims, kappa) {
+export function finiteDifferenceStep(t, flow, dims, conduction, solid) {
+  const { cv, lambda = 0, lambdaPerRho = 0 } = conduction;
   const cells = dims.nx * dims.ny * dims.nz;
   const next = new Float32Array(cells);
+  const f = Math.fround;
+  /** @param {number} n */
+  const conductivity = (n) => f(lambda + lambdaPerRho * flow[4 * n + 3]);
   for (let n = 0; n < cells; n++) {
-    let advect = 0, lap = -6 * t[n];
+    if (solid?.[n]) {
+      next[n] = t[n];
+      continue;
+    }
+    const here = conductivity(n);
+    let advect = 0, heat = 0;
     for (let k = 0; k < 3; k++) {
       const d = [0, 0, 0];
       d[k] = 1;
-      const plus = t[shifted(dims, n, d[0], d[1], d[2])];
-      const minus = t[shifted(dims, n, -d[0], -d[1], -d[2])];
-      advect += flow[4 * n + k] * (plus - minus) / 2;
-      lap += plus + minus;
+      /** @type {number[]} the temperatures to difference against, forward and back */
+      const seen = [];
+      for (const side of [1, -1]) {
+        const m = shifted(dims, n, side * d[0], side * d[1], side * d[2]);
+        let there = t[m], face = here;
+        if (solid?.[m]) {
+          there = t[m] < 0 ? t[n] : 2 * t[m] - t[n];
+        } else {
+          const other = conductivity(m);
+          face = 2 * here * other / (here + other);
+        }
+        seen.push(there);
+        heat += face * (there - t[n]);
+      }
+      advect += flow[4 * n + k] * (seen[0] - seen[1]) / 2;
     }
-    next[n] = t[n] - advect + kappa * lap;
+    next[n] = t[n] - advect + heat / (flow[4 * n + 3] * cv);
   }
   return next;
 }
