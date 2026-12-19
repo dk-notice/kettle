@@ -9,7 +9,7 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
 ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 to 7c4; 7c4
-and 7d are left and 7c4 is next. Kettle: experiment K1a
+is left, with 7d2, which step 7d left over. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -114,9 +114,10 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 ([latent-heat report](validation/latent-heat.md)); 7c1, the false heat round a droplet at
 rest ([false-heat report](validation/false-heat.md)); 7c2, evaporation against theory; and
 7c3, why droplets evaporate faster than it (both in the
-[evaporation report](validation/evaporation.md)). 7b was split in two (recommended, owner
+[evaporation report](validation/evaporation.md)); and 7d, bubbles with heat
+([heated-bubble report](validation/heated-bubble.md)). 7b was split in two (recommended, owner
 OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). Their findings are
-under 7d and step 8.
+under 7d2 and step 8.
 
 #### 7c4 — The evaporating droplet on screen
 
@@ -128,24 +129,25 @@ under 7d and step 8.
   a real fluid's.
 - The owner sees: a droplet evaporating in hot vapor.
 
-#### 7d — Bubbles with heat
+#### 7d2 — The latent heat at a bubble's surface
 
-- From step 6a ([still-bubble report](validation/still-bubble.md)): at one temperature a bubble
-  under a free surface is gone in 75 steps at 12 cells across and 950 at 64, sooner than it
-  could rise (an estimated 236 times sooner at 12 cells, 2 times at 64). Run the same bubbles with heat: condensing vapor warms the liquid round it, which
-  should slow the collapse. How much decides whether the kettle's bubbles reach the surface.
-- From steps 7c2 and 7c3 ([evaporation report](validation/evaporation.md)): droplets evaporate
-  25 to 65% faster than theory while a flat layer keeps to it. The largest part is the
-  latent-heat term, which on a droplet takes up 12 to 19% less heat than the evaporation needs
-  (a flat layer's takes up to 2% more); the heat is also taken up about a cell and a half
-  outside the surface, and the surface runs cold. A bubble is curved the other way: measure the
-  same three on it (the suite's `evaporate` shows how) before reading much into how long it
-  lasts. Whether the term falls short or overshoots there is not known.
-- Not tried (step 7c3 changed no kernel): a latent-heat term whose divergence is taken another
-  way, from the density's own change for one. If a bubble's rate is as far off as a droplet's,
-  that is the first thing to try, with the owner's OK: it would move approved numbers. No
-  paper read so far has tried it, and it would not remove the false heat
-  (`research/phase-change-papers.md`, which has two measurements to make first).
+- Step 7d measured how long bubbles last and what superheat holds them
+  ([heated-bubble report](validation/heated-bubble.md)). Its first try at the droplet's
+  account on a bubble did not add up and was taken out: the latent heat taken up for each unit
+  of vapor gained came to 0.41 on a growing 32-cell bubble and 0.62 on a condensing one,
+  against 0.31 to 0.34 needed. A guess at why, not checked: the sum over the surface takes in
+  the liquid's own expansion as it cools or warms, which weighs far more than the vapor's does
+  round a droplet. The code is in commit 7bf93a8 (`account`, `divergences`).
+- What it was for (from steps 7c2 and 7c3): on a droplet the latent-heat term takes up 12 to
+  19% less heat than the evaporation needs, the heat is taken up about a cell and a half
+  outside the surface, and the surface runs cold. A bubble is curved the other way: whether the
+  term falls short or overshoots there is not known.
+- With it, the same sum with the divergence taken from the density's own change, which no
+  kernel uses and no paper read so far has tried (`research/phase-change-papers.md`, "Leads").
+  In that first try the two differed by 2 to 13%. A kernel that takes it that way is the first
+  fix to try if a bubble's term is far off, with the owner's OK: it would move approved numbers.
+- Worth doing before step 8 only if the kettle's bubbles grow or shrink at rates that look
+  wrong: step 7d's results do not depend on it.
 
 ### 8 — The boiling kettle
 
@@ -180,9 +182,15 @@ under 7d and step 8.
   hour at real speed with 1 mm cells if it holds (an extrapolation). Whether it needs a remedy
   is settled here from the measurement; storing each population as its difference from its
   resting value is the usual one (not checked against the code).
-- From step 6a: a bubble that leaves the heater enters liquid under a free surface, where
-  without heat it lasts a few hundred steps (step 7 measures it with heat). 6c's rise of a
-  heater-sized bubble in the column meets the same limit.
+- From steps 6a and 7d ([heated-bubble report](validation/heated-bubble.md)): a bubble that
+  leaves the heater enters liquid under a free surface. In liquid at boiling it shrinks until
+  it is gone, but slowly once heat is followed: a 32-cell bubble lasts about nine times its
+  estimated rise and a 48-cell one over seventeen, a 20-cell one barely its rise. In liquid
+  hotter than boiling it holds at the superheat Laplace's law gives (3% of Tc at 48 cells, 4%
+  at 32, 6% at 20), and no liquid exists past 8.2%. So the kettle's bubbles must be large,
+  about 32 cells or more, or its pool well above boiling; the heater-sized bubble is estimated
+  at 46. Not measured: with gravity, moving, or at a wall. 6c's rise of a heater-sized bubble
+  in the column should be run with heat.
 - From step 5e, not looked into: under gravity the higher of the column's droplets feeds the
   lower through the vapor ([app.md](features/app.md), "Known limits"), which the kettle's
   condensate will do too. The speeds near 1.1×10⁻² seen there at Furmidge's weight match what

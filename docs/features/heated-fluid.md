@@ -83,7 +83,7 @@ if one was started again without the other. Read, and change gravity or the cont
 - `src/physics/pseudopotential.js` (`fluidConstants`), `src/physics/peng_robinson.js` (`kappa`)
 - Tests: `tests/collide_stream_test.js` (a heated fluid against the CPU copies),
   `tests/uniform_layout_test.js`, `tests/validation/saturation_test.js`,
-  `tests/validation/evaporation_test.js`
+  `tests/validation/evaporation_test.js`, `tests/validation/heated_bubble_test.js`
 
 ## Known limits
 
@@ -94,8 +94,17 @@ if one was started again without the other. Read, and change gravity or the cont
   than the evaporation needs, the heat is taken up 1.3 to 1.6 cells outside the surface (0.7 to
   0.8 on a flat layer), and the surface is colder than the boiling temperature, partly from the
   denser vapor this model keeps round a droplet. Why the term falls short on a curved surface
-  is not known; the speed of the spurious currents is not it. A bubble is not measured.
+  is not known; the speed of the spurious currents is not it. On a bubble the same sums did not
+  add up at a first try (step 7d; `docs/plan.md`, 7d2).
   The latent heat's own checks and limits are on [temperature.md](temperature.md).
+- **A bubble needs a hot pool, and a small one cannot be held at all.** Under a free surface
+  at boiling a bubble still shrinks until it is gone, 24 to 85 times more slowly than without
+  latent heat: one of 32 cells lasts about nine times its estimated rise, one of 20 cells
+  barely its rise, one of 12 a tenth of it. A pool hotter than boiling holds a bubble open at
+  the superheat Laplace's law gives, which is large here: 3% of Tc for 48 cells, 4% for 32, 6%
+  for 20. Past 8.2% of Tc no liquid exists at the pool's pressure, so a bubble much under 14
+  cells cannot be held ([heated-bubble report](../validation/heated-bubble.md)). Measured
+  without gravity and away from walls.
 - **An open edge needs fluid between it and a wall.** Right beside a wall it runs away: in a trial
   the flow inside it reached 0.07 cells a step and the pressure fell 21%. Nothing stops a caller
   from doing it. Mass is not conserved in a box with an open edge, which is its purpose.
@@ -162,6 +171,16 @@ if one was started again without the other. Read, and change gravity or the cont
   effects give. Only the first guards the kernel: the second is worked out from the run's own
   measurements, like the two marks step 7c2 dropped (above), and says only that the account
   still adds up. A droplet's rate against plain theory still carries none.
+- **The heated-bubble suite's pool and marks** (step 7d; recommended, owner OK'd, 2026-12-19).
+  Pools hotter than boiling were added to the plan's bubbles at boiling: the kettle's bubbles
+  are born in superheated liquid, so how hot the pool must be is what decides whether they
+  last. An open edge above and below the pool holds its pressure at that of boiling at 0.86
+  Tc, so the liquid can be hotter than boiling at that pressure. Conduction is Li et al.
+  2015's, the paper step 8's kettle is compared with. A bubble starts as step 6a's did, at
+  Maxwell's densities for its temperature, and is squeezed smaller in its first few hundred
+  steps: sizes are read at step 2,000. The two marks (proposed): a 20-cell bubble at boiling
+  lasts at least 10 times as long with latent heat as without, and the lowest superheat that
+  holds a 32-cell bubble is within 1.5% of Tc of Laplace's.
 - **Droplets rest before the vapor is hot** (step 7c2): started in hot vapor with latent heat on,
   a droplet 75 cells across rang so hard it was lost. A layer or droplet still settling in
   temperature evaporates at the wrong rate too: heat needs about 13,000 steps to cross 14 cells of

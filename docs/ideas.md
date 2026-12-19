@@ -72,18 +72,17 @@ worth keeping goes in the feature page's "Decisions".
   liquid's volume drift slowly (`research/phase-field.md`). Kettle's condensing droplets and
   the bubbles on its heater will need the same rule. Fits K1b or K2, or a step of its own.
 
-- **Bubbles with heat (7d) before the droplet on screen (7c4)** (advice, 2026-12-19, after
-  step 7c3; the owner asked whether the project is hitting a wall, nothing decided): 7d decides
-  whether the kettle's bubbles reach the surface, the open go/no-go for Part 1; 7c4 is nice to
-  see and decides nothing. With it: stop measuring errors more finely, try no fix for the
-  latent-heat shortfall unless 7d shows bubbles are off by enough to matter, and take Kettle
-  Lab's standard as "boils believably, with its errors measured and stated".
+- **Kettle Lab's standard** (advice, 2026-12-19, after step 7c3; the owner asked whether the
+  project is hitting a wall, nothing decided): stop measuring errors more finely, try no fix
+  for the latent-heat shortfall unless bubbles are off by enough to matter, and take the
+  standard as "boils believably, with its errors measured and stated". Step 7d has since found
+  that bubbles of about 32 cells or more can last (`docs/validation/heated-bubble.md`).
 - **Leads from the phase-change papers** (2026-12-19; the six papers are read, none closes the
   latent-heat shortfall: `research/phase-change-papers.md`, "Leads"): sum a droplet's latent
   heat three ways and evaporate a flat layer turned 45° to the lattice, both test code only;
   try the equation of state's `a` at 1/49 and 3/49 on a resting droplet (a change of fluid);
   fetch the papers that page lists, first Zhang et al. 2021 on how T∇·u enters. None is
-  planned. The first would fit 7d, which measures the same sums on a bubble.
+  planned. The first fits 7d2 (`docs/plan.md`), which makes the same sums on a bubble.
 - **Is step 7c3's measurement new?** (the owner asked, 2026-12-19, whether a researcher could
   push the frontier here; advice, nothing decided): four searches of titles and abstracts found
   no paper that compares the latent heat taken up with what the evaporating mass needs, flat

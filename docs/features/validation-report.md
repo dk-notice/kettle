@@ -11,8 +11,8 @@ with its marked numbers beside those of the last approved run ("The guard", belo
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
 flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
 pool, the contact angle, hysteresis, the sealed column, the clinging droplet, the still
-bubble, heat conduction, pressure and temperature, latent heat, false heat, and
-evaporation.
+bubble, heat conduction, pressure and temperature, latent heat, false heat, evaporation, and
+the heated bubble.
 
 ## How to use it
 
