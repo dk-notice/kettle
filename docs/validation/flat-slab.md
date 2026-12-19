@@ -17,10 +17,10 @@ this project's own (see "Choosing σ").
 
 ## Summary
 
-Pass marks are *proposed* (step 3a) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 3a; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-| At 0.86 Tc | Simulated | Maxwell | Difference | Pass mark (proposed) | Result |
+| At 0.86 Tc | Simulated | Maxwell | Difference | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- |
 | Liquid density ρl | 6.4990 | 6.4992 | −0.003% | within 2% | pass |
 | Vapor density ρv | 0.37889 | 0.37960 | −0.19% | within 5% | pass |
@@ -94,6 +94,19 @@ and 0.114 in their own tests, with another equation of state.
 - A temperature that varies across the grid: step 7. Here it is one value for the whole box.
 - Lower viscosities, and below 0.65 Tc.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| liquid density from Maxwell | 3.03e-5 | 3.03e-5 | ok |
+| vapor density from Maxwell | 0.00187 | 0.00187 | ok |
+| settled: last change | 9.86e-6 | 9.86e-6 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

@@ -9,18 +9,17 @@
 // - Kolmogorov flow: a steady flow driven by a sine-wave force, F_x = F0 sin(ky), whose exact
 //   answer u_x = F0 sin(ky) / (ν k²) needs both the force and the viscosity right.
 //
-// Pass marks are *proposed* (step 2a; listed in docs/testing.md until the engineer approves
-// them): within 1% at the published viscosity 0.1.
-// The lower viscosities, down to 0.002, are reported without a pass mark: how far down the solver
-// stays accurate bears on step 6, which picks the operating viscosity.
+// Pass marks are approved (engineer, 2026-12-18; step 2a; docs/testing.md): within 1% at the
+// published viscosity 0.1. The lower viscosities, down to 0.002, are reported without a pass mark:
+// how far down the solver stays accurate bears on step 6, which picks the operating viscosity.
 
 import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
 import { cascadedEquilibrium, flowOf } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass mark for the viscosity and the velocity profile (step 2a, docs/testing.md). */
+/** Pass mark for the viscosity and the velocity profile (step 2a, docs/testing.md). */
 const PASS_MARK = 0.01;
 /** The published viscosity, where the pass marks apply. */
 const NU_PUBLISHED = 0.1;
@@ -233,11 +232,11 @@ tests.
 
 ## Summary
 
-Pass marks are *proposed* (step 2a) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 2a; engineer, 2026-12-18); they are listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
-    table(["Test", "Viscosity", "Measured", "Pass mark (proposed)", "Result"], [
+    table(["Test", "Viscosity", "Measured", "Pass mark (approved)", "Result"], [
       [
         "Taylor-Green decay: viscosity",
         NU_PUBLISHED,
@@ -317,7 +316,14 @@ ${
 `;
 
   const tgCurve = tgPublished.samples;
-  await writeReport("one-phase-flow", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = {
+    "Taylor-Green: stable": { exact: tgPublished.stable },
+    "Taylor-Green: viscosity error": { error: Math.abs(tgPublished.error), mark: PASS_MARK },
+    "Kolmogorov: stable": { exact: kfPublished.stable },
+    "Kolmogorov: profile error": { error: kfPublished.error, mark: PASS_MARK },
+  };
+  const moved = await writeReport("one-phase-flow", md, {
     "one-phase-taylor-green": {
       title: "Taylor-Green vortex at ν = 0.1: amplitude against time",
       xLabel: "time step",
@@ -348,7 +354,7 @@ ${
           points: tg.filter((r) => r.stable).map((r) => [r.nu, Math.max(Math.abs(r.error), 1e-6)]),
         },
         {
-          name: "1%: proposed pass mark, ν = 0.1 only",
+          name: "1%: pass mark, ν = 0.1 only",
           style: "line",
           points: [[0.002, PASS_MARK], [0.1, PASS_MARK]],
         },
@@ -363,7 +369,7 @@ ${
         { name: "exact", style: "line", points: kfPublished.exact },
       ],
     },
-  });
+  }, numbers);
 
   if (!tgPass) {
     throw new Error(
@@ -377,4 +383,5 @@ ${
         "expected within 1%",
     );
   }
+  failIfMoved(moved);
 });

@@ -356,6 +356,12 @@ Nothing is removed without the owner's OK.
   end, `scripts/test.sh validation`. Every suite must pass with the pass marks in
   `docs/plan.md`; its report (`docs/validation/`) is regenerated and committed, and its numbers
   go in the merge commit's message.
+- **The validation guard:** a suite that fails with "moved since the last approved run" has a
+  marked number more than twice as far off as approved. Look at what changed it. The approved
+  numbers (`tests/validation/approved/`) are replaced only after showing the owner old against
+  new (`scripts/approve-validation.py`, then `--store` on a run made with nothing uncommitted),
+  and are committed with the report. A new suite's numbers are stored the same way in its step
+  (`docs/features/validation-report.md`, "The guard").
 
 ## Project additions
 

@@ -12,9 +12,9 @@
 // (s_b = 0.8, s_3 = s_4 = 1.2), which the two-phase runs use. It reports the apparent wall
 // position from a parabola fitted to the profile.
 //
-// Pass mark is *proposed* (step 5a; listed in docs/testing.md until the engineer approves it):
-// the profile within 1% (relative L2 error) at viscosity 0.1, with either rate set. Other
-// viscosities are reported without a mark.
+// Pass mark is approved (engineer, 2026-12-18; step 5a; docs/testing.md): the profile within 1%
+// (relative L2 error) at viscosity 0.1, with either rate set. Other viscosities are reported
+// without a mark.
 //
 // Takes a few seconds: the grid is one cell long and wide, so a run is dispatch-bound.
 
@@ -22,9 +22,9 @@ import { omegaFor } from "../../src/physics/cascaded.js";
 import { Q } from "../../src/physics/d3q19.js";
 import { cascadedEquilibrium, flowOf } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass mark (docs/plan.md, step 5a). */
+/** Pass mark (docs/plan.md, step 5a). */
 const PASS_MARK = 0.01;
 /** The viscosity the mark applies at: the papers' (Fei et al. 2020). */
 const NU_MARKED = 0.1;
@@ -165,12 +165,12 @@ validation\`); all values in lattice units.
 
 ## Summary
 
-The pass mark is *proposed* (step 5a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5a; engineer, 2026-12-18); it is listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(
-      ["Test", "Viscosity", "Rates", "Relative L2 error", "Pass mark (proposed)", "Result"],
+      ["Test", "Viscosity", "Rates", "Relative L2 error", "Pass mark (approved)", "Result"],
       marked.map((r) => [
         "Poiseuille profile",
         nuLabel(r.nu),
@@ -230,7 +230,11 @@ show the trend toward lower viscosity, nearer water's (how viscosity maps to rea
 `;
 
   const shown = runs.find((r) => r.nu === NU_MARKED && r.third === 1.2) ?? marked[0];
-  await writeReport("poiseuille", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = Object.fromEntries(
+    marked.map((r) => [`profile error, rates ${r.rateName}`, { error: r.error, mark: PASS_MARK }]),
+  );
+  const moved = await writeReport("poiseuille", md, {
     "poiseuille-profile": {
       title: `Poiseuille flow at ν = 0.1, rates of ${shown.rateName}: velocity profile`,
       xLabel: "y (cells; walls at 0.5 and 32.5)",
@@ -245,7 +249,7 @@ show the trend toward lower viscosity, nearer water's (how viscosity maps to rea
         },
       ],
     },
-  });
+  }, numbers);
 
   for (const r of marked) {
     if (!(r.error < PASS_MARK)) {
@@ -255,4 +259,5 @@ show the trend toward lower viscosity, nearer water's (how viscosity maps to rea
       );
     }
   }
+  failIfMoved(moved);
 });

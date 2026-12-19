@@ -13,11 +13,11 @@
 // and a largest spurious current of 1.8×10⁻³. Sigma is this project's own (SIGMA,
 // src/physics/pseudopotential.js); a second, shorter series runs at Fei's 0.102.
 //
-// Pass marks are *proposed* (docs/testing.md until the engineer approves them): the Laplace fit's
-// R² above 0.99, with the surface the tension acts on within 3 cells of the radius measured (the
-// plan's "intercept near zero"); max |u| below 2×10⁻³ at viscosity 0.1; the droplet round within
-// one cell; the mass within 2×10⁻⁴ over 10⁵ steps. Lower viscosities are reported without a mark,
-// for the engineer to set one.
+// Pass marks are approved (engineer, 2026-12-18; docs/testing.md): the Laplace fit's R² above
+// 0.99, with the surface the tension acts on within 3 cells of the radius measured (the plan's
+// "intercept near zero"); max |u| below 2×10⁻³ at viscosity 0.1; the droplet round within one
+// cell; the mass within 2×10⁻⁴ over 10⁵ steps. Lower viscosities are reported without a mark, for
+// the engineer to set one.
 //
 // Takes about six minutes: six droplets of 20,000 steps in the 160³ box (2 ms a step on the M4
 // Max), and nine in the 96³ box, one of them for 100,000 steps.
@@ -36,9 +36,9 @@ import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass marks (docs/plan.md, step 3b; research/validation.md). */
+/** Pass marks (docs/plan.md, step 3b; research/validation.md). */
 const R2_MARK = 0.99;
 /**
  * The plan's "intercept near zero", as a length: the pressure jump follows 2 gamma / (R + delta),
@@ -404,36 +404,47 @@ ${lost.join("; ")} evaporated or blew up.
       found: law.fit.r2.toFixed(5),
       mark: `above ${R2_MARK}`,
       ok: law.fit.r2 > R2_MARK,
+      numbers: { "Laplace law: 1 − R²": { error: 1 - law.fit.r2, mark: 1 - R2_MARK } },
     },
     {
       name: "Laplace law: surface of tension, from the radius measured",
       found: `${law.offset.toFixed(2)} cells`,
       mark: `within ${OFFSET_MARK} cells`,
       ok: Math.abs(law.offset) < OFFSET_MARK,
+      numbers: {
+        "Laplace law: surface of tension, cells from the radius": {
+          error: Math.abs(law.offset),
+          mark: OFFSET_MARK,
+        },
+      },
     },
     {
       name: `Spurious currents: largest \\|u\\| at ν = ${NU}`,
       found: sci(worstCurrent),
       mark: `below ${sci(CURRENT_MARK)}`,
       ok: worstCurrent < CURRENT_MARK,
+      numbers: { "largest spurious current": { error: worstCurrent, mark: CURRENT_MARK } },
     },
     {
       name: "Roundness: longest minus shortest radius",
       found: `${worstRound.toFixed(2)} cells`,
       mark: `below ${ROUND_MARK} cell`,
       ok: worstRound < ROUND_MARK,
+      numbers: { "roundness, cells": { error: worstRound, mark: ROUND_MARK } },
     },
     {
       name: `Settled: change of Δp over the last ${SETTLE_STEPS.toLocaleString("en-US")} steps`,
       found: sci(worstChange),
       mark: `below ${sci(SETTLED)}`,
       ok: worstChange < SETTLED,
+      numbers: { "settled: last change of Δp": { error: Math.abs(worstChange), mark: SETTLED } },
     },
     {
       name: `Mass: change over ${DRIFT_STEPS.toLocaleString("en-US")} steps`,
       found: Number.isFinite(drift) ? sci(Math.abs(drift)) : "the run blew up",
       mark: `below ${sci(MASS_MARK)}`,
       ok: Math.abs(drift) < MASS_MARK,
+      numbers: { "mass: change over the long run": { error: Math.abs(drift), mark: MASS_MARK } },
     },
   ];
 
@@ -485,12 +496,12 @@ ${FEI_SIGMA}, which is run beside it below.
 
 ## Summary
 
-Pass marks are *proposed* (step 3b) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 3b; engineer, 2026-12-18); they are listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(
-      ["", "Found", "Pass mark (proposed)", "Result"],
+      ["", "Found", "Pass mark (approved)", "Result"],
       marks.map((m) => [m.name, m.found, m.mark, m.ok ? "pass" : "**fail**"]),
     )
   }
@@ -538,7 +549,7 @@ that surface a fixed distance δ outside it, Δp = 2γ / (R + δ), the droplets 
 
 - γ = **${law.tension.toFixed(4)}**, the surface tension of a flat surface;
 - δ = ${law.offset.toFixed(2)} cells, inside the interface (about 4 cells wide). This is the
-  plan's "intercept near zero" as a length; the proposed mark is ${OFFSET_MARK} cells.
+  plan's "intercept near zero" as a length; the mark is ${OFFSET_MARK} cells.
 
 Forced through the origin, as a published "slope of the fitting line" is most likely read, the
 same droplets give γ = ${law.throughOrigin.toFixed(4)}.
@@ -609,7 +620,9 @@ ${
 
 The plan's first proposed mark was 1×10⁻⁶ over 10⁵ steps, a guess made before any measurement
 (\`research/validation.md\`). The simulation can't hold it; the mark applied here,
-${sci(MASS_MARK)}, guards against the drift growing and is for the engineer to judge. Where the
+${
+    sci(MASS_MARK)
+  }, guards against the drift growing (approved by the engineer, 2026-12-18). Where the
 drift comes from: with nothing moving, uniform liquid or vapor holds its mass exactly; the drift
 appears only with an interface. The CPU copy of the kernel, which computes in float64 and stores
 float32, stops drifting once a slab has settled, so the cause is rounding inside the collision's
@@ -632,7 +645,9 @@ this rate would change the mass by about ${(100 * Math.abs(lateRate) * 1e6).toFi
     0,
     1.4 * Math.max(...inverse, ...feiDroplets.map((d) => 1 / d.radius)),
   ];
-  await writeReport("static-droplet", md, {
+  // What the guard compares with the last approved run (approved.js).
+  const numbers = Object.assign({}, ...marks.map((m) => m.numbers));
+  const moved = await writeReport("static-droplet", md, {
     "static-droplet-laplace": {
       title: "Laplace law at 0.86 Tc",
       xLabel: "1 / R",
@@ -688,8 +703,9 @@ this rate would change the mass by about ${(100 * Math.abs(lateRate) * 1e6).toFi
       yLabel: "mass / starting mass − 1",
       series: [{ name: "simulated", style: "line", points: long.mass }],
     },
-  });
+  }, numbers);
 
   const failed = marks.filter((m) => !m.ok).map((m) => `${m.name}: ${m.found}`);
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join("; ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join("; ")}`);
+  failIfMoved(moved);
 });

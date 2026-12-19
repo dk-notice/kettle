@@ -8,10 +8,10 @@ tests.
 
 ## Summary
 
-Pass marks are *proposed* (step 2a) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 2a; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-| Test | Viscosity | Measured | Pass mark (proposed) | Result |
+| Test | Viscosity | Measured | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- |
 | Taylor-Green decay: viscosity | 0.1 | 0.100009 (+0.009%) | within 1% | pass |
 | Kolmogorov flow: velocity profile, relative L2 error | 0.1 | 0.074% | within 1% | pass |
@@ -66,6 +66,20 @@ a force applied at the wrong strength, or a viscosity off by some factor, scales
 - Two phases: the pseudopotential force with the Peng-Robinson equation of state is step 3's.
 - Stability where the flow is sharp, at low viscosity: step 6, on rising bubbles.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| Taylor-Green: stable | true | true | ok |
+| Taylor-Green: viscosity error | 8.62e-5 | 8.62e-5 | ok |
+| Kolmogorov: stable | true | true | ok |
+| Kolmogorov: profile error | 7.36e-4 | 7.36e-4 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

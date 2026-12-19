@@ -1,0 +1,14 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "settled angle, degrees off at worst": {
+      "error": 1.7111436187799143,
+      "mark": 3
+    },
+    "settled: last change of the angle, degrees": {
+      "error": 0.008416699920843485,
+      "mark": 0.2
+    }
+  }
+}

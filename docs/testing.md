@@ -94,6 +94,12 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.
+- **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
+  numbers made up for the test: an error trips past twice its approved size and not before, a
+  zero error past a tenth of its pass mark, and a changed count, yes/no result or pass mark, or
+  a number no longer measured, trips; a new number does not. Every validation suite has
+  approved numbers on file. Not checked: that each suite hands the guard the right numbers
+  (read on its page, "Against the last approved run").
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
@@ -102,8 +108,11 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 ## Opt-in tests
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
-  (2026-12-18). The report pages still head their tables "proposed" until each suite is next
-  run (`docs/tweaks.md`).
+  (2026-12-18).
+- **Every suite is also guarded:** each number with a pass mark is compared with the last
+  approved run's (`tests/validation/approved/`), and the suite fails when one is more than
+  twice as far off, however much room its mark leaves
+  ([validation-report.md](features/validation-report.md), "The guard").
 - **Physics validation:** `scripts/test.sh validation`, about twenty-four minutes on the M4 Max
   (the static droplet takes about six and a half, the contact angle about seven, the still
   bubble about four, the clinging droplet about three, hysteresis about two and a half; the

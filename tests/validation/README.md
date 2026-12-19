@@ -5,3 +5,8 @@ Slow tests that compare the simulation with theory and published results, one fi
 changes the physics, and write the report an engineer reviews. Their pass marks are in
 `docs/testing.md`, "Opt-in tests" (from `docs/plan.md`, the step's section, while it is ahead). The
 report is `docs/validation/`; how it is drawn, `docs/features/validation-report.md`.
+
+Each suite hands `writeReport` the numbers that carry a pass mark. They are compared with the last
+approved run's, in `approved/<page>.json`: a suite fails when one is more than twice as far off
+(`approved.js`; `docs/features/validation-report.md`, "The guard"). The approved files change only
+through `scripts/approve-validation.py --store`, with the owner's OK.

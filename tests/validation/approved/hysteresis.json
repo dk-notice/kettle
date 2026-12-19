@@ -1,0 +1,30 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "held: cells moved": {
+      "error": 0,
+      "mark": 1
+    },
+    "held: change of angle, degrees": {
+      "error": 0.19823857502450437,
+      "mark": 1
+    },
+    "pushed, held: cells moved": {
+      "error": 0.0012136136480052073,
+      "mark": 1
+    },
+    "pushed, sliding: least distance over distance moved": {
+      "error": 0.1970511230711381,
+      "mark": 1
+    },
+    "window 100°–140°: degrees off 100°": {
+      "error": 0.8657293813577951,
+      "mark": 3
+    },
+    "window 40°–80°: degrees off 80°": {
+      "error": 1.3514517086089057,
+      "mark": 3
+    }
+  }
+}

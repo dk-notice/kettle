@@ -9,10 +9,10 @@ units.
 
 ## Summary
 
-The pass mark is *proposed* (step 5a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5a; engineer, 2026-12-18); it is listed
 in `docs/testing.md`, "Opt-in tests".
 
-| Test | g | Measured dp/dz | Expected | Difference | Pass mark (proposed) | Result |
+| Test | g | Measured dp/dz | Expected | Difference | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- | --- |
 | Liquid | 3e-5 | -1.0995e-4 | -1.0991e-4 | +0.043% | within 1% | pass |
 | Vapor | 3e-5 | 7.1149e-5 | 7.1165e-5 | -0.022% | within 1% | pass |
@@ -63,6 +63,20 @@ under the ceiling than next to the liquid.
   column's height.
 - Walls at angles other than 90°: the [contact angle](contact-angle.md) page.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| liquid: dp/dz from expected | 4.32e-4 | 4.32e-4 | ok |
+| vapor: dp/dz from expected | 2.19e-4 | 2.19e-4 | ok |
+| at rest: last change of the gradient | 6.43e-4 | 6.43e-4 | ok |
+| at rest: largest speed | 4.27e-6 | 4.27e-6 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

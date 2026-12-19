@@ -14,10 +14,10 @@ the volume of a sphere of radius 20.
 
 ## Summary
 
-The pass marks are *proposed* (step 5e) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5e; engineer, 2026-12-18); they are
 listed in `docs/testing.md`, "Opt-in tests".
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Wall at 60°, no gravity: settled angle | 59.73° | within 3° | pass |
 | Wall at 90°, no gravity: settled angle | 90.03° | within 3° | pass |
@@ -80,6 +80,22 @@ when the pull began: a droplet losing liquid is evaporating, not sliding.
   the angles at a sliding droplet's front and back.
 - Walls that meet, and other temperatures.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| wall at 60°: settled angle, degrees off | 0.271 | 0.271 | ok |
+| wall at 90°: settled angle, degrees off | 0.0263 | 0.0263 | ok |
+| wall at 120°: settled angle, degrees off | 0.0178 | 0.0178 | ok |
+| held: cells moved | 0 | 0 | ok |
+| held: liquid lost or gained | 5.10e-4 | 5.10e-4 | ok |
+| sliding: least distance over distance moved | 0.0713 | 0.0713 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

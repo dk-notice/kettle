@@ -19,10 +19,10 @@ densities settle, and a pinned droplet that shrinks gets flatter (step 5c, when 
 
 ## Summary
 
-The pass marks are *proposed* (step 5c) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5c; engineer, 2026-12-18); they are
 listed in `docs/testing.md`, "Opt-in tests".
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Held (70°–110°): distance moved | 0.000 cells | below 1 cell | pass |
 | Held (70°–110°): change of angle from the settled 90° droplet | 0.20° | below 1° | pass |
@@ -182,6 +182,22 @@ In the three runs that are not pushed, the fastest speed is 1.7e-3, in the first
 - What is left once the wind is gone: the droplet still holds harder than Furmidge's force from
   its shape's own angles. Not looked into.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| held: cells moved | 0 | 0 | ok |
+| held: change of angle, degrees | 0.198 | 0.198 | ok |
+| window 40°–80°: degrees off 80° | 1.35 | 1.35 | ok |
+| window 100°–140°: degrees off 100° | 0.866 | 0.866 | ok |
+| pushed, held: cells moved | 0.00121 | 0.00121 | ok |
+| pushed, sliding: least distance over distance moved | 0.197 | 0.197 | ok |
+
 ---
 
-*Produced at commit 01d2db8, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

@@ -16,8 +16,8 @@
 // expected to fail, and the report says how: the vapor, lighter than the mean, is pushed up and
 // compressed against the ceiling until it condenses there.
 //
-// Pass mark is *proposed* (step 5a; listed in docs/testing.md until the engineer approves it): the
-// fitted dp/dz within 1% of −(ρ − ρ̄)g in both phases, at g = 3×10⁻⁵.
+// Pass mark is approved (engineer, 2026-12-18; step 5a; docs/testing.md): the fitted dp/dz within
+// 1% of −(ρ − ρ̄)g in both phases, at g = 3×10⁻⁵.
 //
 // Takes a few seconds: three runs of 100,000 steps on a 4 × 4 × 160 grid.
 
@@ -29,9 +29,9 @@ import { SIGMA } from "../../src/physics/pseudopotential.js";
 import { cascadedEquilibrium } from "../../src/reference/collide_stream.js";
 import { createCollideStream } from "../../src/sim/collide_stream.js";
 import { readFloats } from "../../src/sim/readback.js";
-import { table, writeReport } from "./report.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass mark (docs/plan.md, step 5a). */
+/** Pass mark (docs/plan.md, step 5a). */
 const PASS_MARK = 0.01;
 const G_MARKED = 3e-5;
 const G_SWEEP = [1e-5, G_MARKED, 6e-5];
@@ -250,12 +250,12 @@ units.
 
 ## Summary
 
-The pass mark is *proposed* (step 5a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5a; engineer, 2026-12-18); it is listed
 in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(
-      ["Test", "g", "Measured dp/dz", "Expected", "Difference", "Pass mark (proposed)", "Result"],
+      ["Test", "g", "Measured dp/dz", "Expected", "Difference", "Pass mark (approved)", "Result"],
       [
         [
           "Liquid",
@@ -369,7 +369,14 @@ under the ceiling than next to the liquid.
     return [p.range[0], p.range[1]].map((z) => [z, pMean + p.expected * (z - zMean)]);
   };
   const liquidPts = bulk(marked.liquid), vaporPts = bulk(marked.vapor);
-  await writeReport("hydrostatic", md, {
+  /** @type {import("./approved.js").Numbers} what the guard compares with the last approved run */
+  const numbers = {
+    "liquid: dp/dz from expected": { error: Math.abs(marked.liquid.error), mark: PASS_MARK },
+    "vapor: dp/dz from expected": { error: Math.abs(marked.vapor.error), mark: PASS_MARK },
+    "at rest: last change of the gradient": { error: Math.abs(marked.change), mark: SETTLED },
+    "at rest: largest speed": { error: marked.maxSpeed, mark: SETTLED_SPEED },
+  };
+  const moved = await writeReport("hydrostatic", md, {
     "hydrostatic-density": {
       title: "Hydrostatic pool: density against height",
       xLabel: "z (cells; floor at 0, ceiling at 159)",
@@ -400,7 +407,7 @@ under the ceiling than next to the liquid.
         },
       ],
     },
-  });
+  }, numbers);
 
   for (
     const [name, p] of /** @type {const} */ ([["liquid", marked.liquid], [
@@ -421,4 +428,5 @@ under the ceiling than next to the liquid.
         `largest speed ${marked.maxSpeed}); expected below ${SETTLED} and ${SETTLED_SPEED}`,
     );
   }
+  failIfMoved(moved);
 });

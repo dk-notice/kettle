@@ -3,8 +3,10 @@
 Results of the physics validation suites (`tests/validation/`), rewritten by
 `scripts/test.sh validation` at the end of every step that changes the physics. All values are in
 lattice units unless stated. The engineer reviewing the physics approved every pass mark on these
-pages on 2026-12-18; the pages head their tables "proposed" until each suite is next run. Later
-steps' marks are *proposed* until approved:
+pages on 2026-12-18. Each page ends with its marked numbers beside those of the last approved
+run: a suite fails when one is more than twice as far off
+([the guard](../features/validation-report.md#the-guard)). Later steps' marks are *proposed*
+until approved:
 a step's marks are in its section of `docs/plan.md` while it is ahead, and in `docs/testing.md`,
 "Opt-in tests", once it is built (sources in `research/validation.md`).
 

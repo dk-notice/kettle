@@ -14,10 +14,10 @@ fluid. Each droplet starts at rest at the Maxwell construction's densities with 
 
 ## Summary
 
-Pass marks are *proposed* (step 3b) and await the reviewing engineer's approval; they are listed
+Pass marks are approved (step 3b; engineer, 2026-12-18); they are listed
 in `docs/testing.md`, "Opt-in tests".
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Laplace law: R² of Δp against 1/R | 0.99939 | above 0.99 | pass |
 | Laplace law: surface of tension, from the radius measured | 2.00 cells | within 3 cells | pass |
@@ -77,7 +77,7 @@ that surface a fixed distance δ outside it, Δp = 2γ / (R + δ), the droplets 
 
 - γ = **0.0683**, the surface tension of a flat surface;
 - δ = 2.00 cells, inside the interface (about 4 cells wide). This is the
-  plan's "intercept near zero" as a length; the proposed mark is 3 cells.
+  plan's "intercept near zero" as a length; the mark is 3 cells.
 
 Forced through the origin, as a published "slope of the fitting line" is most likely read, the
 same droplets give γ = 0.0627.
@@ -131,7 +131,7 @@ steps, its total mass read every 5,000:
 
 The plan's first proposed mark was 1×10⁻⁶ over 10⁵ steps, a guess made before any measurement
 (`research/validation.md`). The simulation can't hold it; the mark applied here,
-2.0×10⁻⁴, guards against the drift growing and is for the engineer to judge. Where the
+2.0×10⁻⁴, guards against the drift growing (approved by the engineer, 2026-12-18). Where the
 drift comes from: with nothing moving, uniform liquid or vapor holds its mass exactly; the drift
 appears only with an interface. The CPU copy of the kernel, which computes in float64 and stores
 float32, stops drifting once a slab has settled, so the cause is rounding inside the collision's
@@ -147,6 +147,22 @@ this rate would change the mass by about 0.06%.
 - Other temperatures: every run here is at 0.86 Tc.
 - A viscosity that differs between liquid and vapor.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| Laplace law: 1 − R² | 6.09e-4 | 6.09e-4 | ok |
+| Laplace law: surface of tension, cells from the radius | 2 | 2 | ok |
+| largest spurious current | 0.00163 | 0.00163 | ok |
+| roundness, cells | 0.108 | 0.108 | ok |
+| settled: last change of Δp | 3.83e-5 | 3.83e-5 | ok |
+| mass: change over the long run | 5.59e-5 | 5.59e-5 | ok |
+
 ---
 
-*Produced at commit 01d2db8, with uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

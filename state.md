@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-18 (Kettle's K1a done; the owner picks what is next)
+Updated: 2026-12-18 (the validation numbers are guarded; the owner picks what is next)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,9 +32,13 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a are done. **Next: a guard on the validation
-  numbers** (a small job, `docs/plan.md`, "Before step 7"), **then step 7** (heat), ahead of 6b
-  (both recommended, owner OK'd, 2026-12-18; why: `docs/plan.md`, 6b).
+- Part 1 (a boiling kettle). Steps 1a to 6a are done, and the validation numbers are guarded
+  (below). **Next for Kettle Lab: step 7** (heat), ahead of 6b (recommended, owner OK'd,
+  2026-12-18; why: `docs/plan.md`, 6b).
+- The validation guard's approved numbers are the M4 Max's. The first validation run on the
+  RTX 4090 will show whether any number differs by more than twice between the two machines;
+  one that does gets its own factor, settled with the owner
+  (`docs/features/validation-report.md`, "Known limits").
 - Step 6 is split into 6a, 6b and 6c (recommended, owner OK'd, 2026-12-18). Step 6a found
   that a bubble lasts only sealed in liquid, not under a free surface as in the kettle's pool
   (`docs/features/liquid-vapor-force.md`), so the box planned for 6b cannot hold one
@@ -110,6 +114,11 @@ Only what a step in any area must respect, one line each, with who decided and w
 - The D3Q19 direction order (opposite pairs, `src/physics/d3q19.js`) is what Esoteric Pull relies
   on: `tests/collide_stream_test.js`.
 - The server serves only `web/` and `src/` on 127.0.0.1: `tests/serve_test.js`.
+- A validation suite fails when a marked number is more than twice as far off as in its last
+  approved run (`tests/validation/approved/`). That means "look at it": the approved numbers
+  change only through `scripts/approve-validation.py --store`, after the owner has seen old
+  against new, and a new suite's numbers are stored the same way in its step
+  (`docs/features/validation-report.md`, "The guard"; `tests/approved_numbers_test.js`).
 - Two-phase runs use σ = 0.111 (`SIGMA`) and Fei et al. 2020's rates (s_b 0.8, s_3 = s_4 = 1.2),
   and start from a smooth profile near Maxwell's densities; a change to the force or the fluid
   means tuning σ again on the flat slab (`tests/validation/flat_slab_test.js`).

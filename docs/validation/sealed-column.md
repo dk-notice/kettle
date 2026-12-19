@@ -12,11 +12,11 @@ units.
 
 ## Summary
 
-The pass marks are *proposed* (step 5e) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5e; engineer, 2026-12-18); they are
 listed in `docs/testing.md`, "Opt-in tests". Both are on the run with ρ_ref = ρ_v at
 g = 3e-5.
 
-| Test | Measured | Expected | Difference | Pass mark (proposed) | Result |
+| Test | Measured | Expected | Difference | Pass mark (approved) | Result |
 | --- | --- | --- | --- | --- | --- |
 | Vapor under the ceiling against vapor next to the liquid | 0.3780 | 0.3786 | -0.16% | within 1% | pass |
 | Liquid dp/dz against −(ρ − ρ_v)g | -1.8481e-4 | -1.8484e-4 | -0.01% | within 1% | pass |
@@ -54,6 +54,19 @@ profile 5 cells wide, and run 100,000 steps.
 - A column with heat: the vapor's density then follows the lid's temperature (step 8).
 - Droplets on the column's glass under gravity: the [clinging-droplet report](clinging-droplet.md).
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| run broke down | false | false | ok |
+| vapor under the ceiling against next to the liquid | 0.00163 | 0.00163 | ok |
+| liquid: dp/dz from expected | 1.28e-4 | 1.28e-4 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

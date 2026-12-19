@@ -1,0 +1,22 @@
+{
+  "run": "commit b0f97e2, with no uncommitted changes",
+  "gpu": "Apple M4 Max",
+  "numbers": {
+    "critical exponent from 0.5": {
+      "error": 0.00309029816232681,
+      "mark": 0.02
+    },
+    "liquid density at 0.86 Tc from published": {
+      "error": 0.0007892162130342939,
+      "mark": 0.05
+    },
+    "saturation pressure at 0.86 Tc from published": {
+      "error": 0.000012646350059253991,
+      "mark": 0.00005
+    },
+    "vapor density at 0.86 Tc from published": {
+      "error": 0.00040110942941706806,
+      "mark": 0.005
+    }
+  }
+}

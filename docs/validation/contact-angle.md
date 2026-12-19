@@ -23,11 +23,11 @@ Two sizes:
 
 ## Summary
 
-The pass mark is *proposed* (step 5b) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 5b; engineer, 2026-12-18); it is listed
 in `docs/testing.md`, "Opt-in tests". It applies at 45° and 90° on the small droplet and at 135°
 on the large one.
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | Settled angle against the one asked for (45°, small; 90°, small; 135°, large) | 1.71° at worst | within 3° | pass |
 | Settled: change of the angle over the last 2,000 steps | 0.008° | below 0.2° | pass |
@@ -87,6 +87,18 @@ from the start (the mass uploaded) to the last look.
   [contact angle](../features/contact-angle.md)).
 - Gravity, other temperatures, and moving contact lines.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| settled angle, degrees off at worst | 1.71 | 1.71 | ok |
+| settled: last change of the angle, degrees | 0.00842 | 0.00842 | ok |
+
 ---
 
-*Produced at commit 701c9b2, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*

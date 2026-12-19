@@ -28,11 +28,11 @@
 // Settings as the other two-phase suites: 0.86 Tc, viscosity 0.1, s_b = 0.8, s_3 = s_4 = 1.2,
 // σ = SIGMA. No gravity downwards: it would flatten the cap.
 //
-// Pass marks are *proposed* (step 5c; listed in docs/testing.md until the engineer approves them):
-// held, the droplet moves less than HELD_DRIFT cells and its angle less than HELD_ANGLE degrees;
-// at the window's ends, the angle settles within END_MARK degrees of the end; pushed at
-// PINNED_PUSH times Furmidge's force it moves less than HELD_DRIFT cells, and at SLIDING_PUSH
-// times it moves more than SLID cells, over the last PUSH_WATCH steps.
+// Pass marks are approved (engineer, 2026-12-18; step 5c; docs/testing.md): held, the droplet
+// moves less than HELD_DRIFT cells and its angle less than HELD_ANGLE degrees; at the window's
+// ends, the angle settles within END_MARK degrees of the end; pushed at PINNED_PUSH times
+// Furmidge's force it moves less than HELD_DRIFT cells, and at SLIDING_PUSH times it moves more
+// than SLID cells, over the last PUSH_WATCH steps.
 //
 // Takes about two and a half minutes: runs of up to 24,000 steps on a 128 × 96 × 48 grid, most of
 // them pushes.
@@ -49,9 +49,10 @@ import { readFloats } from "../../src/sim/readback.js";
 import { openGpu } from "../../src/commands/gpu.js";
 import { measureCap } from "./cap_fit.js";
 import { edgeAngles } from "./edge_angles.js";
-import { table, writeReport } from "./report.js";
+import { shortfall } from "./approved.js";
+import { failIfMoved, table, writeReport } from "./report.js";
 
-/** Proposed pass marks (step 5c; docs/testing.md, "Opt-in tests"). */
+/** Pass marks (step 5c; docs/testing.md, "Opt-in tests"). */
 const HELD_DRIFT = 1;
 const HELD_ANGLE = 1;
 const END_MARK = 3;
@@ -430,24 +431,28 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
       found: `${heldMove.toFixed(3)} cells`,
       mark: `below ${HELD_DRIFT} cell`,
       ok: heldMove < HELD_DRIFT,
+      numbers: { "held: cells moved": { error: heldMove, mark: HELD_DRIFT } },
     },
     {
       name: "Held (70°–110°): change of angle from the settled 90° droplet",
       found: `${heldTurn.toFixed(2)}°`,
       mark: `below ${HELD_ANGLE}°`,
       ok: heldTurn < HELD_ANGLE,
+      numbers: { "held: change of angle, degrees": { error: heldTurn, mark: HELD_ANGLE } },
     },
     {
       name: "Window 40°–80°: settled angle against 80°",
       found: `${angleOf(low).toFixed(2)}°`,
       mark: `within ${END_MARK}°`,
       ok: lowMiss <= END_MARK,
+      numbers: { "window 40°–80°: degrees off 80°": { error: lowMiss, mark: END_MARK } },
     },
     {
       name: "Window 100°–140°: settled angle against 100°",
       found: `${angleOf(high).toFixed(2)}°`,
       mark: `within ${END_MARK}°`,
       ok: highMiss <= END_MARK,
+      numbers: { "window 100°–140°: degrees off 100°": { error: highMiss, mark: END_MARK } },
     },
     {
       name: `Pushed at ${PINNED_PUSH}× Furmidge's force: distance moved over the last ${
@@ -456,6 +461,9 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
       found: `${pinned.lastMove.toFixed(3)} cells`,
       mark: `below ${HELD_DRIFT} cell`,
       ok: pinned.lastMove < HELD_DRIFT,
+      numbers: {
+        "pushed, held: cells moved": { error: Math.abs(pinned.lastMove), mark: HELD_DRIFT },
+      },
     },
     {
       name: `Pushed at ${SLIDING_PUSH}× Furmidge's force: distance moved over the last ${
@@ -464,6 +472,9 @@ Deno.test("hysteresis: a droplet inside its window holds its shape and place, se
       found: `${sliding.lastMove.toFixed(1)} cells`,
       mark: `above ${SLID} cells`,
       ok: sliding.lastMove > SLID,
+      numbers: {
+        "pushed, sliding: least distance over distance moved": shortfall(sliding.lastMove, SLID),
+      },
     },
   ];
   /**
@@ -526,12 +537,12 @@ densities settle, and a pinned droplet that shrinks gets flatter (step 5c, when 
 
 ## Summary
 
-The pass marks are *proposed* (step 5c) and await the reviewing engineer's approval; they are
+The pass marks are approved (step 5c; engineer, 2026-12-18); they are
 listed in \`docs/testing.md\`, "Opt-in tests".
 
 ${
     table(
-      ["", "Found", "Pass mark (proposed)", "Result"],
+      ["", "Found", "Pass mark (approved)", "Result"],
       marks.map((m) => [m.name, m.found, m.mark, m.ok ? "pass" : "**fail**"]),
     )
   }
@@ -712,7 +723,9 @@ In the three runs that are not pushed, the fastest speed is ${
   its shape's own angles. Not looked into.
 `;
 
-  await writeReport("hysteresis", md, {
+  // What the guard compares with the last approved run (approved.js).
+  const numbers = Object.assign({}, ...marks.map((m) => m.numbers));
+  const moved = await writeReport("hysteresis", md, {
     "hysteresis-angles": {
       title: "Angle against steps, from a droplet settled at 90°",
       xLabel: "steps",
@@ -733,8 +746,9 @@ In the three runs that are not pushed, the fastest speed is ${
         points: r.travel,
       })),
     },
-  });
+  }, numbers);
 
   const failed = marks.filter((m) => !m.ok).map((m) => `${m.name}: ${m.found}`);
-  if (failed.length > 0) throw new Error(`outside the proposed pass marks: ${failed.join("; ")}`);
+  if (failed.length > 0) throw new Error(`outside the pass marks: ${failed.join("; ")}`);
+  failIfMoved(moved);
 });

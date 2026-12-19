@@ -12,11 +12,11 @@ densities (3.439), and its diameter that of the sphere with that volume.
 
 ## Summary
 
-The pass mark is *proposed* (step 6a) and awaits the reviewing engineer's approval; it is listed
+The pass mark is approved (step 6a; engineer, 2026-12-18); it is listed
 in `docs/testing.md`, "Opt-in tests". It is the mark the visual engine's first experiment uses
 (K1 in `docs/plan.md`), so the two engines compare.
 
-|  | Found | Pass mark (proposed) | Result |
+|  | Found | Pass mark (approved) | Result |
 | --- | --- | --- | --- |
 | A 20-cell bubble in a 60³ box: largest change of volume over 20,000 steps | 1.3%, settled 6.4% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
 | A 32-cell bubble in a 96³ box: largest change of volume over 20,000 steps | 0.2%, settled 2.7% from its starting diameter | within 5.0%, settled within 10.0% of its diameter | pass |
@@ -176,6 +176,22 @@ Hadamard-Rybczynski speed of a small round bubble and the Davies-Taylor speed of
 - Walls: every grid here wraps round.
 - Why the model's liquid is stretched more than thermodynamics predicts.
 
+## Against the last approved run
+
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b0f97e2, with no uncommitted changes, on Apple M4 Max).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
+
+| Number | Approved | This run |  |
+| --- | --- | --- | --- |
+| 20-cell bubble: fate | holds | holds | ok |
+| 20-cell bubble: change of volume | 0.0131 | 0.0131 | ok |
+| 20-cell bubble: diameter from its start | 0.0642 | 0.0642 | ok |
+| 32-cell bubble: fate | holds | holds | ok |
+| 32-cell bubble: change of volume | 0.00192 | 0.00192 | ok |
+| 32-cell bubble: diameter from its start | 0.0265 | 0.0265 | ok |
+
 ---
 
-*Produced at commit 21ba44d, with no uncommitted changes, on Apple M4 Max.*
+*Produced at commit 322e432, with no uncommitted changes, on Apple M4 Max.*
