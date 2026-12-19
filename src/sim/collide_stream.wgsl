@@ -14,6 +14,10 @@
 // third pass between them gives the solid cells next to fluid a psi of their own (wall_psi), which
 // sets the contact angle.
 //
+// The equation of state takes one temperature for the whole grid, or, with a temperature field
+// (THERMAL; src/sim/heated_fluid.js), each cell's own: the density and wall passes read the field
+// the temperature update (temperature.wgsl) writes.
+//
 // Walls: each cell reads its wall mask (src/sim/walls.js), which says which neighbours are solid.
 // Solid cells don't collide; populations sent into them come back the opposite way (halfway
 // bounce-back, in the loads). Their flow-field entries stay as created, zero.
@@ -42,6 +46,15 @@ struct Params {
   sigma: f32,
   // The mean density of the fluid cells, which gravity's buoyancy is measured from.
   rho_mean: f32,
+  // With a temperature field: the fluid itself, for the pressure at each cell's own temperature
+  // (fluidConstants in src/physics/pseudopotential.js): gas constant, attraction, the slope
+  // kappa of alpha(T) = [1 + kappa (1 - sqrt(T / tc))]², and the critical temperature.
+  r: f32,
+  a: f32,
+  kappa: f32,
+  tc: f32,
+  // What the temperature field's values are held less (temperature.js, `reference`).
+  t_reference: f32,
   // Gravity's acceleration as a vector, applied as buoyancy, (rho - rho_mean) g (Fei et al. 2020,
   // Eq. 21; Li et al. 2015, Eq. 9): (0, 0, -g) for gravity along -z; sideways to push a droplet
   // along a floor.
@@ -65,16 +78,21 @@ struct Params {
 // fixed angle (wall_psi); read in solid cells only.
 @group(0) @binding(9) var<storage, read> wall_cot: array<vec2f>;
 // The density of each fluid cell, written by the density pass for the wall pass (wetting.wgsl)
-// when there are walls.
+// when there are walls. A solid cell's entry is the wall pass's own: the density it last showed,
+// which a hysteresis window holds.
 @group(0) @binding(10) var<storage, read_write> wall_rho: array<f32>;
+// The temperature of each cell less params.t_reference, as the temperature update holds it; read
+// with THERMAL only.
+@group(0) @binding(11) var<storage, read> temperature: array<f32>;
 
 // Set per pipeline, so the compiler drops the branches not taken: whether the pseudopotential
 // force is on, whether the external force field is, whether gravity is, whether there are walls,
-// and which half of Esoteric Pull's in-place pattern this step uses.
+// whether the pressure follows a temperature field, and which half of Esoteric Pull's in-place pattern this step uses.
 override FORCED: bool = false;
 override EXTERNAL: bool = false;
 override GRAVITY: bool = false;
 override WALLS: bool = false;
+override THERMAL: bool = false;
 override ANY_FORCE: bool = FORCED || EXTERNAL || GRAVITY;
 override EVEN: bool = true;
 
@@ -88,12 +106,35 @@ fn walls_of(c: Cell) -> u32 {
   return 0u;
 }
 
+// A cell's temperature as the field holds it, less the reference; 0, read from nowhere, without
+// a temperature field.
+fn stored_temperature(n: u32) -> f32 {
+  if (THERMAL) {
+    return temperature[n];
+  }
+  return 0.0;
+}
+
+// The two numbers of the equation of state that depend on the temperature, vec2f(R T,
+// a alpha(T)): the grid's own without a temperature field, and with one worked out from a stored
+// temperature (Peng & Robinson 1976, Eq. 17-18). A temperature below zero, which only a run gone
+// wrong reaches, counts as zero, so the square root stays real, as psi in
+// src/physics/pseudopotential.js.
+fn eos_at(stored: f32) -> vec2f {
+  if (THERMAL) {
+    let t = max(params.t_reference + stored, 0.0);
+    let s = 1.0 + params.kappa * (1.0 - sqrt(t / params.tc));
+    return vec2f(params.r * t, params.a * s * s);
+  }
+  return vec2f(params.rt, params.a_alpha);
+}
+
 // The pseudopotential that gives the lattice the Peng-Robinson pressure, as psi in
-// src/physics/pseudopotential.js: sqrt(2 (p_EOS - rho cs²) / G) (Fei et al. 2020, Eq. 13).
-fn psi_of(rho: f32) -> f32 {
+// src/physics/pseudopotential.js: sqrt(2 (p_EOS - rho cs²) / G) (Fei et al. 2020, Eq. 13). `eos`
+// is eos_at of the temperature.
+fn psi_of(rho: f32, eos: vec2f) -> f32 {
   let b_rho = params.b * rho;
-  let p = rho * params.rt / (1.0 - b_rho)
-    - params.a_alpha * rho * rho / (1.0 + 2.0 * b_rho - b_rho * b_rho);
+  let p = rho * eos.x / (1.0 - b_rho) - eos.y * rho * rho / (1.0 + 2.0 * b_rho - b_rho * b_rho);
   return sqrt(max(0.0, 2.0 * (p - rho / 3.0) / params.g));
 }
 
@@ -185,7 +226,7 @@ fn two_buffer_density(
     return;
   }
   let rho = moments(gather_two_buffer(c, walls)).x;
-  psi_out[c.n] = psi_of(rho);
+  psi_out[c.n] = psi_of(rho, eos_at(stored_temperature(c.n)));
   if (WALLS) {
     wall_rho[c.n] = rho;
   }
@@ -205,15 +246,15 @@ fn esoteric_pull_density(
     return;
   }
   let rho = moments(load_esoteric(c, walls)).x;
-  psi_out[c.n] = psi_of(rho);
+  psi_out[c.n] = psi_of(rho, eos_at(stored_temperature(c.n)));
   if (WALLS) {
     wall_rho[c.n] = rho;
   }
 }
 
 // The wall pass, after either density pass: each solid cell takes a psi from its fluid neighbours
-// (wall_psi), so the force on the fluid next to it sees a wall at the cell's contact angle. Fluid
-// cells only read here.
+// (wall_psi), so the force on the fluid next to it sees a wall at the cell's contact angle, and
+// records the density it showed in its own entry of wall_rho. Fluid cells only read here.
 @compute @workgroup_size(WORKGROUP)
 fn wall_psi_pass(
   @builtin(global_invocation_id) gid: vec3u,

@@ -6,7 +6,7 @@
 
 import { ratesFor } from "../physics/cascaded.js";
 import { C, OPPOSITE, Q, W } from "../physics/d3q19.js";
-import { G, pressureConstants } from "../physics/pseudopotential.js";
+import { fluidConstants, G, pressureConstants } from "../physics/pseudopotential.js";
 import { wettingSlope } from "../physics/wetting.js";
 import { fetchOwnFile } from "./own_file.js";
 import { readBytes } from "./readback.js";
@@ -20,6 +20,7 @@ import {
   storeTwoBuffer,
   wallDirections,
 } from "./unrolled.js";
+import { uniformBytes, uniformLayout } from "./uniform_layout.js";
 import { SELF_SOLID, wallMask } from "./walls.js";
 
 /** The two streaming schemes. @typedef {"two-buffer" | "esoteric-pull"} Scheme */
@@ -90,8 +91,43 @@ export function gravityVector(gravity) {
  *   for no walls. Walls are halfway bounce-back.
  * @property {ContactAngle} [contactAngle] the angle, in degrees, at which a liquid-vapor
  *   interface meets the walls; 90 unless given. Needs `solid` and `phase`.
+ * @property {boolean} [temperatureField] the pressure follows a temperature field, each cell its
+ *   own, in place of one temperature for the grid: `phase.temperature` is then the reference the
+ *   field's values are held less (src/sim/temperature.js), and the lattice steps only once
+ *   followTemperature() has given it the field. Use createHeatedFluid (src/sim/heated_fluid.js),
+ *   which makes both and steps them together. Needs `phase`.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
+
+/**
+ * `Params` of collide_stream.wgsl, member by member in its order
+ * (tests/uniform_layout_test.js holds the two together).
+ * @type {import("./uniform_layout.js").Members}
+ */
+export const PARAMS = [
+  ["nx", "u32"],
+  ["ny", "u32"],
+  ["nz", "u32"],
+  ["cells", "u32"],
+  ["omega", "f32"],
+  ["g", "f32"],
+  ["omega_bulk", "f32"],
+  ["omega_third", "f32"],
+  ["omega_fourth", "f32"],
+  ["external_scale", "f32"],
+  ["rt", "f32"],
+  ["a_alpha", "f32"],
+  ["b", "f32"],
+  ["sigma", "f32"],
+  ["rho_mean", "f32"],
+  ["r", "f32"],
+  ["a", "f32"],
+  ["kappa", "f32"],
+  ["tc", "f32"],
+  ["t_reference", "f32"],
+  ["gravity", "vec3f"],
+];
+const PARAMS_AT = uniformLayout(PARAMS);
 
 /**
  * The WGSL source: the stored type and the per-direction functions written in front of the
@@ -217,6 +253,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     buoyancyReference,
     solid,
     contactAngle = 90,
+    temperatureField = false,
     precision = "f32",
     collision = "cascaded",
   } = options;
@@ -224,6 +261,9 @@ export async function createCollideStream(device, dims, scheme, options) {
   const forced = phase !== undefined;
   // The force's consistency term divides by 1/s_b - 1/2 (consistencyEta, pseudopotential.js).
   if (forced && !(rates.bulk < 2)) throw new Error("with the force, the bulk rate must be below 2");
+  if (temperatureField && !phase) {
+    throw new Error("a temperature field acts through the pseudopotential force: it needs `phase`");
+  }
   const cells = dims.nx * dims.ny * dims.nz;
   const popBytes = precision === "f16" ? 2 : 4;
   const latticeBytes = aligned(cells * Q * popBytes);
@@ -243,8 +283,11 @@ export async function createCollideStream(device, dims, scheme, options) {
   if (mask) device.queue.writeBuffer(walls, 0, mask);
   // cot θ of the window's two ends a cell for the wall pass; only solid cells' entries are read.
   const wallCot = storage(mask && forced ? cells * 8 : 8);
-  // The density of the fluid cells, from the density pass to the wall pass.
+  // The density of the fluid cells, from the density pass to the wall pass; in solid cells, the
+  // density the wall pass last showed, which a hysteresis window holds.
   const wallRho = storage(mask && forced ? cells * 4 : 4);
+  // Without a temperature field the density and wall passes still declare one.
+  const noTemperature = storage(4);
   if (solid && forced) device.queue.writeBuffer(wallCot, 0, wallSlopes(solid, contactAngle));
   else if (options.contactAngle !== undefined) {
     throw new Error("a contact angle needs walls and the pseudopotential force");
@@ -257,37 +300,40 @@ export async function createCollideStream(device, dims, scheme, options) {
   }
 
   const params = device.createBuffer({
-    size: 80,
+    size: PARAMS_AT.size,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const data = new ArrayBuffer(80);
-  new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
   const eos = phase ? pressureConstants(phase) : { rt: 0, aAlpha: 0, b: 0 };
-  new Float32Array(data, 16, 12).set([
-    omega,
-    G,
-    rates.bulk,
-    rates.third,
-    rates.fourth,
-    1,
-    eos.rt,
-    eos.aAlpha,
-    eos.b,
-    phase?.sigma ?? 0,
-    1,
-  ]);
-  // Params.gravity is a vec3f, so it starts at the next multiple of 16 bytes.
-  new Float32Array(data, 64, 3).set(gravityVector(gravity ?? 0));
-  device.queue.writeBuffer(params, 0, data);
-  /** Byte offsets in Params of external_scale, rho_mean and gravity. */
-  const EXTERNAL_SCALE_OFFSET = 36;
-  const RHO_MEAN_OFFSET = 56;
-  const GRAVITY_OFFSET = 64;
+  device.queue.writeBuffer(
+    params,
+    0,
+    uniformBytes(PARAMS, {
+      nx: dims.nx,
+      ny: dims.ny,
+      nz: dims.nz,
+      cells,
+      omega,
+      g: G,
+      omega_bulk: rates.bulk,
+      omega_third: rates.third,
+      omega_fourth: rates.fourth,
+      external_scale: 1,
+      rt: eos.rt,
+      a_alpha: eos.aAlpha,
+      b: eos.b,
+      sigma: phase?.sigma ?? 0,
+      rho_mean: 1,
+      ...(phase && temperatureField
+        ? { ...fluidConstants(phase.fluid), t_reference: phase.temperature }
+        : {}),
+      gravity: gravityVector(gravity ?? 0),
+    }),
+  );
   let rhoMean = 1;
   /** @param {number} value */
   const setRhoMean = (value) => {
     rhoMean = value;
-    device.queue.writeBuffer(params, RHO_MEAN_OFFSET, new Float32Array([value]));
+    device.queue.writeBuffer(params, PARAMS_AT.offsets.rho_mean, new Float32Array([value]));
   };
 
   const module = device.createShaderModule({ code: await shaderSource(precision, collision) });
@@ -307,6 +353,7 @@ export async function createCollideStream(device, dims, scheme, options) {
           EXTERNAL: external ? 1 : 0,
           GRAVITY: gravity !== undefined ? 1 : 0,
           WALLS: mask ? 1 : 0,
+          THERMAL: temperatureField ? 1 : 0,
           EVEN: 1 - parity,
         },
       },
@@ -327,56 +374,63 @@ export async function createCollideStream(device, dims, scheme, options) {
         resource: { buffer: /** @type {GPUBuffer} */ (buffer) },
       })),
     });
-  // The density pass names wall_rho whether or not it writes it (WALLS), so it is always bound.
-  /** @type {Array<[number, GPUBuffer]>} */
-  const wallRhoEntry = [[10, wallRho]];
-  /** Per step parity: the pipelines and bind groups of one step, in dispatch order. */
-  const stepPasses = [0, 1].map((parity) => {
-    const pick = (/** @type {GPUComputePipeline[]} */ pipes) => pipes[esoteric ? parity : 0];
-    /** @type {Array<[GPUComputePipeline, GPUBindGroup]>} */
-    const passes = [];
-    if (forced) {
-      const pipe = pick(densityPipelines);
+  /**
+   * Per step parity: the pipelines and bind groups of one step, in dispatch order.
+   * @param {ReadonlyArray<GPUBuffer>} temperatures the temperature field read on even and on odd
+   *   steps
+   */
+  const passesFor = (temperatures) =>
+    [0, 1].map((parity) => {
+      // The density and wall passes name wall_rho and the temperature whether or not they use them
+      // (WALLS, THERMAL), so both are always bound.
+      /** @type {Array<[number, GPUBuffer]>} */
+      const shared = [[5, psi], [8, walls], [10, wallRho], [11, temperatures[parity]]];
+      const pick = (/** @type {GPUComputePipeline[]} */ pipes) => pipes[esoteric ? parity : 0];
+      /** @type {Array<[GPUComputePipeline, GPUBindGroup]>} */
+      const passes = [];
+      if (forced) {
+        const pipe = pick(densityPipelines);
+        passes.push([
+          pipe,
+          bindGroup(
+            pipe,
+            esoteric ? [[3, lattices[0]], ...shared] : [[1, lattices[parity]], ...shared],
+          ),
+        ]);
+        if (wallPipeline) {
+          passes.push([
+            wallPipeline,
+            bindGroup(wallPipeline, [[9, wallCot], ...shared]),
+          ]);
+        }
+      }
+      const pipe = pick(collidePipelines);
       passes.push([
         pipe,
         bindGroup(
           pipe,
-          esoteric
-            ? [[3, lattices[0]], [5, psi], [8, walls], ...wallRhoEntry]
-            : [[1, lattices[parity]], [5, psi], [8, walls], ...wallRhoEntry],
+          esoteric ? [[3, lattices[0]], [4, psi], [6, flow], [7, externalField], [8, walls]] : [
+            [1, lattices[parity]],
+            [2, lattices[1 - parity]],
+            [4, psi],
+            [6, flow],
+            [7, externalField],
+            [8, walls],
+          ],
         ),
       ]);
-      if (wallPipeline) {
-        passes.push([
-          wallPipeline,
-          bindGroup(wallPipeline, [[5, psi], [8, walls], [9, wallCot], [10, wallRho]]),
-        ]);
-      }
-    }
-    const pipe = pick(collidePipelines);
-    passes.push([
-      pipe,
-      bindGroup(
-        pipe,
-        esoteric ? [[3, lattices[0]], [4, psi], [6, flow], [7, externalField], [8, walls]] : [
-          [1, lattices[parity]],
-          [2, lattices[1 - parity]],
-          [4, psi],
-          [6, flow],
-          [7, externalField],
-          [8, walls],
-        ],
-      ),
-    ]);
-    return passes;
-  });
+      return passes;
+    });
+  /** With a temperature field, null until followTemperature() has given it. */
+  let stepPasses = temperatureField ? null : passesFor([noTemperature, noTemperature]);
 
   const [groupsX, groupsY] = dispatchSize(cells);
 
-  // A solid cell keeps its psi from step to step inside a hysteresis window; negative means it
-  // has none yet. Fluid cells' psi is rewritten every step, so the whole buffer can be reset.
+  // A solid cell keeps its density from step to step inside a hysteresis window, in its own
+  // entry of wallRho; negative means it has none yet. Fluid cells' entries are rewritten every
+  // step, so the whole buffer can be reset.
   const forgetHeld = () => {
-    if (forced) device.queue.writeBuffer(psi, 0, new Float32Array(cells).fill(-1));
+    if (forced && mask) device.queue.writeBuffer(wallRho, 0, new Float32Array(cells).fill(-1));
   };
 
   let steps = 0;
@@ -421,6 +475,7 @@ export async function createCollideStream(device, dims, scheme, options) {
      * @param {GPUComputePassEncoder} pass @param {number} count
      */
     encode(pass, count) {
+      if (!stepPasses) throw new Error("this lattice follows a temperature field it wasn't given");
       for (let k = 0; k < count; k++) {
         for (const [pipe, group] of stepPasses[steps % 2]) {
           pass.setPipeline(pipe);
@@ -432,17 +487,38 @@ export async function createCollideStream(device, dims, scheme, options) {
     },
 
     /**
+     * Give a lattice created with `temperatureField` the field its pressure follows: the two
+     * buffers a finite-difference temperature swaps between (its `states`), holding each
+     * temperature less `phase.temperature`. Step s reads the one the temperature holds before
+     * its own step s, so the two must be stepped in turn, the lattice first (createHeatedFluid).
+     * @param {ReadonlyArray<GPUBuffer>} states
+     */
+    followTemperature(states) {
+      if (!temperatureField) {
+        throw new Error("this lattice was created without a temperature field");
+      }
+      if (states.length !== 2 || states.some((b) => b.size < cells * 4)) {
+        throw new Error("a temperature field is two buffers of one value a cell");
+      }
+      stepPasses = passesFor(states);
+    },
+
+    /**
      * Set the factor on the external force field, for the steps submitted after this call.
      * upload() and fillRest() set it back to 1.
      * @param {number} scale
      */
     setExternalScale(scale) {
-      device.queue.writeBuffer(params, EXTERNAL_SCALE_OFFSET, new Float32Array([scale]));
+      device.queue.writeBuffer(
+        params,
+        PARAMS_AT.offsets.external_scale,
+        new Float32Array([scale]),
+      );
     },
 
     /**
      * Change the walls' contact angle or window, for the steps submitted after this call. A
-     * wall cell keeps the psi it has until its interface leaves the new window.
+     * wall cell keeps the density it shows until its interface leaves the new window.
      * @param {ContactAngle} angle
      */
     setContactAngle(angle) {
@@ -457,7 +533,11 @@ export async function createCollideStream(device, dims, scheme, options) {
      */
     setGravity(value) {
       if (gravity === undefined) throw new Error("this lattice was created without gravity");
-      device.queue.writeBuffer(params, GRAVITY_OFFSET, new Float32Array(gravityVector(value)));
+      device.queue.writeBuffer(
+        params,
+        PARAMS_AT.offsets.gravity,
+        new Float32Array(gravityVector(value)),
+      );
     },
 
     /**
@@ -525,7 +605,17 @@ export async function createCollideStream(device, dims, scheme, options) {
 
     destroy() {
       for (
-        const buffer of [...lattices, psi, flow, externalField, walls, wallCot, wallRho, params]
+        const buffer of [
+          ...lattices,
+          psi,
+          flow,
+          externalField,
+          walls,
+          wallCot,
+          wallRho,
+          noTemperature,
+          params,
+        ]
       ) {
         buffer.destroy();
       }

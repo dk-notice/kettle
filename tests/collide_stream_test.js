@@ -5,8 +5,11 @@ import { C, equilibrium, Q } from "../src/physics/d3q19.js";
 import { criticalPoint, PAPERS_FLUID } from "../src/physics/peng_robinson.js";
 import { SIGMA } from "../src/physics/pseudopotential.js";
 import { collideAndStream, flowOf } from "../src/reference/collide_stream.js";
+import { finiteDifferenceStep } from "../src/reference/temperature.js";
 import { createCollideStream, SCHEMES } from "../src/sim/collide_stream.js";
+import { createHeatedFluid } from "../src/sim/heated_fluid.js";
 import { readFloats } from "../src/sim/readback.js";
+import { HELD, INSULATING } from "../src/sim/temperature.js";
 
 /** @returns {Promise<GPUDevice>} with 16-bit storage when the GPU has it */
 async function openDevice() {
@@ -308,6 +311,77 @@ for (const scheme of SCHEMES) {
       device.destroy();
     });
   }
+}
+
+for (const scheme of SCHEMES) {
+  // What a fault here would look like: the density pass reading the temperature of the wrong
+  // step or cell, the reference not added back, a wall's psi taken at the grid's temperature, or
+  // a held wall density lost. Every cell's temperature differs and changes each step, by
+  // conduction and by the flow, and the walls have hysteresis windows.
+  Deno.test(`a heated fluid on the ${scheme} kernel, its pressure following each cell's temperature, matches the CPU copies of the flow and the temperature`, async () => {
+    const device = await openDevice();
+    const cells = DIMS.nx * DIMS.ny * DIMS.nz;
+    const start = lumpyStart(DIMS);
+    // One map for the flow and the heat: held and insulating walls alternate.
+    const solid = wallsWithCorners(DIMS).map((s, n) => (s ? (n % 2 ? HELD : INSULATING) : 0));
+    for (let i = 0; i < Q; i++) {
+      for (let n = 0; n < cells; n++) if (solid[n]) start[i * cells + n] = 0;
+    }
+    const conduction = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
+    // Temperatures 7% either side of the reference: the vapor pressure changes by half over it.
+    const reference = PHASE.temperature;
+    const startT = new Float32Array(cells).map((_, n) =>
+      reference * (1 + 0.07 * Math.sin(1.3 * n) * Math.cos(0.4 * n))
+    );
+    const flowOptions = {
+      omega: OMEGA,
+      rates: RATES,
+      phase: PHASE,
+      gravity: GRAVITY,
+      contactAngle: wallWindows(DIMS),
+    };
+    const options = {
+      ...flowOptions,
+      rhoMean: fluidMeanDensity(start, solid, cells),
+      solid,
+      held: new Float64Array(cells).fill(-1),
+    };
+    const fluid = await createHeatedFluid(device, DIMS, scheme, {
+      flow: flowOptions,
+      conduction,
+      solid,
+    });
+    fluid.upload(start, startT);
+    // The CPU copies in the same turn: the flow's step with the temperature as it stands, then
+    // the temperature's with the flow field that step wrote. The temperature is held less the
+    // reference, as the GPU holds it.
+    let f = start;
+    /** @type {Float32Array} */
+    let stored = startT.map((t) => t - reference);
+    for (const count of [5, 1]) {
+      for (let k = 0; k < count; k++) {
+        const thermal = { ...options, temperature: Array.from(stored, (t) => t + reference) };
+        const flow = flowOf(f, DIMS, thermal);
+        f = collideAndStream(f, DIMS, thermal);
+        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid);
+      }
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginComputePass();
+      fluid.encode(pass, count);
+      pass.end();
+      device.queue.submit([encoder.finish()]);
+      const what = `${scheme}, heated, ${fluid.steps} steps`;
+      expectClose(await fluid.lattice.read(), f, TOLERANCE, `${what}, populations`);
+      expectClose(
+        await fluid.heat.read(),
+        stored.map((t) => t + reference),
+        TOLERANCE,
+        `${what}, temperature`,
+      );
+    }
+    fluid.destroy();
+    device.destroy();
+  });
 }
 
 Deno.test("both kernels conserve mass and momentum over many steps on a larger grid, with either collision, with and without the force", async () => {
