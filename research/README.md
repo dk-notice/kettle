@@ -9,6 +9,7 @@ tested.
 | [methods.md](methods.md) | How published work builds each part of the physics, with its parameters |
 | [phase-field.md](phase-field.md) | The phase-field model for Kettle, the visual engine: equations, published settings, limits |
 | [validation.md](validation.md) | Published benchmarks and proposed pass marks for each step |
+| [phase-change-papers.md](phase-change-papers.md) | What papers 37 to 42, and the older ones read again, say about Kettle Lab's measured limits |
 | [../docs/plan.md](../docs/plan.md) | The build plan that this research led to |
 | `papers/` | PDFs of the papers below, kept locally: git ignores the folder, since most papers may not be redistributed |
 
@@ -154,13 +155,12 @@ Dover reprint 2005).
 
 Gathered 2026-12-19, after step 7c3 found that on a droplet the latent-heat term takes up less
 heat than the evaporation needs ([evaporation report](../docs/validation/evaporation.md)). Found
-by a search of titles and abstracts; none has been read past its abstract yet, so what each
-would change here is not known.
+by a search of titles and abstracts. All six are read: none closes the shortfall
+([phase-change-papers.md](phase-change-papers.md), which also lists the papers to fetch next).
 
 37. H. He, L. Wang, X. Yang, Y. Zhao, "Multiple-relaxation-time total enthalpy lattice Boltzmann
     model for liquid-vapor phase change", arXiv 2610.36575 (27 October 2026). Preprint, not in
-    Crossref. By its abstract, the energy equation is recovered without the source term that
-    needs the velocity's divergence: the first to read. Have. [`he2026-total-enthalpy.pdf`]
+    Crossref. Its energy equation has no source term in the velocity's divergence. Have. [`he2026-total-enthalpy.pdf`]
 38. L. Wang, J. Huang, K. He, "Thermal lattice Boltzmann model for liquid-vapor phase change",
     Phys. Rev. E 106, 055308 (2022). doi 10.1103/PhysRevE.106.055308; arXiv 2205.00686 (as "A
     new thermal lattice Boltzmann model for liquid-vapor phase change"). Have, preprint.

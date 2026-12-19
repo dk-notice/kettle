@@ -32,3 +32,12 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 - **Step counts on a report's charts repeat** (seen 2026-12-19, step 7c2): `tickLabel` in
   `tests/validation/report.js` rounds to one digit, so an axis reads 3e+4, 4e+4, 4e+4, 5e+4. One
   more digit fixes it, with the next change that runs every suite anyway: all of them load the file.
+
+- **Four lines the papers don't bear out** (seen 2026-12-19, reading the papers again;
+  `research/phase-change-papers.md`, "Where the project's docs and the papers differ"):
+  `docs/features/walls-and-gravity.md`, `docs/plan.md` (step 8) and `research/methods.md` say
+  the papers' columns are open at the top, where Fei et al. 2020 and Li et al. 2015 have a top
+  wall; `research/methods.md` gives Fei et al. one viscosity, where the vapor's is 0.5/3;
+  `docs/features/real-speed.md` says a lower surface tension doesn't ease the hydrostatic
+  limit, which holds only for a pool of a fixed depth in cells. Check each against its paper
+  and correct it.

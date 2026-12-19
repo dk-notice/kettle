@@ -143,7 +143,9 @@ under 7d and step 8.
   lasts. Whether the term falls short or overshoots there is not known.
 - Not tried (step 7c3 changed no kernel): a latent-heat term whose divergence is taken another
   way, from the density's own change for one. If a bubble's rate is as far off as a droplet's,
-  that is the first thing to try, with the owner's OK: it would move approved numbers.
+  that is the first thing to try, with the owner's OK: it would move approved numbers. No
+  paper read so far has tried it, and it would not remove the false heat
+  (`research/phase-change-papers.md`, which has two measurements to make first).
 
 ### 8 — The boiling kettle
 
