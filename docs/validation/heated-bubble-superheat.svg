@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" font-family="Helvetica, Arial, sans-serif" font-size="12">
+<rect width="640" height="400" fill="white"/>
+<text x="320" y="22" text-anchor="middle" font-size="14">The lowest superheat at which a bubble does not shrink</text>
+<line x1="173.6" x2="173.6" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="173.6" y="360" text-anchor="middle">20</text>
+<line x1="301.3" x2="301.3" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="301.3" y="360" text-anchor="middle">30</text>
+<line x1="429.0" x2="429.0" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="429.0" y="360" text-anchor="middle">40</text>
+<line x1="556.8" x2="556.8" y1="36" y2="344" stroke="#e4e4e4"/>
+<text x="556.8" y="360" text-anchor="middle">50</text>
+<line x1="72" x2="620" y1="260.0" y2="260.0" stroke="#e4e4e4"/>
+<text x="66" y="264.0" text-anchor="end">0.04</text>
+<line x1="72" x2="620" y1="159.2" y2="159.2" stroke="#e4e4e4"/>
+<text x="66" y="163.2" text-anchor="end">0.06</text>
+<line x1="72" x2="620" y1="58.4" y2="58.4" stroke="#e4e4e4"/>
+<text x="66" y="62.4" text-anchor="end">0.08</text>
+<rect x="72" y="36" width="548" height="308" fill="none" stroke="#555"/>
+<text x="346" y="386" text-anchor="middle">diameter at step 2,000 (cells)</text>
+<text transform="translate(16 190) rotate(-90)" text-anchor="middle">superheat (share of Tc)</text>
+<circle cx="187.2" cy="159.2" r="3.5" fill="#1f6fb4"/>
+<circle cx="333.4" cy="260.0" r="3.5" fill="#1f6fb4"/>
+<circle cx="540.3" cy="310.4" r="3.5" fill="#1f6fb4"/>
+<circle cx="440" cy="48" r="3.5" fill="#1f6fb4"/>
+<text x="458" y="52">found (whole percents tried)</text>
+<path d="M96.9 52.3 L109.7 73.8 L122.5 93.1 L135.2 110.5 L148.0 126.3 L160.8 140.7 L173.6 153.9 L186.3 166.1 L199.1 177.3 L211.9 187.6 L224.6 197.2 L237.4 206.2 L250.2 214.6 L263.0 222.4 L275.7 229.7 L288.5 236.6 L301.3 243.1 L314.1 249.2 L326.8 255.0 L339.6 260.5 L352.4 265.7 L365.2 270.6 L377.9 275.3 L390.7 279.8 L403.5 284.0 L416.3 288.1 L429.0 291.9 L441.8 295.6 L454.6 299.2 L467.4 302.6 L480.1 305.8 L492.9 308.9 L505.7 311.9 L518.4 314.8 L531.2 317.6 L544.0 320.2 L556.8 322.8 L569.5 325.3 L582.3 327.7 L595.1 330.0" fill="none" stroke="#d1661f" stroke-width="2"/>
+<line x1="430" x2="450" y1="66" y2="66" stroke="#d1661f" stroke-width="2"/>
+<text x="458" y="70">Laplace's law, 2γ/R</text>
+<path d="M96.9 50.0 L595.1 50.0" fill="none" stroke="#2a9d57" stroke-width="2"/>
+<line x1="430" x2="450" y1="84" y2="84" stroke="#2a9d57" stroke-width="2"/>
+<text x="458" y="88">no liquid above this</text>
+</svg>
