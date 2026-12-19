@@ -146,7 +146,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
-  seven, evaporation about six, the still bubble about four, the clinging droplet and the false
+  seven, evaporation about seven, the still bubble about four, the clinging droplet and the false
   heat about three, hysteresis about two and a half; the others a few seconds each.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
@@ -278,11 +278,15 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     fixed pressure, against steady conduction with the equation of state's own heat. *Proposed:* a
     flat layer 65 cells from the open edge evaporates within 10% of theory's rate; the diameter
     squared of Li, Yu & Luo 2022's droplet, corrected for the edge's distance, falls in a line
-    straight to 2% of its fall. Reported
+    straight to 2% of its fall; at that droplet's surface the latent-heat term takes up no more
+    than 20% less heat than the evaporation needs, and the droplet's rate is within 10% of
+    theory's once that shortfall, where the heat is taken up and the surface's temperature are
+    counted. Reported
     without a mark: droplets' own rates, which are well above theory's, at three sizes, a lower
-    vapor temperature, a higher pressure and a wider edge; flat layers nearer the edge or in cooler vapor. Fails too
-    if a droplet is lost, does not shrink or moves over 3 cells. So nothing guards a droplet's rate
-    from getting worse. Not checked: a bubble, condensation, a surface at a wall.
+    vapor temperature, a higher pressure, a wider edge, half the viscosity and no superheat, each
+    with the same account; flat layers nearer the edge or in cooler vapor. Fails too
+    if a droplet is lost, does not shrink or moves over 3 cells. So a droplet's rate is guarded only
+    through those two marks. Not checked: a bubble, condensation, a surface at a wall.
 
 
 ## Removed with the owner's OK

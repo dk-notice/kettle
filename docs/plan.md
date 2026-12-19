@@ -8,8 +8,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 to 7c4; 7c3, 7c4
-and 7d are left and 7c3 is next. Kettle: experiment K1a
+ahead of 6b, split into 7a to 7d, 7b into 7b1 and 7b2, and 7c into 7c1 to 7c4; 7c4
+and 7d are left and 7c4 is next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -112,37 +112,11 @@ number later points at one cause. Done: 7a, conduction and the temperature's wal
 ([pressure and temperature report](validation/saturation.md),
 [heated-fluid.md](features/heated-fluid.md)); 7b2, latent heat
 ([latent-heat report](validation/latent-heat.md)); 7c1, the false heat round a droplet at
-rest ([false-heat report](validation/false-heat.md)); and 7c2, evaporation against theory
-([evaporation report](validation/evaporation.md)). 7b was split in two (recommended, owner
+rest ([false-heat report](validation/false-heat.md)); 7c2, evaporation against theory; and
+7c3, why droplets evaporate faster than it (both in the
+[evaporation report](validation/evaporation.md)). 7b was split in two (recommended, owner
 OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). Their findings are
 under 7d and step 8.
-
-#### 7c3 — Why droplets evaporate too fast
-
-- Owner, 2026-12-19: investigated next, as its own step, before bubbles with heat (7d).
-- Known from step 7c2 ([evaporation report](validation/evaporation.md)): droplets 23 to 65 cells
-  across evaporate 25 to 65% faster than theory, a flat layer within 2% of it at a wide gap. The
-  denser vapor round a droplet takes Li, Yu & Luo's droplet from 37% to 25%; the false heat is a
-  few percent, by estimate. The rest, about 20%, is unexplained: a limit of the method or a
-  mistake, neither ruled out.
-- From step 7c2's trials (M4 Max, by hand, not in a suite): the heat round a droplet balances to
-  0.1%. Theory started from the temperature measured 5 cells outside the surface leaves 6 to 12%,
-  and 1 to 5% after the false heat and the droplet's own cooling: the excess arises at the
-  surface, not in the vapor. With the pressure raised to a droplet's own balance it still sits
-  0.005 to 0.022 Tc colder than that balance, by more the faster it evaporates; flat layers cool
-  too (0.014 Tc at a 14-cell gap) and yet keep near theory's rate.
-- The order (recommended after second opinions from Gemini and ChatGPT, owner OK'd, 2026-12-19):
-  first droplets at zero and small superheats at their own balance pressure, since the excess
-  found is nearly the same amount at full and at half the superheat; then where the latent heat
-  is taken up, shell by shell, on a droplet and on a flat layer. A cylinder of liquid, the plan's
-  first check before, comes last if at all: an excess between the flat layer's and the droplet's
-  would name no cause.
-- Then at most two more trials on what those point to, the spurious currents round a curved
-  surface among them (a lower viscosity strengthens them and leaves the droplet's size and
-  pressure alone). The simulation is not changed unless a mistake is found, and then only with
-  the owner's OK. Finding a fix is not promised.
-- The result: the cause named and measured, or what was ruled out; and whether a droplet's rate
-  can carry a pass mark. Nothing guards that rate now.
 
 #### 7c4 — The evaporating droplet on screen
 
@@ -150,7 +124,8 @@ under 7d and step 8.
   2026-12-19). Here the app shows it: a droplet shrinking in hot vapor, with the open edge of
   step 7c2 ([heated-fluid.md](features/heated-fluid.md)) or a closed box, to be proposed.
 - Droplets evaporate 25 to 65% faster than theory ([evaporation
-  report](validation/evaporation.md)): the app's text should not give the rate as a real fluid's.
+  report](validation/evaporation.md), which has why): the app's text should not give the rate as
+  a real fluid's.
 - The owner sees: a droplet evaporating in hot vapor.
 
 #### 7d — Bubbles with heat
@@ -159,10 +134,16 @@ under 7d and step 8.
   under a free surface is gone in 75 steps at 12 cells across and 950 at 64, sooner than it
   could rise (an estimated 236 times sooner at 12 cells, 2 times at 64). Run the same bubbles with heat: condensing vapor warms the liquid round it, which
   should slow the collapse. How much decides whether the kettle's bubbles reach the surface.
-- From step 7c2 ([evaporation report](validation/evaporation.md)): droplets evaporate 25 to 65%
-  faster than theory while a flat layer keeps to it, and most of the gap is unexplained. A bubble
-  is curved the other way: expect its rate to be off too, and compare it with theory before
-  reading much into how long it lasts.
+- From steps 7c2 and 7c3 ([evaporation report](validation/evaporation.md)): droplets evaporate
+  25 to 65% faster than theory while a flat layer keeps to it. The largest part is the
+  latent-heat term, which on a droplet takes up 12 to 19% less heat than the evaporation needs
+  (a flat layer's takes up to 3% more); the heat is also taken up about a cell and a half
+  outside the surface, and the surface runs cold. A bubble is curved the other way: measure the
+  same three on it (the suite's `evaporate` shows how) before reading much into how long it
+  lasts. Whether the term falls short or overshoots there is not known.
+- Not tried (step 7c3 changed no kernel): a latent-heat term whose divergence is taken another
+  way, from the density's own change for one. If a bubble's rate is as far off as a droplet's,
+  that is the first thing to try, with the owner's OK: it would move approved numbers.
 
 ### 8 — The boiling kettle
 
