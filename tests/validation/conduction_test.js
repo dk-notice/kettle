@@ -2,7 +2,7 @@
 // update of src/sim/temperature.js), against exact solutions (step 7a): a slab
 // between a hot and a cold wall as it warms and once settled, a liquid layer beside a vapor
 // layer, and the heat held in a closed, insulated box. Also measures, without a mark, where
-// explicit Euler with central differences stops carrying a temperature wave faithfully. Writes
+// the update stops carrying a temperature wave faithfully in a fast flow. Writes
 // docs/validation/conduction.md for the engineer reviewing the physics.
 //
 // The fluid is given, not simulated: the density and velocity are written straight into the flow
@@ -250,9 +250,9 @@ async function closedBox(device) {
 /**
  * A temperature wave carried once round a periodic box by a uniform flow, and a field of small
  * random noise in the same flow. Exactly, the wave moves with the flow and fades as
- * exp(−χk²t). Explicit Euler with central differences multiplies a wave of wavenumber k by
+ * exp(−χk²t). Plain explicit Euler would multiply a wave of wavenumber k by
  * 1 − iu sin k − 4χ sin²(k/2) each step, which for long waves is larger than 1 in size once
- * u² > 2χ: they grow instead of fading.
+ * u² > 2χ; the update's second-order term in time takes 2u² sin²(k/2) off that.
  * @param {GPUDevice} device @param {number} u @param {number} chi
  */
 async function carriedWave(device, u, chi) {
@@ -321,8 +321,9 @@ Deno.test("Heat conduction: temperatures between a hot and a cold wall follow th
   const chiL = EVEN_HEAT.lambda / (rhoL * EVEN_HEAT.cv);
   const chiV = EVEN_HEAT.lambda / (rhoV * EVEN_HEAT.cv);
   const waves = [];
-  for (const chi of [chiL, chiV, 0.1]) {
-    for (const u of [0.02, 0.05, 0.1]) waves.push(await carriedWave(device, u, chi));
+  // Li et al. 2015's own diffusivity, 0.028 / cv, then the one conductivity's in liquid and vapor.
+  for (const chi of [0.028 / EVEN_HEAT.cv, chiL, chiV]) {
+    for (const u of [0.02, 0.05, 0.1, 0.15]) waves.push(await carriedWave(device, u, chi));
   }
   device.destroy();
 
@@ -344,7 +345,7 @@ Deno.test("Heat conduction: temperatures between a hot and a cold wall follow th
   const md = `# Heat conduction
 
 Step 7a's validation of the temperature update: the finite-difference kernel the simulation
-uses, explicit Euler in time, with the conduction as the heat crossing each of a cell's six
+uses, one explicit step in time, with the conduction as the heat crossing each of a cell's six
 faces, in float32 on the GPU. The fluid is given, not simulated: its density and velocity are
 written into the field the kernel reads, so nothing here boils or moves on its own. Written by
 \`tests/validation/conduction_test.js\` (\`scripts/test.sh validation\`); all values in lattice
@@ -461,12 +462,12 @@ ${pct(box.spreadBefore)} to ${pct(box.spreadAfter)} of the walls' difference.
 
 ## How fast a flow the time stepping can follow
 
-No pass mark: measured for step 7c2, which chooses the time stepping. A temperature wave
-${64} cells long is carried once round a periodic box by a uniform flow u. Exactly, it moves
-with the flow and fades as exp(−χk²t). Explicit Euler with central differences multiplies a
-wave of wavenumber k by 1 − iu·sin k − 4χ·sin²(k/2) each step; for long waves that is larger
-than 1 in size once u² > 2χ, so they grow instead of fading. The last column starts from random
-noise of size 10⁻³ instead and gives how much larger it is after 20,000 steps.
+No pass mark. A temperature wave ${64} cells long is carried once round a periodic box by a
+uniform flow u. Exactly, it moves with the flow and fades as exp(−χk²t). Plain explicit Euler, as
+this update was until step 7c2, fades it too slowly, as if χ were χ − u²/2, and past u² = 2χ long
+waves grow without bound. The update now carries heat to second order in time (Lax & Wendroff
+1960), which takes that error away. The last column starts from random noise of size 10⁻³ instead
+and gives how much of it is left after 20,000 steps.
 
 ${
     table(
@@ -489,11 +490,10 @@ ${
     )
   }
 
-The first three rows are the liquid at the one conductivity (χ = ${chiL.toFixed(5)}), the
-next three the vapor. With Li et al. 2015's own conductivity χ is
-${(0.028 / EVEN_HEAT.cv).toFixed(4)} in both, and u² = 2χ is a flow of
-${Math.sqrt(2 * 0.028 / EVEN_HEAT.cv).toFixed(3)} cells a step: worked out from the limit, not run
-here.
+The first four rows have Li et al. 2015's own conductivity (χ =
+${(0.028 / EVEN_HEAT.cv).toFixed(4)} in liquid and vapor), the next four the liquid at one
+conductivity of 0.028 everywhere, the last four the vapor at it. The lattice itself is kept to
+flows of about 0.1.
 
 ## Not covered here
 

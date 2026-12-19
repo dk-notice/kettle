@@ -28,23 +28,23 @@ units.
 
 The pass mark is proposed (step 7c1), for the engineer reviewing the physics to approve: a
 tenth of the smallest superheat at which Li et al. 2015 show their kettle boiling. The false
-heat found is 12% of their largest superheat without boiling and
+heat found is 13% of their largest superheat without boiling and
 9% of their smallest with.
 
 | Test | Found | Pass mark (proposed) | Result |
 | --- | --- | --- | --- |
-| False heat of the base droplet: viscosity 0.1, conductivity 0.028 × density | 1.14% of Tc | under 1.25% of Tc | pass |
+| False heat of the base droplet: viscosity 0.1, conductivity 0.028 × density | 1.15% of Tc | under 1.25% of Tc | pass |
 
 What it depends on, each change made alone from that droplet:
 
 | Changed | From | To | False heat, from → to |
 | --- | --- | --- | --- |
-| Conductivity, one value everywhere | 0.028 | 0.2 | 2.70% → 0.84% |
-| Viscosity, liquid and vapor alike | 0.050 | 0.300 | 1.40% → 1.14% |
-| The vapor's viscosity alone (the liquid's stays 0.1) | 0.100 | 0.500 | 1.14% → 1.17% |
-| The droplet's radius | 14.5 | 30.6 | 1.08% → 1.21% |
+| Conductivity, one value everywhere | 0.028 | 0.2 | 2.69% → 0.85% |
+| Viscosity, liquid and vapor alike | 0.050 | 0.300 | 1.38% → 1.14% |
+| The vapor's viscosity alone (the liquid's stays 0.1) | 0.100 | 0.500 | 1.15% → 1.18% |
+| The droplet's radius | 14.5 | 30.5 | 1.09% → 1.19% |
 
-The smallest false heat of any run here is 0.84% of Tc, with
+The smallest false heat of any run here is 0.85% of Tc, with
 a conductivity of 0.2 everywhere.
 
 ## The base droplet
@@ -59,7 +59,7 @@ the vapor. A droplet started 24 cells in radius in a 96³ box.
 
 | Coldest cell | its density | Hottest cell | its density | Fastest current | Droplet's radius | Change over the last half | Mean temperature | its change a step |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| −1.13% | 2.36 | +1.14% | 5.25 | 1.08e-3 | 22.5 | 0.002% | +0.040% | +3.5e-8 |
+| −1.11% | 2.35 | +1.15% | 5.25 | 1.08e-3 | 22.5 | 0.021% | +0.048% | +4.5e-8 |
 
 The coldest and hottest cells sit inside the surface (their densities lie between the vapor's,
 0.38, and the liquid's, 6.50), along the box's
@@ -67,11 +67,11 @@ diagonals, where the currents are strongest. The last column is how much the fal
 changed over the run's second 4,000 steps: it has reached its size.
 
 The mean temperature, weighted by mass, has not come to rest: it is
-+0.040% of Tc from where it started and was
-still rising by 3.5e-8 of Tc a
++0.048% of Tc from where it started and was
+still rising by 4.5e-8 of Tc a
 step over the second half. The cooling and the warming do not cancel: the droplet and its vapor
 gain heat from nowhere, at a rate that would move them
-0.4% of Tc in 100,000 steps if it held (an extrapolation from
+0.5% of Tc in 100,000 steps if it held (an extrapolation from
 4,000 steps).
 
 ## Conductivity
@@ -84,10 +84,10 @@ times the density, 6.5 times more in the liquid.
 
 | Conductivity | Coldest cell | its density | Hottest cell | its density | Fastest current | Droplet's radius | Change over the last half | Mean temperature | its change a step |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.028 × density (Li et al. 2015) | −1.13% | 2.36 | +1.14% | 5.25 | 1.08e-3 | 22.5 | 0.002% | +0.040% | +3.5e-8 |
-| 0.028 everywhere (step 7b2's) | −2.23% | 2.25 | +2.70% | 4.72 | 1.02e-3 | 22.6 | 0.144% | +0.001% | −2.9e-8 |
-| 0.1 everywhere | −0.83% | 2.34 | +1.38% | 5.22 | 1.01e-3 | 22.5 | 0.037% | +0.008% | +5.7e-10 |
-| 0.2 everywhere | −0.45% | 2.30 | +0.84% | 5.34 | 1.10e-3 | 22.5 | 0.020% | +0.016% | +1.6e-8 |
+| 0.028 × density (Li et al. 2015) | −1.11% | 2.35 | +1.15% | 5.25 | 1.08e-3 | 22.5 | 0.021% | +0.048% | +4.5e-8 |
+| 0.028 everywhere (step 7b2's) | −2.19% | 2.25 | +2.69% | 4.70 | 1.01e-3 | 22.5 | 0.145% | +0.010% | −1.7e-8 |
+| 0.1 everywhere | −0.82% | 2.33 | +1.38% | 5.21 | 1.01e-3 | 22.5 | 0.040% | +0.014% | +8.2e-9 |
+| 0.2 everywhere | −0.44% | 2.29 | +0.85% | 5.33 | 1.10e-3 | 22.5 | 0.022% | +0.021% | +2.2e-8 |
 
 More conduction carries the false heat away faster, but less than in proportion:
 7.1 times the conductivity leaves
@@ -101,10 +101,10 @@ One viscosity for liquid and vapor, with the papers' conductivity. The papers' l
 
 | Viscosity | Coldest cell | its density | Hottest cell | its density | Fastest current | Droplet's radius | Change over the last half | Mean temperature | its change a step |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.050 | −1.40% | 2.41 | +1.15% | 5.25 | 2.07e-3 | 22.5 | 0.006% | +0.030% | +2.1e-8 |
-| 0.100 | −1.13% | 2.36 | +1.14% | 5.25 | 1.08e-3 | 22.5 | 0.002% | +0.040% | +3.5e-8 |
-| 0.167 | −1.02% | 2.32 | +1.14% | 5.34 | 1.68e-3 | 22.5 | 0.049% | +0.043% | +3.9e-8 |
-| 0.300 | −0.90% | 2.11 | +1.14% | 5.33 | 2.12e-3 | 22.5 | 0.010% | +0.045% | +4.2e-8 |
+| 0.050 | −1.38% | 2.40 | +1.16% | 5.24 | 2.06e-3 | 22.5 | 0.013% | +0.037% | +2.9e-8 |
+| 0.100 | −1.11% | 2.35 | +1.15% | 5.25 | 1.08e-3 | 22.5 | 0.021% | +0.048% | +4.5e-8 |
+| 0.167 | −1.00% | 2.31 | +1.14% | 5.34 | 1.67e-3 | 22.5 | 0.052% | +0.051% | +4.9e-8 |
+| 0.300 | −0.88% | 2.10 | +1.14% | 5.34 | 2.11e-3 | 22.4 | 0.027% | +0.052% | +5.1e-8 |
 
 ## A vapor viscosity of its own
 
@@ -114,9 +114,9 @@ the viscosity follows the density in a straight line between the two (the simula
 
 | The vapor's viscosity | Coldest cell | its density | Hottest cell | its density | Fastest current | Droplet's radius | Change over the last half | Mean temperature | its change a step |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.100 (the liquid's) | −1.13% | 2.36 | +1.14% | 5.25 | 1.08e-3 | 22.5 | 0.002% | +0.040% | +3.5e-8 |
-| 0.167 | −1.06% | 2.34 | +1.15% | 5.27 | 1.50e-3 | 22.5 | 0.046% | +0.041% | +3.6e-8 |
-| 0.500 | −0.83% | 2.31 | +1.17% | 5.21 | 2.12e-3 | 22.4 | 0.048% | +0.041% | +3.8e-8 |
+| 0.100 (the liquid's) | −1.11% | 2.35 | +1.15% | 5.25 | 1.08e-3 | 22.5 | 0.021% | +0.048% | +4.5e-8 |
+| 0.167 | −1.04% | 2.33 | +1.16% | 5.26 | 1.49e-3 | 22.5 | 0.049% | +0.048% | +4.6e-8 |
+| 0.500 | −0.82% | 2.30 | +1.18% | 5.20 | 2.11e-3 | 22.4 | 0.032% | +0.048% | +4.7e-8 |
 
 ## The droplet's size
 
@@ -126,9 +126,9 @@ The base droplet's fluid again, in boxes four times the droplet's starting radiu
 
 | Started at radius | Coldest cell | its density | Hottest cell | its density | Fastest current | Droplet's radius | Change over the last half | Mean temperature | its change a step |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 16 in 64³ | −1.07% | 2.38 | +1.08% | 5.21 | 1.01e-3 | 14.5 | 0.009% | +0.045% | +3.8e-8 |
-| 24 in 96³ | −1.13% | 2.36 | +1.14% | 5.25 | 1.08e-3 | 22.5 | 0.002% | +0.040% | +3.5e-8 |
-| 32 in 128³ | −1.21% | 2.51 | +1.17% | 5.26 | 1.08e-3 | 30.6 | 0.027% | +0.034% | +3.1e-8 |
+| 16 in 64³ | −1.05% | 2.37 | +1.09% | 5.20 | 1.00e-3 | 14.5 | 0.014% | +0.055% | +5.0e-8 |
+| 24 in 96³ | −1.11% | 2.35 | +1.15% | 5.25 | 1.08e-3 | 22.5 | 0.021% | +0.048% | +4.5e-8 |
+| 32 in 128³ | −1.19% | 2.50 | +1.18% | 5.26 | 1.07e-3 | 30.5 | 0.032% | +0.040% | +3.8e-8 |
 
 ## Not covered here
 
@@ -140,23 +140,25 @@ The base droplet's fluid again, in boxes four times the droplet's starting radiu
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| false heat, the base droplet | none | 0.0114 | new |
-| false heat, 0.028 everywhere (step 7b2's) | none | 0.027 | new |
-| false heat, 0.1 everywhere | none | 0.0138 | new |
-| false heat, 0.2 everywhere | none | 0.0084 | new |
-| false heat, viscosity 0.050 | none | 0.014 | new |
-| false heat, viscosity 0.167 | none | 0.0114 | new |
-| false heat, viscosity 0.300 | none | 0.0114 | new |
-| false heat, vapor viscosity 0.167 | none | 0.0115 | new |
-| false heat, vapor viscosity 0.500 | none | 0.0117 | new |
-| false heat, radius 16 in 64³ | none | 0.0108 | new |
-| false heat, radius 32 in 128³ | none | 0.0121 | new |
+| false heat, the base droplet | 0.0114 | 0.0115 | ok |
+| false heat, 0.028 everywhere (step 7b2's) | 0.027 | 0.0269 | ok |
+| false heat, 0.1 everywhere | 0.0138 | 0.0138 | ok |
+| false heat, 0.2 everywhere | 0.0084 | 0.00845 | ok |
+| false heat, viscosity 0.050 | 0.014 | 0.0138 | ok |
+| false heat, viscosity 0.167 | 0.0114 | 0.0114 | ok |
+| false heat, viscosity 0.300 | 0.0114 | 0.0114 | ok |
+| false heat, vapor viscosity 0.167 | 0.0115 | 0.0116 | ok |
+| false heat, vapor viscosity 0.500 | 0.0117 | 0.0118 | ok |
+| false heat, radius 16 in 64³ | 0.0108 | 0.0109 | ok |
+| false heat, radius 32 in 128³ | 0.0121 | 0.0119 | ok |
 
 ---
 
-*Produced at commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c86a175, with uncommitted changes, on NVIDIA GeForce RTX 4090.*

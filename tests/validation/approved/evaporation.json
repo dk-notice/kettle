@@ -1,0 +1,14 @@
+{
+  "run": "commit 2eb76a8, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "flat layer, rate off theory": {
+      "error": 0.012056553923313507,
+      "mark": 0.1
+    },
+    "straightness of Li, Yu & Luo's droplet's line": {
+      "error": 0.00718614872295383,
+      "mark": 0.02
+    }
+  }
+}

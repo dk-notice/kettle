@@ -10,7 +10,7 @@ import { finiteDifferenceStep } from "../src/reference/temperature.js";
 import { createCollideStream, SCHEMES } from "../src/sim/collide_stream.js";
 import { createHeatedFluid } from "../src/sim/heated_fluid.js";
 import { readFloats } from "../src/sim/readback.js";
-import { HELD, INSULATING } from "../src/sim/temperature.js";
+import { HELD, INSULATING, OPEN } from "../src/sim/temperature.js";
 
 /** @returns {Promise<GPUDevice>} with 16-bit storage when the GPU has it */
 async function openDevice() {
@@ -345,84 +345,102 @@ for (const scheme of SCHEMES) {
   // step or cell, the reference not added back, a wall's psi taken at the grid's temperature, or
   // a held wall density lost. Every cell's temperature differs and changes each step, by
   // conduction, by the flow and by the latent heat of the lattice's own fluid, and the walls
-  // have hysteresis windows.
+  // have hysteresis windows. Some fluid cells are an open edge, beside walls and, in a second run,
+  // without any: a fault there is the edge taken for a wall by its neighbours, its density missed
+  // by the force, or its temperature not kept.
   Deno.test(`a heated fluid on the ${scheme} kernel, its pressure following each cell's temperature, matches the CPU copies of the flow and the temperature`, async () => {
     const device = await openDevice();
-    const cells = DIMS.nx * DIMS.ny * DIMS.nz;
-    const start = lumpyStart(DIMS);
-    // One map for the flow and the heat: held and insulating walls alternate.
-    const solid = wallsWithCorners(DIMS).map((s, n) => (s ? (n % 2 ? HELD : INSULATING) : 0));
-    for (let i = 0; i < Q; i++) {
-      for (let n = 0; n < cells; n++) if (solid[n]) start[i * cells + n] = 0;
-    }
-    const conduction = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
-    // Temperatures 7% either side of the reference: the vapor pressure changes by half over it.
-    const reference = PHASE.temperature;
-    const startT = new Float32Array(cells).map((_, n) =>
-      reference * (1 + 0.07 * Math.sin(1.3 * n) * Math.cos(0.4 * n))
-    );
-    const flowOptions = {
-      omega: OMEGA,
-      rates: RATES,
-      phase: PHASE,
-      gravity: GRAVITY,
-      contactAngle: wallWindows(DIMS),
-    };
-    const options = {
-      ...flowOptions,
-      rhoMean: fluidMeanDensity(start, solid, cells),
-      solid,
-      held: new Float64Array(cells).fill(-1),
-    };
-    const fluid = await createHeatedFluid(device, DIMS, scheme, {
-      flow: flowOptions,
-      conduction,
-      solid,
-    });
-    fluid.upload(start, startT);
-    // The CPU copies in the same turn: the flow's step with the temperature as it stands, then
-    // the temperature's with the flow field that step wrote. The temperature is held less the
-    // reference, as the GPU holds it.
-    let f = start;
-    /** @type {Float32Array} */
-    let stored = startT.map((t) => t - reference);
-    for (const count of [5, 1]) {
-      for (let k = 0; k < count; k++) {
-        const thermal = { ...options, temperature: Array.from(stored, (t) => t + reference) };
-        const flow = flowOf(f, DIMS, thermal);
-        f = collideAndStream(f, DIMS, thermal);
-        stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid, {
-          fluid: PHASE.fluid,
-          reference,
-        });
-      }
-      const encoder = device.createCommandEncoder();
-      const pass = encoder.beginComputePass();
-      fluid.encode(pass, count);
-      pass.end();
-      device.queue.submit([encoder.finish()]);
-      const what = `${scheme}, heated, ${fluid.steps} steps`;
-      expectClose(await fluid.lattice.read(), f, TOLERANCE, `${what}, populations`);
-      expectClose(
-        await fluid.heat.read(),
-        stored.map((t) => t + reference),
-        TOLERANCE,
-        `${what}, temperature`,
-      );
-    }
-    // The lattice reads whichever buffer its own step count says the temperature is in: a
-    // temperature started again on its own would have it read the step before, so that is refused.
-    fluid.heat.upload(startT);
-    let refused = false;
-    try {
-      fluid.encode(device.createCommandEncoder().beginComputePass(), 1);
-    } catch {
-      refused = true;
-    }
-    if (!refused) throw new Error(`${scheme}: stepped with the temperature started again alone`);
-    fluid.destroy();
+    for (const walls of [true, false]) await compareHeated(device, scheme, walls);
     device.destroy();
   });
+}
+
+/**
+ * Step a heated fluid with an open edge, and walls if asked, beside its CPU copies.
+ * @param {GPUDevice} device @param {import("../src/sim/collide_stream.js").Scheme} scheme
+ * @param {boolean} walls
+ */
+async function compareHeated(device, scheme, walls) {
+  const cells = DIMS.nx * DIMS.ny * DIMS.nz;
+  const start = lumpyStart(DIMS);
+  // One map for the flow and the heat: held and insulating walls alternate.
+  const solid = wallsWithCorners(DIMS).map((s, n) => {
+    if (s && walls) return n % 2 ? HELD : INSULATING;
+    return n % 11 === 3 ? OPEN : 0;
+  });
+  const isWall = solid.map((kind) => (kind === HELD || kind === INSULATING ? 1 : 0));
+  const openEdge = { cells: solid.map((kind) => (kind === OPEN ? 1 : 0)), rho: 0.9 };
+  for (let i = 0; i < Q; i++) {
+    for (let n = 0; n < cells; n++) if (isWall[n]) start[i * cells + n] = 0;
+  }
+  const conduction = { cv: 3, lambda: 0.05, lambdaPerRho: 0.04 };
+  // Temperatures 7% either side of the reference: the vapor pressure changes by half over it.
+  const reference = PHASE.temperature;
+  const startT = new Float32Array(cells).map((_, n) =>
+    reference * (1 + 0.07 * Math.sin(1.3 * n) * Math.cos(0.4 * n))
+  );
+  const flowOptions = {
+    omega: OMEGA,
+    rates: RATES,
+    phase: PHASE,
+    gravity: GRAVITY,
+    contactAngle: walls ? wallWindows(DIMS) : undefined,
+  };
+  const options = {
+    ...flowOptions,
+    rhoMean: fluidMeanDensity(start, isWall, cells),
+    solid: walls ? isWall : undefined,
+    openEdge,
+    held: new Float64Array(cells).fill(-1),
+  };
+  const fluid = await createHeatedFluid(device, DIMS, scheme, {
+    flow: flowOptions,
+    conduction,
+    solid,
+    openEdgeDensity: openEdge.rho,
+  });
+  fluid.upload(start, startT);
+  // The CPU copies in the same turn: the flow's step with the temperature as it stands, then
+  // the temperature's with the flow field that step wrote. The temperature is held less the
+  // reference, as the GPU holds it.
+  let f = start;
+  /** @type {Float32Array} */
+  let stored = startT.map((t) => t - reference);
+  for (const count of [5, 1]) {
+    for (let k = 0; k < count; k++) {
+      const thermal = { ...options, temperature: Array.from(stored, (t) => t + reference) };
+      const flow = flowOf(f, DIMS, thermal);
+      f = collideAndStream(f, DIMS, thermal);
+      stored = finiteDifferenceStep(stored, flow, DIMS, conduction, solid, {
+        fluid: PHASE.fluid,
+        reference,
+      });
+    }
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    fluid.encode(pass, count);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    const what = `${scheme}, heated, ${walls ? "walls" : "no walls"}, ${fluid.steps} steps`;
+    expectClose(await fluid.lattice.read(), f, TOLERANCE, `${what}, populations`);
+    expectClose(
+      await fluid.heat.read(),
+      stored.map((t) => t + reference),
+      TOLERANCE,
+      `${what}, temperature`,
+    );
+  }
+  // The lattice reads whichever buffer its own step count says the temperature is in: a
+  // temperature started again on its own would have it read the step before, so that is refused.
+  fluid.heat.upload(startT);
+  let refused = false;
+  try {
+    fluid.encode(device.createCommandEncoder().beginComputePass(), 1);
+  } catch {
+    refused = true;
+  }
+  if (!refused) throw new Error(`${scheme}: stepped with the temperature started again alone`);
+  fluid.destroy();
 }
 
 Deno.test("liquid at rest with small noise in its density stays at rest with latent heat on", async () => {

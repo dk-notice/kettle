@@ -11,6 +11,8 @@ import { C, Q } from "../physics/d3q19.js";
 
 /** The bit of a cell's mask that says the cell itself is solid. */
 export const SELF_SOLID = 1 << 31;
+/** The bit that says the cell is fluid at the open edge (`openEdge` in collide_stream.js). */
+export const AT_EDGE = 1 << 30;
 
 /**
  * The wall mask of every cell.

@@ -46,6 +46,9 @@ const lattice = await createCollideStream(device, { nx: 64, ny: 64, nz: 64 }, "e
   // optional: a viscosity for the vapor apart from the liquid's, which omega then is; in
   // between, the viscosity follows the density in a straight line
   vaporViscosity: { nu: 0.5 / 3, rhoVapor: 0.38, rhoLiquid: 6.5 },
+  // optional: an open edge, fluid cells (1 a cell) held at a density, for fluid to leave or come
+  // in through
+  openEdge: { cells: edge, rho: 0.29 },
 });
 lattice.setExternalScale(0.5); // scales the external force for the steps submitted after it
 lattice.fillRest(); // or lattice.upload(populations)
@@ -62,6 +65,9 @@ const f = await lattice.read(); // post-stream populations, f[i * lattice.cells 
 
 - **Layout:** populations are stored direction by direction (index `i * cells + n`, with
   `n = x + nx * (y + ny * z)`), so neighbouring GPU threads read neighbouring addresses.
+- **The open edge:** a cell marked for it (bit 30 of the wall mask) has its populations scaled to
+  the edge's density in the density pass and again in the collision (`edge_factor` in
+  `src/sim/collide_stream.wgsl`), so the force and the collision see the same density.
 - **Two-buffer pull:** each cell gathers from its neighbours what they sent it, collides, and writes
   the result to its own place in the other buffer.
 - **Esoteric Pull:** the 18 moving directions come in opposite pairs (direction `i + 1` reverses odd

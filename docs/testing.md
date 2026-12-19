@@ -12,7 +12,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 - **Fast tests** (`tests/*_test.js`): run on every change; the whole set stays under two minutes.
 - **GPU against CPU:** each GPU kernel compared with its CPU copy (`src/reference/`) on a tiny grid.
 - **Physics validation** (`tests/validation/`): slow suites that compare the simulation with
-  theory and published results, run at the end of each physics step; they write the report for
+  theory and published results, run at the end of a physics step (those its change could affect) and of a batch (all); they write the report for
   the engineer reviewing the physics, in `docs/validation/`.
 
 ## What each area's tests cover
@@ -39,8 +39,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   runs between set inside the start's range. With a force, the flow field matches too. A heated fluid
   (`createHeatedFluid`) matches the CPU copies of the flow and the temperature run in turn, on
   both schemes after 5 and 6 steps: a different temperature in every cell, changing each step,
-  with gravity, held and insulating walls, hysteresis windows and the latent heat of the
-  lattice's fluid. Liquid at rest at 0.86 Tc with 0.1% noise in its density, on a 24³ grid
+  with gravity, held and insulating walls, hysteresis windows, an open edge (with walls and
+  without) and the latent heat of the lattice's fluid. Liquid at rest at 0.86 Tc with 0.1% noise in its density, on a 24³ grid
   with latent heat, keeps its temperature within 0.001 Tc over 400 steps (with ∇·u taken over
   six neighbours it was lost within 200). The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
@@ -136,7 +136,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat suite's and the false-heat suite's, which are *proposed*.
+  except the latent-heat, false-heat and evaporation suites', which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -146,8 +146,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
-  seven, the still bubble about four, the clinging droplet about three, hysteresis about two
-  and a half; the others a few seconds each.
+  seven, evaporation about six, the still bubble about four, the clinging droplet and the false
+  heat about three, hysteresis about two and a half; the others a few seconds each.
   - **One-phase flow** (`tests/validation/one_phase_flow_test.js`): with Esoteric Pull and the
     cascaded collision, the viscosity from Taylor-Green vortex decay and the Kolmogorov flow
     profile each within 1% (approved) at ν = 0.1; lower viscosities down to 0.002 reported,
@@ -244,7 +244,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     with an interface 4 cells wide; the heat of a closed, insulated box within 10⁻⁵ of itself
     over 100,000 steps. Reported without a mark: the settled slabs with temperatures held as
     they are, not less a reference; a temperature wave and random noise carried by uniform
-    flows of 0.02 to 0.1 at three diffusivities, which shows where explicit Euler fails. Not
+    flows of 0.02 to 0.15 at three diffusivities. Not
     checked: a fluid that moves on its own, walls that conduct, the D3Q7 kernel.
   - **Pressure and temperature** (`tests/validation/saturation_test.js`): a heated fluid, its
     pressure following each cell's temperature, with the latent-heat term switched off.
@@ -263,7 +263,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     state's; in a sealed, insulated box of liquid and vapor whose vapor is warmed or cooled by
     0.05 Tc, the temperature's change and the vapor's gain or loss of mass within 5% of what
     the energy balance gives. Reported without a mark: the same box with the term off. Not
-    checked: an interface moving through a temperature gradient (step 7c2), latent heat at a
+    checked: an interface moving through a temperature gradient (the evaporation suite), latent heat at a
     wall (∇·u is approximate there: [temperature.md](features/temperature.md), "Known
     limits"), other temperatures than 0.86 Tc in the box.
   - **False heat** (`tests/validation/false_heat_test.js`): how far a droplet at rest at one
@@ -274,6 +274,15 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     one value everywhere, at three other viscosities, with a vapor viscosity of its own, and
     at two other sizes; each run's mean temperature and how fast it is moving. Fails too if a droplet or its temperature is lost. Not checked: a
     bubble, a surface at a wall, a moving surface, other temperatures.
+  - **Evaporation** (`tests/validation/evaporation_test.js`): liquid in hotter vapor held at a
+    fixed pressure, against steady conduction with the equation of state's own heat. *Proposed:* a
+    flat layer 65 cells from the open edge evaporates within 10% of theory's rate; the diameter
+    squared of Li, Yu & Luo 2022's droplet, corrected for the edge's distance, falls in a line
+    straight to 2% of its fall. Reported
+    without a mark: droplets' own rates, which are well above theory's, at three sizes, a lower
+    vapor temperature, a higher pressure and a wider edge; flat layers nearer the edge or in cooler vapor. Fails too
+    if a droplet is lost, does not shrink or moves over 3 cells. So nothing guards a droplet's rate
+    from getting worse. Not checked: a bubble, condensation, a surface at a wall.
 
 
 ## Removed with the owner's OK

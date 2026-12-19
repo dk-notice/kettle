@@ -66,11 +66,11 @@ own temperature.
 
 | Fluid | Walls (T/Tc) | Starting density | Largest density error | 10 cells or more from a wall | Largest pressure difference | Change over the last 5,000 steps | Mass's change |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Vapor | 0.96 and 0.86 | 0.25 | 0.582% | 3.3e-6 | 0.476% | 7.9e-7 | -9.0e-7 |
-| Liquid | 0.86 and 0.8 | 7 | 0.150% | 2.9e-6 | 4.292% | 1.3e-6 | -9.5e-6 |
+| Vapor | 0.96 and 0.86 | 0.25 | 0.582% | 3.5e-6 | 0.476% | 2.5e-6 | -7.9e-6 |
+| Liquid | 0.86 and 0.8 | 7 | 0.150% | 2.6e-6 | 4.297% | 2.1e-6 | -2.2e-5 |
 
 The error is largest in the cell next to each wall and falls away over the cells after it: ten
-cells or more from a wall it is 3.3e-6 at
+cells or more from a wall it is 3.5e-6 at
 most. A wall at 90° shows the fluid
 its own neighbour mirrored: the same density at the same temperature. That is right where
 nothing changes towards the wall, but here the temperature does, so the wall's side of the
@@ -82,7 +82,7 @@ density is a large change of pressure.
 
 - Latent heat, and so evaporation and condensation driven by heat: the
   [latent-heat page](latent-heat.md).
-- A liquid-vapor interface in a temperature gradient: step 7c2's evaporating droplet.
+- A liquid-vapor interface in a temperature gradient: the [evaporation page](evaporation.md).
 - Walls at a contact angle other than 90°, and hysteresis, at uneven temperatures: the kernel
   tests compare those with the CPU copy; no physical result is checked.
 
@@ -107,4 +107,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c86a175, with uncommitted changes, on NVIDIA GeForce RTX 4090.*

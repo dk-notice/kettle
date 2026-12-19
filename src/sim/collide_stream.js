@@ -21,7 +21,7 @@ import {
   wallDirections,
 } from "./unrolled.js";
 import { uniformBytes, uniformLayout } from "./uniform_layout.js";
-import { SELF_SOLID, wallMask } from "./walls.js";
+import { AT_EDGE, SELF_SOLID, wallMask } from "./walls.js";
 
 /** The two streaming schemes. @typedef {"two-buffer" | "esoteric-pull"} Scheme */
 
@@ -99,6 +99,9 @@ export function gravityVector(gravity) {
  * @property {import("../physics/cascaded.js").VaporViscosity} [vaporViscosity] a viscosity for
  *   the vapor apart from the liquid's, which `omega` then is; the viscosity follows the density
  *   between the two. Leave out for one viscosity everywhere.
+ * @property {{ cells: ArrayLike<number>, rho: number }} [openEdge] fluid cells (1 a cell there, 0
+ *   elsewhere) held at the density `rho` while their velocity stays their own, so fluid leaves
+ *   the grid or comes in there: an edge at constant pressure. Mass is then not conserved.
  * @property {Precision} [precision] "f32" unless given; "f16" needs the device's "shader-f16"
  */
 
@@ -132,6 +135,7 @@ export const PARAMS = [
   ["nu_per_rho", "f32"],
   ["rho_vapor", "f32"],
   ["rho_liquid", "f32"],
+  ["rho_edge", "f32"],
   ["gravity", "vec3f"],
 ];
 const PARAMS_AT = uniformLayout(PARAMS);
@@ -262,6 +266,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     contactAngle = 90,
     temperatureField = false,
     vaporViscosity,
+    openEdge,
     precision = "f32",
     collision = "cascaded",
   } = options;
@@ -290,8 +295,15 @@ export async function createCollideStream(device, dims, scheme, options) {
   const flow = storage(anyForce ? cells * 16 : 16);
   const externalField = storage(external ? cells * 16 : 16);
   const mask = solid ? wallMask(dims, solid) : null;
-  const walls = storage(mask ? cells * 4 : 4);
-  if (mask) device.queue.writeBuffer(walls, 0, mask);
+  // The mask the kernels read has the open edge's cells marked too.
+  const marks = mask?.slice() ?? (openEdge ? new Uint32Array(cells) : null);
+  if (openEdge && marks) {
+    if (openEdge.cells.length !== cells) throw new Error("the open edge needs one value a cell");
+    if (!(openEdge.rho > 0)) throw new Error("the open edge needs a density above zero");
+    for (let n = 0; n < cells; n++) if (openEdge.cells[n]) marks[n] = (marks[n] | AT_EDGE) >>> 0;
+  }
+  const walls = storage(marks ? cells * 4 : 4);
+  if (marks) device.queue.writeBuffer(walls, 0, marks);
   // cot θ of the window's two ends a cell for the wall pass; only solid cells' entries are read.
   const wallCot = storage(mask && forced ? cells * 8 : 8);
   // The density of the fluid cells, from the density pass to the wall pass; in solid cells, the
@@ -346,6 +358,7 @@ export async function createCollideStream(device, dims, scheme, options) {
           rho_liquid: vaporViscosity.rhoLiquid,
         }
         : {}),
+      rho_edge: openEdge?.rho ?? 0,
       gravity: gravityVector(gravity ?? 0),
     }),
   );
@@ -375,6 +388,7 @@ export async function createCollideStream(device, dims, scheme, options) {
           WALLS: mask ? 1 : 0,
           THERMAL: temperatureField ? 1 : 0,
           VAPOR_VISCOSITY: vaporViscosity ? 1 : 0,
+          OPEN_EDGE: openEdge ? 1 : 0,
           EVEN: 1 - parity,
         },
       },
@@ -474,7 +488,7 @@ export async function createCollideStream(device, dims, scheme, options) {
     cells,
     /** Bytes of GPU memory the lattice takes, with the force pass's psi and flow fields. */
     bytes: latticeBytes * lattices.length + (forced ? psi.size : 0) + (anyForce ? flow.size : 0) +
-      (external ? externalField.size : 0) + (mask ? walls.size : 0) +
+      (external ? externalField.size : 0) + (marks ? walls.size : 0) +
       (mask && forced ? wallCot.size + wallRho.size : 0),
     /** The flow field, vec4f(u, rho) per cell, written by each step with a force, for the
      * temperature update and the renderer to read; null without a force, which writes none. */

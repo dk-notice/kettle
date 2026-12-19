@@ -356,14 +356,18 @@ Nothing is removed without the owner's OK.
 
 ### Project-specific checks
 
-- **Physics validation:** at the end of every step that changes the physics, and at each batch
-  end, on the reference machine, the RTX 4090: push the branch, then
-  `scripts/validate-remote.sh` (`--all` at a batch end). Every suite must pass with the pass
-  marks in `docs/plan.md`; the report pages it brings back (`docs/validation/`) are committed,
-  and its numbers go in the merge commit's message. `scripts/test.sh validation` on the Mac is
-  a check while working, or when the 4090 is asleep and the owner can't wake it: its pages are
-  the M4 Max's, so they are discarded (`git checkout docs/validation`), not committed
-  (`docs/features/validation-report.md`, "Skipping" and "On another machine").
+- **Physics validation, kept light** (recommended, owner OK'd, 2026-12-19):
+  - **While building:** the fast tests and short trial runs. A suite being written may be run by
+    name on the Mac; its page is the M4 Max's, so it is discarded, not committed.
+  - **At the end of a step that changes the physics:** one run on the RTX 4090, after the review
+    and the fact-check, so nothing it read changes later. Name only the suites the change could
+    affect: push the branch, then `scripts/validate-remote.sh conduction false_heat`. Say in the
+    report which were left out and why. No repeat on the Mac.
+  - **At the end of a batch:** every suite, once (`scripts/validate-remote.sh --all`). A side
+    effect in a suite no step named shows up here.
+  - Every suite run must pass with its pass marks; its page (`docs/validation/`) is committed and
+    its numbers go in the merge commit's message. If the 4090 is asleep, ask the owner to wake it
+    (`docs/features/validation-report.md`, "On another machine").
 - **The validation guard:** a suite that fails with "moved since the last approved run" has a
   marked number more than twice as far off as approved. Look at what changed it. The approved
   numbers (`tests/validation/approved/`) are the RTX 4090's, and are replaced only after showing

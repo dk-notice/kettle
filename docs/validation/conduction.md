@@ -1,7 +1,7 @@
 # Heat conduction
 
 Step 7a's validation of the temperature update: the finite-difference kernel the simulation
-uses, explicit Euler in time, with the conduction as the heat crossing each of a cell's six
+uses, one explicit step in time, with the conduction as the heat crossing each of a cell's six
 faces, in float32 on the GPU. The fluid is given, not simulated: its density and velocity are
 written into the field the kernel reads, so nothing here boils or moves on its own. Written by
 `tests/validation/conduction_test.js` (`scripts/test.sh validation`); all values in lattice
@@ -100,30 +100,32 @@ itself, which is float32 rounding. The spread of temperatures fell from
 
 ## How fast a flow the time stepping can follow
 
-No pass mark: measured for step 7c2, which chooses the time stepping. A temperature wave
-64 cells long is carried once round a periodic box by a uniform flow u. Exactly, it moves
-with the flow and fades as exp(−χk²t). Explicit Euler with central differences multiplies a
-wave of wavenumber k by 1 − iu·sin k − 4χ·sin²(k/2) each step; for long waves that is larger
-than 1 in size once u² > 2χ, so they grow instead of fading. The last column starts from random
-noise of size 10⁻³ instead and gives how much larger it is after 20,000 steps.
+No pass mark. A temperature wave 64 cells long is carried once round a periodic box by a
+uniform flow u. Exactly, it moves with the flow and fades as exp(−χk²t). Plain explicit Euler, as
+this update was until step 7c2, fades it too slowly, as if χ were χ − u²/2, and past u² = 2χ long
+waves grow without bound. The update now carries heat to second order in time (Lax & Wendroff
+1960), which takes that error away. The last column starts from random noise of size 10⁻³ instead
+and gives how much of it is left after 20,000 steps.
 
 | χ | u | u²/2χ | Wave's amplitude, over exact | Wave's position (cells behind) | Noise after 20,000 steps |
 | --- | --- | --- | --- | --- | --- |
-| 0.000718 | 0.02 | 0.28 | 1.0062 | 0.103 | × 0.401 |
-| 0.000718 | 0.05 | 1.74 | 1.0154 | 0.103 | × 27.5 |
-| 0.000718 | 0.1 | 6.96 | 1.0312 | 0.104 | × 1.24e+31 |
-| 0.0123 | 0.02 | 0.02 | 1.0065 | 0.095 | × 0.0173 |
-| 0.0123 | 0.05 | 0.10 | 1.0156 | 0.096 | × 0.213 |
-| 0.0123 | 0.1 | 0.41 | 1.0313 | 0.097 | × 0.514 |
-| 0.100 | 0.02 | 0.00 | 1.0070 | 0.045 | × 0.0502 |
-| 0.100 | 0.05 | 0.01 | 1.0159 | 0.042 | × 0.0341 |
-| 0.100 | 0.1 | 0.05 | 1.0315 | 0.043 | × 0.0288 |
+| 0.00467 | 0.02 | 0.04 | 1.0001 | 0.100 | × 0.228 |
+| 0.00467 | 0.05 | 0.27 | 1.0000 | 0.100 | × 0.349 |
+| 0.00467 | 0.1 | 1.07 | 1.0000 | 0.099 | × 0.175 |
+| 0.00467 | 0.15 | 2.41 | 0.9999 | 0.098 | × 0.230 |
+| 0.000718 | 0.02 | 0.28 | 1.0000 | 0.103 | × 0.377 |
+| 0.000718 | 0.05 | 1.74 | 0.9999 | 0.102 | × 0.343 |
+| 0.000718 | 0.1 | 6.96 | 0.9999 | 0.101 | × 0.295 |
+| 0.000718 | 0.15 | 15.67 | 0.9999 | 0.100 | × 0.279 |
+| 0.0123 | 0.02 | 0.02 | 1.0003 | 0.095 | × 0.0175 |
+| 0.0123 | 0.05 | 0.10 | 1.0001 | 0.095 | × 0.125 |
+| 0.0123 | 0.1 | 0.41 | 1.0000 | 0.094 | × 0.177 |
+| 0.0123 | 0.15 | 0.92 | 0.9999 | 0.093 | × 0.295 |
 
-The first three rows are the liquid at the one conductivity (χ = 0.00072), the
-next three the vapor. With Li et al. 2015's own conductivity χ is
-0.0047 in both, and u² = 2χ is a flow of
-0.097 cells a step: worked out from the limit, not run
-here.
+The first four rows have Li et al. 2015's own conductivity (χ =
+0.0047 in liquid and vapor), the next four the liquid at one
+conductivity of 0.028 everywhere, the last four the vapor at it. The lattice itself is kept to
+flows of about 0.1.
 
 ## Not covered here
 
@@ -152,4 +154,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit e3ce6b3, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit c86a175, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
