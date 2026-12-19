@@ -8,7 +8,8 @@ checks are in `docs/finished.md`. How each feature works now and why it is built
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"). Kettle Lab: steps 0 to
 6a done, the validation numbers guarded and the validation run made faster; step 7 is next,
-ahead of 6b, split into 7a to 7d; 7a is done and 7b is next. Kettle: experiment K1a
+ahead of 6b, split into 7a to 7d, and 7b into 7b1 and 7b2; 7a and 7b1 are done and 7b2 is
+next. Kettle: experiment K1a
 done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
 # Part 1 — a boiling kettle
@@ -107,24 +108,29 @@ Split in three (recommended, owner OK'd, 2026-12-18). 6a, whether a bubble lasts
 Split in four (recommended, owner OK'd, 2026-12-18): conduction first and on its own, so a wrong
 number later points at one cause. 7a, conduction and the temperature's walls, is done
 ([conduction report](validation/conduction.md), [temperature.md](features/temperature.md)); its
-findings are under 7b, 7c and step 8.
+findings are under 7b2, 7c and step 8.
 
-#### 7b — Heat meets the fluid
+#### 7b2 — Latent heat
 
-- The latent-heat term, and a temperature per cell in the equation of state: the full α'(T) in
-  (∂p/∂T)_ρ, and a floor on T before sqrt(T/Tc) (Gemini's review, 2026-12-17).
-- The wall's held ψ (hysteresis) is right only at one temperature: hold the wall's density
-  instead and work out ψ(ρ, T) each step. Coupling the flow and temperature kernels (shared
-  buffers) is designed here, with a test that the JavaScript's
-  uniform offsets match the WGSL structs as `Params` grows. Chrome on the M4 Max offers 10
-  storage buffers per shader stage (measured 2026-12-17; Deno offers more), and
-  `collide_stream.wgsl` already declares 10, so each entry point must stay within 10.
-- Saturation pressure against temperature, against the equation of state; latent heat against
-  Clausius-Clapeyron.
-- From step 7a: the GPU holds each temperature less a reference, so the latent-heat term and
-  the equation of state add it back where they need the temperature itself. The flow and the
-  temperature are each given the solid cells; give both one map. The conduction suite's pass
-  marks are still *proposed*.
+7b was split in two (recommended, owner OK'd, 2026-12-18): 7b1, the fluid feeling its
+temperature, is done ([pressure and temperature report](validation/saturation.md),
+[heated-fluid.md](features/heated-fluid.md)).
+
+- The latent-heat term, −(T/ρc_v)(∂p/∂T)_ρ ∇·u, in the temperature update, with the full α'(T)
+  in (∂p/∂T)_ρ and the same floor on T as the equation of state has (Gemini's review,
+  2026-12-17). The GPU holds each temperature less a reference, so the term adds it back.
+- Latent heat against Clausius-Clapeyron, dp/dT = L/(T·Δv): on the CPU, the heat the term
+  gives along an isotherm against the saturation curve's slope; and in a simulation, the heat
+  a known mass of evaporating liquid takes up.
+- From step 7b1: the temperature update will need the fluid's constants, as the flow's
+  `Params` now has them, and ∇·u from the neighbours' velocities, which at a wall are the
+  mirror of the cell's own (halfway bounce-back). Each entry point must stay within Chrome's
+  10 storage buffers a shader stage. Next to a wall the temperature changes towards, the
+  fluid's density is up to 0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known
+  limits"): if that disturbs boiling at the heater, the wall's ψ needs the temperature's
+  gradient into the wall.
+- The conduction suite's and the pressure-and-temperature suite's pass marks are still
+  *proposed*.
 
 #### 7c — An evaporating droplet
 

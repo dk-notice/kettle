@@ -10,8 +10,8 @@
 
 /**
  * Open the GPU with the largest buffers it allows (one lattice can take gigabytes), as many storage
- * buffers per shader as it allows (WebGPU's default is 8, and the flow kernel declares 10; step 7's
- * temperature coupling adds more), and GPU timestamps and 16-bit storage when available.
+ * buffers per shader as it allows (WebGPU's default is 8; the flow kernel's largest entry point
+ * uses 6, and later steps may need more), and GPU timestamps and 16-bit storage when available.
  * @returns {Promise<Gpu>}
  */
 export async function openGpu() {

@@ -48,9 +48,11 @@ import { wettingSlope } from "../physics/wetting.js";
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; absent for no walls
  * @property {WallAngle} [contactAngle] degrees, for every wall or one a cell, fixed or a
  *   hysteresis window; 90 unless given
- * @property {Float64Array} [held] with a hysteresis window: each solid cell's psi from the step
- *   before, negative where it has none (fill with -1 to start); collideAndStream updates it, as
- *   the GPU keeps psi in solid cells from step to step
+ * @property {Float64Array} [held] each solid cell's density from the step before, which a
+ *   hysteresis window holds, negative where it has none (fill with -1 to start); collideAndStream
+ *   updates it, as the GPU keeps it in solid cells from step to step
+ * @property {ArrayLike<number>} [temperature] the temperature of each cell, which the equation of
+ *   state then takes in place of phase.temperature (the GPU's `temperatureField`)
  */
 
 /** As JUDGED_GRADIENT in src/sim/wetting.wgsl: the smallest gradient along a wall that is judged. */
@@ -95,8 +97,14 @@ function densityAndForce(f, dims, options) {
   const eta = new Float64Array(cells);
   let psi = new Float64Array(cells);
   if (phase) {
-    psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, phase)));
-    if (solid) wallPsi(psi, rho, dims, solid, options.contactAngle ?? 90, phase, options.held);
+    const field = options.temperature;
+    /** @param {number} temperature @returns {import("../physics/pseudopotential.js").Phase} */
+    const at = (temperature) => (field ? { ...phase, temperature } : phase);
+    psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, at(field?.[n] ?? 0))));
+    if (solid) {
+      const angle = options.contactAngle ?? 90;
+      wallPsi(psi, rho, dims, solid, angle, (n) => field?.[n] ?? 0, at, options.held);
+    }
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
       for (let i = 1; i < Q; i++) {
@@ -138,22 +146,27 @@ function densityAndForce(f, dims, options) {
  * out separately here: for each fluid face neighbour, the density in its layer |cot θ| cells
  * either way along the density's gradient along the wall (central differences, one-sided next to
  * a solid cell), interpolated bilinearly with solid cells counting as the neighbour's density; the
- * larger below 90°, the smaller above; psi of that, averaged over the fluid faces. Failing those,
- * the mean psi of the fluid edge neighbours, or 0. With a hysteresis window, cot θ at each face is
- * the angle measured there, -(density one cell further out - the neighbour's) / |gradient along
- * the wall|, clamped into the window. Where every face with a gradient is inside the window, the
- * cell keeps its psi from the step before, if it has one (Zhang et al. 2024, Sec. II C).
+ * larger below 90°, the smaller above; psi of that at the neighbour's temperature, averaged over
+ * the fluid faces. Failing those, the mean psi of the fluid edge neighbours, or 0. With a
+ * hysteresis window, cot θ at each face is the angle measured there, -(density one cell further
+ * out - the neighbour's) / |gradient along the wall|, clamped into the window, and the cell's psi
+ * is psi of its faces' mean density at their mean temperature. Where every face with a gradient
+ * is inside the window, the cell keeps its density from the step before, if it has one (Zhang et
+ * al. 2024, Sec. II C).
  * @param {Float64Array} psi fluid cells' psi; solid cells' are filled in
  * @param {Float64Array} rho every cell's density
  * @param {Dims} dims @param {ArrayLike<number>} solid
  * @param {WallAngle} angle
- * @param {import("../physics/pseudopotential.js").Phase} phase
- * @param {Float64Array} [held] each solid cell's psi from the step before, negative for none
+ * @param {(n: number) => number} temperature of a cell (unused where `at` ignores it)
+ * @param {(temperature: number) => import("../physics/pseudopotential.js").Phase} at the
+ *   equation of state at a temperature
+ * @param {Float64Array} [held] each solid cell's density from the step before, negative for
+ *   none; updated with the density each cell shows now
  */
-function wallPsi(psi, rho, dims, solid, angle, phase, held) {
+function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
   const cells = dims.nx * dims.ny * dims.nz;
   /** @param {number} n @param {number[]} d @returns {number} */
-  const at = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
+  const off = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
   const window = typeof angle === "object" && "receding" in angle
     ? angle
     : { receding: angle, advancing: angle };
@@ -168,12 +181,12 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
     if (!solid[n]) continue;
     const cotR = slope(window.receding, n), cotA = slope(window.advancing, n);
     if (!(cotR >= cotA)) throw new Error("the receding angle must not exceed the advancing angle");
-    let face = 0, faces = 0, inside = 0, outside = 0;
+    let face = 0, faces = 0, inside = 0, outside = 0, rhoSum = 0, tSum = 0;
     for (let k = 0; k < 3; k++) {
       for (const side of [-1, 1]) {
         const normal = [0, 0, 0];
         normal[k] = side;
-        const f = at(n, normal);
+        const f = off(n, normal);
         if (solid[f]) continue;
         const rhoF = rho[f];
         /** @param {number} m @returns {number} */
@@ -185,7 +198,7 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
           return e;
         });
         const gradient = axes.map((e) => {
-          const plus = at(f, e), minus = at(f, e.map((v) => -v));
+          const plus = off(f, e), minus = off(f, e.map((v) => -v));
           const both = !solid[plus] && !solid[minus];
           return (fluidRho(plus) - fluidRho(minus)) * (both ? 0.5 : 1);
         });
@@ -193,7 +206,7 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
         let rhoWall = rhoF;
         let cot = cotR;
         if (cotR !== cotA && size > 0) {
-          const out = fluidRho(at(n, normal.map((v) => 2 * v))) - rhoF;
+          const out = fluidRho(off(n, normal.map((v) => 2 * v))) - rhoF;
           // In float32, as the GPU works it out, so the test for inside the window agrees.
           const measured = Math.fround(-Math.fround(out) / Math.fround(size));
           cot = Math.min(cotR, Math.max(cotA, measured));
@@ -211,30 +224,36 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
             const i = Math.floor(u), j = Math.floor(v), tu = u - i, tv = v - j;
             /** @param {number} p @param {number} q */
             const corner = (p, q) =>
-              fluidRho(at(f, [0, 1, 2].map((a) => (i + p) * axes[0][a] + (j + q) * axes[1][a])));
+              fluidRho(off(f, [0, 1, 2].map((a) => (i + p) * axes[0][a] + (j + q) * axes[1][a])));
             return (1 - tv) * ((1 - tu) * corner(0, 0) + tu * corner(1, 0)) +
               tv * ((1 - tu) * corner(0, 1) + tu * corner(1, 1));
           };
           const up = sample(1), down = sample(-1);
           rhoWall = cot > 0 ? Math.max(up, down) : Math.min(up, down);
         }
-        face += psiOf(rhoWall, phase);
+        if (cotR === cotA) face += psiOf(rhoWall, at(temperature(f)));
+        rhoSum += rhoWall;
+        tSum += temperature(f);
         faces++;
       }
     }
-    const kept = held?.[n] ?? -1;
-    if (inside > 0 && outside === 0 && kept >= 0) {
-      psi[n] = kept;
-      continue;
-    }
     if (faces) {
-      psi[n] = face / faces;
+      let shown = rhoSum / faces;
+      if (cotR === cotA) {
+        psi[n] = face / faces;
+      } else {
+        const kept = held?.[n] ?? -1;
+        if (inside > 0 && outside === 0 && kept >= 0) shown = kept;
+        psi[n] = psiOf(shown, at(tSum / faces));
+      }
+      // Rounded as the GPU stores it.
+      if (held) held[n] = Math.fround(shown);
       continue;
     }
     let edge = 0, edges = 0;
     for (let i = 1; i < Q; i++) {
       if (C[i].filter((v) => v !== 0).length !== 2) continue;
-      const m = at(n, [...C[i]]);
+      const m = off(n, [...C[i]]);
       if (solid[m]) continue;
       edge += psi[m];
       edges++;
@@ -254,7 +273,9 @@ function wallPsi(psi, rho, dims, solid, angle, phase, held) {
  */
 export function flowOf(f, dims, options = {}) {
   const cells = dims.nx * dims.ny * dims.nz;
-  const { rho, force } = densityAndForce(f, dims, /** @type {StepOptions} */ (options));
+  // Reading a flow must not move the walls' held densities on: only a step does.
+  const step = /** @type {StepOptions} */ (options);
+  const { rho, force } = densityAndForce(f, dims, { ...step, held: step.held?.slice() });
   const flow = new Float32Array(4 * cells);
   const solid = /** @type {StepOptions} */ (options).solid;
   for (let n = 0; n < cells; n++) {
@@ -352,12 +373,9 @@ export function collideAndStream(f, dims, options) {
   const rates = ratesFor(omega, options.rates);
   const cells = dims.nx * dims.ny * dims.nz;
   const flow = flowOf(f, dims, options);
-  const { force, eta, psi } = densityAndForce(f, dims, options);
+  const { force, eta } = densityAndForce(f, dims, options);
   const next = new Float32Array(f.length);
   const solid = options.solid;
-  if (options.held && solid) {
-    for (let n = 0; n < cells; n++) if (solid[n]) options.held[n] = Math.fround(psi[n]);
-  }
   for (let n = 0; n < cells; n++) {
     if (solid?.[n]) continue;
     const ux = flow[4 * n], uy = flow[4 * n + 1], uz = flow[4 * n + 2], rho = flow[4 * n + 3];

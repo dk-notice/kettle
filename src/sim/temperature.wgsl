@@ -8,7 +8,7 @@
 // finite-difference update reads the density there too.
 //
 // Neither has the latent-heat term yet, -(T / rho cv)(dp/dT) div u (Li et al. 2015, Eq. 16), which
-// step 7b adds. The D3Q7 kernel is a cost stand-in with one diffusivity everywhere.
+// step 7b2 adds. The D3Q7 kernel is a cost stand-in with one diffusivity everywhere.
 
 struct Params {
   nx: u32,

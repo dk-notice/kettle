@@ -6,6 +6,7 @@ import { C7, CS2_7, omegaForDiffusivity, OPPOSITE7, Q7, W7 } from "../physics/d3
 import { fetchOwnFile } from "./own_file.js";
 import { readFloats } from "./readback.js";
 import { dispatchSize, WORKGROUP } from "./collide_stream.js";
+import { uniformBytes } from "./uniform_layout.js";
 import { gatherTwoBuffer, moments, relaxTemperature, storeTwoBuffer } from "./unrolled.js";
 
 /** The two ways to update the temperature. @typedef {"d3q7" | "finite-difference"} Method */
@@ -22,6 +23,22 @@ export const METHODS = ["d3q7", "finite-difference"];
  * lambdaPerRho / cv.
  * @typedef {{ cv: number, lambda?: number, lambdaPerRho?: number }} Conduction
  */
+
+/**
+ * `Params` of temperature.wgsl, member by member in its order (tests/uniform_layout_test.js holds
+ * the two together).
+ * @type {import("./uniform_layout.js").Members}
+ */
+export const PARAMS = [
+  ["nx", "u32"],
+  ["ny", "u32"],
+  ["nz", "u32"],
+  ["cells", "u32"],
+  ["omega", "f32"],
+  ["cv", "f32"],
+  ["lambda", "f32"],
+  ["lambda_per_rho", "f32"],
+];
 
 /** In a `solid` map: a wall held at the temperature its cell was uploaded with. */
 export const HELD = 1;
@@ -162,20 +179,21 @@ export async function createTemperature(
   const mask = lattice ? null : storage(solid ? cells * 4 : 4);
   if (mask && solid) device.queue.writeBuffer(mask, 0, heatWalls(dims, solid));
 
-  const params = device.createBuffer({
-    size: 48,
-    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-  });
-  // As Params in temperature.wgsl.
-  const data = new ArrayBuffer(48);
-  new Uint32Array(data, 0, 4).set([dims.nx, dims.ny, dims.nz, cells]);
-  new Float32Array(data, 16, 4).set([
-    lattice ? omegaForDiffusivity(/** @type {number} */ (kappa)) : 0,
+  const bytes = uniformBytes(PARAMS, {
+    nx: dims.nx,
+    ny: dims.ny,
+    nz: dims.nz,
+    cells,
+    omega: lattice ? omegaForDiffusivity(/** @type {number} */ (kappa)) : 0,
     cv,
     lambda,
-    lambdaPerRho,
-  ]);
-  device.queue.writeBuffer(params, 0, data);
+    lambda_per_rho: lambdaPerRho,
+  });
+  const params = device.createBuffer({
+    size: bytes.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(params, 0, bytes);
 
   const module = device.createShaderModule({ code: await shaderSource() });
   const pipeline = await device.createComputePipelineAsync({
@@ -213,6 +231,14 @@ export async function createTemperature(
       (ownFlow?.size ?? 0) + (mask?.size ?? 0),
     /** The flow field read, for tests to fill when the temperature has its own. */
     flow: flowBuffer,
+    /** What the GPU holds each temperature less (finite difference; 0 for D3Q7). */
+    reference,
+    /**
+     * Finite difference only: the two fields the update swaps between, each temperature less
+     * `reference`; step s reads states[s % 2] and writes the other. For a lattice whose pressure
+     * follows the temperature (followTemperature in collide_stream.js).
+     */
+    states: lattice ? null : states,
     /** D3Q7 only: the temperature of each cell before the last step, written by each step. */
     temperature: temperatureOut,
     get steps() {

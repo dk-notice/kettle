@@ -80,4 +80,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

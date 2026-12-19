@@ -8,7 +8,7 @@
 
 import { CS2 } from "./cascaded.js";
 import { C, W } from "./d3q19.js";
-import { alpha, pressure } from "./peng_robinson.js";
+import { alpha, criticalPoint, kappa, pressure } from "./peng_robinson.js";
 
 /**
  * Interaction strength. With psi built from an equation of state its size cancels out; only its
@@ -25,9 +25,10 @@ export const G = -1;
 export const SIGMA = 0.111;
 
 /**
- * What the force is built from: the fluid, its temperature (one value for the whole grid until
- * step 7 brings a temperature field), and sigma, which tunes the coexisting densities towards the
- * Maxwell construction (cascaded collision only; SIGMA above).
+ * What the force is built from: the fluid, its temperature, and sigma, which tunes the coexisting
+ * densities towards the Maxwell construction (cascaded collision only; SIGMA above). The
+ * temperature is one value for the whole grid; a fluid with a temperature field
+ * (src/sim/heated_fluid.js) takes each cell's own in its place.
  * @typedef {object} Phase
  * @property {import("./peng_robinson.js").Fluid} fluid
  * @property {number} temperature
@@ -44,7 +45,10 @@ export const SIGMA = 0.111;
  * @returns {number}
  */
 export function psi(rho, { fluid, temperature }) {
-  return Math.sqrt(Math.max(0, 2 * (pressure(rho, temperature, fluid) - rho * CS2) / G));
+  // alpha(T) takes sqrt(T / Tc): a temperature below zero, which only a run gone wrong reaches,
+  // counts as zero (Gemini's review, 2026-12-17).
+  const T = Math.max(0, temperature);
+  return Math.sqrt(Math.max(0, 2 * (pressure(rho, T, fluid) - rho * CS2) / G));
 }
 
 /**
@@ -59,6 +63,17 @@ export function pressureConstants({ fluid, temperature }) {
     aAlpha: fluid.a * alpha(temperature, fluid),
     b: fluid.b,
   };
+}
+
+/**
+ * The equation of state as the numbers the GPU kernel needs to work the pressure out from a
+ * cell's own temperature: p = rho r T / (1 - b rho) - a alpha(T) rho² / (1 + 2 b rho - b² rho²),
+ * alpha(T) = [1 + kappa (1 - sqrt(T / tc))]².
+ * @param {import("./peng_robinson.js").Fluid} fluid
+ * @returns {{ r: number, a: number, kappa: number, tc: number }}
+ */
+export function fluidConstants(fluid) {
+  return { r: fluid.R, a: fluid.a, kappa: kappa(fluid), tc: criticalPoint(fluid).Tc };
 }
 
 /**

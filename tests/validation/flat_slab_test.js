@@ -419,7 +419,8 @@ and 0.114 in their own tests, with another equation of state.
 
 - Curved interfaces (the Laplace law, surface tension, spurious currents) and mass drift: the
   [static droplet](static-droplet.md) page.
-- A temperature that varies across the grid: step 7. Here it is one value for the whole box.
+- A temperature that varies across the grid: [pressure and temperature](saturation.md). Here it
+  is one value for the whole box.
 - Lower viscosities, and below ${T_SWEEP[0]} Tc.
 `;
 

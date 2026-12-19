@@ -91,7 +91,8 @@ and 0.114 in their own tests, with another equation of state.
 
 - Curved interfaces (the Laplace law, surface tension, spurious currents) and mass drift: the
   [static droplet](static-droplet.md) page.
-- A temperature that varies across the grid: step 7. Here it is one value for the whole box.
+- A temperature that varies across the grid: [pressure and temperature](saturation.md). Here it
+  is one value for the whole box.
 - Lower viscosities, and below 0.65 Tc.
 
 ## Against the last approved run
@@ -110,4 +111,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

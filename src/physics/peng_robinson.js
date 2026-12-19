@@ -47,9 +47,18 @@ export function criticalPoint({ a, b, R }) {
  * @returns {number}
  */
 export function alpha(T, fluid) {
-  const kappa = 0.37464 + 1.54226 * fluid.omega - 0.26992 * fluid.omega ** 2;
-  const s = 1 + kappa * (1 - Math.sqrt(T / criticalPoint(fluid).Tc));
+  const s = 1 + kappa(fluid) * (1 - Math.sqrt(T / criticalPoint(fluid).Tc));
   return s * s;
+}
+
+/**
+ * The slope kappa of alpha(T) = [1 + kappa (1 - sqrt(T / Tc))]², from the acentric factor (Peng &
+ * Robinson 1976, Eq. 18).
+ * @param {Fluid} fluid
+ * @returns {number}
+ */
+export function kappa(fluid) {
+  return 0.37464 + 1.54226 * fluid.omega - 0.26992 * fluid.omega ** 2;
 }
 
 /**

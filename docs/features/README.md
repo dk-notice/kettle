@@ -23,6 +23,7 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [walls-and-gravity.md](walls-and-gravity.md) | Solid cells with bounce-back, and gravity as buoyancy |
 | [contact-angle.md](contact-angle.md) | The angle at which a liquid-vapor surface meets a wall, set per solid cell by the geometric wetting condition, with or without a hysteresis window |
 | [temperature.md](temperature.md) | The temperature update, as a finite-difference field or a D3Q7 lattice, and its CPU copy |
+| [heated-fluid.md](heated-fluid.md) | The fluid feeling its temperature: the pressure of each cell from its own temperature, with the flow and the temperature stepped in turn |
 | [renderer.md](renderer.md) | The renderer: raymarching the simulated density and walls, the glass look with glass and steel walls, the studio, the orbit camera, the debug views |
 | [app.md](app.md) | The app page and its scenes: a stretched blob that pulls itself round, droplets on a floor at three contact angles, one pushed along a floor with hysteresis, and the glass column with a steel block, live |
 | [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |

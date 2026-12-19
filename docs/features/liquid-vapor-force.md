@@ -55,7 +55,8 @@ const lattice = await createCollideStream(device, dims, "esoteric-pull", {
   rates: { bulk: 0.8, third: 1.2, fourth: 1.2 }, // Fei et al. 2020's
   phase: {
     fluid: PAPERS_FLUID,
-    temperature: 0.86 * criticalPoint(PAPERS_FLUID).Tc, // one value for the whole grid
+    temperature: 0.86 * criticalPoint(PAPERS_FLUID).Tc, // one value for the whole grid;
+    // a temperature per cell: heated-fluid.md
     sigma: SIGMA,
   },
 });
@@ -82,7 +83,8 @@ does): a sharp step can be unstable.
 - **Two passes a step:** a density pass writes ψ for every cell, then the collide-and-stream pass
   reads the neighbours' ψ. With walls, a pass between them gives solid cells a ψ mirrored from
   the fluid beside them ([walls-and-gravity.md](walls-and-gravity.md)). The kernel gets the equation of state as three numbers for the grid's
-  temperature (R·T, a·α(T), b), worked out once on the CPU.
+  temperature (R·T, a·α(T), b), worked out once on the CPU; with a temperature field it works
+  the first two out in each cell ([heated-fluid.md](heated-fluid.md)).
 - **The CPU copy** computes ψ through the equation-of-state code and η from the paper's formula;
   the GPU uses the three numbers and |F|²/ψ² = G²|Σ wᵢψcᵢ|², which needs no division by ψ. The
   kernel tests compare the two.
@@ -102,7 +104,8 @@ does): a sharp step can be unstable.
 
 - **σ = 0.111 is for the papers' fluid at viscosity 0.1.** Another fluid (other a, b or acentric
   factor) needs σ tuned again on the flat slab; Li, Luo & Li 2013 change it with a.
-- **One temperature for the whole grid.** A temperature per cell comes with heat, in step 7.
+- **One temperature for the whole grid** unless the lattice follows a temperature field
+  ([heated-fluid.md](heated-fluid.md)).
 - **Small droplets evaporate.** The vapor round a droplet is far denser than over a flat
   surface: 0.413 at radius 47 and 0.473 at radius 17, against 0.380 flat, where thermodynamics
   (equal chemical potential, the Kelvin effect) gives 0.385 and 0.392. σ is tuned on a flat

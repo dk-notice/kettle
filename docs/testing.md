@@ -34,8 +34,11 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   corners) at a different contact angle on each (30°, 135°, 60° and 90° on the post's top cell,
   which takes the wall pass's 90° shortcut); and cascaded with the force,
   gravity tilted sideways (set after creation) and the same walls with hysteresis windows 25°
-  either side of those angles, whose solid cells keep ψ between steps (the CPU copy keeps them in
-  `held`). With a force, the flow field matches too. The
+  either side of those angles, whose solid cells keep their density between steps (the CPU copy
+  keeps them in `held`). With a force, the flow field matches too. A heated fluid
+  (`createHeatedFluid`) matches the CPU copies of the flow and the temperature run in turn, on
+  both schemes after 5 and 6 steps: a different temperature in every cell, changing each step,
+  with gravity, held and insulating walls and hysteresis windows. The
   cascaded CPU copy takes a different route from the GPU (central moments from their definition,
   a linear solve back), so it checks the GPU's shift and inverse matrix rather than repeating
   them. Both schemes, with either collision, conserve mass and momentum over 501 steps, with and
@@ -46,9 +49,14 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 - **Temperature** (`tests/temperature_test.js`): both updates match their CPU copies over ten steps
   carried by a moving flow field (filled by the test); the finite-difference one with a density
   that varies, both parts of the conductivity, held and insulating walls on each of a cell's six
-  sides, and a reference; and it refuses a conductivity of zero. Its accuracy is the conduction validation suite's. Not checked: a
-  temperature update reading the flow field a collide-and-stream kernel wrote (the two are only
-  run together on the benchmark page, at rest).
+  sides, and a reference; and it refuses a conductivity of zero. Its accuracy is the conduction validation suite's. The
+  update reading the flow field a kernel wrote is the heated fluid's test, under "Collide and
+  stream".
+- **Uniform layout** (`tests/uniform_layout_test.js`): the member lists the JavaScript fills
+  the flow's and the temperature's `Params` from match the structs their `.wgsl` files declare,
+  name for name and in order; and members sit where WGSL's alignment rules put them. Not
+  checked: the phase field's `Params`, and that each value written is the right one (the
+  kernel tests against the CPU copies catch that).
 - **Benchmark** (`tests/benchmark_test.js`): a run through the command gives a speed for every kernel
   and grid, uses GPU time when the GPU has timestamps, and stops when asked. Not checked: that the
   numbers are right (compared once with the wall clock, step 1a).
@@ -118,7 +126,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 ## Opt-in tests
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
-  (2026-12-18), except the conduction suite's, which are *proposed*.
+  (2026-12-18), except the conduction suite's and the pressure-and-temperature suite's, which
+  are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
   twice as far off, however much room its mark leaves
@@ -145,7 +154,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     Reported without a mark: 0.65 to 0.95 Tc, the interface width, the leftover velocity, and the
     densities at other σ, Fei et al. 2020's among them, beside what the mechanical stability
     condition of Li, Luo & Li 2013 predicts for each. Not checked: curved interfaces (the
-    static droplet's), lower viscosities (step 6), a temperature that varies (step 7).
+    static droplet's), lower viscosities (step 6), a temperature that varies (the pressure-and-temperature suite).
   - **Static droplet** (`tests/validation/static_droplet_test.js`): droplets at rest at 0.86 Tc,
     settled radii 17 to 47, in Fei et al. 2020's setup. All approved: the Laplace fit of the
     pressure jump against 1/R has R² above 0.99, and the surface the tension acts on lies within
@@ -227,8 +236,17 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     over 100,000 steps. Reported without a mark: the settled slabs with temperatures held as
     they are, not less a reference; a temperature wave and random noise carried by uniform
     flows of 0.02 to 0.1 at three diffusivities, which shows where explicit Euler fails. Not
-    checked: latent heat and the temperature acting on the fluid (step 7b), a fluid that moves
-    on its own, walls that conduct, the D3Q7 kernel.
+    checked: latent heat (step 7b2), a fluid that moves on its own, walls that conduct, the
+    D3Q7 kernel.
+  - **Pressure and temperature** (`tests/validation/saturation_test.js`): a heated fluid, its
+    pressure following each cell's temperature. *Proposed:* flat slabs at 0.80, 0.86, 0.90,
+    0.92 and 0.95 Tc settle within 2% of the Maxwell construction's saturation pressure, and
+    within 10⁻⁴ of the densities of the same slabs run with one temperature for the grid;
+    vapor and liquid at rest between a hot and a cold wall have every cell's density within 1%
+    of the equation of state's at that cell's temperature and the gap's pressure. Reported
+    without a mark: the density error away from the walls, and the pressure's. Not checked:
+    latent heat (step 7b2), an interface in a temperature gradient, contact angles other than
+    90° at uneven temperatures.
 
 
 ## Removed with the owner's OK

@@ -58,7 +58,8 @@ models struggle.
 
 - Whether the simulated liquid and vapor reach these densities: the flat-slab coexistence test
   in step 3, against this curve.
-- Latent heat against Clausius-Clapeyron, and the simulated saturation pressure: step 7.
+- Latent heat against Clausius-Clapeyron: step 7b2. The simulated saturation pressure:
+  [pressure and temperature](saturation.md).
 
 ## Against the last approved run
 
@@ -76,4 +77,4 @@ room its pass mark leaves (`docs/features/validation-report.md`, "The guard").
 
 ---
 
-*Produced at commit 8f45bc5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 3232a3e, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
