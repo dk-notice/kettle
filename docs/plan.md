@@ -9,8 +9,8 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
 at the start of each session.
 
-- **Kettle Lab:** steps 0 to 6a and 7a to 7d are done. Step 8, the boiling kettle, is what is
-  left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8a are done. The rest of step 8, the
+  boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
 - **Kettle:** experiment K1a is done; K1b or K2 is next, the owner's choice (below, "Kettle").
 
@@ -73,6 +73,15 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   less), is open: ask before building on it.
 - The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
   bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.
+- Not measured in 8a: the rise of a bubble of the size estimated for the heater, about 46 cells
+  at this gravity ([real-speed.md](features/real-speed.md)), in this column and a wider one.
+  8a's bubbles were 17 to 19 cells when first seen clear of the block, and shrank. A pool at
+  boiling shrinks a bubble; one 32 cells across holds only in liquid 4% of Tc hotter than
+  boiling, one of 20 cells at 6% ([heated-bubble report](validation/heated-bubble.md)).
+- A deep pool's weight works against a hot block (Gemini's review, 2026-12-17, worked out for
+  gravity on the full density, not measured): 64 cells at g = 3×10⁻⁵ move the temperature past
+  which no liquid exists, at the pool's bottom, from 0.942 Tc to 0.957 Tc. 8a's pool is 100
+  deep. To weigh when the pool's depth or the gravity changes.
 - The column's pressure climbs as it runs (the vapor's density by a tenth in 240,000 steps):
   the lid takes heat out more slowly than the block puts it in. 8b's condensation and 8c's
   energy balance both meet this first.
@@ -256,8 +265,8 @@ chosen gravity without the thermal coupling.
 - Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
   than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
   Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
-- The rise of a heater-sized bubble in the column, which was this step's, is now under 8a
-  ("How wide the kettle must be").
+- The rise of a heater-sized bubble in the column, which was this step's, is now under step 8
+  ("From step 8a").
 - Also from ChatGPT's review (2026-12-17): a drifting droplet at U ≈ 0.05 (Galilean
   invariance: every two-phase check so far is at rest); a viscosity that depends on density,
   ν(ρ), as an option if the vapor's spurious currents limit the liquid's viscosity (no extra
