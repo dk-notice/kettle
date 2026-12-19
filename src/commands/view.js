@@ -1,6 +1,6 @@
-// Looking at a scene: the camera a user turns and zooms, the choice of view, and drawing.
+// Looking at a scene: the camera a user turns, slides and zooms, the choice of view, and drawing.
 
-import { cameraFor, orbit, zoom } from "../render/camera.js";
+import { cameraFor, orbit, pan, zoom } from "../render/camera.js";
 import { createSurfaceRenderer, VIEW_MODES } from "../render/surface.js";
 
 export { VIEW_MODES };
@@ -10,6 +10,7 @@ export { VIEW_MODES };
  * @property {import("../render/camera.js").Camera} camera
  * @property {import("../render/surface.js").ViewMode} mode
  * @property {import("../render/surface.js").SurfaceRenderer} renderer
+ * @property {import("../sim/collide_stream.js").Dims} dims the grid's size, which bounds the pan
  * @property {number} size the grid's diagonal in cells, which bounds the zoom
  */
 
@@ -35,6 +36,7 @@ export async function createView(scene, format) {
     camera: cameraFor(dims),
     mode: "glass",
     renderer,
+    dims,
     size: Math.hypot(dims.nx, dims.ny, dims.nz),
   };
 }
@@ -45,6 +47,24 @@ export async function createView(scene, format) {
  */
 export function orbitView(view, dAzimuth, dElevation) {
   view.camera = orbit(view.camera, dAzimuth, dElevation);
+}
+
+/**
+ * Slide the scene across the picture; turning and zooming then centre on the new spot. It stops
+ * at the edge of the grid's outline in the picture.
+ * @param {View} view
+ * @param {number} right @param {number} up how far the scene moves, in picture heights
+ */
+export function panView(view, right, up) {
+  view.camera = pan(view.camera, right, up, view.dims);
+}
+
+/**
+ * Put the camera back where it started, showing the whole grid.
+ * @param {View} view
+ */
+export function recenterView(view) {
+  view.camera = cameraFor(view.dims);
 }
 
 /**

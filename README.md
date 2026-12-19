@@ -54,7 +54,8 @@ loads the source files as they are.
 
 - Tests: `scripts/test.sh` (see [docs/testing.md](docs/testing.md)).
 - The app: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`, then open
-  <http://127.0.0.1:8000/> in Chrome. Drag to turn the view, scroll to zoom
+  <http://127.0.0.1:8000/> in Chrome. Drag to turn the view, right-drag or Shift-drag to
+  slide it, scroll to zoom
   ([docs/features/app.md](docs/features/app.md)).
 - The benchmark page: linked from the app, or <http://127.0.0.1:8000/web/benchmark.html>
   ([docs/features/benchmark.md](docs/features/benchmark.md)).

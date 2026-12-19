@@ -51,6 +51,32 @@ export function zoom(camera, factor, nearest, farthest) {
 }
 
 /**
+ * The camera slid sideways and up or down, without turning, so that the scene moves across the
+ * picture by (right, up), measured in picture heights, at the target's distance. It stops where
+ * the middle of the picture reaches the edge of the grid's outline, so the scene can't be lost
+ * from sight. The limit is along the picture's own directions: limiting x, y and z one by one
+ * would push the target nearer or farther once one of them stopped.
+ * @param {Camera} camera @param {number} right @param {number} up
+ * @param {import("../sim/collide_stream.js").Dims} dims
+ * @returns {Camera}
+ */
+export function pan(camera, right, up, { nx, ny, nz }) {
+  const frame = cameraFrame(camera);
+  const cellsPerHeight = 2 * camera.distance * Math.tan(camera.fov / 2);
+  const half = [nx / 2, ny / 2, nz / 2];
+  // How far to slide the target along one of the picture's directions.
+  const slide = (/** @type {number[]} */ axis, /** @type {number} */ heights) => {
+    const from = axis.reduce((sum, a, k) => sum + a * (camera.target[k] - half[k]), 0);
+    const reach = axis.reduce((sum, a, k) => sum + Math.abs(a) * half[k], 0);
+    return Math.min(reach, Math.max(-reach, from - heights * cellsPerHeight)) - from;
+  };
+  const dRight = slide(frame.right, right), dUp = slide(frame.up, up);
+  const moved = (/** @type {number} */ k) =>
+    camera.target[k] + dRight * frame.right[k] + dUp * frame.up[k];
+  return { ...camera, target: [moved(0), moved(1), moved(2)] };
+}
+
+/**
  * Where the camera is and which way it faces: unit vectors forward, right and up.
  * @param {Camera} camera
  * @returns {{ eye: number[], forward: number[], right: number[], up: number[] }}

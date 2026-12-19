@@ -14,12 +14,22 @@ import {
   stepDroplet,
 } from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
-import { createView, drawView, endView, orbitView, setViewMode } from "../src/commands/view.js";
+import {
+  createView,
+  drawView,
+  endView,
+  orbitView,
+  panView,
+  recenterView,
+  setViewMode,
+  zoomView,
+} from "../src/commands/view.js";
 import {
   cameraFor,
   cameraFrame,
   MAX_ELEVATION,
   orbit,
+  pan,
   rayThrough,
   zoom,
 } from "../src/render/camera.js";
@@ -194,6 +204,70 @@ Deno.test("the orbit camera keeps its distance, looks at its target, and stops s
   }
   if (!(zoom(start, 0.5, 10, 500).distance < start.distance)) {
     throw new Error("a zoom factor below 1 should move the camera closer");
+  }
+});
+
+Deno.test("panning moves the point looked at with the cursor, without turning or changing its depth, and stops at the grid's outline", () => {
+  const dims = { nx: 400, ny: 500, nz: 600 };
+  const start = orbit(cameraFor(dims), 0.7, 0.3);
+  const [right, up] = [0.12, -0.07];
+  const moved = pan(start, right, up, dims);
+  // The ray through the spot the old target should now be at must pass through it. x and y run
+  // from -1 to 1 over the picture, so a picture height is 2; the picture is twice as wide as high.
+  const { origin, direction } = rayThrough(moved, 2 * right / 2, 2 * up, 2);
+  const to = start.target.map((t, k) => t - origin[k]);
+  const along = to[0] * direction[0] + to[1] * direction[1] + to[2] * direction[2];
+  const miss = Math.hypot(...to.map((t, k) => t - along * direction[k]));
+  if (miss > 1e-9) throw new Error(`the scene missed the cursor by ${miss} cells`);
+  const { target: _, ...turn } = moved;
+  const { target: __, ...startTurn } = start;
+  if (JSON.stringify(turn) !== JSON.stringify(startTurn)) {
+    throw new Error("panning changed the camera's angles or distance");
+  }
+  for (const [r, u] of [[50, 50], [-50, 50], [50, -50], [-50, -50]]) {
+    const { target } = pan(start, r, u, dims);
+    const frame = cameraFrame(start);
+    const along = (/** @type {number[]} */ axis) =>
+      target.reduce((sum, t, k) => sum + (t - start.target[k]) * axis[k], 0);
+    if (Math.abs(along(frame.forward)) > 1e-9) {
+      throw new Error(`panning by ${r}, ${u} moved the scene nearer or farther`);
+    }
+    // The grid's outline in the picture is as wide and high as its corners reach.
+    for (const axis of [frame.right, frame.up]) {
+      const reach = (Math.abs(axis[0]) * dims.nx + Math.abs(axis[1]) * dims.ny +
+        Math.abs(axis[2]) * dims.nz) / 2;
+      if (Math.abs(Math.abs(along(axis)) - reach) > 1e-9) {
+        throw new Error(`panning by ${r}, ${u} stopped ${along(axis)} cells out, not ${reach}`);
+      }
+    }
+  }
+});
+
+Deno.test("after panning, the depth view's scale still spans the grid, and recentering brings the starting view back", () => {
+  const dims = { nx: 64, ny: 64, nz: 160 };
+  const size = Math.hypot(dims.nx, dims.ny, dims.nz);
+  // The camera commands never reach the renderer, so this view has none.
+  const view = /** @type {import("../src/commands/view.js").View} */ (
+    /** @type {unknown} */ ({ camera: cameraFor(dims), dims, size })
+  );
+  orbitView(view, 0.9, -0.2);
+  panView(view, 0.2, 5);
+  zoomView(view, 0.3);
+  const { near, far } = depthRange(view.camera, dims);
+  const { eye } = cameraFrame(view.camera);
+  for (const x of [0, dims.nx]) {
+    for (const y of [0, dims.ny]) {
+      for (const z of [0, dims.nz]) {
+        const away = Math.hypot(x - eye[0], y - eye[1], z - eye[2]);
+        if (away < near - 1e-9 || away > far + 1e-9) {
+          throw new Error(`corner ${x}, ${y}, ${z} is ${away} cells away, outside ${near}–${far}`);
+        }
+      }
+    }
+  }
+  recenterView(view);
+  if (JSON.stringify(view.camera) !== JSON.stringify(cameraFor(dims))) {
+    throw new Error("recentering did not bring the starting view back");
   }
 });
 
