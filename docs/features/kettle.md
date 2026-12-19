@@ -68,8 +68,9 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.mass, m.fastest,
 
 ## Known limits
 
-- **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: in
-  Chrome on the M4 Max, at about 1,700 steps a second, one every 35 seconds.
+- **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: at the
+  1,700 steps a second seen by hand in the desktop app's built-in Chromium on the M4 Max (step 8a),
+  one every 35 seconds.
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
   and shrinks on the way. Whether one reaches the surface is not measured.
 - **Only the hottest heater boils here.** With the block 8, 10 or 12% of Tc above boiling no vapor
@@ -85,17 +86,16 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.mass, m.fastest,
   faster where vapor bursts through the surface (to 0.554 in 120,000 steps over a pool 48 cells
   deep). Where it settles, if it does, is not measured.
 - **A dry lid is worse.** Vapor next to a dry wall at the lid's temperature stays vapor, well above
-  its saturation density (0.609 against the wet lid's 0.554 in the same run). A contact angle on the
-  lid changed nothing in a trial: the wetting condition acts only where liquid already meets the
-  wall.
+  its saturation density (0.609 against 0.554 with a wet lid, over the same pool and steps). The
+  wetting condition acts only where liquid already meets a wall, so a contact angle on a dry lid
+  starts nothing.
 - **The vapor is even only just within its mark:** its densest layer was 5.0% denser than its
-  thinnest at worst, against a proposed mark of 5%. Part of that is temperature, not pressure: vapor
-  is warmer over the pool than under the lid.
+  thinnest at worst, against a proposed mark of 5%.
 - **The column's width and the pool's depth decide whether a bubble leaves.** In a pool 48 cells
   deep the vapor reaches the surface while still on the block and bursts through it. In a column
   twice as wide, with the same block, a small cap of vapor sits on the block and nothing leaves it.
-  Stronger gravity (1×10⁻⁴) nearly stops the boiling: the pool's weight raises the pressure at the
-  block. All in the report.
+  In the 48-cell pool, stronger gravity (1×10⁻⁴) left only a small patch of vapor on the block; a
+  guess at why, not measured: the pool's weight raises the pressure there. All in the report.
 - **The heater is a temperature, not a power**, and the glass does not conduct heat.
 - **Not compared with anything yet:** the boiling curve, the heat in against the heat out and the
   size of a bubble as it leaves are step 8c's.
@@ -117,7 +117,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.mass, m.fastest,
 - **The block at 40°, not the glass column's 110°** (step 8a). At 110° bubbles also leave, but
   nearly all of the block's top dries under the vapor first; at 40° under half does.
 - **The column stays 60 cells wide inside** (step 8a): the "how wide must the kettle be" question
-  from two outside reviews. Twice as wide, nothing left the block.
+  from ChatGPT's review. Twice as wide, nothing left the block.
 - **The heater is set by temperature** (step 8a; recommended, owner OK'd, 2026-12-19): walls can be
   held at a temperature today, and a wall given a power would be new physics code. Open again at
   step 8d.

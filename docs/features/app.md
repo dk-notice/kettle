@@ -52,6 +52,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   run. A single droplet on a wall held at 1.1 and slid at 1.3
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
+- **Heater** (the kettle only) sets the block's temperature: [kettle.md](kettle.md).
 - **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the three
   sliders' settings); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out

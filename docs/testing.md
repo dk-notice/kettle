@@ -118,8 +118,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   it does not, the mass holds, and turning the heater down cools the block at once and the
   liquid on it after. Liquid on the block turns to vapor by itself within 30,000 steps at 14%
   of Tc above boiling and not at 4% (a few seconds: nothing may place the vapor). Not tested
-  here: a bubble leaving the block (the first-boil suite), the page's Heater slider and
-  readout (by hand in the browser, step 8a), and how the kettle is drawn.
+  here: a bubble leaving the block (the first-boil suite), Reset keeping the heater's setting, the page's Heater slider and readout (all three by hand
+  in the browser, step 8a), and how the kettle is drawn.
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
   numbers made up for the test: an error trips past twice its approved size and not before (a
   rounding-noise number past ten times), a

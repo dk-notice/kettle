@@ -7,10 +7,10 @@
 // Writes docs/validation/first-boil.md for the engineer reviewing the physics.
 //
 // Reference for the onset: Li et al. 2015 (Int. J. Heat Mass Transfer 85, 787; their Fig. 9),
-// in 2D with an open top: no boiling at a wall 9.1% of Tc above boiling, boiling at 12.5%
+// in 2D: no boiling at a wall 9.1% of Tc above boiling, boiling at 12.5%
 // (research/validation.md). Nothing is fitted; the comparison is reported, not marked.
 //
-// Takes about twelve minutes on the M4 Max: the wide box is 2.6 million cells.
+// Takes about four and a half minutes on the RTX 4090: the wide box is 2.6 million cells.
 
 import { GLASS_LAYERS } from "../../src/commands/column.js";
 import { openGpu } from "../../src/commands/gpu.js";
@@ -223,13 +223,13 @@ Deno.test("First boil: vapor forms on the kettle's block by itself and bubbles l
     await follow(gpu, "Pool 48 cells deep, in the app's column", SHALLOW, 120000),
     await follow(
       gpu,
-      "The same, with a dry lid",
+      "Pool 48 cells deep, with a dry lid",
       { ...SHALLOW, lidFilm: 0 },
       120000,
     ),
     await follow(
       gpu,
-      "The same, at gravity 1×10⁻⁴",
+      "Pool 48 cells deep, at gravity 1×10⁻⁴",
       { ...SHALLOW, gravity: 1e-4 },
       60000,
     ),
@@ -394,7 +394,7 @@ ${
     )
   }
 
-Li et al. 2015's kettle, in 2D with an open top, shows no boiling at a wall 9.1% of Tc above
+Li et al. 2015's kettle, in 2D, shows no boiling at a wall 9.1% of Tc above
 boiling and boiling at 12.5% (\`research/validation.md\`).
 
 ## The kettle's run
@@ -415,9 +415,9 @@ ${
     )
   }
 
-The pool over the block's top is ${
+Bubbles are counted in the ${
     poolOver(kettle)
-  } cells deep, less its surface's own 6. A bubble no longer
+  } cells over the block's top, up to 6 cells under the pool's surface. A bubble no longer
 seen has condensed in the pool or reached its surface; which is not told apart here.
 
 ![Vapor on the block and clear of it](first-boil-vapor.svg)
@@ -429,7 +429,7 @@ one, the block and the lid dark, the glass grey.
 
 ## What the settings change
 
-Each run is the kettle with one thing changed, at ${
+Each run is the kettle with the settings its name gives changed, at ${
     percent(START_SUPERHEAT, 0)
   } of Tc above boiling.
 
