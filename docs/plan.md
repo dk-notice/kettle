@@ -131,10 +131,16 @@ under 7d and step 8.
   surface, not in the vapor. With the pressure raised to a droplet's own balance it still sits
   0.005 to 0.022 Tc colder than that balance, by more the faster it evaporates; flat layers cool
   too (0.014 Tc at a 14-cell gap) and yet keep near theory's rate.
-- First check: a cylinder of liquid, curved one way only. An excess between the flat layer's and
-  the droplet's would point to the curvature itself.
-- Then whatever that points to, the spurious currents round a curved surface once vapor flows out
-  through it among them. Finding a fix is not promised.
+- The order (recommended after second opinions from Gemini and ChatGPT, owner OK'd, 2026-12-19):
+  first droplets at zero and small superheats at their own balance pressure, since the excess
+  found is nearly the same amount at full and at half the superheat; then where the latent heat
+  is taken up, shell by shell, on a droplet and on a flat layer. A cylinder of liquid, the plan's
+  first check before, comes last if at all: an excess between the flat layer's and the droplet's
+  would name no cause.
+- Then at most two more trials on what those point to, the spurious currents round a curved
+  surface among them (a lower viscosity strengthens them and leaves the droplet's size and
+  pressure alone). The simulation is not changed unless a mistake is found, and then only with
+  the owner's OK. Finding a fix is not promised.
 - The result: the cause named and measured, or what was ruled out; and whether a droplet's rate
   can carry a pass mark. Nothing guards that rate now.
 
