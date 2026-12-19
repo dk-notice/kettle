@@ -101,6 +101,13 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   a number no longer measured, trips; a new number does not. Every validation suite has
   approved numbers on file. Not checked: that each suite hands the guard the right numbers
   (read on its page, "Against the last approved run").
+- **Skipping validation suites** (`tests/fingerprint_test.js`): a suite's fingerprint covers
+  its imports followed through, the shaders they name and its approved numbers, and none of
+  Kettle's files; it changes when one of those files changes and only then; every shader in
+  `src/sim/` and `src/render/` is named in full by a module beside it, which is how the
+  fingerprint finds it; only a suite that ran and passed whole counts as passed. Not checked:
+  `scripts/test.sh`'s own use of it (tried by hand), a file a suite would read some other way
+  (none does), and `scripts/validate-remote.sh`, which needs the second machine.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
