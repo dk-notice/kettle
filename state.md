@@ -33,8 +33,8 @@ Keeping it short without losing anything:
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a and 7a to 7d are done. Step 7 (heat) is built
-  ahead of 6b; its splits, step 6's, and why: `docs/plan.md`. Nothing boils yet. **Next:** the
-  owner's choice of 7c4, 7d2, 6b or step 8.
+  ahead of 6b. Nothing boils yet. **Next:** step 8 (sub-steps
+  proposed); 6b, 6c, 7d2 only if it calls for them; 7c4 optional.
 - **What heat brings** (steps 7c1 to 7d; `docs/plan.md`, step 8): a droplet's false
   heat is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat
   layer keeps to it. No fix is tried (a kernel change is the owner's call) and the papers
