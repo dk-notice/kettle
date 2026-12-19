@@ -37,10 +37,8 @@ Keeping it short without losing anything:
   the evaporating droplet on screen.
 - **Two limits heat brings** (steps 7c1 to 7c3; `docs/plan.md`, 7d and step 8): a droplet's false heat
   is about 1.1% of Tc, and droplets evaporate 25 to 65% faster than theory where a flat layer
-  keeps to it. The causes are measured (`docs/validation/evaporation.md`): mostly the
-  latent-heat term, which takes up too little heat on a curved surface. No fix is tried, and
-  one would change a kernel: the owner's call (`docs/plan.md`, 7d). Neither limit is measured
-  on a bubble or at a wall.
+  keeps to it, mostly the latent-heat term on a curved surface. No fix is tried: it would
+  change a kernel, the owner's call. Neither is measured on a bubble or at a wall.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and the committed report pages are its, brought to the Mac by
   `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
