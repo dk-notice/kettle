@@ -18,13 +18,14 @@ const FRESH_DIR = new URL("../../build/validation/", import.meta.url);
 export const FACTOR = 2;
 
 /**
- * The factor for a number that says a run has come to rest (the last change of a settled value,
- * the largest speed in a still pool). What is left there is rounding noise, which differs
- * between graphics cards: the hydrostatic pool's largest speed is 3.4 times larger on the RTX
- * 4090 than on the M4 Max, seven times inside its pass mark. An instability grows by hundreds of
- * times, so ten still catches it (recommended, owner OK'd, 2026-12-18).
+ * The factor for a number that is rounding noise: one that says a run has come to rest (the last
+ * change of a settled value, the largest speed in a still pool), or the total mass's change over
+ * a long run. Rounding differs between graphics cards: the hydrostatic pool's largest speed is
+ * 3.4 times larger on the RTX 4090 than on the M4 Max, seven times inside its pass mark. An
+ * instability grows by hundreds of times, so ten still catches it (recommended, owner OK'd,
+ * 2026-12-18).
  */
-export const SETTLING_FACTOR = 10;
+export const ROUNDING_FACTOR = 10;
 
 /**
  * An approved error below this share of its pass mark counts as this share: twice 0.000 cells is
@@ -35,9 +36,9 @@ export const FLOOR = 0.05;
 
 /**
  * A number that carries a pass mark: how far it is from where it should be (never negative) and
- * the mark, in the same unit, with `settling` set if it only says the run has come to rest
- * (SETTLING_FACTOR); or a count or yes/no result, which must not change at all.
- * @typedef {{ error: number, mark: number, settling?: boolean } |
+ * the mark, in the same unit, with `rounding` set if what it measures is rounding noise
+ * (ROUNDING_FACTOR); or a count or yes/no result, which must not change at all.
+ * @typedef {{ error: number, mark: number, rounding?: boolean } |
  *   { exact: number | string | boolean }} Marked
  */
 
@@ -101,7 +102,7 @@ export function compare(approved, fresh) {
     } else if (!Number.isFinite(now.error)) {
       out.moved.push(`${name}: approved ${shown(was)}, now not a number`);
     } else {
-      const factor = now.settling ? SETTLING_FACTOR : FACTOR;
+      const factor = now.rounding ? ROUNDING_FACTOR : FACTOR;
       if (now.error > factor * Math.max(was.error, FLOOR * was.mark)) {
         out.moved.push(
           `${name}: approved ${shown(was)}, now ${shown(now)} (pass mark ${now.mark}), ` +

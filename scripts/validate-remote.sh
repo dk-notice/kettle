@@ -3,7 +3,7 @@
 #
 #   scripts/validate-remote.sh          the suites whose files changed since they last passed there
 #   scripts/validate-remote.sh --all    every suite
-#   VALIDATION_JOBS=<n> scripts/validate-remote.sh ..   n suites at a time there
+#   VALIDATION_JOBS=<n> scripts/validate-remote.sh ..   n suites at a time there, not three
 #
 # The other machine has its own checkout of this repository. It fetches the commit this checkout
 # is on from GitHub, so that commit must be pushed first, and nothing uncommitted here is tested.
@@ -31,7 +31,7 @@ case "$1" in
     --all) all="--all" ;;
     *) echo "usage: scripts/validate-remote.sh [--all]"; exit 1 ;;
 esac
-jobs=${VALIDATION_JOBS:-1}
+jobs=${VALIDATION_JOBS:-3}
 case "$jobs" in *[!0-9]*|"") echo "VALIDATION_JOBS must be a number."; exit 1 ;; esac
 
 # Report pages an earlier run left uncommitted don't count: they are written, never read.

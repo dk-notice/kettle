@@ -3,7 +3,7 @@
 // suites themselves are slow and run apart from the fast tests, so a broken rule or a deleted
 // file would otherwise go unseen until the next validation run, or never.
 
-import { compare, FACTOR, FLOOR, SETTLING_FACTOR } from "./validation/approved.js";
+import { compare, FACTOR, FLOOR, ROUNDING_FACTOR } from "./validation/approved.js";
 
 Deno.test("approved numbers: an error more than twice its approved size is named, a smaller one or a better one is not", () => {
   const approved = { "vapor density": { error: 0.0019, mark: 0.05 } };
@@ -31,15 +31,17 @@ Deno.test("approved numbers: an error more than twice its approved size is named
   if (at(0.01 * FACTOR * 0.99) !== 0 || at(0.01 * FACTOR * 1.01) !== 1) {
     throw new Error("an error above the floor does not trip at twice its approved size");
   }
-  // A number that only says the run has come to rest is rounding noise: it gets ten times.
+  // A number that is rounding noise (a run come to rest, the mass over a long run) gets ten times.
   const still = { "largest speed at rest": { error: 0.01, mark: 1 } };
   const settlingAt = (/** @type {number} */ error) =>
-    compare(still, { "largest speed at rest": { error, mark: 1, settling: true } }).moved.length;
+    compare(still, { "largest speed at rest": { error, mark: 1, rounding: true } }).moved.length;
   if (
-    settlingAt(0.05 * SETTLING_FACTOR * 0.99) !== 0 ||
-    settlingAt(0.05 * SETTLING_FACTOR * 1.01) !== 1
+    settlingAt(0.05 * ROUNDING_FACTOR * 0.99) !== 0 ||
+    settlingAt(0.05 * ROUNDING_FACTOR * 1.01) !== 1
   ) {
-    throw new Error("a come-to-rest number does not trip at ten times its approved size or floor");
+    throw new Error(
+      "a rounding-noise number does not trip at ten times its approved size or floor",
+    );
   }
 });
 

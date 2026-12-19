@@ -3,7 +3,7 @@
 // with no library (CLAUDE.md, "No libraries").
 
 import { adapterNameOf } from "../../src/commands/gpu.js";
-import { FACTOR, guardNumbers, SETTLING_FACTOR } from "./approved.js";
+import { FACTOR, guardNumbers, ROUNDING_FACTOR } from "./approved.js";
 
 const REPORT_DIR = new URL("../../docs/validation/", import.meta.url);
 
@@ -222,15 +222,15 @@ function guardSection({ moved, unapproved, rows, approvedBy }, numbers) {
       : unapproved.includes(name)
       ? "new"
       : "ok";
-  const settling = rows.some((r) => numbers[r[0]] && "settling" in numbers[r[0]]);
+  const rounding = rows.some((r) => numbers[r[0]] && "rounding" in numbers[r[0]]);
   const intro = approvedBy
     ? `Each number with a pass mark, as how far it is from where it should be, beside the same\n` +
       `number from the last approved run (${approvedBy}).\n` +
       `The suite fails when one is more than ${FACTOR} times as far off as approved, however much\n` +
       `room its pass mark leaves` +
-      (settling
-        ? `; a number that only says the run has come to rest (rounding noise) may be\n` +
-          `${SETTLING_FACTOR} times as far off `
+      (rounding
+        ? `; a number that is rounding noise (a run come to rest, the mass over a\n` +
+          `long run) may be ${ROUNDING_FACTOR} times as far off `
         : ` `) +
       `(\`docs/features/validation-report.md\`, "The guard").`
     : `This suite has no approved numbers on file yet, so nothing was compared\n` +
@@ -240,7 +240,7 @@ function guardSection({ moved, unapproved, rows, approvedBy }, numbers) {
       ["Number", "Approved", "This run", ""],
       rows.map((r) => [
         ...r,
-        status(r[0]) + (numbers[r[0]] && "settling" in numbers[r[0]] ? " (come to rest)" : ""),
+        status(r[0]) + (numbers[r[0]] && "rounding" in numbers[r[0]] ? " (rounding noise)" : ""),
       ]),
     )
   }${moved.length > 0 ? `\n\n${moved.map((line) => `- **${line}**`).join("\n")}` : ""}`;

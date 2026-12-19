@@ -71,8 +71,18 @@ A full run takes many minutes, most of it in suites a change cannot have affecte
   before the suite runs, so a file edited during a run does not count as tested.
 - **A skipped suite's page is left as it is:** it still ends with the commit and GPU that
   produced it.
-- **Side by side:** `VALIDATION_JOBS=3 scripts/test.sh validation` runs three suites at a time
-  (Deno's `--parallel`). No suite measures speed, so sharing the GPU cannot change a result.
+- **Side by side:** three suites run at a time (Deno's `--parallel`); `VALIDATION_JOBS=1
+  scripts/test.sh validation` sets another number. No suite measures speed, so sharing the GPU
+  cannot change a result. Measured on full runs (2026-12-18), every suite passing each time:
+
+  | Suites at a time | RTX 4090 | M4 Max |
+  |---|---|---|
+  | 1 | 11 min 48 s | about 23 min (an earlier run) |
+  | 2 | 12 min 11 s | 21 min 44 s |
+  | 3 | 10 min 29 s | 21 min 31 s |
+
+  The large suites fill the GPU on their own, so the gain is small: 11% on the RTX 4090, about
+  6% on the M4 Max.
 
 ## On another machine
 
@@ -104,10 +114,10 @@ and still pass. So each suite also compares its numbers with those of its last a
   the mark, so a number measured at 0.000 trips only once it has used more than a tenth of its
   mark. A count or yes/no result must not change. A changed pass mark trips, and so does an
   approved number the run no longer measures. A better number never trips.
-- **Come-to-rest numbers get ten times, not twice:** the last change of a settled value and the
-  largest speed in a still pool (five numbers, flagged `settling` in their suites and marked
-  "come to rest" on the page). What is left there is rounding noise, which differs between
-  graphics cards.
+- **Rounding-noise numbers get ten times, not twice:** the last change of a settled value, the
+  largest speed in a still pool, and the static droplet's change of total mass over its long
+  run (flagged `rounding` in their suites and marked "rounding noise" on the page). What they
+  measure is what float32 rounding leaves, which differs between graphics cards.
 - **"At least" marks** (a droplet must slide more than 10 cells) are compared as the least
   allowed over what was found: it doubles when the droplet slides half as far.
 - **Where the numbers are:** approved, `tests/validation/approved/<page>.json`, committed, with
@@ -154,14 +164,14 @@ and still pass. So each suite also compares its numbers with those of its last a
 ## Known limits
 
 - Charts are simple: lines and dots, no error bars, one panel per file.
-- The report shows the numbers of the last run on the machine that ran it (the M4 Max so far).
-  Rerunning on another GPU may change the last digits.
+- The committed pages are the RTX 4090's (below, "Decisions"). A run on another GPU rewrites
+  the pages of the suites it runs with its own numbers, which differ in the last digits: look
+  before committing them.
 - The guard covers only the numbers with a pass mark: a number reported without one (a sweep
   over viscosity, a profile) can move unseen.
-- The approved numbers are the M4 Max's. On the RTX 4090 (run at commit 2918f21, 2026-12-18)
-  45 of the 46 numbers were within twice their approved value; the full run took 11 min 3 s
-  there, against about 23 on the M4 Max. The one outside is why come-to-rest numbers get ten
-  times ("Decisions").
+- The approved numbers are the RTX 4090's. The M4 Max's are within the guard of them, but two
+  only through the allowance for rounding noise ("Decisions"): another graphics card may
+  differ by more.
 - The guard cannot tell a number that got worse from one measured differently: both trip.
 
 ## Decisions
@@ -169,11 +179,24 @@ and still pass. So each suite also compares its numbers with those of its last a
 - **A guard at twice the approved error** (recommended, owner OK'd, 2026-12-18): the pass marks come from the physics and are not tightened; the guard catches a
   result drifting inside them. Twice, because the suites run on two machines and float32
   results differ a little between graphics cards.
-- **Ten times for come-to-rest numbers** (recommended, owner OK'd, 2026-12-18): on the RTX 4090
+- **The RTX 4090 is the reference machine** (owner, 2026-12-18): the approved numbers and the
+  committed report pages come from it, through `scripts/validate-remote.sh`. It runs the
+  suites in half the M4 Max's time. The M4 Max remains a check: its numbers are within the
+  guard of the 4090's.
+- **Ten times for rounding-noise numbers** (recommended, owner OK'd, 2026-12-18): on the RTX 4090
   the hydrostatic pool's largest speed at rest was 1.44×10⁻⁵ against 4.27×10⁻⁶ on the M4 Max,
   3.4 times larger and seven times inside its pass mark, while the same suite's pressure
-  gradients agreed within 5%. An instability grows by hundreds of times, so ten still catches
-  it. Everything that measures physics keeps twice.
+  gradients agreed within 5%. The static droplet's change of total mass over 100,000 steps
+  joined them when the 4090 became the reference: 5.59×10⁻⁵ on the M4 Max against 2.65×10⁻⁵,
+  2.1 times, a quarter of its pass mark. An instability grows by hundreds of times, so ten
+  still catches it. Everything that measures physics keeps twice.
+- **Skipping follows files, not folders** (recommended, owner OK'd, 2026-12-18): Kettle's
+  kernel is in `src/sim/` beside Kettle Lab's, so by folder a change to Kettle would rerun
+  every suite.
+- **A skipped suite's page is left untouched** (recommended, owner OK'd, 2026-12-18): it still
+  says truthfully which commit and GPU produced it; the run's own output names what it skipped.
+- **The other machine's name is not committed** (recommended, owner OK'd, 2026-12-18): the
+  repository is public, so it is read from `validation-remote.local`.
 - **A floor of 5% of the pass mark, and exact counts** (recommended, owner OK'd, 2026-12-18):
   twice an error of zero is zero, which any rounding would trip.
 - **A run never stores its own numbers** (recommended, owner OK'd, 2026-12-18): the approved
