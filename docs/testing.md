@@ -57,6 +57,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   is run a second time with its latent-heat term, for a fluid whose critical temperature is in
   the middle of the test's temperatures, with walls on diagonal neighbours too. Its accuracy
   is the conduction and latent-heat validation suites'. The
+  heat counted out of held walls is exact for a straight line of temperature between two walls,
+  and matches what one step of the CPU copy leaves in the fluid. The
   update reading the flow field a kernel wrote is the heated fluid's test, under "Collide and
   stream".
 - **Uniform layout** (`tests/uniform_layout_test.js`): the member lists the JavaScript fills
@@ -77,7 +79,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   and chemical potential, for each a the papers use (a only scales Tc). It still finds true
   coexistence down to 0.15 Tc, where the vapor density is 10⁻²³. The latent heat of the
   temperature update's term (T ∂p/∂T added up from liquid to vapor) is Clausius-Clapeyron's
-  within 10⁻⁵ from 0.65 to 0.95 Tc. That the simulation reaches
+  within 10⁻⁵ from 0.65 to 0.95 Tc, and so is the one from the internal energy. That the simulation reaches
   these densities is the flat-slab validation suite's.
 - **Cap fit** (`tests/cap_fit_test.js`): the contact-angle measurement on droplets drawn exactly
   (a spherical cap with the starting profile, volume radius 24, in the contact-angle suite's
@@ -114,7 +116,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.
 - **Kettle** (`tests/kettle_test.js`): the kettle scene through its commands, in a small box. The
-  block and the lid hold their temperatures, the liquid on the block warms, the pool far from
+  block and the lid hold their temperatures, the block gives heat and takes it back once turned
+  down, the liquid on the block warms, the pool far from
   it does not, the mass holds, and turning the heater down cools the block at once and the
   liquid on it after. Liquid on the block turns to vapor by itself within 30,000 steps at 14%
   of Tc above boiling and not at 4% (a few seconds: nothing may place the vapor). Not tested
@@ -146,7 +149,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat, false-heat, evaporation, heated-bubble and first-boil suites',
+  except the latent-heat, false-heat, evaporation, heated-bubble, first-boil, full-loop and
+  heat-and-mass suites',
   which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
@@ -319,16 +323,20 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     a mark: when vapor first forms with the block 8 to 14% of Tc above boiling; each bubble
     that left the block; and the same kettle with the block at 110°, a pool 48 cells deep, that
     pool under a dry lid and at gravity 10⁻⁴, and a column twice as wide. The column is straight, with a level
-    lid. Not checked: liquid coming back from the roof (the full-loop suite); the boiling curve, the energy balance and the size of
-    a bubble as it leaves (step 8c); whether a bubble reaches the surface.
+    lid. Not checked: liquid coming back from the roof (the full-loop suite); when boiling starts against Li et al. 2015's and the size of
+    a bubble as it leaves (step 8c2); whether a bubble reaches the surface.
   - **Full loop** (`tests/validation/full_loop_test.js`): the app's kettle, with its sloped roof and
     side pocket, followed for 360,000 steps and judged on the second half. *Proposed:* liquid
     spills over the pocket's lip to the pool; it is new condensate (what spilled, plus what the
     roof and the pocket gained or lost, is more than none); a bubble leaves the block in that half; the
     run ends in numbers; and over the whole run the pool's liquid stays within 5%, the mass within 10⁻³ and the vapor over the pool
     even within 5%. What spilled is added up from a look every 2,000 steps, an estimate. Not
-    checked: where the kettle settles, how fast condensate should form, the heat in against the
-    heat out (step 8c), other shapes.
+    checked: how fast condensate should form, other shapes.
+  - **Heat and mass** (`tests/validation/heat_and_mass_test.js`): the same kettle followed for
+    1,500,000 steps, looked at every 5,000. *Proposed:* from step 1,000,000, the heat out
+    through the roof and the heat stored are within 15% of the heat in (the goal was 5%, and it is
+    missed); the pool's surface stays under the pocket's lip; the mass within 10⁻³ of its start;
+    the run ends in numbers. Not checked: why the heat is off, other heater settings.
 
 
 ## Removed with the owner's OK

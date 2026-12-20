@@ -138,7 +138,8 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   normals and rays views, and the floor drawn, and (step 5e) the Gravity slider shown only in the
   column, the droplets clinging at 1, running down to the floor at 3, and Reset putting them
   back with gravity kept, and (step 8a) the kettle: vapor growing on the block, a bubble leaving
-  it, the Heater slider and Reset, (step 8b) its roof and pocket, the new readout and Reset, and
+  it, the Heater slider and Reset, (step 8b) its roof and pocket, the new readout and Reset, (step 8c1) its heat in and out, the taller
+  kettle and both pages in black, and
   (2026-12-19) the three picture sizes, double-click, and
   right-drag and Shift-drag, these two with events sent by a script, not a mouse.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a

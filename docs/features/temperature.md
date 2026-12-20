@@ -44,6 +44,8 @@ const heat = await createTemperature(device, dims, "finite-difference", {
 heat.upload(T); // T per cell; a HELD cell's is the temperature its wall is held at
 // encode fluid and heat steps into the same compute pass, then submit
 const t = await heat.read(); // T per cell
+// The heat the HELD cells picked give the fluid, a step (rho and t per cell, read back):
+heatFromWalls(dims, conduction, solid, rho, t, (n) => isHeater(n));
 ```
 
 `conduction: { cv: 6, lambda: 0.028 }` is one conductivity for liquid and vapor alike.
@@ -132,8 +134,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   on the wall's side it leaves out how the flow changes along the wall, so that part of ∇·u gets
   5/12 of its weight where it should get 1/2: up to 17% too little latent heat for fluid stretching
   along a wall. The wall mask does not say which way a wall faces, which an exact mirror would need.
-  The CPU copy does the same, and no check so far has latent heat at a wall: step 8 measures whether
-  it matters at the heater.
+  The CPU copy does the same, and no check so far has latent heat at a wall: step 8c2 measures
+  whether it matters at the heater.
 - **The latent heat's fluid must be the flow's.** `createTemperature` takes the fluid apart from the
   flow field it reads and cannot check the two belong together; `createHeatedFluid` passes the
   lattice's own.
