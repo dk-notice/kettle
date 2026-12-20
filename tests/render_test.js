@@ -579,11 +579,50 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
 });
 
 /**
- * A bubble inside liquid that fills the box, against a reference that is exact: liquid filling the box is
- * cut flat at its faces, so a ray bends at the face it enters by (sin i = n sin r) and then runs
- * straight to a sphere of radius R, which it meets after -b - sqrt(b² - |o - c|² + R²), with
- * b = (o - c)·d; missing the bubble, it runs on to the face it leaves by. The thickness view
- * carries that distance.
+ * The path a ray from outside runs through liquid filling a box of edge n, cut flat at its faces,
+ * before it meets one of some spheres of gas, against a reference that is exact: the ray bends at
+ * the face it enters by (sin i = n sin r) and then runs straight to a sphere of radius R, which
+ * it meets after -b - sqrt(b² - |o - c|² + R²), with b = (o - c)·d; missing them all, it runs on
+ * to the face it leaves by. The thickness view carries that distance. Null where the answer is in
+ * doubt: a ray that misses the box, enters within two cells of its edges, or passes within two
+ * cells of a sphere's outline.
+ * @param {number[]} origin @param {number[]} d the ray
+ * @param {number} n
+ * @param {ReadonlyArray<{ centre: number[], R: number }>} spheres
+ * @returns {{ path: number, sphere: number } | null} sphere: the one met first, -1 for none
+ */
+function pathToGas(origin, d, n, spheres) {
+  // Where the ray enters the box, and by which face.
+  let tIn = -Infinity, tOut = Infinity, face = 0;
+  for (let k = 0; k < 3; k++) {
+    const a = (0 - origin[k]) / d[k], b = (n - origin[k]) / d[k];
+    if (Math.min(a, b) > tIn) [tIn, face] = [Math.min(a, b), k];
+    tOut = Math.min(tOut, Math.max(a, b));
+  }
+  if (tIn >= tOut) return null;
+  const at = origin.map((v, k) => v + tIn * d[k]);
+  if (at.some((v, k) => k !== face && (v < 2 || v > n - 2))) return null;
+  // Snell at a flat face: the part along the face shrinks by the index, the rest makes up unit
+  // length.
+  const bent = d.map((v) => v / REFRACTIVE_INDEX);
+  bent[face] = Math.sign(d[face]) *
+    Math.sqrt(1 - (bent[0] ** 2 + bent[1] ** 2 + bent[2] ** 2 - bent[face] ** 2));
+  let path = Math.min(...bent.map((v, k) => Math.max((0 - at[k]) / v, (n - at[k]) / v)));
+  let sphere = -1;
+  for (const [s, { centre, R }] of spheres.entries()) {
+    const o = at.map((v, k) => v - centre[k]);
+    const b = o[0] * bent[0] + o[1] * bent[1] + o[2] * bent[2];
+    const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
+    // Near a sphere's outline either answer is right.
+    if (Math.abs(miss - R) < 2) return null;
+    const t = -b - Math.sqrt(R * R - miss * miss);
+    if (miss < R && t < path) [path, sphere] = [t, s];
+  }
+  return { path, sphere };
+}
+
+/**
+ * A bubble inside liquid that fills the box, drawn where `pathToGas` puts it.
  * @param {"bubble" | "particle"} kind a bubble of the field, or a particle bubble
  */
 async function bubbleInLiquid(kind) {
@@ -603,45 +642,19 @@ async function bubbleInLiquid(kind) {
   device.destroy();
 
   const diagonal = Math.hypot(n, n, n);
+  const spheres = [{ centre: [centre, centre, centre], R }];
   let onBubble = 0, past = 0, worst = 0;
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       if (!glass(col, row).every((v) => v >= 0 && v <= 1)) {
         throw new Error(`pixel ${col},${row}: the glass view drew ${[...glass(col, row)]}`);
       }
-      const { origin, direction: d } = pixelRay(camera, size, col, row);
-      // Where the ray enters the box, and by which face.
-      let tIn = -Infinity, tOut = Infinity, face = 0;
-      for (let k = 0; k < 3; k++) {
-        const a = (0 - origin[k]) / d[k], b = (n - origin[k]) / d[k];
-        if (Math.min(a, b) > tIn) [tIn, face] = [Math.min(a, b), k];
-        tOut = Math.min(tOut, Math.max(a, b));
-      }
-      if (tIn >= tOut) continue;
-      const at = origin.map((v, k) => v + tIn * d[k]);
-      // Within two cells of the box's edges the face a ray enters by is in doubt.
-      if (at.some((v, k) => k !== face && (v < 2 || v > n - 2))) continue;
-      // Snell at a flat face: the part along the face shrinks by the index, the rest makes up
-      // unit length.
-      const bent = d.map((v) => v / REFRACTIVE_INDEX);
-      bent[face] = Math.sign(d[face]) *
-        Math.sqrt(1 - (bent[0] ** 2 + bent[1] ** 2 + bent[2] ** 2 - bent[face] ** 2));
-      const o = at.map((v) => v - centre);
-      const b = o[0] * bent[0] + o[1] * bent[1] + o[2] * bent[2];
-      const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
-      // Near the bubble's outline either answer is right.
-      if (Math.abs(miss - R) < 2) continue;
-      let expected;
-      if (miss < R) {
-        expected = -b - Math.sqrt(R * R - miss * miss);
-        onBubble++;
-      } else {
-        expected = Math.min(
-          ...bent.map((v, k) => Math.max((0 - at[k]) / v, (n - at[k]) / v)),
-        );
-        past++;
-      }
-      worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected));
+      const { origin, direction } = pixelRay(camera, size, col, row);
+      const expected = pathToGas(origin, direction, n, spheres);
+      if (!expected) continue;
+      if (expected.sphere >= 0) onBubble++;
+      else past++;
+      worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected.path));
     }
   }
   if (onBubble < 100 || past < 100) {
@@ -702,6 +715,74 @@ Deno.test("a particle bubble that reaches the liquid's face is gas from the face
   }
   if (inBubble < 50 || inLiquid < 50) {
     throw new Error(`too few rays to judge by: ${inBubble} into the bubble, ${inLiquid} beside it`);
+  }
+});
+
+Deno.test("particle bubbles in any of the simulation's slots, among empty ones, are each drawn where geometry puts them", async () => {
+  // The renderer gathers the live bubbles into a list once a picture: one in the first slot, one
+  // in the middle and one in the last, of 64, must all be drawn, each where it is.
+  const { device } = await openGpu();
+  const n = 48, size = 128;
+  const dims = { nx: n, ny: n, nz: n };
+  const field = new Float32Array(4 * n ** 3);
+  for (let i = 0; i < n ** 3; i++) field[4 * i + 3] = 6.5;
+  const density = device.createBuffer({
+    size: field.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(density, 0, field);
+  const spheres = [
+    { slot: 0, centre: [16, 16, 18], R: 7 },
+    { slot: 31, centre: [32, 18, 30], R: 7 },
+    { slot: 63, centre: [18, 32, 32], R: 5 },
+  ];
+  const slots = new Float32Array(64 * 8);
+  // The simulation's positions put a cell's centre at whole numbers, half a cell from the
+  // field's.
+  for (const { slot, centre, R } of spheres) {
+    slots.set([...centre.map((v) => v - 0.5), R], 8 * slot);
+  }
+  const bubbles = device.createBuffer({
+    size: slots.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(bubbles, 0, slots);
+  const renderer = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 3.44,
+    format: "rgba32float",
+    bubbles: () => bubbles,
+  });
+  const camera = orbit(cameraFor(dims), 0.7, 0.3);
+  const thickness = await picture(
+    device,
+    size,
+    size,
+    (t) => renderer.draw(t, camera, "thickness", 1),
+  );
+  renderer.destroy();
+  density.destroy();
+  bubbles.destroy();
+  device.destroy();
+
+  const diagonal = Math.hypot(n, n, n);
+  const met = spheres.map(() => 0);
+  let worst = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin, direction } = pixelRay(camera, size, col, row);
+      const expected = pathToGas(origin, direction, n, spheres);
+      if (!expected) continue;
+      if (expected.sphere >= 0) met[expected.sphere]++;
+      worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected.path));
+    }
+  }
+  if (met.some((m) => m < 30)) {
+    throw new Error(`too few rays to judge by: ${met.join(", ")} meet each bubble`);
+  }
+  if (worst > 0.2) {
+    throw new Error(`a path to a bubble is off by ${worst} cells, expected under 0.2`);
   }
 });
 

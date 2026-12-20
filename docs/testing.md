@@ -99,7 +99,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   it is within 0.2 cells of the exact one, and the glass view draws colors, with the studio
   photograph behind the sphere, within 0.01 of the file's own values. A vapor bubble inside liquid that fills the box (step 8d1) is drawn where geometry
   puts it: light bent at the liquid's flat face reaches the bubble, or passes it to the far
-  face, within 0.2 cells of the exact path; the same for a particle bubble of that size in a box of plain liquid (K2a), and a particle bubble cut by the liquid's top face is gas from the face on: rays entering inside the cut run through no liquid. The droplet scene, through its commands, is drawn stretched at the start and round
+  face, within 0.2 cells of the exact path; the same for a particle bubble of that size in a box of plain liquid (K2a), and a particle bubble cut by the liquid's top face is gas from the face on: rays entering inside the cut run through no liquid. Three particle bubbles in the first, a middle and the last of 64 slots, the rest empty, are each drawn where geometry puts them (K4: the renderer gathers the live ones into a list). The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when

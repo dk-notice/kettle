@@ -85,9 +85,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
   kettle starts at 40, Kettle Fun's two pools at 12, the other scenes at 3.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
 - **Sharpness:** how many of the screen's pixels are drawn: Full, Medium (half of them) or Low (a
-  quarter), stretched over the window. Lower is less work for a slow GPU. Scenes start at Full, the
-  boiling pool at Medium; a choice made stays when the scene changes, but not when the page is
-  reloaded.
+  quarter), stretched over the window. Lower is less work for a slow GPU. Every scene starts at Full; a choice made stays when the scene changes, but not when the page
+  is reloaded.
 - **The window:** the picture fills it, and the controls, numbers and notes are in a panel at its
   right. **Hide controls**, or the H key, folds the panel away; **Full screen**, or F, gives the
   page the whole screen (not offered on an iPhone, whose Safari has no full screen for a page).
@@ -220,9 +219,11 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool (its box then 192 cells tall; the shorter one fills more of the picture, and is not timed). Not timed on the RTX 4090.
 - A 1,728 × 1,000 window on a screen of two pixels per CSS pixel draws 3,456 × 2,000. Headless on the
   M4 Max the same way (step 8d2), at Full, Medium and Low: the kettle 6.3, 4.0 and 2.9 ms a picture,
-  the pool 6.9, 4.7 and 3.2, the boiling pool 23.7, 15.0 and 11.2 (both pools in the box of 192 cells). In the built-in Chromium the
+  and in the box of 128 cells (K4, the best of three runs of 30 queued) the pool 7.6, 4.8 and 3.5, the boiling pool
+  13.4, 10.3 and 6.4 (33.2, 20.4 and 13.8 before K4). In the built-in Chromium the
   kettle ran about 1,350 steps a second in that window at Full, 7.5% of real speed, against 1,460 with
-  step 8d1's picture of 2,786 × 1,440.
+  step 8d1's picture of 2,786 × 1,440; the boiling pool, at Full in a 1,528 × 2,142 picture, about
+  450 steps a second at 12 steps per frame (K4).
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
   radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that
@@ -275,8 +276,9 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - **Sharpness in place of the Picture size menu** (step 8d2; recommended, owner OK'd, 2026-12-20).
   The size menu (owner, 2026-12-19) was there so people with slower machines could choose; a picture
   that always fills the window needs another way to do less work.
-- **The boiling pool starts at Medium** (step 8d2): at Full its picture takes about four times the
-  kettle's.
+- **The boiling pool starts at Full, as every scene does** (K4): step 8d2 started it at Medium,
+  when its picture took about four times the kettle's. With the live bubbles gathered, its
+  picture at Full takes less than one at Medium did ([renderer.md](renderer.md), "Known limits").
 - **The simulation runs live and the blob starts stretched**, so the picture shows the physics
   moving, not a still sphere (recommended, owner OK'd, 2026-12-17). A stretch of 1.5 stayed
   stable; larger ones were not tried.

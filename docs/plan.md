@@ -16,7 +16,7 @@ folded into the energy trial.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
-- **Kettle Fun:** K1, K2a and K3 are done. Next, in order: K4, faster bubble pictures; K5, a
+- **Kettle Fun:** K1, K2a, K3 and K4 are done. Next, in order: K5, a
   livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
@@ -164,7 +164,7 @@ fluid and the trays (Part 2) wait until the surplus is understood.
 
 # Kettle Fun — the visual engine
 
-K1, K2a and K3 are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
+K1, K2a, K3 and K4 are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
 droplets (droplets of radius 13 are gone in 6,000 steps), its gravity is capped near 3×10⁻⁵,
 which makes bubbles about 46 cells across, and its spurious currents reach 4×10⁻² at viscosity
@@ -188,11 +188,10 @@ are estimates, except where an experiment below has replaced them.
   is one candidate).
 - **Renderer:** particles and wall films drawn beside the field, and more surfaces followed a
   ray (10 today; 16 in a scene with particle bubbles, since K2a).
-- From K2a: a picture of the plume takes three times as long as one of the pool (the boiling pool's, four
-  times), since every
-  ray through liquid tests every bubble slot
-  ([renderer.md](features/renderer.md), "Known limits"). A first thing to try: a box round the
-  live bubbles, worked out once a picture, that a ray must cross before it tests any.
+- Since K4 a picture of the boiling pool takes 1.8 times as long as one of the pool, where it took
+  4.4: the live bubbles are gathered into a list with a box round them, once a picture
+  ([renderer.md](features/renderer.md)). If far more bubbles are alive later, a coarse grid of
+  bubbles is the next thing to try.
 - **Expected ceilings:** flow stays under about 0.1 cells a step (the boiling pool passes it in
   bursts since K1b), so a bubble crosses a 60-cell
   pool in about a second or more, slower than a real kettle; the smallest grid bubble is about
@@ -227,17 +226,6 @@ From K1a, for the rest of Kettle Fun's design:
 - One bubble released in a 60-cell pool surfaces before it could wobble (Tripathi et al. 2015).
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
   model.
-
-### K4 — Faster bubble pictures
-
-- Every ray through liquid tests every bubble slot, live or not (`bubble_entry` in
-  `src/render/surface.wgsl`), so a picture of the boiling pool takes about four times as long as
-  one of the pool ([renderer.md](features/renderer.md), "Known limits"). Gather the live bubbles
-  into a short list once a picture, and give them a box a ray must cross before it tests any
-  (both reviews, 2026-12-20).
-- Measured before and after, on the M4 Max and on the iPhone; the speed-up goes first to the
-  boiling pool's sharpness.
-- The owner sees: the boiling pool sharper, or smoother, especially on the phone.
 
 ### K5 — A livelier boil
 

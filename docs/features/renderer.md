@@ -81,8 +81,10 @@ solid cells in it should be the simulation's.
   into a float picture, a test reads them back.
 
 - **Particle bubbles** ([particle-bubbles.md](particle-bubbles.md)) are spheres of gas, read
-  from the simulation's own buffer at each picture. A ray running through liquid is tested
-  against every bubble for where it first enters one, and that is taken if it comes before the
+  from the simulation's own buffer at each picture. A compute pass (`src/render/bubble_list.wgsl`)
+  first gathers the live ones, skipping the empty slots, into a short list with a box round them
+  all; a ray that does not cross the box tests no bubble, and one that does tests only the list.
+  A ray running through liquid is tested against those bubbles for where it first enters one, and that is taken if it comes before the
   field's next surface; inside a bubble the ray runs to the sphere's far side, where the field
   says what lies beyond. Where the field says liquid but the point lies inside a bubble (the
   pool's surface over a bubble that has reached it, or a bubble overlapping another), the ray
@@ -124,6 +126,7 @@ solid cells in it should be the simulation's.
 
 - `src/render/surface.wgsl`, `src/render/surface.js`: the raymarch and the code that runs it
 - `src/render/field.wgsl`: the pass that writes the sampled field
+- `src/render/bubble_list.wgsl`: the pass that gathers the live particle bubbles
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
 - `src/render/qwantani_dusk_2_puresky.rgba16f`, `scripts/convert-studio.swift`: the photograph and
   the script that converted it
@@ -142,13 +145,13 @@ solid cells in it should be the simulation's.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the
   far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
   polished, not brushed: a rough finish needs many rays a pixel.
-- **Particle bubbles are slow to draw** (the times here are from before step K1b, in a box 192 cells
-  tall). A ray tests every bubble slot each time it runs
-  through liquid, and again where it enters liquid. One glass-view picture of step K2a's plume (384
-  slots, about 115 bubbles, before it had heat) at 1,920 × 1,200 took 10.5 to 11.2 ms headless on the M4 Max,
-  against 3.7 ms for the pool with its five bubbles; with ten surfaces followed in place of
-  16 it took 8.0 ms. The boiling pool, with fewer but larger bubbles, took 14 to 15 ms a picture (30 queued
-  together, so not comparable to the last digit), against 3.3 for the pool the same way. A ray through more than six bubbles runs out of surfaces.
+- **Particle bubbles still cost drawing time.** A ray crossing the live bubbles' box tests every
+  live bubble each time it runs through liquid, and again where it enters liquid; in the boiling
+  pool the box spans most of the liquid. Headless on the M4 Max (K4; the box 128 cells tall, 30
+  pictures queued at a time, the best of three), one glass-view picture at 3,456 × 2,000 took
+  13.4 ms for the boiling pool with 33 bubbles alive, against 33.2 ms before the live bubbles
+  were gathered and 7.6 ms for the pool. A ray through more than six bubbles runs out of
+  surfaces.
 - Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
 - The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
 - The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few
@@ -197,6 +200,12 @@ solid cells in it should be the simulation's.
   the floor scene's glass view went from 4.9 ms to 40 ms and the column's took 82 ms. With the
   texture the column's glass view takes 3.2–3.8 ms and the floating droplet's 2.0–2.4 ms, against
   2.5–2.7 ms before (1954 × 1222 pixels, M4 Max, Deno, GPU work awaited).
+- **The live bubbles are gathered into a list with a box, once a picture** (K4): every ray tested
+  all 384 of the boiling pool's slots, typically about 40 of them alive, and its picture took 4.4 times the
+  pool's; now 1.8 times. Sorting the bubbles into a coarse grid, so a ray tests only those near
+  it, was not built: worth it only if far more bubbles are alive at once. The list's order
+  follows the GPU's threads, so where two bubbles overlap, which one a point counts as inside can
+  change from picture to picture (both are gas; they merge at the next step).
 - **Ten surfaces, 16 only with particle bubbles** (K2a): following 16 everywhere made a
   picture of the kettle take 4.4 ms in place of 3.4 (1,920 × 1,200, headless, M4 Max), and
   the pool 4.6 in place of 3.7.

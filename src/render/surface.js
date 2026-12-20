@@ -44,6 +44,10 @@ export const MATERIAL = { fluid: 0, glass: 1, metal: 2 };
  */
 const SURFACES = 10, SURFACES_WITH_BUBBLES = 16;
 
+/** A particle bubble's slot in the simulation's buffer (src/sim/particle_bubbles.wgsl), and the
+ * head of the live bubbles' list before its entries (bubble_list.wgsl): the count and the box. */
+const BUBBLE_BYTES = 32, LIST_HEAD_BYTES = 32;
+
 /**
  * The distances the depth view shows as white and as black: the nearest and farthest the grid
  * can be from this camera.
@@ -120,6 +124,11 @@ export async function createSurfaceRenderer(
       constants: { SURFACES: bubbles ? SURFACES_WITH_BUBBLES : SURFACES },
     },
   });
+  const gatherModule = device.createShaderModule({ code: await wgsl("bubble_list.wgsl") });
+  const gatherPipeline = await device.createComputePipelineAsync({
+    layout: "auto",
+    compute: { module: gatherModule, entryPoint: "gather" },
+  });
   const fillModule = device.createShaderModule({ code: await wgsl("field.wgsl") });
   const fillPipeline = await device.createComputePipelineAsync({
     layout: "auto",
@@ -172,30 +181,65 @@ export async function createSurfaceRenderer(
     addressModeU: "repeat",
     addressModeV: "clamp-to-edge",
   });
-  // A scene without particle bubbles draws one empty slot.
-  const noBubbles = device.createBuffer({ size: 32, usage: GPUBufferUsage.STORAGE });
-  /** A bind group for each buffer the bubbles have been in: the simulation swaps between two. */
-  /** @type {Map<GPUBuffer, GPUBindGroup>} */
+  // A scene without particle bubbles gathers from one empty slot.
+  const noBubbles = device.createBuffer({ size: BUBBLE_BYTES, usage: GPUBufferUsage.STORAGE });
+  // The live bubbles' list (bubble_list.wgsl): its head, then a place for every slot, made once
+  // the slots' number is known. Both of the simulation's buffers have the same slots.
+  /** @type {GPUBuffer | null} */
+  let list = null;
+  /** The bind groups for each buffer the bubbles have been in: the simulation swaps between two. */
+  /** @type {Map<GPUBuffer, { gather: GPUBindGroup, draw: GPUBindGroup, slots: number }>} */
   const bindGroups = new Map();
-  /** @param {GPUBuffer} bubbleBuffer @returns {GPUBindGroup} */
-  const bindGroupFor = (bubbleBuffer) => {
-    let group = bindGroups.get(bubbleBuffer);
-    if (!group) {
-      group = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [
-          { binding: 0, resource: { buffer: uniforms } },
-          { binding: 1, resource: field.createView() },
-          { binding: 2, resource: studio.createView() },
-          { binding: 3, resource: sampler },
-          { binding: 4, resource: fieldSampler },
-          { binding: 5, resource: { buffer: bubbleBuffer } },
-        ],
-      });
-      bindGroups.set(bubbleBuffer, group);
+  /** @param {GPUBuffer} bubbleBuffer */
+  const bindGroupsFor = (bubbleBuffer) => {
+    let groups = bindGroups.get(bubbleBuffer);
+    if (!groups) {
+      const slots = bubbleBuffer.size / BUBBLE_BYTES;
+      const size = LIST_HEAD_BYTES + 16 * slots;
+      if (!list || list.size < size) {
+        list?.destroy();
+        list = device.createBuffer({
+          size,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+        });
+        bindGroups.clear();
+      }
+      groups = {
+        gather: device.createBindGroup({
+          layout: gatherPipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: bubbleBuffer } },
+            { binding: 1, resource: { buffer: list } },
+          ],
+        }),
+        draw: device.createBindGroup({
+          layout: pipeline.getBindGroupLayout(0),
+          entries: [
+            { binding: 0, resource: { buffer: uniforms } },
+            { binding: 1, resource: field.createView() },
+            { binding: 2, resource: studio.createView() },
+            { binding: 3, resource: sampler },
+            { binding: 4, resource: fieldSampler },
+            { binding: 5, resource: { buffer: list } },
+          ],
+        }),
+        slots,
+      };
+      bindGroups.set(bubbleBuffer, groups);
     }
-    return group;
+    return groups;
   };
+  // The list's head before each picture: no bubbles, and a box that any bubble widens.
+  const emptyHead = new Int32Array([
+    0,
+    2 ** 31 - 1,
+    2 ** 31 - 1,
+    2 ** 31 - 1,
+    -(2 ** 31),
+    -(2 ** 31),
+    -(2 ** 31),
+    0,
+  ]);
 
   return {
     /**
@@ -225,7 +269,15 @@ export async function createSurfaceRenderer(
       floats[24] = below;
       device.queue.writeBuffer(uniforms, 0, data);
 
+      const groups = bindGroupsFor(bubbles?.() ?? noBubbles);
+      device.queue.writeBuffer(/** @type {GPUBuffer} */ (list), 0, emptyHead);
+
       const encoder = device.createCommandEncoder();
+      const gather = encoder.beginComputePass();
+      gather.setPipeline(gatherPipeline);
+      gather.setBindGroup(0, groups.gather);
+      gather.dispatchWorkgroups(Math.ceil(groups.slots / 64));
+      gather.end();
       const fill = encoder.beginComputePass();
       fill.setPipeline(fillPipeline);
       fill.setBindGroup(0, fillBindGroup);
@@ -239,7 +291,7 @@ export async function createSurfaceRenderer(
         colorAttachments: [{ view: target, loadOp: "clear", storeOp: "store" }],
       });
       pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroupFor(bubbles?.() ?? noBubbles));
+      pass.setBindGroup(0, groups.draw);
       pass.draw(3);
       pass.end();
       device.queue.submit([encoder.finish()]);
@@ -251,6 +303,7 @@ export async function createSurfaceRenderer(
       materialBuffer.destroy();
       field.destroy();
       noBubbles.destroy();
+      list?.destroy();
     },
   };
 }

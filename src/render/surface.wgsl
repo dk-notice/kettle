@@ -35,17 +35,17 @@ struct View {
 @group(0) @binding(1) var field: texture_3d<f32>;
 @group(0) @binding(4) var field_sampler: sampler;
 
-// The simulation's particle bubbles (src/sim/particle_bubbles.wgsl): spheres of gas in the
-// liquid, their positions in cells with a cell's centre at whole numbers, half a cell from the
-// field's coordinates here. A radius of zero is an empty slot. A scene without them binds one
-// empty slot.
-struct Bubble {
-  position: vec3f,
-  radius: f32,
-  velocity: vec3f,
-  seed: u32,
+// The scene's live particle bubbles, spheres of gas in the liquid, gathered once a picture by
+// bubble_list.wgsl (the same layout, written there with atomics), with a box round them all in
+// sixteenths of a cell. A scene without them has none.
+struct BubbleList {
+  count: u32,
+  low: array<i32, 3>,
+  high: array<i32, 3>,
+  // Each bubble's centre, in the field's coordinates, and its radius.
+  items: array<vec4f>,
 }
-@group(0) @binding(5) var<storage, read> bubbles: array<Bubble>;
+@group(0) @binding(5) var<storage, read> bubble_list: BubbleList;
 
 const MODE_GLASS: u32 = 0u;
 const MODE_SHADED: u32 = 1u;
@@ -263,19 +263,45 @@ fn crossing(
   return Crossing(t_to, false, inside);
 }
 
+// The box round the live particle bubbles, in cells.
+fn bubble_box() -> array<vec3f, 2> {
+  let l = bubble_list.low;
+  let h = bubble_list.high;
+  return array<vec3f, 2>(vec3f(f32(l[0]), f32(l[1]), f32(l[2])) / 16.0,
+    vec3f(f32(h[0]), f32(h[1]), f32(h[2])) / 16.0);
+}
+
+// Whether a ray from `origin` crosses the box round the live bubbles ahead of it: the slab test.
+// No bubble can be entered by a ray that misses it, so the bubbles' own tests are skipped.
+fn ahead_of_bubbles(origin: vec3f, dir: vec3f) -> bool {
+  if (bubble_list.count == 0u) {
+    return false;
+  }
+  let box = bubble_box();
+  let inverse = 1.0 / dir;
+  let a = (box[0] - origin) * inverse;
+  let b = (box[1] - origin) * inverse;
+  let near = min(a, b);
+  let far = max(a, b);
+  return max(max(near.x, near.y), near.z) <= min(min(far.x, far.y), far.z) &&
+    min(min(far.x, far.y), far.z) > 0.0;
+}
+
 // Where a ray running through liquid first enters a particle bubble: x the distance (none: a
-// huge one), y the bubble's slot (none: -1).
+// huge one), y the bubble's place in the list (none: -1).
 fn bubble_entry(origin: vec3f, dir: vec3f) -> vec2f {
   var first = vec2f(1e30, -1.0);
-  let count = arrayLength(&bubbles);
-  for (var k = 0u; k < count; k++) {
-    let b = bubbles[k];
-    let o = origin - (b.position + vec3f(0.5));
+  if (!ahead_of_bubbles(origin, dir)) {
+    return first;
+  }
+  for (var k = 0u; k < bubble_list.count; k++) {
+    let b = bubble_list.items[k];
+    let o = origin - b.xyz;
     let along = dot(o, dir);
-    let reach = along * along - dot(o, o) + b.radius * b.radius;
-    // An empty slot, a miss, or a bubble behind: a ray that has just left a bubble starts on its
-    // surface heading away.
-    if (b.radius <= 0.0 || reach <= 0.0 || along >= 0.0) {
+    let reach = along * along - dot(o, o) + b.w * b.w;
+    // A miss, or a bubble behind: a ray that has just left a bubble starts on its surface
+    // heading away.
+    if (reach <= 0.0 || along >= 0.0) {
       continue;
     }
     let t = -along - sqrt(reach);
@@ -287,20 +313,26 @@ fn bubble_entry(origin: vec3f, dir: vec3f) -> vec2f {
 }
 
 // How far a ray inside a particle bubble runs before it leaves it.
-fn bubble_exit(origin: vec3f, dir: vec3f, slot: i32) -> f32 {
-  let b = bubbles[slot];
-  let o = origin - (b.position + vec3f(0.5));
+fn bubble_exit(origin: vec3f, dir: vec3f, place: i32) -> f32 {
+  let b = bubble_list.items[place];
+  let o = origin - b.xyz;
   let along = dot(o, dir);
-  return -along + sqrt(max(along * along - dot(o, o) + b.radius * b.radius, 0.0));
+  return -along + sqrt(max(along * along - dot(o, o) + b.w * b.w, 0.0));
 }
 
-// The slot of the particle bubble a point lies inside; none: -1. A point on a bubble's own
-// surface, where a ray has just left it, is not inside it.
+// The place in the list of the particle bubble a point lies inside; none: -1. A point on a
+// bubble's own surface, where a ray has just left it, is not inside it.
 fn bubble_holding(p: vec3f) -> i32 {
-  let count = arrayLength(&bubbles);
-  for (var k = 0u; k < count; k++) {
-    let b = bubbles[k];
-    if (b.radius > 0.0 && distance(p, b.position + vec3f(0.5)) < b.radius - 1e-3) {
+  if (bubble_list.count == 0u) {
+    return -1;
+  }
+  let box = bubble_box();
+  if (any(p < box[0]) || any(p > box[1])) {
+    return -1;
+  }
+  for (var k = 0u; k < bubble_list.count; k++) {
+    let b = bubble_list.items[k];
+    if (distance(p, b.xyz) < b.w - 1e-3) {
       return i32(k);
     }
   }
@@ -312,9 +344,10 @@ struct Meeting {
   crossed: bool,
   // What lies past the surface.
   next: u32,
-  // The slot of the particle bubble whose surface it is; -1: a surface of the fields.
+  // The place in the list of the particle bubble whose surface it is; -1: a surface of the
+  // fields.
   bubble: i32,
-  // The slot of the particle bubble the ray is in past the surface; -1: none.
+  // The place in the list of the particle bubble the ray is in past the surface; -1: none.
   into: i32,
 }
 
@@ -359,7 +392,7 @@ fn meet(
 // The direction the surface a ray met faces: a particle bubble's is a sphere's.
 fn meeting_normal(p: vec3f, a: u32, m: Meeting, see_glass: bool) -> vec3f {
   if (m.bubble >= 0) {
-    return normalize(p - (bubbles[m.bubble].position + vec3f(0.5)));
+    return normalize(p - bubble_list.items[m.bubble].xyz);
   }
   return surface_normal(p, a, m.next, see_glass);
 }
