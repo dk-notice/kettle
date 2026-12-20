@@ -11,8 +11,8 @@ with its marked numbers beside those of the last approved run ("The guard", belo
 The pages so far are listed in the report's own [README](../validation/README.md): one-phase
 flow, the equation of state, the flat slab, the static droplet, Poiseuille flow, the hydrostatic
 pool, the contact angle, hysteresis, the sealed column, the clinging droplet, the still
-bubble, heat conduction, pressure and temperature, latent heat, false heat, evaporation, and
-the heated bubble.
+bubble, heat conduction, pressure and temperature, latent heat, false heat, evaporation,
+the heated bubble, first boil, boiling onset, the full loop, and heat and mass.
 
 ## How to use it
 
@@ -170,6 +170,9 @@ and still pass. So each suite also compares its numbers with those of its last a
 - `tests/validation/clinging_droplet_test.js`: a droplet on a vertical wall under gravity
 - `tests/validation/still_bubble_test.js`: a bubble at rest, sealed in liquid and under a free
   surface
+- `tests/validation/first_boil_test.js`, `boiling_onset_test.js`, `full_loop_test.js` and
+  `heat_and_mass_test.js`: the kettle; `tests/validation/kettle_run.js`: a run of it, looked at as it
+  goes
 - `tests/validation/cap_fit.js`: the spherical-cap fit both floor suites read angles with;
   `tests/cap_fit_test.js` checks it on droplets drawn exactly
 - `docs/validation/`: the report (written by the suites)

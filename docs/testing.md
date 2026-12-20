@@ -328,10 +328,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     0.90 and 0.93 Tc; and the same kettle with the block at 110°, a pool 48 cells deep, that
     pool under a dry lid and at gravity 10⁻⁴, and a column twice as wide. The column is straight, with a level
     lid. Not checked: liquid coming back from the roof (the full-loop suite); whether a bubble reaches the surface.
-  - **Boiling onset** (`tests/validation/boiling_onset_test.js`; about five and a half minutes on the
-    M4 Max): the superheat at which vapor first forms on the block within 80,000 steps, for the kettle and
-    with its settings moved towards Li et al. 2015's one at a time (disturbances at the start, the whole
-    floor heated, buoyancy from the mean density), then together with their vapor viscosity. *Proposed:*
+  - **Boiling onset** (`tests/validation/boiling_onset_test.js`; about four minutes on the RTX 4090): the superheat at which vapor first forms on the block within 80,000 steps, for the kettle and
+    with its settings moved towards the papers' one at a time (small and large disturbances, the block at
+    55.5°, the whole floor heated, buoyancy from the mean density), then together with their vapor viscosity. *Proposed:*
     together, no vapor at 9.1% of Tc above boiling and vapor at 12.5%, as theirs; no run ends in numbers that
     are not numbers. Reported without a mark: the pressure on the block, and the temperatures it makes the
     fluid boil at and lose its liquid at. Not checked: their 2D box and fluid, a longer wait, other

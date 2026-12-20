@@ -111,10 +111,11 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   and shrinks on the way. Whether one reaches the surface is not measured.
 - **Only a very hot block boils, and the pool's weight is why.** In 80,000 steps vapor forms with the
   block 13% of Tc above boiling and not at 12%; at 14% the block is at the critical temperature, where
-  the fluid's liquid and vapor are no longer distinct. Li et al. 2015's kettle boils at 12.5%, and
-  with its settings this one boils at 11%. The difference is the pressure on the block, 1.9 times the
+  the fluid's liquid and vapor are no longer distinct. Li et al. 2015's kettle boils at 12.5% and
+  not at 9.1%; with its settings this one boils at 11% and not at 10%. Of the settings tried, only the one
+  that changes the pressure on the block moves it: 1.9 times the
   boiling pressure at the lid here against 1.1 to 1.2 with buoyancy measured from the mean density,
-  as the papers do. Starting disturbances and a wider block don't help
+  as the papers do. Disturbances, a wider block and a block at 55.5° don't help
   ([boiling-onset report](../validation/boiling-onset.md)).
 - **The kettle makes heat.** From step 1,000,000 on the roof took out, and the fluid stored,
   about 12% more heat than the block gave; the goal was 5%. So the kettle's heat is known

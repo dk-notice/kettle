@@ -93,9 +93,12 @@ reading adds (all worked out here):
 Read for step 8c2 (2026-12-19); what Kettle Lab measured is in the
 [boiling-onset report](../docs/validation/boiling-onset.md).
 
-- **No paper gives a threshold with its reason.** Li et al. 2015 show no boiling at 9.1% of Tc above
-  boiling and boiling at 12.5% (checked). Weinmiller 2021 sees none on an even wall 10% of Tc above
-  his fluid's start, in gravity of 10⁻⁹ to 10⁻¹⁰ (2D, a = 0.5/49, 0.7 Tc; Sec. 6.2.3); his reason is
+- **Where it starts.** Li et al. 2015 show no boiling at 9.1% of Tc above boiling and boiling at 12.5%
+  with the floor at about 44.5°, and boiling at 9.1% at about 55.5° (checked). Li, Yu & Wen 2020
+  (paper 8) show none at 4% and boiling at 9.5%, with g = 4×10⁻⁵ (checked), and give the reason: the
+  density next to the hot wall falls until the liquid is no longer metastable, faster where liquid
+  wets the wall less and in concave corners. Weinmiller 2021 sees none on an even wall 10% of Tc above
+  his fluid's start, in gravity of 10⁻⁹ to 10⁻¹⁰ (2D, a = 0.5/49, from about 0.75 Tc; Sec. 6.2.3); his reason is
   that the liquid stays metastable and expands gently where the surface is wide, gravity weak and
   heating slow.
 - **Nobody discusses the liquid's weight raising the boiling temperature at the heater.** Li et al.
@@ -105,9 +108,11 @@ Read for step 8c2 (2026-12-19); what Kettle Lab measured is in the
 - **What sets boiling off.** Zhang & Chen 2003 start with the density off by 1% at random, and add
   "small temperature fluctuations" to the equation of state in the layer next to the hot wall, with
   no size or timing given (checked). Li et al. 2015 follow them (checked); Gabbana et al. 2025 make a
-  small disturbance at the start (checked); Li, Zhou & Yan 2017 set three cells to 1.25 Tc;
+  small disturbance at the start (checked); Fei et al. 2020 put the first layer of fluid off by 0.07 of
+  the boiling temperature, a standard deviation, at the start (checked); Li, Zhou & Yan 2017 set three cells to 1.25 Tc;
   Weinmiller fixes a random temperature on each wall cell, with spots to 1.2 Tc (Sec. 6.2.6), and
-  vapor then forms at fixed sites. No paper here uses a rough surface.
+  vapor then forms at fixed sites. Li, Yu & Wen 2020 also boil on a floor with
+  a square cavity in it, where vapor forms in the corners.
 - **A bubble's size as it leaves:** Li, Yu & Luo 2022 fit 0.253 g^−0.5 (checked). The others give at
   most the proportionality to √(σ/(gΔρ)).
 - **Nobody checks the heat in against the heat out.**

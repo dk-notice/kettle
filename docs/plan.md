@@ -74,8 +74,8 @@ proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes i
 
 From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 
-- The kettle makes one large bubble about every 60,000 steps, and only with the block near the
-  critical temperature (13 to 14% of Tc above boiling). Accepted for this engine (recommended, owner
+- The kettle makes one large bubble about every 60,000 steps, and only with the block at the
+  critical temperature (14% of Tc above boiling; at 13% vapor forms, and whether it leaves is not measured). Accepted for this engine (recommended, owner
   OK'd, 2026-12-19).
 - The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
   bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.

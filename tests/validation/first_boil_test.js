@@ -8,7 +8,7 @@
 // tests/validation/full_loop_test.js's.
 // Writes docs/validation/first-boil.md for the engineer reviewing the physics.
 //
-// Reference for the onset: Li et al. 2015 (Int. J. Heat Mass Transfer 85, 787; their Fig. 9),
+// Reference for the onset: Li et al. 2015 (Int. J. Heat Mass Transfer 85, 787; their Fig. 7),
 // in 2D: no boiling at a wall 9.1% of Tc above boiling, boiling at 12.5%
 // (research/validation.md). Nothing is fitted; the comparison is reported, not marked. Why this
 // kettle boils later is tests/validation/boiling_onset_test.js's.

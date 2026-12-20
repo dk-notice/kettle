@@ -7,7 +7,9 @@
 // no boiling at a wall 9.1% of Tc above boiling, boiling at 12.5% (research/validation.md). Their
 // buoyancy is (rho - rho_mean) g (Eq. 9), and their starting disturbances are Zhang & Chen 2003's
 // (Phys. Rev. E 67, 066711): the density off by 1% at random, and small temperature disturbances
-// at the hot wall, whose size neither paper gives.
+// at the hot wall, whose size neither paper gives. Fei et al. 2020 (Phys. Fluids 32, 103312) do: at
+// the start, the first layer of fluid is off by 0.07 of the boiling temperature (a standard
+// deviation).
 //
 // The pass marks are theirs: the setup near the paper's stays quiet at 9.1% and boils at 12.5%.
 //
@@ -18,6 +20,7 @@ import { openGpu } from "../../src/commands/gpu.js";
 import {
   endKettle,
   HEATER,
+  HEATER_ANGLE,
   KETTLE_BOX,
   KETTLE_GRAVITY,
   measureKettle,
@@ -41,6 +44,11 @@ const PAPER_QUIET = 0.091, PAPER_BOILS = 0.125;
 
 /** 1% is Zhang & Chen 2003's; a tenth of the superheat at the block is this suite's choice. */
 const FLUCTUATION = { density: 0.01, wall: 0.1 };
+/** Five times as much at the block: a standard deviation of about 3.5% of Tc at 12%. Fei et al.
+ * 2020's is 6%, but only at the start, where these last. */
+const LARGE_FLUCTUATION = { density: 0.01, wall: 0.5 };
+/** The contact angle at which Li et al. 2015 already see boiling at 9.1% of Tc (their Sec. 3.3). */
+const LESS_WETTED = 55.5;
 
 /** @typedef {Parameters<typeof startKettle>[1] & {}} Options */
 /** @type {Array<{ name: string, options: Options, superheats: number[] }>} */
@@ -49,6 +57,16 @@ const SETUPS = [
   {
     name: "Small disturbances at the start",
     options: { fluctuation: FLUCTUATION },
+    superheats: [0.12, 0.13],
+  },
+  {
+    name: "Large disturbances",
+    options: { fluctuation: LARGE_FLUCTUATION },
+    superheats: [0.12, 0.13],
+  },
+  {
+    name: `The block at ${LESS_WETTED}°`,
+    options: { heaterAngle: LESS_WETTED },
     superheats: [0.12, 0.13],
   },
   {
@@ -62,7 +80,7 @@ const SETUPS = [
     superheats: [0.10, 0.11, 0.12],
   },
   {
-    name: "Near the paper's: all three, and its vapor viscosity",
+    name: "Near the paper's: small disturbances, whole floor, mean density, its vapor viscosity",
     options: {
       fluctuation: FLUCTUATION,
       heaterWidth: COLUMN_INSIDE,
@@ -286,7 +304,13 @@ ${
   start, as Zhang & Chen 2003, whom the paper follows, and each of the block's cells off by up to
   ${
     percent(FLUCTUATION.wall, 0)
-  } of its superheat for the whole run. The papers give no size for theirs at the wall.
+  } of its superheat for the whole run. Neither paper gives a size for its own at the wall.
+- **Large disturbances:** up to ${
+    percent(LARGE_FLUCTUATION.wall, 0)
+  } of the superheat at the block. Fei et al. 2020 disturb the first layer of
+  fluid by 7% of the boiling temperature (a standard deviation), at the start only.
+- **The block at ${LESS_WETTED}°**, in place of ${HEATER_ANGLE}°: Li et al. 2015 see boiling at 9.1% of Tc at this angle,
+  and none at about 44.5°.
 - **The whole floor heated:** the block as wide as the column.
 - **Buoyancy from the mean density:** (ρ − ρ̄)g with ρ̄ the mean over all the fluid, as in the paper,
   in place of the density of vapor at the lid. The liquid then weighs less, so less pressure
@@ -296,7 +320,8 @@ ${
 ## Why: the pressure on the block
 
 Liquid under pressure boils hotter. A boiling temperature of ${BOILING} Tc is the lid's; on the block the
-pool's weight is added. From the pressure measured on the block as each setup first boiled (or at its
+pool's weight is added. From the pressure on the block (the vapor's over the pool, and the weight of the
+fluid between, down the middle of the column) as each setup first boiled (or at its
 last look), the equation of state gives the temperature the fluid boils at there, and the one past
 which it has no liquid at all:
 
@@ -362,7 +387,7 @@ ${
 - The paper's 2D box, 600 cells wide with sides that wrap round, and its fluid (a = 3/49).
 - What happens after the first vapor: the [first-boil report](first-boil.md), which also has a
   bubble's size as it leaves the block.
-- Other contact angles: the block is at 40°, the paper's floor at about 44.5°.
+- Other contact angles: the block is at 40° but for one setup, the paper's floor at about 44.5°.
 `;
 
   const moved = await writeReport("boiling-onset", md, {}, numbers);
