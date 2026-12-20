@@ -73,8 +73,12 @@ minutes. The traps it guards against are in its header.
   scene in the browser once more: Deno accepts WGSL that Chrome refuses (`a > b & c < d` without
   brackets, step K3), and every test passes. The renderer has no CPU copy: its debug views
   (normals, depth) are looked at in the browser.
+- **On the RTX 4090, by Claude:** a session of the desktop app on that machine, using its
+  built-in browser (Chromium under CachyOS) the same way as on the Mac: scenes, screenshots and
+  the page's steps a second (2026-12-20, `docs/features/app.md`). It is not Chrome itself, and
+  full screen never answers there.
 - **By the owner, by hand:** Chrome on the Linux RTX 4090 machine (the benchmark page and the
-  app); the app page in Safari on the owner's iPhone. Safari on the Mac, and the benchmark page in Safari, are not targets
+  app; full screen is checked here); the app page in Safari on the owner's iPhone. Safari on the Mac, and the benchmark page in Safari, are not targets
   (`state.md`, decisions). The iOS Simulator's Safari has no GPU adapter: it shows the page's
   layout, not the scene.
 - **On the owner's iPhone, by Claude:** macOS's iPhone Mirroring app, driven by computer use

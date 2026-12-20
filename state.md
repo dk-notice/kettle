@@ -31,7 +31,8 @@ Keeping it short without losing anything:
 - **Kettle Fun's K1, K1b, K2a, K3 and K4 are done:** the phase-field pool (kept, owner, 2026-12-18)
   and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
   `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
-  likes the motion now; K4 on the owner's iPhone. **Next for Kettle Fun:** K5, a livelier boil
+  likes the motion now; touch on the owner's iPhone, by hand (K4 was timed there,
+  `docs/features/app.md`). **Next for Kettle Fun:** K5, a livelier boil
   (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
   "Status".

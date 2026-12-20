@@ -11,12 +11,12 @@ at the start of each session. The order below was agreed on 2026-12-20 (recommen
 second opinion from Gemini and ChatGPT Astra; owner OK'd), with steps 6b and 6c dropped and 7d2
 folded into the energy trial.
 
-- **First:** the app usable on an iPhone (a light session, 2026-12-20). After it, each step is also
-  tried on the owner's iPhone 18 Pro, in Safari, by hand.
+- **On the iPhone:** the app is usable there (a light session, 2026-12-20, done). Each step is
+  also tried on the owner's iPhone 18 Pro, in Safari.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
-- **Kettle Fun:** K1, K2a, K3 and K4 are done, and the aids for checking on the phone (2026-12-20).
+- **Kettle Fun:** K1, K1b, K2a, K3 and K4 are done, and the aids for checking on the phone (2026-12-20).
   Next, in order: K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
