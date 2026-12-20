@@ -197,7 +197,7 @@ fn spread_of(b: Bubble, reach: f32) -> Spread {
     let at = vec3f(s.centre + vec3i(k - s.span));
     let weight = max(vec3f(0.0), vec3f(1.0) - abs(at - b.position) / reach);
     // Nothing for the walls' cells: what they were given would be lost.
-    s.weights[k] = select(vec3f(0.0), weight, at > params.low & at < params.high);
+    s.weights[k] = select(vec3f(0.0), weight, (at > params.low) & (at < params.high));
     s.sum += s.weights[k];
   }
   return s;
