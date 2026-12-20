@@ -90,7 +90,7 @@ what it describes.
 |---|---|
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
-| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field), the code that runs them, and buffer read-back |
+| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field and particle bubbles), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, the kettle and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |

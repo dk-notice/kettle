@@ -263,7 +263,11 @@ are estimates, except where an experiment below has replaced them.
   in which droplets form, merge and run (Zitz et al. 2019's thin-film lattice Boltzmann method
   is one candidate).
 - **Renderer:** particles and wall films drawn beside the field, and more surfaces followed a
-  ray (16 since K2a, which draws the particles).
+  ray (10 today; 16 in a scene with particle bubbles, since K2a).
+- From K2a: a picture of the plume takes three times as long as one of the pool, since every
+  ray through liquid tests every bubble slot
+  ([renderer.md](features/renderer.md), "Known limits"). A first thing to try: a box round the
+  live bubbles, worked out once a picture, that a ray must cross before it tests any.
 - **Expected ceilings:** flow stays under about 0.1 cells a step, so a bubble crosses a 60-cell
   pool in about a second or more, slower than a real kettle; the smallest grid bubble is about
   8–12 cells; mass must be held over days (Kettle Lab's drift would be about 5% a day at 1,000

@@ -26,15 +26,16 @@ over 50,000 steps in Deno:
 | Diameters | 1.0 to 3.9 cells, typically 1.6: merging makes the largest |
 | Liquid volume (mark: within 0.1%) | fell by 0.012%, steadily |
 | Fastest flow | 0.045 cells a step |
-| Speed, the kernels alone | 610 to 628 steps a second, against 650 to 689 for the pool without particles: about 7% slower |
+| Speed, the kernels alone | 610 to 628 steps a second, against 650 to 689 for the pool without particles, timed in turn with nothing else running: about 7% slower. ([phase-field.md](phase-field.md) has lower figures for the pool, from a machine doing other work.) |
 | Speed in the desktop app's built-in browser, picture 2,466 × 1,440 | about 520 steps a second, against 588 for the pool with its five bubbles |
+| One glass-view picture, 1,920 × 1,200, headless | 10.5 to 11.2 ms, against 3.7 for the pool: three times as long ([renderer.md](renderer.md), "Known limits") |
 
 ## How to use it
 
 On the app page ([app.md](app.md)), choose the scene "Plume of small bubbles (experiment)".
 **Bubbling** sets how readily the sites release bubbles, and **Buoyancy** how many times the
 pool's gravity lifts them; the pool's Gravity, Surface tension and Viscosity sliders work as in
-the pool. Under the picture, "Small bubbles" counts those alive.
+the pool. Under the controls, "Small bubbles" counts those alive.
 
 From code: `startPool` in `src/commands/pool.js` with a `plume` (`POOL_PLUME` is the scene's),
 `setPoolBubbling`, `setPoolBoost`, and `measurePool`, whose `particles` lists the bubbles alive.
@@ -51,7 +52,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   1. **Birth.** A site releases a bubble into its lowest empty slot when chance has it (the
      slot's random number against the rate) and no bubble is within a cell of where the new one
      would sit. It starts at rest on the floor, at a random diameter between the smallest and
-     the largest, up to half a cell from the site's centre.
+     the largest, up to half a cell from the site's centre along each of x and y.
   2. **Merging.** Two bubbles whose spheres overlap merge: the larger absorbs the smaller (of
      two the same size, the one in the lower slot does). The merged bubble has the volume of
      both and sits at their centre of volume. A bubble is absorbed only by one that is not
@@ -73,9 +74,10 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **The push on the liquid is the bubble's buoyancy, not its drag.** The two are equal once a
   bubble has reached its speed, which takes a few steps. So the liquid gains exactly the
   momentum the bubbles' buoyancy gives, whatever the bubbles are doing.
-- **Buoyancy is boosted.** A 2-cell bubble at the pool's gravity rises 0.003 cells a step and
-  would take about 8,000 steps to cross the pool. The scene multiplies the bubbles' buoyancy by
-  8, on the bubbles and on the liquid alike, which gives 0.02 cells a step. Kettle allows
+- **Buoyancy is boosted.** At the pool's gravity the plume's bubbles rise about 0.003 cells a
+  step on average, and the first of them took about 8,000 steps to reach the surface. The
+  scene multiplies the bubbles' buoyancy by 8, on the bubbles and on the liquid alike, which
+  gives about 0.02 cells a step. Kettle allows
   artificial forces (`CLAUDE.md`, "Two engines"); the grid's own gravity cannot be raised as
   far without the larger, grid-held bubbles failing ([phase-field.md](phase-field.md), "Known
   limits").
@@ -107,7 +109,8 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **Walls are the box's six faces.** A bubble does not know of solid cells inside the box, such
   as a heater block.
 - **Not tested:** the scene in Chrome itself or on the RTX 4090; the sliders (tried by hand in
-  the desktop app's built-in browser); settings beyond those the sliders start at.
+  the desktop app's built-in browser); the full-size scene at settings other than those it
+  starts at; the rule that a site waits for its last bubble to clear, and the rate.
 
 ## Decisions
 
@@ -118,8 +121,9 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **K2 was split** (recommended, owner OK'd, 2026-12-20): K2a is this page; turning a particle
   into a grid bubble is K2b. Putting a 10-cell bubble into the grid removes about 0.1% of the
   pool's liquid, which must be given back at the surface.
-- **Buoyancy 8 times gravity** (K2a, by measurement): a lone bubble crosses in about 3,000 steps, one in the
-  plume typically in 1,750, with the flow under 0.05 cells a step. At 16 it is about 1,500 steps and 0.06; at 1, about 8,000.
+- **Buoyancy 8 times gravity** (K2a, by measurement): the plume's bubbles rise about 0.02
+  cells a step and typically live 1,750 steps, with the flow under 0.05 cells a step. At 16
+  they rise about 0.04 with the flow at 0.06; at 1, about 0.003.
 - **Lift as lighter liquid, not as each bubble's drag** (K2a): it needs one number a cell
   where a force needs three, and the liquid's momentum then balances exactly, which a test
   holds.

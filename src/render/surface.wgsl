@@ -66,9 +66,10 @@ const REFINEMENTS: i32 = 8;
 // starting point lies on the surface itself, where which side it is on has no clear answer.
 const NUDGE: f32 = 0.1;
 // How many surfaces a ray in the glass view is followed through. A droplet takes two; looking
-// through a glass wall at a droplet on the far wall takes eight, and each particle bubble on the
-// way two more.
-const SURFACES: i32 = 16;
+// through a glass wall at a droplet on the far wall takes eight. Each particle bubble on the way
+// takes two more, so surface.js sets 16 for a scene that has them; every surface more costs
+// drawing time in every scene (the kettle's picture took 29% longer at 16 than at 10).
+override SURFACES: i32 = 10;
 // How strongly the liquid and the glass take red, green and blue out of light passing through
 // them, per cell (Beer-Lambert: what is left after a distance L is exp(-a L)). Looks, chosen by
 // eye: the model fluid has no color of its own, and the glass is tinted green as window glass is.

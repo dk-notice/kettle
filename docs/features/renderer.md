@@ -80,9 +80,11 @@ solid cells in it should be the simulation's.
   from the simulation's own buffer at each picture. A ray running through liquid is tested
   against every bubble for where it first enters one, and that is taken if it comes before the
   field's next surface; inside a bubble the ray runs to the sphere's far side, where the field
-  says what lies beyond. A bubble's surface faces along its radius. Bubbles lie inside the
-  liquid, so the views that show the first surface (shaded, normals, depth) do not show them;
-  glass, rays and thickness do.
+  says what lies beyond. Where the field says liquid but the point lies inside a bubble (the
+  pool's surface over a bubble that has reached it, or a bubble overlapping another), the ray
+  is in that bubble with no surface between. A bubble's surface faces along its radius.
+  Bubbles lie inside the liquid, so with the camera outside it the views that show the first
+  surface (shaded, normals, depth) do not show them; glass, rays and thickness do.
 
 ### The glass view
 
@@ -92,7 +94,7 @@ solid cells in it should be the simulation's.
   through by Snell's law. Past the critical angle (49° from liquid into vapor, 42° from glass)
   everything is mirrored.
 - **The larger share is followed,** the smaller takes the studio's light in its direction
-  (Whitted-style ray tracing, one branch deep). Up to 16 surfaces are followed (a particle bubble on the way takes two); what is still
+  (Whitted-style ray tracing, one branch deep). Up to ten surfaces are followed, 16 in a scene with particle bubbles (each on the way takes two); what is still
   carried after the last takes the studio's light where it heads.
 - **Steel only mirrors,** tinted by Schlick's approximation with stainless steel's reflectance
   head on (0.56, 0.57, 0.58), the value real-time rendering's tables of F0 give.
@@ -136,12 +138,11 @@ solid cells in it should be the simulation's.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the
   far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
   polished, not brushed: a rough finish needs many rays a pixel.
-- A ray tests every particle-bubble slot each time it runs through liquid. In the desktop
-  app's built-in browser the plume scene ran about 12% slower than the pool with a picture of
-  2,466 × 1,440 pixels, the simulation's own share of that being about 7%
-  ([particle-bubbles.md](particle-bubbles.md)); drawing time alone was not measured. A ray through more than six bubbles runs out of surfaces.
-- Two particle bubbles that overlap, in the step before they merge, are drawn one after the
-  other, not as one shape.
+- **Particle bubbles are slow to draw.** A ray tests every bubble slot each time it runs
+  through liquid, and again where it enters liquid. One glass-view picture of the plume (384
+  slots, about 115 bubbles) at 1,920 × 1,200 took 10.5 to 11.2 ms headless on the M4 Max,
+  against 3.7 ms for the pool with its five bubbles; with ten surfaces followed in place of
+  16 it took 8.0 ms. A ray through more than six bubbles runs out of surfaces.
 - Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
 - The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
 - The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few
@@ -190,6 +191,9 @@ solid cells in it should be the simulation's.
   the floor scene's glass view went from 4.9 ms to 40 ms and the column's took 82 ms. With the
   texture the column's glass view takes 3.2–3.8 ms and the floating droplet's 2.0–2.4 ms, against
   2.5–2.7 ms before (1954 × 1222 pixels, M4 Max, Deno, GPU work awaited).
+- **Ten surfaces, 16 only with particle bubbles** (K2a): following 16 everywhere made a
+  picture of the kettle take 4.4 ms in place of 3.4 (1,920 × 1,200, headless, M4 Max), and
+  the pool 4.6 in place of 3.7.
 - **The larger share of light is followed at each surface** (step 5d). Step 4b followed the ray
   into the liquid and then its mirror images inside; with glass round the liquid, a ray must get
   out of the liquid and through the glass, so it follows what carries the most light.

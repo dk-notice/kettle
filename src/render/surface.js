@@ -39,6 +39,12 @@ export const GLASS_INDEX = 1.5;
 export const MATERIAL = { fluid: 0, glass: 1, metal: 2 };
 
 /**
+ * How many surfaces a ray in the glass view is followed through: more in a scene with particle
+ * bubbles, each of which takes two, and only there, since every surface more costs drawing time.
+ */
+const SURFACES = 10, SURFACES_WITH_BUBBLES = 16;
+
+/**
  * The distances the depth view shows as white and as black: the nearest and farthest the grid
  * can be from this camera.
  * @param {import("./camera.js").Camera} camera
@@ -107,7 +113,12 @@ export async function createSurfaceRenderer(
   const pipeline = await device.createRenderPipelineAsync({
     layout: "auto",
     vertex: { module, entryPoint: "vertex" },
-    fragment: { module, entryPoint: "fragment", targets: [{ format }] },
+    fragment: {
+      module,
+      entryPoint: "fragment",
+      targets: [{ format }],
+      constants: { SURFACES: bubbles ? SURFACES_WITH_BUBBLES : SURFACES },
+    },
   });
   const fillModule = device.createShaderModule({ code: await wgsl("field.wgsl") });
   const fillPipeline = await device.createComputePipelineAsync({

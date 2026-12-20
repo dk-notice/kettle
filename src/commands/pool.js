@@ -82,8 +82,8 @@ export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 16 };
  * @property {number} gravity @property {number} surfaceTension @property {number} viscosity
  *   as last set
  * @property {number} gasViscosity
- * @property {() => GPUBuffer | null} bubbleBuffer the buffer holding the particle bubbles now,
- *   for the renderer to read
+ * @property {(() => GPUBuffer | null) | undefined} bubbleBuffer the buffer holding the particle
+ *   bubbles now, for the renderer to read; undefined in a pool without a plume
  * @property {Plume | null} plume the plume's settings as last set; null in a pool without one
  * @property {ReadonlyArray<{ slot: number, x: number, y: number, z: number, radius: number }>} particles
  *   particle bubbles a reset starts with
@@ -159,7 +159,7 @@ export async function startPool(gpu, options = {}) {
     surfaceTension,
     viscosity,
     gasViscosity,
-    bubbleBuffer: () => lattice.particleBuffer,
+    bubbleBuffer: plume ? () => lattice.particleBuffer : undefined,
     plume: plume && { ...plume },
     particles,
   };

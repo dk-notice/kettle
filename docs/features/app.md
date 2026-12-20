@@ -3,7 +3,7 @@
 ## What it does
 
 The page a visitor opens first. It runs the simulation live and shows it in
-one of eight scenes:
+one of nine scenes:
 
 - **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
   leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
