@@ -15,7 +15,7 @@ itself: vapor grows on the block, pinches off as one
 large bubble and rises, while vapor condensing on a sloped roof runs into a side pocket and spills
 back into the pool ([docs/features/kettle.md](docs/features/kettle.md)). It runs in slow motion,
 and the page says how slow: about 8% of real speed on an Apple M4 Max. The fluid is drawn as
-clear glass lit by a photograph of a room. Its other scenes: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
+clear glass lit by a photograph of a sky at dusk. Its other scenes: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
 pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
 glass until a gravity slider makes them run down it.
@@ -75,6 +75,6 @@ loads the source files as they are.
 
 The physics follows published work by Q. Li, K. H. Luo, L. Fei and colleagues; full citations
 are in [research/README.md](research/README.md). The scene is lit by the photograph
-"Boiler Room" by Oliksiy Yakovlyev (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
+"Qwantani Dusk 2 (Pure Sky)" by Greg Zaal and Jarod Guest (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
 
 MIT licence: see [LICENSE](LICENSE).

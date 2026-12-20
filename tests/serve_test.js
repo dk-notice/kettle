@@ -15,7 +15,7 @@ Deno.test("the server sends the page, its scripts, the shaders and the studio ph
       ["/web/app-page.js", "text/javascript"],
       ["/src/render/surface.wgsl", "text/plain"],
       ["/src/sim/collide_stream.wgsl", "text/plain"],
-      ["/src/render/boiler_room.rgba16f", "application/octet-stream"],
+      ["/src/render/qwantani_dusk_2_puresky.rgba16f", "application/octet-stream"],
     ]
   ) {
     const response = await get(path);
