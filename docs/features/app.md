@@ -183,6 +183,9 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 - Opening the page downloads the studio photograph, 16.8 MB, before the first picture.
 - Only the kettle shows a share of real speed: the droplet scenes have no gravity to set a
   step's length in seconds by, the column's is a slider, and the pool is another model.
+- Before the page measures a scene (once a second, in the kettle and the pool) it waits for the
+  frames in flight to finish, so that their time stays on the clock: only the read-back's time
+  is left out of the steps a second.
 - With one frame waiting, a drag or a slider shows on screen up to one frame later than before.
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones
   through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),
@@ -236,15 +239,16 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 - **The page keeps one frame waiting for the GPU, and no more** (step 8d1; step 4a's page waited
   for each frame to finish before starting the next). Waiting left the GPU idle until the
   display's next refresh: in the built-in Chromium on the M4 Max, with the kettle at 40 steps per
-  frame and a picture of 2,786 × 1,440 pixels, it ran about 1,285 steps a second, against 1,530
-  with one frame waiting and 1,580 with two. Two waiting gains 3% and puts the picture a frame
-  further behind the mouse. Without any limit a slow GPU would be handed steps faster than it
+  frame and a picture of 2,786 × 1,440 pixels, it ran about 1,255 steps a second, against 1,460
+  with one frame waiting, 16% more, and 1,460 with two. Two waiting gains nothing and puts the
+  picture a frame further behind the mouse. Without any limit a slow GPU would be handed steps faster than it
   runs them.
 - **The page opens on the kettle, at Full speed and 40 steps per frame** (step 8d1; recommended,
   owner OK'd, 2026-12-19): at the droplets' 3 steps per frame its first vapor would take 45
   seconds on a 120 Hz display and its first bubble over four minutes.
 - **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no
   stop at real speed: owner, 2026-12-17). It is shown only where a step has a length in seconds.
-- **The look: one quiet bar of controls, the numbers as labelled figures, one note at a time**
+- **The look: one quiet bar of controls, the numbers as labelled figures, one scene's notes at a
+  time**
   (step 8d1; the owner asked for an elegant page, not a fancy one, 2026-12-19). Before, the
   numbers were one long line of text and all four notes showed at once.

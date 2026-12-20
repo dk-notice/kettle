@@ -106,7 +106,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 ## Known limits
 
 - **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: 3.3
-  seconds of the kettle's own time with 1 mm cells, and about 40 seconds on screen at the 1,530
+  seconds of the kettle's own time with 1 mm cells, and about 40 seconds on screen at the 1,460
   steps a second it ran at in the desktop app's built-in Chromium on the M4 Max, with a picture of
   2,786 × 1,440 pixels (step 8d1; 8% of real speed).
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
@@ -158,7 +158,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   the boiling temperature, and against about 12 with the surface tension and densities at the
   temperature of the liquid beside it, some 0.92 Tc. At 110° it is smaller, 25 to 26 against 34 to 44,
   wider than the block ([first-boil report](../validation/first-boil.md)).
-- **The page's readout counts any vapor in the pool that does not touch the block** as having left
+- **The page's numbers count any vapor in the pool that does not touch the block** as having left
   it, wherever it formed.
 - The page's controls for this scene were checked by hand in the desktop app's built-in Chromium on
   the M4 Max, not by a test: the Heater slider in step 8a; the scene, its readout and Reset in 8b; the heat in and out in 8c1.
@@ -169,7 +169,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   block boil from 11%, but it makes the vapor in a sealed column denser under the lid than over the
   pool ([walls-and-gravity.md](walls-and-gravity.md)). Measured from the vapor, the liquid weighs what
   it does in a real kettle. Whether to trade the one for the other is the owner's choice, not yet
-  made ([plan.md](../plan.md), step 8d).
+  made ([plan.md](../plan.md), step 8d2).
 - **Fritz's correlation is reported, not marked** (step 8c2): it is meant for a wall little hotter than
   boiling.
 - **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
@@ -210,7 +210,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   from ChatGPT's review. Twice as wide, nothing left the block.
 - **The heater is set by temperature** (step 8a; recommended, owner OK'd, 2026-12-19): walls can be
   held at a temperature today, and a wall given a power would be new physics code. Step 8d1 kept
-  it; a heater set by power is still open ([plan.md](../plan.md), step 8d).
+  it; a heater set by power is still open ([plan.md](../plan.md), step 8d2).
 - **A cell is taken as 1 mm** for the page's real size and real speed (step 8d1; recommended, and
   built with the owner's OK of the step, 2026-12-19; the owner did not pick between 1 and 2 mm):
   a column 6 cm wide inside and 18 cm tall, with bubbles of 1.8 cm, and a liquid of 1,800 mm²/s.

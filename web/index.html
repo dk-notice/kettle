@@ -141,7 +141,7 @@
     label b {
       margin-right: .4rem;
     }
-    label output {
+    label .value {
       color: var(--text);
       font-variant-numeric: tabular-nums;
     }
@@ -258,31 +258,31 @@
       </div>
       <div class="group">
         <label id="push-control"
-          hidden><span><b>Push</b><output id="push-value">0.0</output>× Furmidge's
+          hidden><span><b>Push</b><span class="value" id="push-value">0.0</span>× Furmidge's
             force</span>
           <input id="push" type="range" min="0" max="3" step="0.1" value="0"></label>
         <label id="gravity-control"
-          hidden><span><b>Gravity</b><output id="gravity-value">0.0</output>×
+          hidden><span><b>Gravity</b><span class="value" id="gravity-value">0.0</span>×
             the weight a droplet is estimated to hold</span>
           <input id="gravity" type="range" min="0" max="3" step="0.1" value="0"></label>
         <label id="heater-control"
-          hidden><span><b>Heater</b><output id="heater-value">14</output>% of the
+          hidden><span><b>Heater</b><span class="value" id="heater-value">14</span>% of the
             critical temperature above boiling</span>
           <input id="heater" type="range" min="0" max="14" step="1" value="14"></label>
         <span id="pool-controls" hidden>
-          <label><span><b>Gravity</b><output id="pool-gravity-value"></output> × 10⁻⁴</span>
+          <label><span><b>Gravity</b><span class="value" id="pool-gravity-value"></span> × 10⁻⁴</span>
             <input id="pool-gravity" type="range" step="0.1"></label>
-          <label><span><b>Surface tension</b><output id="pool-tension-value"></output> × 10⁻³</span>
+          <label><span><b>Surface tension</b><span class="value" id="pool-tension-value"></span> × 10⁻³</span>
             <input id="pool-tension" type="range" step="0.5"></label>
-          <label><span><b>Viscosity</b><output id="pool-viscosity-value"></output></span>
+          <label><span><b>Viscosity</b><span class="value" id="pool-viscosity-value"></span></span>
             <input id="pool-viscosity" type="range" step="0.001"></label>
         </span>
       </div>
       <div class="group">
         <label id="speed-control"
-          hidden><span><b>Speed</b><output id="speed-value">Full</output></span>
+          hidden><span><b>Speed</b><span class="value" id="speed-value">Full</span></span>
           <input id="speed" type="range" min="0" step="1"></label>
-        <label><span><b>Steps per frame</b><output id="steps-value">3</output></span>
+        <label><span><b>Steps per frame</b><span class="value" id="steps-value">3</span></span>
           <input id="steps" type="range" min="1" max="40" value="3"></label>
       </div>
       <div class="group">
@@ -300,7 +300,8 @@
 
     <div id="about">
       <p
-        class="model">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
+        class="model"
+        data-scene="kettle droplet">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
 and as thick as glycerin.</p>
 
       <p
@@ -326,7 +327,7 @@ temperature, not its power. The numbers are the vapor touching the block, the va
 it, the liquid on the roof and in the pocket, an estimate of what has run back over the lip (each
 of these three as a share of all the fluid), the heat the block gives and the roof takes at each
 step (in the simulation's own units; until the roof's catches up, the kettle is still warming; with
-the heater at 14% the model makes about a tenth more heat than the block gives), the fluid's mass
+the heater at 14% the model makes about 12% more heat than the block gives), the fluid's mass
 against its start, which should not change, and the fastest flow in cells a step.</p>
 
       <p

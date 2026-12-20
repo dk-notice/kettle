@@ -152,7 +152,8 @@ const count = (n) => Math.round(n).toLocaleString("en-US");
  */
 function percent(share) {
   const p = 100 * share;
-  return `${p >= 100 ? count(p) : p.toPrecision(2)}%`;
+  // From 99.5 up, two figures would round to three digits and print as "1.0e+2".
+  return `${p >= 99.5 ? count(p) : p.toPrecision(2)}%`;
 }
 
 /**
@@ -175,6 +176,10 @@ async function main() {
     failure ??= `${message} Reload the page to start again.`;
     status(failure, true);
   });
+  // A failure's message stays: nothing that finishes later may clear it.
+  const clearStatus = () => {
+    if (!failure) status("");
+  };
   // Deno's DOM types don't know the "webgpu" canvas context, so say what it is.
   const context = /** @type {GPUCanvasContext | null} */ (
     /** @type {unknown} */ (canvas.getContext("webgpu"))
@@ -215,10 +220,11 @@ async function main() {
   };
   // The note under the picture is the one for the scene shown.
   const showNotes = () => {
+    // A note names the kinds of scene it is about, with spaces between.
     const kind = isKettle(scene) ? "kettle" : isPool(scene) ? "pool" : "droplet";
     for (const note of document.querySelectorAll("#about [data-scene]")) {
-      /** @type {HTMLElement} */ (note).hidden = /** @type {HTMLElement} */ (note).dataset.scene !==
-        kind;
+      const el = /** @type {HTMLElement} */ (note);
+      el.hidden = !(el.dataset.scene ?? "").split(" ").includes(kind);
     }
   };
 
@@ -260,7 +266,7 @@ async function main() {
     scene = await start(SCENES[Number(shown)]);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
-    status("");
+    clearStatus();
     showScene();
     checks = [];
     measuredAt = 0;
@@ -433,7 +439,7 @@ async function main() {
     } else if (isKettle(scene)) resetKettle(scene);
     else resetDroplet(scene);
     await gpu.device.queue.onSubmittedWorkDone();
-    if (!failure) status("");
+    clearStatus();
     if (!switching) reset.disabled = false;
   };
   pause.disabled = reset.disabled = choice.disabled = false;
@@ -471,7 +477,7 @@ async function main() {
   }, { passive: false });
 
   showScene();
-  status("");
+  clearStatus();
   let inFlight = 0, frameAt = performance.now();
   for (;;) {
     await new Promise(requestAnimationFrame);
@@ -502,11 +508,15 @@ async function main() {
     });
     if (!isDroplet(scene) && now - measuredAt >= MEASURE_EVERY) {
       measuredAt = now;
-      await measure();
       // Measuring reads the whole field back: its time is no part of the simulation's speed.
+      // The frames in flight finish first, on the clock, or their steps would be counted and
+      // their time left out.
+      await gpu.device.queue.onSubmittedWorkDone();
+      const before = performance.now();
+      await measure();
       const after = performance.now();
-      countedFrom += after - now;
-      frameAt += after - now;
+      countedFrom += after - before;
+      frameAt += after - before;
       now = after;
     }
     if (now - countedFrom >= 1000) {
