@@ -45,7 +45,7 @@ Keeping it short without losing anything:
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
-- The studio photograph is "Boiler Room", at 2048 × 1024 (owner, 2026-12-19; `ASSETS.md`). Whether
+- The studio photograph is "Boiler Room" (owner, 2026-12-19; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
