@@ -98,9 +98,10 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
   The scene is centered in what the panel leaves clear. In a window under 960 CSS pixels wide and
   taller than wide, or under 640 wide, the panel lies over the bottom half instead, starts folded,
   and the scene moves up into the top half while it is open; a phone held sideways keeps it at the
-  side. The engine's name, what it is for, that the fluid is a model fluid and the steps a second
-  (or "Paused") are always shown, at the top left; on a phone the box takes the width the buttons
-  leave. The panel's text can't be selected, so a drag on it scrolls it, with a finger too. Nothing is put under a
+  side. The engine's name, what it is for and that the fluid is a model fluid are always shown, at
+  the top left, and under them, once the simulation runs, the steps a second ("Paused" while
+  paused); on a phone the box takes the width the buttons leave. The panel's text can't be
+  selected, so a drag on it scrolls it, with a finger too. Nothing is put under a
   phone's notch, rounded corners or home bar.
 - The numbers in the panel show the step count, the steps the GPU finished each second and
   the box's size in cells; in the kettle also the share of real speed and the simulated time
