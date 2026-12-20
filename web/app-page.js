@@ -96,32 +96,53 @@ const ENGINES = {
 };
 
 /**
- * The scenes the page offers, in the menu's order; the page opens on the first. A scene's `kind`
- * and its engine's key are what a note's `data-scene` names (index.html). `options` are a droplet
- * scene's.
- * @type {Array<{ name: string, engine: keyof typeof ENGINES,
+ * The scenes the page offers, in the menu's order; the page opens on the first, or on the one its
+ * address names by `key` (`?scene=boiling`). A scene's `kind` and its engine's key are what a
+ * note's `data-scene` names (index.html). `options` are a droplet scene's.
+ * @type {Array<{ name: string, key: string, engine: keyof typeof ENGINES,
  *   kind: "kettle" | "floating" | "floor" | "pushed" | "column" | "pool" | "plume",
  *   options?: Parameters<typeof startDroplet>[1] }>}
  */
 const SCENES = [
-  { name: "Boiling kettle", engine: "lab", kind: "kettle" },
-  { name: "Floating droplet", engine: "lab", kind: "floating" },
+  { name: "Boiling kettle", key: "kettle", engine: "lab", kind: "kettle" },
+  { name: "Floating droplet", key: "floating", engine: "lab", kind: "floating" },
   ...FLOOR_ANGLES.map((angle) => ({
     name: `On a floor at ${angle}°`,
+    key: `floor-${angle}`,
     engine: /** @type {const} */ ("lab"),
     kind: /** @type {const} */ ("floor"),
     options: { contactAngle: angle },
   })),
   {
     name: `Pushed along a floor, ${PUSH_WINDOW.receding}°–${PUSH_WINDOW.advancing}°`,
+    key: "pushed",
     engine: "lab",
     kind: "pushed",
     options: { pushed: true },
   },
-  { name: "Glass column", engine: "lab", kind: "column", options: { column: true } },
-  { name: "Pool with bubbles", engine: "fun", kind: "pool" },
-  { name: "Boiling pool", engine: "fun", kind: "plume" },
+  { name: "Glass column", key: "column", engine: "lab", kind: "column", options: { column: true } },
+  { name: "Pool with bubbles", key: "pool", engine: "fun", kind: "pool" },
+  { name: "Boiling pool", key: "boiling", engine: "fun", kind: "plume" },
 ];
+
+/**
+ * The scene the page's own address names (`?scene=boiling`), as its place in SCENES; the first
+ * when it names none or one that doesn't exist. Read once, as the page opens.
+ */
+const SCENE_AT_OPEN = Math.max(
+  0,
+  SCENES.findIndex((s) => s.key === new URLSearchParams(location.search).get("scene")),
+);
+
+/**
+ * Put the scene's key in the address, without reloading, so a reload or a copied link opens it.
+ * @param {typeof SCENES[number]} scene
+ */
+function nameInAddress({ key }) {
+  const address = new URL(location.href);
+  address.searchParams.set("scene", key);
+  history.replaceState(null, "", address);
+}
 
 /** How often the pool or the kettle is measured for the numbers shown, in milliseconds. */
 const MEASURE_EVERY = 1000;
@@ -291,7 +312,7 @@ function showNotes({ engine, kind }) {
 /** @returns {Promise<void>} */
 async function main() {
   // At once: the notes are there to read while the GPU opens, or if it cannot.
-  showNotes(SCENES[0]);
+  showNotes(SCENES[SCENE_AT_OPEN]);
   const canvas = /** @type {HTMLCanvasElement} */ (byId("view"));
   const gpu = await openGpu();
   // The first GPU failure stops the loop below and stays on screen.
@@ -324,7 +345,7 @@ async function main() {
       ? startKettle(gpu)
       : startDroplet(gpu, chosen.options);
   /** @type {Scene} */
-  let scene = await start(SCENES[0]);
+  let scene = await start(SCENES[SCENE_AT_OPEN]);
   let view = await createView(scene, format);
   /** @param {number} count */
   const step = (count) =>
@@ -369,7 +390,8 @@ async function main() {
     });
     choice.append(group);
   }
-  let shown = "0";
+  let shown = String(SCENE_AT_OPEN);
+  choice.value = shown;
   const switchScene = async () => {
     shown = choice.value;
     switching = true;
@@ -386,6 +408,7 @@ async function main() {
     await gpu.device.queue.onSubmittedWorkDone();
     endView(view);
     end();
+    nameInAddress(SCENES[Number(shown)]);
     scene = await start(SCENES[Number(shown)]);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
@@ -703,6 +726,7 @@ async function main() {
 
   showScene();
   clearStatus();
+  const rateLine = byId("rate-line");
   let inFlight = 0, frameAt = performance.now();
   for (;;) {
     await new Promise(requestAnimationFrame);
@@ -766,6 +790,14 @@ async function main() {
     }
     shownNumbers.push(["Box", `${nx} × ${ny} × ${nz} cells`]);
     numbers(isDroplet(scene) ? shownNumbers : [...shownNumbers, ...checks]);
+    // The same rate under the title, seen with the panel folded: on a phone, the one number
+    // worth watching without opening it.
+    const rateText = !running
+      ? "Paused"
+      : rate === null
+      ? "Counting steps a second…"
+      : `${count(rate)} steps a second`;
+    if (rateLine.textContent !== rateText) rateLine.textContent = rateText;
   }
 }
 

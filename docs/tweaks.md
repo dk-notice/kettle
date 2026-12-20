@@ -17,9 +17,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   the liquid plateau's dots. Put the legend outside the plot area in
   `tests/validation/report.js`.
 
-- **`/web` without its slash** (seen 2026-12-17, Gemini's review): the local server could redirect
-  `/web` to `/web/` (`web/serve.js`), so a typed address without the slash finds the app.
-
 - **The tests check reads a test's name only up to its first apostrophe** (seen 2026-12-18, step
   5e): `TEST_PATTERN` in `scripts/check-tests.py` stops a name at any quote mark, so "the pushed
   scene's droplet holds…" is read as "the pushed scene", and a rename to a name with an

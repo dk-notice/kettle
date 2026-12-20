@@ -57,6 +57,11 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
   droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the
   texts change to the ones about it.
+- **The address names the scene:** `?scene=` with `kettle`, `floating`, `floor-45`, `floor-90`,
+  `floor-135`, `pushed`, `column`, `pool` or `boiling` opens that scene, e.g.
+  <https://dk-notice.github.io/kettle/?scene=boiling>. No name, or one not in that list, opens the
+  kettle. Choosing a scene in the menu puts its name in the address, without reloading, so a
+  reload or a copied link opens the same scene. The page reads only its own address.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
@@ -94,7 +99,9 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
   taller than wide, or under 640 wide, the panel lies over the bottom half instead, starts folded,
   and the scene moves up into the top half while it is open; a phone held sideways keeps it at the
   side. The engine's name, what it is for and that the fluid is a model fluid are always shown, at
-  the top left; on a phone the box takes the width the buttons leave. Nothing is put under a
+  the top left, and under them, once the simulation runs, the steps a second ("Paused" while
+  paused); on a phone the box takes the width the buttons leave. The panel's text can't be
+  selected, so a drag on it scrolls it, with a finger too. Nothing is put under a
   phone's notch, rounded corners or home bar.
 - The numbers in the panel show the step count, the steps the GPU finished each second and
   the box's size in cells; in the kettle also the share of real speed and the simulated time
