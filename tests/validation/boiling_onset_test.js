@@ -326,6 +326,10 @@ ${paper.over.toFixed(2)} × the boiling pressure on the floor, boiling there at 
     paper.boils.toFixed(3)
   } Tc, no liquid past ${paper.limit.toFixed(3)} Tc.
 
+Past that limit liquid can only turn to vapor, but a thin layer against a wall that liquid wets holds on
+a little longer: compare the last column from setup to setup. Where it barely moves while the onset does,
+the pressure is what moved the onset.
+
 ## Every run
 
 ${

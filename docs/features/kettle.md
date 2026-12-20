@@ -33,7 +33,7 @@ Over a long run ([heat-and-mass report](../validation/heat-and-mass.md)): the po
 million steps, swelling as it does, until the roof takes out as much heat as the block gives. The
 heat does not balance exactly ("Known limits").
 
-It is the app's "Kettle" scene, steps 8a to 8c1 of the plan. It is not yet a kettle to compare with
+It is the app's "Kettle" scene, steps 8a to 8c2 of the plan. It is not yet a kettle to compare with
 a real one or with the papers': "Known limits" says what is missing.
 
 ## How to use it
@@ -53,7 +53,8 @@ From code, the scene's commands:
 import { measureKettle, setHeater, startKettle, stepKettle } from "../src/commands/kettle.js";
 
 const scene = await startKettle(gpu); // or { loop, poolDepth, gravity, superheat, ... }
-// startKettle(gpu, { loop: null }) is step 8a's straight column, which also takes a box
+// startKettle(gpu, { loop: null }) is step 8a's straight column, which also takes a box.
+// heaterWidth, buoyancyFromMean, vaporViscosity and fluctuation bring it near the papers' kettles
 stepKettle(scene, 500);
 setHeater(scene, 0.1); // the block at 10% of Tc above boiling
 const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.heatIn, ...
@@ -98,7 +99,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - Tests: `tests/kettle_test.js`; `tests/validation/first_boil_test.js`, which writes the
   [first-boil report](../validation/first-boil.md), and `tests/validation/full_loop_test.js`, which
   writes the [full-loop report](../validation/full-loop.md);
-  `tests/validation/heat_and_mass_test.js`, the [heat-and-mass report](../validation/heat-and-mass.md)
+  `tests/validation/heat_and_mass_test.js`, the [heat-and-mass report](../validation/heat-and-mass.md);
+  `tests/validation/boiling_onset_test.js`, the [boiling-onset report](../validation/boiling-onset.md)
 
 ## Known limits
 
@@ -107,11 +109,13 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   the desktop app's built-in Chromium on the M4 Max (by hand), one every half minute.
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
   and shrinks on the way. Whether one reaches the surface is not measured.
-- **Only the hottest heater boils here.** With the block 8, 10 or 12% of Tc above boiling no vapor
-  formed in 80,000 steps ([first-boil report](../validation/first-boil.md)); at 14% the block is at
-  the critical temperature, where the fluid's liquid and vapor are no longer distinct. Li et al.
-  2015's kettle boils at 12.5%. The surface tension is tuned at 0.86 Tc
-  ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
+- **Only a very hot block boils, and the pool's weight is why.** In 80,000 steps vapor forms with the
+  block 13% of Tc above boiling and not at 12%; at 14% the block is at the critical temperature, where
+  the fluid's liquid and vapor are no longer distinct. Li et al. 2015's kettle boils at 12.5%, and
+  with its settings this one boils at 11%. The difference is the pressure on the block, 1.9 times the
+  boiling pressure at the lid here against 1.1 to 1.2 with buoyancy measured from the mean density,
+  as the papers do. Starting disturbances and a wider block don't help
+  ([boiling-onset report](../validation/boiling-onset.md)).
 - **The kettle makes heat.** From step 1,000,000 on the roof took out, and the fluid stored,
   about 12% more heat than the block gave; the goal was 5%. So the kettle's heat is known
   only to about that ([heat-and-mass report](../validation/heat-and-mass.md), which has where the
@@ -147,8 +151,10 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   gravity (1×10⁻⁴) left only a small patch of vapor on the block; a guess at why, not measured: the
   pool's weight raises the pressure there. All in the report.
 - **The heater is a temperature, not a power**, and the glass does not conduct heat.
-- **Not compared with the papers yet:** when boiling starts, and the size of a bubble as it leaves
-  (step 8c2).
+- **A bubble leaves larger than Fritz's correlation gives** at 40°: 17 to 19 cells across against 16 at
+  the boiling temperature, and against about 12 with the surface tension and densities at the
+  temperature of the liquid beside it, some 0.92 Tc. At 110° it is smaller, 25 to 26 against 34 to 44,
+  wider than the block ([first-boil report](../validation/first-boil.md)).
 - **The page's readout counts any vapor in the pool that does not touch the block** as having left
   it, wherever it formed.
 - The page's controls for this scene were checked by hand in the desktop app's built-in Chromium on
@@ -156,6 +162,12 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 
 ## Decisions
 
+- **The app keeps its weight and its onset** (step 8c2). Buoyancy from the mean density would let the
+  block boil from 11%, but it makes the vapor in a sealed column denser under the lid than over the
+  pool ([walls-and-gravity.md](walls-and-gravity.md)). Measured from the vapor, the liquid weighs what
+  it does in a real kettle. Whether to trade the one for the other is left to step 8d.
+- **Fritz's correlation is reported, not marked** (step 8c2): it is meant for a wall little hotter than
+  boiling.
 - **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
   Step 8b's stood 14 over it. On a longer run the pool, warming and full of vapor, had risen to
   that lip by step 400,000 and joined the pocket and the roof in one body of liquid. With 34, its

@@ -433,7 +433,7 @@ Looks are ${
     count(LOOK)
   } steps apart, so a bubble has been clear for up to that long, and has begun to
 shrink, when it is first measured. At 110° the correlation's bubble would be wider than the block's
-${HEATER.width} cells, or close to it: there the block's edge, not the angle, sets the size.
+${HEATER.width} cells: a guess at why those found are smaller is that the block's edge sets their size.
 
 ## What the settings change
 
