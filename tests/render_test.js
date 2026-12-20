@@ -15,6 +15,7 @@ import {
 } from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
 import { LOOP, loopBox } from "../src/commands/kettle.js";
+import { POOL_BOX } from "../src/commands/pool.js";
 import {
   createView,
   drawView,
@@ -262,7 +263,7 @@ Deno.test("panning moves the point looked at with the cursor, without turning or
 Deno.test("every scene's whole box shows in a wide, a square and a tall picture, beside a panel or without one, and panning keeps up with the cursor there", () => {
   const boxes = [
     loopBox(LOOP),
-    { nx: 96, ny: 96, nz: 192 }, // the pool
+    POOL_BOX,
     { nx: 96, ny: 96, nz: 96 }, // the floating droplet
     { nx: 96, ny: 96, nz: 48 }, // a floor
     { nx: 64, ny: 64, nz: 112 }, // the glass column

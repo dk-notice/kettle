@@ -10,8 +10,11 @@
 import { MATERIAL } from "../render/surface.js";
 import { createPhaseField } from "../sim/phase_field.js";
 
-/** The pool's box, walls included, and the pool's depth in cells (docs/plan.md, K1). */
-export const POOL_BOX = { nx: 96, ny: 96, nz: 192 };
+/**
+ * The pool's box, walls included, and the pool's depth in cells. About as much gas stands over the
+ * pool as the pool is deep: more only slows the simulation (docs/features/phase-field.md).
+ */
+export const POOL_BOX = { nx: 96, ny: 96, nz: 128 };
 export const POOL_DEPTH = 60;
 /** The glass's thickness, in cells, on every side, floor and lid included. */
 const GLASS_LAYERS = 2;
@@ -37,7 +40,7 @@ export const POOL_BUBBLES = [
 /** What the page's sliders start at and may reach, in lattice units. */
 export const POOL_GRAVITY = { start: 1e-4, max: 5e-4 };
 export const POOL_SURFACE_TENSION = { start: 5e-3, min: 5e-4, max: 2e-2 };
-export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
+export const POOL_VISCOSITY = { start: 0.005, min: 0.002, max: 0.05 };
 /**
  * The gas's kinematic viscosity, whatever the liquid's (air's is about 15 times water's). With a
  * gas as thin as a liquid of 0.01, a 20-cell bubble under gravity 5e-4 failed within 200 steps.
@@ -45,11 +48,12 @@ export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
 const GAS_VISCOSITY = 0.05;
 
 /**
- * The liquid's thermal diffusivity: its starting viscosity over 7, water's Prandtl number near
- * room temperature. With 1.75, water's at boiling, the plate made so much steam that the bubbles
- * merged into slugs 15 to 25 cells across and the run failed.
+ * The liquid's thermal diffusivity: a viscosity of 0.01 over 7, water's Prandtl number near room
+ * temperature. It sets how much steam the plate makes, so it stayed when the pool's starting
+ * viscosity was halved. At 0.01 over 1.75, water's at boiling, the bubbles merged into slugs 15 to
+ * 25 cells across and the run failed.
  */
-const DIFFUSIVITY = POOL_VISCOSITY.start / 7;
+const DIFFUSIVITY = 0.01 / 7;
 /**
  * How far a cell of liquid cools, in degrees, to give one cell of vapor, with water's latent heat
  * (2,257 kJ/kg) and specific heat (4.2 kJ/kg K) and this gas's density, a hundredth of the

@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (8d2 done)
+Updated: 2026-12-20 (K1b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,12 +28,14 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
-- **Kettle's K1a is done and kept** (owner, 2026-12-18): a phase-field fluid and the app's
-  pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled.
+- **Kettle's K1 is done:** a phase-field fluid and the app's pool of rising bubbles
+  (`docs/features/phase-field.md`), kept (owner, 2026-12-18), and K1b, livelier motion (a faster
+  start, a shorter box, a thinner liquid). Open: whether the owner now likes the motion; K1b in
+  Chrome itself and on the RTX 4090.
 - **Kettle's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
   that form on a hot plate and grow by heat (`docs/features/liquid-heat.md`): the app's boiling
-  pool. The owner finds its motion too slow or dull (owner, 2026-12-20), so K1b is wanted.
-  **Next:** K1b or K2b, or Part 1's end, the owner's choice (`docs/plan.md`).
+  pool.
+  **Next:** K2b, or Part 1's end, the owner's choice (`docs/plan.md`).
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
