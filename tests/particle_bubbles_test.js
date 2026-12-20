@@ -1,0 +1,204 @@
+// Kettle's particle bubbles (src/sim/particle_bubbles.js) and the plume scene
+// (src/commands/pool.js), on small boxes. Kettle has no CPU copy to compare with (CLAUDE.md, "Two
+// engines"): these check the rules a mistake in the motion, the merging or the push on the liquid
+// would break.
+
+import { openGpu } from "../src/commands/gpu.js";
+import { endPool, measurePool, POOL_PLUME, startPool, stepPool } from "../src/commands/pool.js";
+import { createPhaseField } from "../src/sim/phase_field.js";
+
+/** A small pool: its box, and settings that go with it. */
+const BOX = { nx: 36, ny: 36, nz: 64 };
+const DEPTH = 36;
+/** The glass is two cells thick, so the floor's surface is at 1.5 and the pool's at 37.5. */
+const SURFACE = 1.5 + DEPTH;
+/** A plume that releases nothing by itself. */
+const QUIET = { ...POOL_PLUME, sites: 2, slotsPerSite: 4, rate: 0 };
+
+Deno.test("a particle bubble rises against the liquid round it at the speed its drag law gives, and is gone at the surface", async () => {
+  const gpu = await openGpu();
+  const GRAVITY = 1e-4, VISCOSITY = 0.01, RADIUS = 1, BOOST = 4;
+  const pool = await startPool(gpu, {
+    box: BOX,
+    depth: DEPTH,
+    bubbles: [],
+    gravity: GRAVITY,
+    viscosity: VISCOSITY,
+    plume: { ...QUIET, boost: BOOST },
+    particles: [{ slot: 0, x: 17.5, y: 17.5, z: 4, radius: RADIUS }],
+  });
+  stepPool(pool, 600);
+  const rising = await measurePool(pool);
+  const flow = await pool.lattice.readFlow();
+  stepPool(pool, 4000);
+  const after = await measurePool(pool);
+  endPool(pool);
+  gpu.device.destroy();
+
+  if (rising.particles.length !== 1) {
+    throw new Error(`${rising.particles.length} bubbles after 600 steps, not the one placed`);
+  }
+  const b = rising.particles[0];
+  if (!(b.z > 6 && b.z < SURFACE)) throw new Error(`the bubble is at height ${b.z}`);
+  // The balance of buoyancy on the bubble's added mass with Stokes's drag times Schiller &
+  // Naumann's correction (particle_bubbles.wgsl): slip = 2 g' r² / (9 nu (1 + 0.15 Re^0.687)),
+  // solved by repeating. The bubble pushes the liquid too, so its speed is measured against the
+  // liquid's in the cell it is in, which changes by a few percent across the cell.
+  const push = BOOST * GRAVITY * 0.99;
+  let slip = 0;
+  for (let k = 0; k < 50; k++) {
+    const reynolds = 2 * RADIUS * slip / VISCOSITY;
+    slip = 2 * push * RADIUS ** 2 / (9 * VISCOSITY * (1 + 0.15 * reynolds ** 0.687));
+  }
+  const cell = Math.round(b.x) + BOX.nx * (Math.round(b.y) + BOX.ny * Math.round(b.z));
+  const measured = b.vz - flow[4 * cell + 2];
+  if (Math.abs(measured / slip - 1) > 0.1) {
+    throw new Error(
+      `the bubble rises at ${measured} against the liquid; its drag law gives ${slip}`,
+    );
+  }
+  if (after.particles.length !== 0) {
+    const [left] = after.particles;
+    throw new Error(`a bubble is still there after 4,600 steps, at height ${left.z}`);
+  }
+});
+
+Deno.test("bubbles that touch merge into one holding the volume of all, three in a row included", async () => {
+  const gpu = await openGpu();
+  // No gravity: nothing moves them but the merging. The third touches the second and not the
+  // first: it must wait for the second to be absorbed, not vanish into it.
+  const radii = [1, 0.8, 0.6];
+  const pool = await startPool(gpu, {
+    box: BOX,
+    depth: DEPTH,
+    bubbles: [],
+    gravity: 0,
+    plume: QUIET,
+    particles: [
+      { slot: 5, x: 14, y: 17, z: 12, radius: radii[0] },
+      { slot: 2, x: 15.7, y: 17, z: 12, radius: radii[1] },
+      { slot: 7, x: 15.3, y: 18.3, z: 12, radius: radii[2] },
+    ],
+  });
+  stepPool(pool, 1);
+  const first = (await measurePool(pool)).particles;
+  stepPool(pool, 5);
+  const last = (await measurePool(pool)).particles;
+  endPool(pool);
+  gpu.device.destroy();
+  /** @param {{ radius: number }[]} bubbles @returns {number} their volume over 4 pi / 3 */
+  const volume = (bubbles) => bubbles.reduce((sum, b) => sum + b.radius ** 3, 0);
+  const whole = volume(radii.map((radius) => ({ radius })));
+  if (first.length !== 2 || Math.abs(volume(first) / whole - 1) > 1e-5) {
+    throw new Error(
+      `after one step: ${first.length} bubbles holding ${volume(first)}, not 2 holding ${whole}`,
+    );
+  }
+  if (last.length !== 1 || Math.abs(volume(last) / whole - 1) > 1e-5 || last[0].slot !== 5) {
+    throw new Error(
+      `after six steps: ${last.length} bubbles holding ${volume(last)}, not 1 holding ${whole}`,
+    );
+  }
+  // The merged bubble sits at the three's centre of volume.
+  const centre = (14 * 1 + 15.7 * 0.8 ** 3 + 15.3 * 0.6 ** 3) / whole;
+  if (Math.abs(last[0].x - centre) > 1e-3) {
+    throw new Error(`the merged bubble is at x = ${last[0].x}, not ${centre}`);
+  }
+});
+
+Deno.test("the liquid gains exactly the momentum the bubbles' buoyancy gives it", async () => {
+  const gpu = await openGpu();
+  // A box of liquid with no walls and no weight of its own (gravity is measured from the
+  // liquid's density everywhere), so the only force on it is the bubbles'. Its momentum after N
+  // steps is then N times the bubbles' volume times boost times (rho_liquid - rho_gas) g,
+  // whatever the bubbles' own motion.
+  const N = 24, STEPS = 200, GRAVITY = 1e-4, BOOST = 3;
+  const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: N }, {
+    viscosity: 0.05,
+    surfaceTension: 0.005,
+    gravity: GRAVITY,
+    surfaceZ: 1e9,
+    particles: {
+      sites: [[0, 0, 0]],
+      slotsPerSite: 4,
+      low: [-1e9, -1e9, -1e9],
+      high: [1e9, 1e9, 1e9],
+      rate: 0,
+      smallest: 1,
+      largest: 1,
+      boost: BOOST,
+    },
+  });
+  // One bubble between cells, one wider than a cell's reach: the shares must add up either way.
+  const bubbles = [
+    { slot: 0, x: 8.3, y: 9.6, z: 6.2, radius: 0.5 },
+    { slot: 1, x: 16, y: 15.4, z: 7.7, radius: 1.7 },
+  ];
+  lattice.upload(new Float32Array(N ** 3).fill(1), undefined, bubbles);
+  const encoder = gpu.device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  lattice.encode(pass, STEPS);
+  pass.end();
+  gpu.device.queue.submit([encoder.finish()]);
+  const flow = await lattice.readFlow();
+  const alive = await lattice.readParticles();
+  lattice.destroy();
+  gpu.device.destroy();
+  if (alive.length !== 2) throw new Error(`${alive.length} bubbles left of 2`);
+  let momentum = 0;
+  for (let n = 0; n < N ** 3; n++) momentum += flow[4 * n + 2];
+  const volume = bubbles.reduce((sum, b) => sum + 4 / 3 * Math.PI * b.radius ** 3, 0);
+  // The velocity read is the last step's, with half of that step's force: 199.5 steps' worth.
+  const expected = (STEPS - 0.5) * volume * BOOST * 0.99 * GRAVITY;
+  if (Math.abs(momentum / expected - 1) > 0.01) {
+    throw new Error(
+      `the liquid's momentum is ${momentum}; the bubbles' buoyancy gives ${expected}`,
+    );
+  }
+});
+
+Deno.test("a plume's bubbles are born on the floor, lift the liquid over them and stay under the surface, and the liquid keeps its volume", async () => {
+  const gpu = await openGpu();
+  const plume = { ...POOL_PLUME, sites: 4, patch: 0.3, slotsPerSite: 8, rate: 0.01 };
+  const pool = await startPool(gpu, { box: BOX, depth: DEPTH, bubbles: [], plume });
+  const start = await measurePool(pool);
+  stepPool(pool, 300);
+  const early = await measurePool(pool);
+  stepPool(pool, 2700);
+  const end = await measurePool(pool);
+  const flow = await pool.lattice.readFlow();
+  endPool(pool);
+  gpu.device.destroy();
+
+  if (start.particles.length !== 0) throw new Error("the plume starts with bubbles");
+  if (early.particles.length === 0) throw new Error("no bubble was born in 300 steps");
+  // Born sitting on the floor, at a diameter between the smallest and the largest.
+  for (const b of early.particles.filter((b) => b.vz === 0)) {
+    if (Math.abs(b.z - 1.5 - b.radius) > 1e-4 || b.radius < 0.5 || b.radius > 1.5) {
+      throw new Error(`a bubble was born at height ${b.z} with radius ${b.radius}`);
+    }
+  }
+  if (!(end.particles.length >= 4 && end.particles.length <= 32)) {
+    throw new Error(`${end.particles.length} bubbles alive after 3,000 steps`);
+  }
+  for (const b of end.particles) {
+    const inside = b.x - b.radius > 1.49 && b.x + b.radius < BOX.nx - 2.49 &&
+      b.y - b.radius > 1.49 && b.y + b.radius < BOX.ny - 2.49 && b.z - b.radius > 1.49;
+    if (!inside || !(b.z < SURFACE + 1)) {
+      throw new Error(`a bubble of radius ${b.radius} is at ${b.x}, ${b.y}, ${b.z}`);
+    }
+  }
+  // The liquid rises in the middle, where the bubbles are, halfway up the pool.
+  const z = 20;
+  let rise = 0;
+  for (let y = 15; y <= 20; y++) {
+    for (let x = 15; x <= 20; x++) rise += flow[4 * (x + BOX.nx * (y + BOX.ny * z)) + 2] / 36;
+  }
+  if (!(rise > 1e-3)) throw new Error(`the liquid under the plume rises at ${rise} cells a step`);
+  if (Math.abs(end.liquid / start.liquid - 1) > 1e-4) {
+    throw new Error(`the liquid went from ${start.liquid} to ${end.liquid} cells`);
+  }
+  if (end.lowest < -0.01 || end.highest > 1.01) {
+    throw new Error(`the phase field left 0 to 1: ${end.lowest} to ${end.highest}`);
+  }
+});

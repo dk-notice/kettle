@@ -4,6 +4,7 @@
 import { C, Q, W } from "../physics/d3q19.js";
 import { dispatchSize, gravityVector, memoryIndex, WORKGROUP } from "./collide_stream.js";
 import { fetchOwnFile } from "./own_file.js";
+import { createParticleBubbles } from "./particle_bubbles.js";
 import { readFloats } from "./readback.js";
 import {
   esotericPull,
@@ -32,6 +33,8 @@ import { SELF_SOLID, wallMask } from "./walls.js";
  *   applied as buoyancy from the liquid's density below it and from the gas's above
  *   (phase_field.wgsl); 0, the gas's everywhere, unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; no walls unless given
+ * @property {import("./particle_bubbles.js").ParticleBubbleOptions} [particles] bubbles too small
+ *   for the grid, as points that rise through the liquid and push it; none unless given
  */
 
 /** Byte offsets in the kernels' Params of the values that can change while it runs. */
@@ -57,6 +60,7 @@ export async function createPhaseField(device, dims, options) {
     gravity = 0,
     surfaceZ = 0,
     solid,
+    particles: particleOptions,
   } = options;
   const cells = dims.nx * dims.ny * dims.nz;
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
@@ -69,6 +73,17 @@ export async function createPhaseField(device, dims, options) {
   const mask = solid ? wallMask(dims, solid) : null;
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
+  const lift = storage(particleOptions ? cells * 4 : 4);
+  const particles = particleOptions
+    ? await createParticleBubbles(device, dims, {
+      ...particleOptions,
+      flow,
+      lift,
+      viscosity,
+      densityShare: 1 - rhoGas / rhoLiquid,
+      gravity,
+    })
+    : null;
   /** @param {number} n @returns {boolean} */
   const isSolid = (n) => mask !== null && (mask[n] & SELF_SOLID) !== 0;
 
@@ -111,7 +126,15 @@ export async function createPhaseField(device, dims, options) {
   const pipeline = (entryPoint, parity) =>
     device.createComputePipelineAsync({
       layout: "auto",
-      compute: { module, entryPoint, constants: { WALLS: mask ? 1 : 0, EVEN: 1 - parity } },
+      compute: {
+        module,
+        entryPoint,
+        constants: {
+          WALLS: mask ? 1 : 0,
+          EVEN: 1 - parity,
+          ...(entryPoint === "flow_step" ? { PARTICLES: particles ? 1 : 0 } : {}),
+        },
+      },
     });
   /** @param {GPUComputePipeline} pipe @param {Array<[number, GPUBuffer]>} entries */
   const bindGroup = (pipe, entries) =>
@@ -130,7 +153,13 @@ export async function createPhaseField(device, dims, options) {
     /** @type {Array<[GPUComputePipeline, GPUBindGroup]>} */
     const passes = [
       [phiPipe, bindGroup(phiPipe, [[2, phaseLattice], [4, phi], [6, walls]])],
-      [flowPipe, bindGroup(flowPipe, [[1, flowLattice], [3, phi], [5, flow], [6, walls]])],
+      [
+        flowPipe,
+        bindGroup(flowPipe, [[1, flowLattice], [3, phi], [5, flow], [6, walls], [
+          7,
+          lift,
+        ]]),
+      ],
       [phasePipe, bindGroup(phasePipe, [[2, phaseLattice], [3, phi], [5, flow], [6, walls]])],
     ];
     return passes;
@@ -142,10 +171,17 @@ export async function createPhaseField(device, dims, options) {
     dims,
     cells,
     /** Bytes of GPU memory the two lattices and their fields take. */
-    bytes: flowLattice.size + phaseLattice.size + phi.size + flow.size + (mask ? walls.size : 0),
+    bytes: flowLattice.size + phaseLattice.size + phi.size + flow.size + (mask ? walls.size : 0) +
+      (particles ? lift.size + 2 * particles.buffers[0].size : 0),
     /** Velocity and phase field, vec4f(u, phi) a cell, for the renderer to read. Solid cells
      * hold zeros. */
     flow,
+    /** The particle bubbles, if the fluid has them: read with `readParticles`. */
+    particles,
+    /** The buffer holding the particle bubbles as of the last step; null without them. */
+    get particleBuffer() {
+      return particles ? particles.buffers[steps % 2] : null;
+    },
     /** Steps encoded so far. */
     get steps() {
       return steps;
@@ -158,6 +194,8 @@ export async function createPhaseField(device, dims, options) {
      */
     encode(pass, count) {
       for (let k = 0; k < count; k++) {
+        // The bubbles move in last step's flow and leave their lift for this step's.
+        particles?.encode(pass, steps);
         for (const [pipe, group] of stepPasses[steps % 2]) {
           pass.setPipeline(pipe);
           pass.setBindGroup(0, group);
@@ -170,6 +208,7 @@ export async function createPhaseField(device, dims, options) {
     /** @param {import("./collide_stream.js").Gravity} value for the steps submitted after */
     setGravity(value) {
       device.queue.writeBuffer(params, GRAVITY_OFFSET, new Float32Array(gravityVector(value)));
+      particles?.setGravity(value);
     },
 
     /** @param {number} value for the steps submitted after */
@@ -183,15 +222,21 @@ export async function createPhaseField(device, dims, options) {
      */
     setViscosity(liquid, gas = liquid) {
       device.queue.writeBuffer(params, TAU_OFFSET, new Float32Array([3 * liquid, 3 * gas]));
+      particles?.setViscosity(liquid);
     },
 
     /**
      * Start again, at rest, from a phase field and a normalized pressure p / (rho cs²) per cell.
-     * Solid cells' values are ignored.
+     * Solid cells' values are ignored. No particle bubbles unless given.
      * @param {Float32Array} phiStart @param {Float32Array} [pressure] zero unless given
+     * @param {Parameters<import("./particle_bubbles.js").ParticleBubbles["place"]>[0]} [bubbles]
      */
-    upload(phiStart, pressure) {
+    upload(phiStart, pressure, bubbles = []) {
       steps = 0;
+      if (particles) {
+        particles.place(bubbles);
+        device.queue.writeBuffer(lift, 0, new Int32Array(cells));
+      }
       const flowMemory = new Float32Array(cells * Q);
       const phaseMemory = new Float32Array(cells * Q);
       const flowStart = new Float32Array(cells * 4);
@@ -238,8 +283,20 @@ export async function createPhaseField(device, dims, options) {
       return pressure;
     },
 
+    /**
+     * The particle bubbles alive after the last step; none if the fluid has none. Waits for
+     * submitted work.
+     * @returns {Promise<import("./particle_bubbles.js").ParticleBubble[]>}
+     */
+    async readParticles() {
+      return particles ? await particles.read(steps) : [];
+    },
+
     destroy() {
-      for (const buffer of [flowLattice, phaseLattice, phi, flow, walls, params]) buffer.destroy();
+      particles?.destroy();
+      for (const buffer of [flowLattice, phaseLattice, phi, flow, walls, lift, params]) {
+        buffer.destroy();
+      }
     },
   };
 }
