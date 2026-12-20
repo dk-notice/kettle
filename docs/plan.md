@@ -264,7 +264,8 @@ are estimates, except where an experiment below has replaced them.
   is one candidate).
 - **Renderer:** particles and wall films drawn beside the field, and more surfaces followed a
   ray (10 today; 16 in a scene with particle bubbles, since K2a).
-- From K2a: a picture of the plume takes three times as long as one of the pool, since every
+- From K2a: a picture of the plume takes three times as long as one of the pool (the boiling pool's, four
+  times), since every
   ray through liquid tests every bubble slot
   ([renderer.md](features/renderer.md), "Known limits"). A first thing to try: a box round the
   live bubbles, worked out once a picture, that a ray must cross before it tests any.
@@ -322,13 +323,14 @@ From K2a:
 
 From K3:
 
-- Bubbles pass 10 cells by themselves: up to 11 in the cold pool, 15 to 16 near boiling, mostly by merging.
+- Bubbles reach about 10 cells by themselves, mostly by merging: up to 11 in the cold pool, 13 to 16
+  near boiling.
   Promoting at 10 cells has bubbles to work on.
 - Buoyancy is 3 times the grid's gravity for particles (8 before heat). A promoted bubble feels the
   grid's gravity alone and would slow down: to settle in K2b's proposal.
 - A grid bubble neither grows nor shrinks by heat, so a promoted one would stop growing.
-- The boiling pool runs at about 450 steps a second against the pool's 680 (headless, M4 Max),
-  further from K1's mark of 600. How the cost splits between the heat and the bubbles' passes is not measured.
+- The boiling pool runs at about 500 steps a second against the pool's 680 (headless, M4 Max), short
+  of K1's mark of 600. Most of the difference is the bubbles' first pass, not the heat's.
 
 ### Later (outline)
 

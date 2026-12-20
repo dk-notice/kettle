@@ -127,7 +127,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   boxes. A bubble rises against the liquid round it within 10% of the speed its drag law gives,
   and is gone at the surface; three touching bubbles in a row become one holding the volume of
   all (within 10⁻⁵) at their centre of volume; a box of liquid without walls gains the momentum
-  the bubbles' buoyancy gives it within 1%; a small plume's bubbles are born on the floor at
+  the bubbles' buoyancy gives it within 1%, and so does liquid over a bubble resting on the
+  floor; a small plume's bubbles are born on the floor at
   the set sizes (every site's first bubble, in liquid hotter than any site needs), stay inside the walls and under the surface, and lift the liquid over them,
   with the liquid's volume kept within 10⁻⁴ over 3,000 steps. No bubble forms on a plate
   cooler than its readiest site needs, and some do once it is turned up; a bubble grows in

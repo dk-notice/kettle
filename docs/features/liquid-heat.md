@@ -12,7 +12,8 @@ It is what decides, in the boiling pool, where and when bubbles form. Built as s
 ## How to use it
 
 On the app page ([app.md](app.md)), choose "Boiling pool (experiment)". **Heater** sets the plate
-from 0 to 16 degrees above boiling; at 0 the boiling stops. "Liquid, on average" under the controls is
+from 0 to 16 degrees above boiling; below 4, what the readiest site
+needs, no new bubble forms. "Liquid, on average" under the controls is
 the pool's mean temperature.
 
 From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), and
@@ -70,7 +71,8 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
 - **A flush plate, not a block** (K3; owner, 2026-12-20): particle bubbles know only the box's six
   faces, and would pass through a block standing in the pool. It is square, since a round one would
   show stairs at this grid.
-- **Diffusivity of viscosity / 7, water's ratio near room temperature** (K3, by trial): with 1.75,
+- **Diffusivity of the starting viscosity / 7, water's ratio near room temperature** (K3, by trial;
+  the Viscosity slider does not change it): with 1.75,
   water's at boiling, the plate made so much steam that bubbles merged into slugs 15 to 25 cells
   across, the flow passed 0.2 cells a step and runs failed.
 - **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1.

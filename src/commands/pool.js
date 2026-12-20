@@ -139,7 +139,7 @@ export async function startPool(gpu, options = {}) {
     for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
         if (x < g || y < g || z < g || x >= nx - g || y >= ny - g || z >= nz - g) {
-          const hot = plume && z < g && onPlate(box, plume, x) && onPlate(box, plume, y);
+          const hot = plume && z < g && onPlate(box, plume, x, nx) && onPlate(box, plume, y, ny);
           materials[x + nx * (y + ny * z)] = hot ? MATERIAL.metal : MATERIAL.glass;
         }
       }
@@ -199,12 +199,12 @@ export async function startPool(gpu, options = {}) {
  * Whether a cell of the floor is in the plume's plate, along one axis: the plate is the square
  * round the sites' patch, a cell wider on each side.
  * @param {import("../sim/collide_stream.js").Dims} box @param {Plume} plume
- * @param {number} at the cell's place along x or y (the box is as wide as it is deep)
+ * @param {number} at the cell's place along the axis @param {number} length the box's, along it
  * @returns {boolean}
  */
-function onPlate({ nx, ny }, plume, at) {
-  const width = Math.min(nx, ny);
-  return Math.abs(at - (width - 1) / 2) <= 0.5 * plume.patch * (width - 2 * GLASS_LAYERS) + 1;
+function onPlate({ nx, ny }, plume, at, length) {
+  const reach = 0.5 * plume.patch * (Math.min(nx, ny) - 2 * GLASS_LAYERS);
+  return Math.abs(at - (length - 1) / 2) <= reach + 1;
 }
 
 /**

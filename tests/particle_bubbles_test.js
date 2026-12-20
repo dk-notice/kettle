@@ -169,6 +169,41 @@ Deno.test("the liquid gains exactly the momentum the bubbles' buoyancy gives it"
   }
 });
 
+Deno.test("a bubble resting on the floor lifts the liquid with all of its buoyancy", async () => {
+  const gpu = await openGpu();
+  // Two layers of solid for a floor. Its lift is shared over cells twice its radius away, so
+  // some of it would fall in the floor. After one step no wall has pushed back yet, and the
+  // velocity read holds half of that step's force.
+  const N = 16, RADIUS = 2, GRAVITY = 1e-4;
+  const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: N }, {
+    viscosity: 0.05,
+    surfaceTension: 0.005,
+    gravity: GRAVITY,
+    surfaceZ: 1e9,
+    solid: Uint8Array.from({ length: N ** 3 }, (_, n) => n < 2 * N * N ? 1 : 0),
+    particles: { ...NO_WALLS, low: [-1e9, -1e9, 1.5] },
+    heat: { diffusivity: 0.01, latentHeat: 5 },
+  });
+  const resting = [{ slot: 0, x: 8.2, y: 7.9, z: 1.5 + RADIUS, radius: RADIUS }];
+  lattice.upload(new Float32Array(N ** 3).fill(1), undefined, resting);
+  const encoder = gpu.device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  lattice.encode(pass, 1);
+  pass.end();
+  gpu.device.queue.submit([encoder.finish()]);
+  const flow = await lattice.readFlow();
+  lattice.destroy();
+  gpu.device.destroy();
+  let momentum = 0;
+  for (let n = 0; n < N ** 3; n++) momentum += flow[4 * n + 2];
+  const expected = 0.5 * 4 / 3 * Math.PI * RADIUS ** 3 * 0.99 * GRAVITY;
+  if (Math.abs(momentum / expected - 1) > 0.01) {
+    throw new Error(
+      `the liquid's momentum is ${momentum}; the bubble's buoyancy gives ${expected}`,
+    );
+  }
+});
+
 Deno.test("a plume's bubbles are born on the floor, lift the liquid over them and stay under the surface, and the liquid keeps its volume", async () => {
   const gpu = await openGpu();
   // In liquid hotter than any site needs, every site releases a bubble in the first step.

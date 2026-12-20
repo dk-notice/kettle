@@ -80,13 +80,13 @@ const VANISHED: f32 = 0.25;
 const CLEARANCE: f32 = 1.0;
 // A bubble's lift is spread over cells within this many of its centre: twice its radius, but at
 // least 1 (a point between cells is shared among its neighbours) and at most 8. Spread over its
-// radius alone, its middle cells would be made lighter by four times their own weight, and a
-// large bubble shot jets through the pool.
+// radius alone, its middle cells would be made lighter by four times their own weight, times
+// boost, and a large bubble shot jets through the pool.
 const LIFT_REACH: f32 = 8.0;
 // The layers of cells, bottom to top, a lift can span: 2 LIFT_REACH + 1.
 const LIFT_LAYERS: u32 = 17u;
-// The heat comes from nearer: within its radius, at least 1 and at most 4.
-const HEAT_REACH: f32 = 4.0;
+// The heat comes from nearer: within its radius, at least 1 and at most 3.
+const HEAT_REACH: f32 = 3.0;
 
 // A random number from another (PCG: Jarzynski & Olano, "Hash Functions for GPU Rendering",
 // JCGT 2020).
@@ -194,8 +194,10 @@ fn spread_of(b: Bubble, reach: f32) -> Spread {
   s.span = i32(ceil(reach));
   s.centre = vec3i(round(b.position));
   for (var k = 0; k <= 2 * s.span; k++) {
-    let away = abs(vec3f(s.centre + vec3i(k - s.span)) - b.position);
-    s.weights[k] = max(vec3f(0.0), vec3f(1.0) - away / reach);
+    let at = vec3f(s.centre + vec3i(k - s.span));
+    let weight = max(vec3f(0.0), vec3f(1.0) - abs(at - b.position) / reach);
+    // Nothing for the walls' cells: what they were given would be lost.
+    s.weights[k] = select(vec3f(0.0), weight, at > params.low & at < params.high);
     s.sum += s.weights[k];
   }
   return s;

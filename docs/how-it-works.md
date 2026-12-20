@@ -36,7 +36,8 @@ what it describes.
   ([heated-fluid.md](features/heated-fluid.md)).
 - **Latent heat:** the heat liquid takes up to become vapor, and gives back on condensing.
   Here it comes from one term of the temperature update: fluid that expands cools
-  ([temperature.md](features/temperature.md)).
+  ([temperature.md](features/temperature.md)). In Kettle it is a set number: the degrees a cell of
+  liquid cools to make a cell of vapor ([liquid-heat.md](features/liquid-heat.md)).
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here

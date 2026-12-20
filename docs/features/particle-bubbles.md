@@ -23,19 +23,20 @@ scene's cold start, 5 degrees below boiling, and from 1 degree below:
 
 | What | From 5 below | From 1 below |
 |---|---|---|
-| The pool's mean temperature at the end, in degrees from boiling | −3.2 | −0.1 |
-| Bubbles alive, looked at every 10,000 and 5,000 steps | 39 to 47 | 31 to 41 |
-| Their typical diameter, and the largest, in cells | 3; 11.3 | 3; 15.2 |
-| Fastest flow at those looks, in cells a step | 0.026 to 0.049 | 0.035 to 0.085 |
+| The pool's mean temperature at the end, in degrees from boiling | −3.1 | −0.1 |
+| Bubbles alive, looked at every 5,000 steps | 35 to 48 | 32 to 40 |
+| Their typical diameter, and the largest, in cells | 3; 10.6 | 3; 12.0 |
+| Fastest flow at those looks, in cells a step | 0.022 to 0.045 | 0.031 to 0.057 |
 | Liquid volume (mark: within 0.1%) | fell by 0.013% | fell by 0.016% |
 
-How bubbles ended, watched every 20 steps from step 3,000 to 10,000: from 5 below, 16 vanished in the
-cold liquid, 27 reached the surface (typically 3.7 cells across) and 74 merged into others; from 1
-below, none vanished, 28 reached the surface (typically 6.7) and 143 merged. One that reaches the
+How bubbles ended, watched every 20 steps from step 3,000 to 10,000: from 5 below, 7 vanished in the
+cold liquid, 31 reached the surface (typically 4.6 cells across) and 82 merged into others; from 1
+below, none vanished, 25 reached the surface (typically 7, the largest 13.4) and 159 merged. One that reaches the
 surface has typically lived about 3,000 steps.
 
-Speed, the kernels alone: about 450 steps a second, against 680 for the five-bubble pool timed in
-turn with it: a third slower, where the plume without heat was 7% slower.
+Speed, the kernels alone: about 500 steps a second, against 680 for the five-bubble pool timed in
+the same run: 27% slower, where the plume without heat was 7% slower. The heat's own pass takes about
+0.16 ms of a 2 ms step; most of the rest of the difference is the bubbles'.
 
 ## How to use it
 
@@ -70,7 +71,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   3. **Growth.** A bubble's inside is at boiling. Heat flows to it from hotter liquid, or from it
      to colder, at 2π r α Nu times the difference in temperature, with Ranz and Marshall's Nu = 2 +
      0.6 Re^½ Pr^⅓ (1952) for a sphere in a stream. That heat, taken from the liquid cells within
-     the bubble's radius (at least 1 cell, at most 4), becomes vapor at 5.4 degrees of one cell for
+     the bubble's radius (at least 1 cell, at most 3), becomes vapor at 5.4 degrees of one cell for
      each cell of vapor. The volume gained is worked out from the heat actually taken, in whole
      units, so the liquid loses what the bubble holds. A bubble that shrinks to a radius of 0.25
      is gone and gives back the rest.
@@ -78,7 +79,8 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
      liquid (a sphere's added mass). Buoyancy pushes, and drag pulls its velocity towards the
      liquid's at that point: Stokes's drag on a rigid sphere with Schiller and Naumann's
      correction, 1 + 0.15 Re^0.687 (Clift, Grace & Weber 1978). The drag is taken implicitly,
-     since a small bubble takes up the liquid's velocity in less than a step.
+     since a
+     very small bubble, or one in thick liquid, takes up the liquid's velocity in less than a step.
   5. **Walls** stop a bubble a radius away.
   6. **Bursting.** A bubble whose centre is in a cell the phase field calls gas is gone: at the
      pool's surface, or inside a bubble the grid holds.
@@ -88,12 +90,14 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   applies it only to the liquid's share of each cell, and clears it. The shares are whole numbers
   of 1/65,536 of a cell, added atomically, so bubbles sharing a cell lose nothing.
 - **The push on the liquid is the bubble's buoyancy, not its drag.** The two are equal once a
-  bubble has reached its speed, which takes a few steps. So the liquid gains exactly the
-  momentum the bubbles' buoyancy gives, whatever the bubbles are doing.
+  bubble has
+  reached its speed, which takes a few steps for a new bubble and hundreds for the largest. So the
+  liquid gains exactly the momentum the bubbles' buoyancy gives, whatever the bubbles are doing,
+  except at the pool's surface, where the share that falls in gas is lost. Walls take no share.
 - **Buoyancy is boosted,** 3 times the pool's gravity, on the bubbles and on the liquid alike: at the
-  pool's gravity the small bubbles of step K2a rose about 0.003 cells a step. Kettle allows
-  artificial forces (`CLAUDE.md`, "Two engines"); the grid's own gravity cannot be raised as far
-  without the larger, grid-held bubbles failing ([phase-field.md](phase-field.md), "Known limits").
+  pool's gravity the small bubbles of step K2a rose about 0.003 cells a step. Kettle allows artificial forces
+  (`CLAUDE.md`, "Two engines"). The Gravity slider moves the grid's fluid too; this moves only the
+  small bubbles and the liquid round them.
 
 ## Files
 
@@ -107,12 +111,12 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 ## Known limits
 
 - **No bubble becomes a bubble of the grid** (K2b). A merged bubble stays a sphere however
-  large; the largest seen at the starting settings was 16 cells across. A sphere that large should
+  large; the largest seen was 15.6 cells across, in a pool started at boiling. A sphere that large should
   flatten and wobble, and here cannot.
 - **Bubbles leave the plate at once.** A real one clings by surface tension until it is large
   enough to break away, and takes most of its heat there from the thin hot layer under it.
 - **A bubble past 4 cells in radius pushes too hard on too little liquid,** since its lift is
-  spread over 8 cells at most; with buoyancy 3 times gravity any bubble makes the cells at its middle
+  spread over 8 cells at most; with buoyancy 3 times gravity any but the smallest bubble makes the cells at its middle
   lighter than nothing.
 - **How hot each site must be is set by us,** spread from 4 to 10 degrees, as real pits in metal
   differ; the numbers are chosen, not measured from a surface.
@@ -130,7 +134,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **Walls are the box's six faces.** A bubble does not know of solid cells inside the box, such
   as a heater block.
 - **The limits of the sliders together** were tried for 20,000 steps from boiling (plate 16,
-  buoyancy 5, the pool's other sliders at their start): the flow stayed under 0.08. Not tried with
+  buoyancy 5, the pool's other sliders at their start): the flow peaked at 0.09, close to the model's limit. Not tried with
   more gravity or a thinner liquid, which can make the run fail.
 - **Not tested:** the scene in Chrome itself or on the RTX 4090; the full-size scene other than by
   hand; how fast a bubble grows against theory; the rule that a site waits for its last bubble to
@@ -152,10 +156,10 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   bubble made the cells at its middle many times lighter than nothing, and jets shot through the
   pool.
 - **The lift in a pass of its own, a thread a layer** (K3): with one thread a bubble, the wider
-  spread halved the speed, to about 205 steps a second; split, it is about 450.
+  spread halved the speed, to about 205 steps a second; split, it was about 450.
 - **Lift as lighter liquid, not as each bubble's drag** (K2a): it needs one number a cell
-  where a force needs three, and the liquid's momentum then balances exactly, which a test
-  holds.
+  where a force needs three, and the liquid's momentum then
+  balances exactly away from the pool's surface, which two tests hold.
 - **Each site owns its slots** (K2a): slots handed out from one shared list would have
   several GPU threads wanting the same one.
 - **24 sites of 16 slots** (K2a, for a plume of about 100 small bubbles; kept in K3, where about 40
