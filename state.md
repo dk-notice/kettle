@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (K1b done)
+Updated: 2026-12-20 (K1b done; the app's scenes split by engine)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
