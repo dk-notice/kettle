@@ -212,9 +212,9 @@ table and to the test in the same commit, with the owner's OK.
 
 - A local web server for the page (`Deno.serve`, built into Deno), bound to 127.0.0.1 only and
   serving only the repository's own files (recommended, owner OK'd, 2026-12-16).
-- One file made by someone else: the studio photograph that lights the scene ("Monochrome
-  Studio 02", CC0, `ASSETS.md`; in place of "Studio Small 09" since step 5d, owner,
-  2026-12-17), chosen by us and committed. It was converted once, by hand, with macOS's own
+- One file made by someone else: the photograph that lights the scene ("Boiler Room", CC0,
+  `ASSETS.md`; in place of "Monochrome Studio 02", owner, 2026-12-19), chosen by us and
+  committed. It was converted once, by hand, with macOS's own
   image reader (`scripts/convert-studio.swift`) into plain 16-bit floats; the page checks only
   its size and decodes no outside format (owner, 2026-12-17).
 - One developer script, `scripts/validate-remote.sh`, connects out over SSH to the owner's

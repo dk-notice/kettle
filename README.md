@@ -73,7 +73,7 @@ loads the source files as they are.
 ## Credits and licence
 
 The physics follows published work by Q. Li, K. H. Luo, L. Fei and colleagues; full citations
-are in [research/README.md](research/README.md). The scene is lit by the studio photograph
-"Monochrome Studio 02" by Grzegorz Wronkowski (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
+are in [research/README.md](research/README.md). The scene is lit by the photograph
+"Boiler Room" by Oliksiy Yakovlyev (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
 
 MIT licence: see [LICENSE](LICENSE).

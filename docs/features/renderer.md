@@ -107,7 +107,7 @@ solid cells in it should be the simulation's.
 - `src/render/surface.wgsl`, `src/render/surface.js`: the raymarch and the code that runs it
 - `src/render/field.wgsl`: the pass that writes the sampled field
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
-- `src/render/monochrome_studio_02.rgba16f`, `scripts/convert-studio.swift`: the photograph and
+- `src/render/boiler_room.rgba16f`, `scripts/convert-studio.swift`: the photograph and
   the script that converted it
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
@@ -142,16 +142,18 @@ solid cells in it should be the simulation's.
 
 ## Decisions
 
-- **The studio is "Monochrome Studio 02"** (owner, 2026-12-17, step 5d), chosen by eye on the
-  glass column over "Studio Small 09", the photograph of the owner's Lepine and Antikythera
-  projects: through the glass walls its darker room lets the walls read as clear glass, where the
-  bright studio made the column look like a lit display case. The flat dark gray backdrop (sRGB
-  30, 30, 32), exposure (1.15) and tone mapper are Lepine's and Antikythera's.
+- **The studio is "Boiler Room"** (owner, 2026-12-19): a photograph of a boiler room, not of a
+  photo studio, in place of "Monochrome Studio 02" (owner, 2026-12-17, step 5d), which had
+  replaced "Studio Small 09", the photograph of the owner's Lepine and Antikythera projects.
+  The flat dark gray backdrop (sRGB 30, 30, 32), exposure (1.15) and tone mapper are Lepine's
+  and Antikythera's.
 - **The studio is turned 0.59 radians** (by eye, step 4b, for "Studio Small 09"): turned to face
-  its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02",
-  which looked right at it (step 5d).
-- **The photograph is stored converted and at half size** (step 4b): the page reads plain floats
-  and decodes no image format, and 4.2 MB is a quarter of the full size's 16.8 MB.
+  its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02"
+  (step 5d) and, without retuning, for "Boiler Room".
+- **The photograph is 2048 × 1024** (owner, 2026-12-19): at 1024 × 512 the reflections in flat
+  glass were visibly soft once the picture on the page grew. It is stored converted, at half
+  the size of the 4096 × 2048 file it came from: the page reads plain floats and decodes no
+  image format. The file is 16.8 MB, where the smaller one was 4.2 MB.
 - **Water's refractive index, 1.33, and a faint blue-green tint for the liquid** (recommended,
   owner OK'd, 2026-12-17, step 4b); **window glass's 1.5 and a green tint for the walls, steel
   for the block** (recommended, owner OK'd, 2026-12-17, step 5d). Looks: the simulation has

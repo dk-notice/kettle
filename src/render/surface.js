@@ -57,8 +57,8 @@ export function depthRange(camera, { nx, ny, nz }) {
  * The studio photograph as scripts/convert-studio.swift wrote it: 16-bit floats, red, green, blue
  * and alpha a pixel, rows from the top.
  */
-const STUDIO_FILE = "monochrome_studio_02.rgba16f";
-const STUDIO_WIDTH = 1024, STUDIO_HEIGHT = 512;
+const STUDIO_FILE = "boiler_room.rgba16f";
+const STUDIO_WIDTH = 2048, STUDIO_HEIGHT = 1024;
 
 /**
  * The studio photograph as a texture.
