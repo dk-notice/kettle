@@ -139,10 +139,11 @@ solid cells in it should be the simulation's.
   far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
   polished, not brushed: a rough finish needs many rays a pixel.
 - **Particle bubbles are slow to draw.** A ray tests every bubble slot each time it runs
-  through liquid, and again where it enters liquid. One glass-view picture of the plume (384
-  slots, about 115 bubbles) at 1,920 × 1,200 took 10.5 to 11.2 ms headless on the M4 Max,
+  through liquid, and again where it enters liquid. One glass-view picture of step K2a's plume (384
+  slots, about 115 bubbles, before it had heat) at 1,920 × 1,200 took 10.5 to 11.2 ms headless on the M4 Max,
   against 3.7 ms for the pool with its five bubbles; with ten surfaces followed in place of
-  16 it took 8.0 ms. A ray through more than six bubbles runs out of surfaces.
+  16 it took 8.0 ms. The boiling pool, with fewer but larger bubbles, took 14 to 15 ms a picture (30 queued
+  together, so not comparable to the last digit), against 3.3 for the pool the same way. A ray through more than six bubbles runs out of surfaces.
 - Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
 - The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
 - The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few

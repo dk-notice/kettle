@@ -8,7 +8,8 @@ import {
   endPool,
   measurePool,
   POOL_PLUME,
-  setPoolBubbling,
+  resetPool,
+  setPoolHeater,
   startPool,
   stepPool,
 } from "../src/commands/pool.js";
@@ -19,8 +20,17 @@ const BOX = { nx: 36, ny: 36, nz: 64 };
 const DEPTH = 36;
 /** The glass is two cells thick, so the floor's surface is at 1.5 and the pool's at 37.5. */
 const SURFACE = 1.5 + DEPTH;
-/** A plume that releases nothing by itself. */
-const QUIET = { ...POOL_PLUME, sites: 2, slotsPerSite: 4, rate: 0 };
+/** Particle bubbles in a box without walls, with a site too cold to make any. */
+const NO_WALLS = {
+  sites: [[0, 0, 0, 1e9]],
+  slotsPerSite: 4,
+  low: [-1e9, -1e9, -1e9],
+  high: [1e9, 1e9, 1e9],
+  smallest: 1,
+  largest: 1,
+};
+/** A plume at boiling, plate and liquid: no bubble forms, grows or shrinks. */
+const QUIET = { ...POOL_PLUME, sites: 2, slotsPerSite: 4, plate: 0, start: 0 };
 
 Deno.test("a particle bubble rises against the liquid round it at the speed its drag law gives, and is gone at the surface", async () => {
   const gpu = await openGpu();
@@ -126,15 +136,10 @@ Deno.test("the liquid gains exactly the momentum the bubbles' buoyancy gives it"
     gravity: GRAVITY,
     surfaceZ: 1e9,
     particles: {
-      sites: [[0, 0, 0]],
-      slotsPerSite: 4,
-      low: [-1e9, -1e9, -1e9],
-      high: [1e9, 1e9, 1e9],
-      rate: 0,
-      smallest: 1,
-      largest: 1,
+      ...NO_WALLS,
       boost: BOOST,
     },
+    heat: { diffusivity: 0.01, latentHeat: 5 },
   });
   // One bubble between cells, one wider than a cell's reach: the shares must add up either way.
   const bubbles = [
@@ -164,16 +169,53 @@ Deno.test("the liquid gains exactly the momentum the bubbles' buoyancy gives it"
   }
 });
 
+Deno.test("a bubble resting on the floor lifts the liquid with all of its buoyancy", async () => {
+  const gpu = await openGpu();
+  // Two layers of solid for a floor. Its lift is shared over cells twice its radius away, so
+  // some of it would fall in the floor. After one step no wall has pushed back yet, and the
+  // velocity read holds half of that step's force.
+  const N = 16, RADIUS = 2, GRAVITY = 1e-4;
+  const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: N }, {
+    viscosity: 0.05,
+    surfaceTension: 0.005,
+    gravity: GRAVITY,
+    surfaceZ: 1e9,
+    solid: Uint8Array.from({ length: N ** 3 }, (_, n) => n < 2 * N * N ? 1 : 0),
+    particles: { ...NO_WALLS, low: [-1e9, -1e9, 1.5] },
+    heat: { diffusivity: 0.01, latentHeat: 5 },
+  });
+  const resting = [{ slot: 0, x: 8.2, y: 7.9, z: 1.5 + RADIUS, radius: RADIUS }];
+  lattice.upload(new Float32Array(N ** 3).fill(1), undefined, resting);
+  const encoder = gpu.device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  lattice.encode(pass, 1);
+  pass.end();
+  gpu.device.queue.submit([encoder.finish()]);
+  const flow = await lattice.readFlow();
+  lattice.destroy();
+  gpu.device.destroy();
+  let momentum = 0;
+  for (let n = 0; n < N ** 3; n++) momentum += flow[4 * n + 2];
+  const expected = 0.5 * 4 / 3 * Math.PI * RADIUS ** 3 * 0.99 * GRAVITY;
+  if (Math.abs(momentum / expected - 1) > 0.01) {
+    throw new Error(
+      `the liquid's momentum is ${momentum}; the bubble's buoyancy gives ${expected}`,
+    );
+  }
+});
+
 Deno.test("a plume's bubbles are born on the floor, lift the liquid over them and stay under the surface, and the liquid keeps its volume", async () => {
   const gpu = await openGpu();
-  // At a rate of 1 every site releases a bubble in the first step.
-  const plume = { ...POOL_PLUME, sites: 4, patch: 0.3, slotsPerSite: 8, rate: 1 };
+  // In liquid hotter than any site needs, every site releases a bubble in the first step.
+  const plume = { ...POOL_PLUME, sites: 8, patch: 0.6, slotsPerSite: 4, start: 11 };
   const pool = await startPool(gpu, { box: BOX, depth: DEPTH, bubbles: [], plume });
   const start = await measurePool(pool);
   stepPool(pool, 1);
   const born = (await measurePool(pool)).particles;
-  setPoolBubbling(pool, 0.01);
-  stepPool(pool, 2999);
+  // Then a pool near boiling, as the plate keeps it.
+  pool.plume = { ...plume, start: 0 };
+  resetPool(pool);
+  stepPool(pool, 3000);
   const end = await measurePool(pool);
   const flow = await pool.lattice.readFlow();
   endPool(pool);
@@ -181,12 +223,12 @@ Deno.test("a plume's bubbles are born on the floor, lift the liquid over them an
 
   if (start.particles.length !== 0) throw new Error("the plume starts with bubbles");
   if (born.length !== plume.sites) {
-    throw new Error(`${born.length} bubbles after one step at a rate of 1, not one a site`);
+    throw new Error(`${born.length} bubbles after one step in hot liquid, not one a site`);
   }
   // Born at rest, sitting on the floor, at a diameter between the smallest and the largest.
   for (const b of born) {
     const resting = b.vz === 0 && Math.abs(b.z - 1.5 - b.radius) < 1e-4;
-    if (!resting || b.radius < 0.5 || b.radius > 1.5) {
+    if (!resting || b.radius < 0.5 * plume.smallest || b.radius > 0.5 * plume.largest) {
       throw new Error(`a bubble was born at height ${b.z}, radius ${b.radius}, speed ${b.vz}`);
     }
   }
@@ -212,5 +254,74 @@ Deno.test("a plume's bubbles are born on the floor, lift the liquid over them an
   }
   if (end.lowest < -0.01 || end.highest > 1.01) {
     throw new Error(`the phase field left 0 to 1: ${end.lowest} to ${end.highest}`);
+  }
+});
+
+Deno.test("no bubble forms on a plate cooler than its readiest site needs, and one does once it is turned up", async () => {
+  const gpu = await openGpu();
+  const plume = { ...POOL_PLUME, sites: 4, patch: 0.3, slotsPerSite: 8, start: 0 };
+  const pool = await startPool(gpu, {
+    box: BOX,
+    depth: DEPTH,
+    bubbles: [],
+    plume: { ...plume, plate: plume.readiest - 1 },
+  });
+  stepPool(pool, 3000);
+  const cool = await measurePool(pool);
+  setPoolHeater(pool, plume.plate);
+  stepPool(pool, 3000);
+  const hot = await measurePool(pool);
+  endPool(pool);
+  gpu.device.destroy();
+  if (cool.particles.length !== 0) {
+    throw new Error(`${cool.particles.length} bubbles on a plate too cool for any`);
+  }
+  if (hot.particles.length === 0) throw new Error("no bubbles on the hot plate");
+});
+
+Deno.test("a bubble grows in liquid above boiling and vanishes in liquid below it, by exactly the heat the liquid loses or gains", async () => {
+  const gpu = await openGpu();
+  const N = 20, LATENT = 5, RADIUS = 1.2;
+  const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: N }, {
+    viscosity: 0.05,
+    surfaceTension: 0.005,
+    surfaceZ: 1e9,
+    particles: NO_WALLS,
+    heat: { diffusivity: 0.01, latentHeat: LATENT },
+  });
+  /** @param {number} radius @returns {number} */
+  const volume = (radius) => 4 / 3 * Math.PI * radius ** 3;
+  /** @param {number} temperature the liquid's at the start */
+  const run = async (temperature) => {
+    const start = [{ slot: 1, x: 9.7, y: 10.2, z: 9.9, radius: RADIUS }];
+    lattice.upload(new Float32Array(N ** 3).fill(1), undefined, start, temperature);
+    const encoder = gpu.device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    lattice.encode(pass, 400);
+    pass.end();
+    gpu.device.queue.submit([encoder.finish()]);
+    const bubbles = await lattice.readParticles();
+    const field = /** @type {Float32Array} */ (await lattice.readTemperature());
+    return { bubbles, lost: field.reduce((sum, t) => sum + (temperature - t), 0) };
+  };
+  const hot = await run(3);
+  const cold = await run(-3);
+  lattice.destroy();
+  gpu.device.destroy();
+
+  if (hot.bubbles.length !== 1 || !(hot.bubbles[0].radius > 1.1 * RADIUS)) {
+    throw new Error(`in hot liquid: ${JSON.stringify(hot.bubbles)}, from a radius of ${RADIUS}`);
+  }
+  // Every cell's temperature is rounded to float32 each step, hence the 0.1%.
+  const gained = LATENT * (volume(hot.bubbles[0].radius) - volume(RADIUS));
+  if (Math.abs(hot.lost / gained - 1) > 1e-3) {
+    throw new Error(`the liquid lost ${hot.lost}; the bubble's growth took ${gained}`);
+  }
+  if (cold.bubbles.length !== 0) {
+    throw new Error(`a bubble of radius ${cold.bubbles[0].radius} is left in cold liquid`);
+  }
+  const given = LATENT * volume(RADIUS);
+  if (Math.abs(-cold.lost / given - 1) > 1e-3) {
+    throw new Error(`the liquid gained ${-cold.lost}; the bubble held ${given}`);
   }
 });

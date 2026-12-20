@@ -18,7 +18,7 @@ export const PARAMS = [
   ["nz", "u32"],
   ["slots", "u32"],
   ["slots_per_site", "u32"],
-  ["rate", "f32"],
+  ["diffusivity", "f32"],
   ["smallest", "f32"],
   ["largest", "f32"],
   ["low", "vec3f"],
@@ -27,6 +27,7 @@ export const PARAMS = [
   ["density_share", "f32"],
   ["gravity", "vec3f"],
   ["boost", "f32"],
+  ["latent_heat", "f32"],
 ];
 const PARAMS_AT = uniformLayout(PARAMS);
 
@@ -34,17 +35,19 @@ const PARAMS_AT = uniformLayout(PARAMS);
 const BUBBLE_BYTES = 32;
 /** The shader's workgroup size. */
 const WORKGROUP = 64;
+/** The threads the lift's pass gives a bubble (LIFT_LAYERS in the shader). */
+const LIFT_LAYERS = 17;
 /** The lift buffer's unit: 1 / LIFT_SCALE of a cell (LIFT_SCALE in both shaders). */
 export const LIFT_SCALE = 65536;
 
 /**
  * @typedef {object} ParticleBubbleOptions
- * @property {ReadonlyArray<ReadonlyArray<number>>} sites where bubbles are born, [x, y, z] in
- *   cells (a cell's centre at whole numbers), z on the floor's surface
+ * @property {ReadonlyArray<ReadonlyArray<number>>} sites where bubbles are born, [x, y, z, T]:
+ *   in cells (a cell's centre at whole numbers), z on the floor's surface; and how hot the
+ *   liquid there must be for one to form, in degrees above boiling
  * @property {number} slotsPerSite the most bubbles of one site's making alive at once
  * @property {ReadonlyArray<number>} low @property {ReadonlyArray<number>} high the walls'
  *   surfaces, [x, y, z]
- * @property {number} rate the chance a step that a site with room releases a bubble
  * @property {number} smallest @property {number} largest the diameters bubbles are born with
  * @property {number} [boost] how many times the grid's gravity the bubbles' buoyancy is; 1
  *   unless given
@@ -59,18 +62,20 @@ export const LIFT_SCALE = 65536;
 /**
  * @param {GPUDevice} device
  * @param {import("./collide_stream.js").Dims} dims
- * @param {ParticleBubbleOptions & { flow: GPUBuffer, lift: GPUBuffer, viscosity: number,
- *   densityShare: number, gravity: import("./collide_stream.js").Gravity }} options the fluid's
- *   flow field and lift buffer, and what the bubbles share with the fluid
+ * @param {ParticleBubbleOptions & { flow: GPUBuffer, lift: GPUBuffer,
+ *   heat: import("./liquid_heat.js").LiquidHeat, viscosity: number, diffusivity: number,
+ *   latentHeat: number, densityShare: number,
+ *   gravity: import("./collide_stream.js").Gravity }} options the fluid's flow field, lift
+ *   buffer and heat, and what the bubbles share with the fluid
  */
 export async function createParticleBubbles(device, dims, options) {
-  const { sites, slotsPerSite, flow, lift } = options;
+  const { sites, slotsPerSite, flow, lift, heat } = options;
   const slots = sites.length * slotsPerSite;
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
   // Two buffers: a step reads one and writes the other, so every slot sees the same bubbles.
   const buffers = [0, 1].map(() => device.createBuffer({ size: slots * BUBBLE_BYTES, usage }));
   const siteBuffer = device.createBuffer({ size: sites.length * 16, usage });
-  device.queue.writeBuffer(siteBuffer, 0, new Float32Array(sites.flatMap((s) => [...s, 0])));
+  device.queue.writeBuffer(siteBuffer, 0, new Float32Array(sites.flat()));
   const params = device.createBuffer({
     size: PARAMS_AT.size,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -84,7 +89,7 @@ export async function createParticleBubbles(device, dims, options) {
       nz: dims.nz,
       slots,
       slots_per_site: slotsPerSite,
-      rate: options.rate,
+      diffusivity: options.diffusivity,
       smallest: options.smallest,
       largest: options.largest,
       low: options.low,
@@ -93,6 +98,7 @@ export async function createParticleBubbles(device, dims, options) {
       density_share: options.densityShare,
       gravity: gravityVector(options.gravity),
       boost: options.boost ?? 1,
+      latent_heat: options.latentHeat,
     }),
   );
   /** @param {string} name @param {ReadonlyArray<number>} values */
@@ -100,20 +106,35 @@ export async function createParticleBubbles(device, dims, options) {
     device.queue.writeBuffer(params, PARAMS_AT.offsets[name], new Float32Array(values));
 
   const code = await (await fetchOwnFile(new URL("particle_bubbles.wgsl", import.meta.url))).text();
-  const pipeline = await device.createComputePipelineAsync({
-    layout: "auto",
-    compute: { module: device.createShaderModule({ code }), entryPoint: "move_bubbles" },
-  });
-  /** A step's bind group, by which buffer it reads. */
-  const groups = [0, 1].map((from) =>
+  const module = device.createShaderModule({ code });
+  const [moving, lifting] = await Promise.all(
+    ["move_bubbles", "lift_liquid"].map((entryPoint) =>
+      device.createComputePipelineAsync({ layout: "auto", compute: { module, entryPoint } })
+    ),
+  );
+  /**
+   * @param {GPUComputePipeline} pipeline
+   * @param {Array<[number, GPUBuffer]>} entries by binding
+   */
+  const bindGroup = (pipeline, entries) =>
     device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [params, buffers[from], buffers[1 - from], flow, lift, siteBuffer].map((
-        buffer,
-        binding,
-      ) => ({ binding, resource: { buffer } })),
-    })
-  );
+      entries: entries.map(([binding, buffer]) => ({ binding, resource: { buffer } })),
+    });
+  /** A step's bind groups, by which buffer it reads. */
+  const groups = [0, 1].map((from) => ({
+    moving: bindGroup(moving, [
+      [0, params],
+      [1, buffers[from]],
+      [2, buffers[1 - from]],
+      [3, flow],
+      [5, siteBuffer],
+      // The temperature swaps its two fields in step with the bubbles.
+      [6, heat.states[from]],
+      [7, heat.taken],
+    ]),
+    lifting: bindGroup(lifting, [[0, params], [2, buffers[1 - from]], [4, lift]]),
+  }));
 
   /**
    * Fill buffer 0, which the first step reads, with these bubbles, the other slots empty.
@@ -138,13 +159,17 @@ export async function createParticleBubbles(device, dims, options) {
     buffers,
 
     /**
-     * Encode one step's pass: reads buffer `steps % 2`, writes the other.
+     * Encode one step's two passes: reads buffer `steps % 2`, writes the other.
      * @param {GPUComputePassEncoder} pass @param {number} steps the steps taken before this one
      */
     encode(pass, steps) {
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, groups[steps % 2]);
+      const group = groups[steps % 2];
+      pass.setPipeline(moving);
+      pass.setBindGroup(0, group.moving);
       pass.dispatchWorkgroups(Math.ceil(slots / WORKGROUP));
+      pass.setPipeline(lifting);
+      pass.setBindGroup(0, group.lifting);
+      pass.dispatchWorkgroups(Math.ceil(slots * LIFT_LAYERS / WORKGROUP));
     },
 
     place,
@@ -163,11 +188,6 @@ export async function createParticleBubbles(device, dims, options) {
         if (radius > 0) alive.push({ slot: i, x, y, z, radius, vx, vy, vz });
       }
       return alive;
-    },
-
-    /** @param {number} value the chance a step that a site with room releases a bubble */
-    setRate(value) {
-      set("rate", [value]);
     },
 
     /** @param {number} value times the grid's gravity */

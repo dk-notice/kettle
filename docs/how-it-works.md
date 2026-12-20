@@ -36,7 +36,8 @@ what it describes.
   ([heated-fluid.md](features/heated-fluid.md)).
 - **Latent heat:** the heat liquid takes up to become vapor, and gives back on condensing.
   Here it comes from one term of the temperature update: fluid that expands cools
-  ([temperature.md](features/temperature.md)).
+  ([temperature.md](features/temperature.md)). In Kettle it is a set number: the degrees a cell of
+  liquid cools to make a cell of vapor ([liquid-heat.md](features/liquid-heat.md)).
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
 - **Equation of state (EOS):** pressure as a function of density and temperature; here
@@ -90,7 +91,7 @@ what it describes.
 |---|---|
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
-| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field and particle bubbles), the code that runs them, and buffer read-back |
+| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field, its liquid's heat and particle bubbles), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, the kettle and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |

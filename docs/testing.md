@@ -127,12 +127,22 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   boxes. A bubble rises against the liquid round it within 10% of the speed its drag law gives,
   and is gone at the surface; three touching bubbles in a row become one holding the volume of
   all (within 10⁻⁵) at their centre of volume; a box of liquid without walls gains the momentum
-  the bubbles' buoyancy gives it within 1%; a small plume's bubbles are born on the floor at
-  the set sizes (every site's first bubble, at a rate of 1), stay inside the walls and under the surface, and lift the liquid over them,
-  with the liquid's volume kept within 10⁻⁴ over 3,000 steps. Not tested: the full-size
-  plume's numbers (measured by hand, on [particle-bubbles.md](features/particle-bubbles.md)),
-  the rule that a site waits for its last bubble to clear, the rate, the sliders, and how the
-  plume looks.
+  the bubbles' buoyancy gives it within 1%, and so does liquid over a bubble resting on the
+  floor; a small plume's bubbles are born on the floor at
+  the set sizes (every site's first bubble, in liquid hotter than any site needs), stay inside the walls and under the surface, and lift the liquid over them,
+  with the liquid's volume kept within 10⁻⁴ over 3,000 steps. No bubble forms on a plate
+  cooler than its readiest site needs, and some do once it is turned up; a bubble grows in
+  liquid above boiling and vanishes in liquid below it, the liquid losing or gaining the latent
+  heat within 0.1%. Not tested: the full-size scene's numbers (measured by hand, on
+  [particle-bubbles.md](features/particle-bubbles.md)), how fast a bubble grows, the rule that a
+  site waits for its last bubble to clear, the page's sliders, and how the scene looks.
+- **The liquid's heat** (`tests/liquid_heat_test.js`): without bubbles. Heat from the plate
+  spreads into still liquid as conduction's formula has it and settles to a straight line down
+  to boiling at the surface, both within 2% of the plate's temperature; a patch of hot liquid is
+  carried along and across the grid's axes to the right place within 0.3 cells, its heat kept
+  within 0.1%, nothing hotter or colder than it started. Not tested: the heat's account in a
+  moving pool with a surface, which is not exact ([liquid-heat.md](features/liquid-heat.md),
+  "Known limits").
 - **Kettle** (`tests/kettle_test.js`): the kettle scene through its commands, in a small box. The
   block and the lid hold their temperatures, the block gives heat and takes it back once turned
   down, the liquid on the block warms, the pool far from

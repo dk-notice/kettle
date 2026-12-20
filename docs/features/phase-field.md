@@ -8,10 +8,11 @@ Lab's model, and surface tension, viscosity and gravity are set independently. I
 Kettle, the visual engine, built as experiment K1a to find out whether the model holds small
 bubbles and runs fast enough, and kept (owner, 2026-12-18).
 
-Its one scene is a sealed glass box, 96 × 96 × 192 cells, holding a pool 60 cells deep with five
-bubbles, 8 to 20 cells across, started near the floor. They rise and burst at the surface. There
-is no heat: nothing makes new bubbles. A second scene, the plume, has the same pool with bubbles
-too small for this model, simulated as particles: [particle-bubbles.md](particle-bubbles.md).
+Its first scene is a sealed glass box, 96 × 96 × 192 cells, holding a pool 60 cells deep with five
+bubbles, 8 to 20 cells across, started near the floor. They rise and burst at the surface. This
+scene has no heat: nothing makes new bubbles. A second scene, the boiling pool, has the same pool
+over a hot plate ([liquid-heat.md](liquid-heat.md)), with bubbles too small for this model,
+simulated as particles ([particle-bubbles.md](particle-bubbles.md)).
 
 Measured on the Apple M4 Max in Deno, at the scene's starting settings (gravity 1×10⁻⁴,
 surface tension 5×10⁻³, viscosity 0.01), against K1's pass marks:
@@ -47,7 +48,8 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   pressure divided by the density. Density and viscosity follow φ.
 - **A step is three passes:** sum the phase populations to φ; collide and stream the flow, with
   surface tension, gravity and the model's pressure and viscous terms worked out from the
-  neighbours' φ; collide and stream the phase field with the new velocity.
+  neighbours' φ; collide and stream the phase field with the new velocity. In the boiling pool the
+  small bubbles' two passes run before these and the heat's one after.
 - **The collision** keeps only the shear part of the flow's departure from equilibrium, relaxed
   at the viscosity's rate, and sets every other moment to equilibrium: the weighted
   multiple-relaxation-time collision of Mitchell et al. 2018, written as a projection, which

@@ -69,7 +69,9 @@ minutes. The traps it guards against are in its header.
 - **In a browser:** the local page in the desktop app's built-in browser (Chromium, with WebGPU
   and GPU timestamps on the M4 Max, checked in step 1a), with screenshots. Shader compilers differ
   between Chrome and Deno, so a new kernel is also compared with its CPU copy once in the browser,
-  by importing the modules in the page's console. The renderer has no CPU copy: its debug views
+  by importing the modules in the page's console. After the last change to any shader, open its
+  scene in the browser once more: Deno accepts WGSL that Chrome refuses (`a > b & c < d` without
+  brackets, step K3), and every test passes. The renderer has no CPU copy: its debug views
   (normals, depth) are looked at in the browser.
 - **By the owner, by hand:** Chrome on the Linux RTX 4090 machine (the benchmark page and the
   app). Safari is not a target (`state.md`, decisions).
