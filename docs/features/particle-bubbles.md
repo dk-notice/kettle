@@ -127,17 +127,17 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   give. Not measured apart from the plume's own upwelling.
 - **A bubble vanishes at the surface without a ripple,** and its gas is not added to the gas
   above.
-- **The liquid's volume falls steadily,** by 0.014 to 0.017% in 50,000 steps and 0.037% in 100,000 at boiling, where the pool without
+- **The liquid's volume falls steadily,** by 0.014 to 0.017% in 50,000 steps and 0.39% in a million at boiling, where the pool without
   particles moved 0.008% in 50,000 ([phase-field.md](phase-field.md)). The cause is not
-  established: the vapor is not taken from the liquid's volume, so boiling is not it. A run of
-  millions of steps has not been made.
+  established: the vapor is not taken from the liquid's volume, so boiling is not it. At that
+  rate ten million steps would lose about 4% of the pool.
 - **Bubbles do not push each other apart or sideways:** there is no lift force and nothing
   like turbulence between them, only merging and the liquid's flow.
 - **Walls are the box's six faces.** A bubble does not know of solid cells inside the box, such
   as a heater block.
 - **The flow passes 0.1 cells a step in bursts once the pool is near boiling,** which is past where the
-  model is safe ([phase-field.md](phase-field.md), "Known limits"). Started at boiling and run for 100,000 steps, it
-  was over 0.1 at a quarter of the looks and peaked at 0.22; with the Heater at 16, in 50,000
+  model is safe ([phase-field.md](phase-field.md), "Known limits"). Started at boiling and run for a million steps (about
+  45 minutes on the page), it was over 0.1 at a quarter of the looks and peaked at 0.25; with the Heater at 16, in 50,000
   steps from 1 below, at two fifths, peaking at 0.29. Neither run failed, and the phase field stayed within 0 to
   1.03. At viscosity 0.01 a pool started at boiling peaked at 0.12 in 30,000 steps: raise
   Viscosity for a calmer, safer pool.

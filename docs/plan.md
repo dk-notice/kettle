@@ -275,7 +275,8 @@ From K2a:
 - Putting a bubble into the grid removes the liquid that was there, about 0.1% of the pool for
   a 10-cell bubble: it must be given back, at the pool's surface, or the pool drains.
 - With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily (0.014 to 0.017%
-  with heat); the cause is not known, and it matters for the long soak below.
+  with heat, and 0.39% in a million at boiling); the cause is not known. The long soak below asks for 1%
+  in ten million, which this rate misses four times over.
 - A bubble does not know of solid cells inside the box: a raised heater block needs that.
 
 From K3:
