@@ -164,9 +164,10 @@ solid cells in it should be the simulation's.
   picture, the debug views included.
 - There is no CPU copy of the shader. It is checked against exact geometry (a sphere, a flat
   wall, a glass slab over a mirror) and against the simulated field instead.
-- Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max; the
-  walls and the column are not yet checked in Chrome on the RTX 4090 (step 4b's droplet was, by
-  the owner, 2026-12-17).
+- Checked in Deno's WebGPU and in the desktop app's built-in Chromium on an Apple M4 Max, and in
+  that browser on the RTX 4090 (2026-12-20: every view of the column, the floors; [app.md](app.md)).
+  The walls and the column are not yet checked in Chrome itself on the 4090 (step 4b's droplet
+  was, by the owner, 2026-12-17).
 
 ## Decisions
 

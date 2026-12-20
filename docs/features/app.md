@@ -203,8 +203,16 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   but the 135° floor; sliding, zooming and double-click with events sent by a script, and
   (2026-12-20) the two-engine menu, every scene with its own texts, set by a script, and the notes opening one at
   a time, at 1,440 and 390 pixels wide.
-- **Full screen is not checked.** The page asks for it on a click or F; the built-in browser never
-  answered.
+- **Full screen** works in Chrome on the RTX 4090, from the button and from F (owner, by hand,
+  2026-12-20). The desktop app's built-in browser never answers either, on the M4 Max or the 4090.
+- **On the RTX 4090** (2026-12-20, the desktop app's built-in Chromium 156 under CachyOS, not
+  Chrome itself; Claude, with scripts and screenshots): every scene ran without an error, and all
+  but the floating droplet were looked at; the column in each view, its Gravity slider (droplets running down at
+  3, back on Reset with gravity kept), the floors at 45°, 90° and 135°, and the pushed droplet
+  sliding at 3. In the column at gravity 1, about 40,000 steps after Reset, the upper droplet had
+  fed the lower one through the vapor and the grown droplet had run down to the floor; not
+  compared with the M4 Max at that step. In Chrome itself on the 4090 the pool scenes look the
+  same as in the built-in browser (owner, by hand, 2026-12-20).
 - With the panel open over a phone's foot the scene is drawn in the top half, smaller; the title
   box may cover the top of a tall scene.
 - The page ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17, before Kettle Fun and
@@ -218,7 +226,7 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   and a drag then a tap not counted as one. On a real iPhone it is the owner's to try. The iOS
   Simulator's Safari showed the layout (the title clear of the Dynamic Island, the panel above
   Safari's toolbar, no full-screen button) but has no GPU adapter, so no scene ran there.
-- Speed was measured on one machine only, with a picture of at most 992 × 620: in the built-in Chromium on the M4 Max, at eight
+- Speed was first measured with a picture of at most 992 × 620: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
   (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps
@@ -226,7 +234,7 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - A larger picture costs GPU time the simulation would otherwise have. Headless on the M4 Max
   (2026-12-19, 40 pictures queued at a time), one glass-view picture at 1920 × 1200 and at
   3840 × 2160 pixels took 1.5 and 2.9 ms for the floating droplet, 2.1 and 4.4 ms for the column,
-  2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool (its box then 192 cells tall; the shorter one fills more of the picture, and is not timed). Not timed on the RTX 4090.
+  2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool (its box then 192 cells tall; the shorter one fills more of the picture, and is not timed). Not timed headless on the RTX 4090 (the page's speeds there are below).
 - A 1,728 × 1,000 window on a screen of two pixels per CSS pixel draws 3,456 × 2,000. Headless on the
   M4 Max the same way (step 8d2), at Full, Medium and Low: the kettle 6.3, 4.0 and 2.9 ms a picture,
   and in the box of 128 cells (K4, the best of three runs of 30 queued) the pool 7.6, 4.8 and 3.5, the boiling pool
@@ -234,6 +242,21 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   kettle ran about 1,350 steps a second in that window at Full, 7.5% of real speed, against 1,460 with
   step 8d1's picture of 2,786 × 1,440; the boiling pool, at Full in a 1,528 × 2,142 picture, about
   450 steps a second at 12 steps per frame (K4).
+- On the RTX 4090 in the built-in Chromium (2026-12-20), steps a second at Full sharpness, read
+  from the page after about ten seconds, in a 1,280 × 960 picture and a full-screen 3,838 × 1,910 one:
+
+  | Scene | Steps per frame | 1,280 × 960 | 3,838 × 1,910 |
+  |---|---|---|---|
+  | Boiling kettle | 12 | 2,106 (12% of real speed) | 2,017 (11%) |
+  | Boiling kettle | 40 | 3,228 (18%) | 3,156 (17%) |
+  | Glass column | 12 | 2,832 | not timed |
+  | Pool with bubbles | 12 | 1,460 | 1,335 |
+  | Pool with bubbles | 40 | 1,783 | not timed |
+  | Boiling pool | 12 | 744 | 698 |
+  | Boiling pool | 40 | 887 | not timed |
+
+  The boiling pool at Medium and Low: 802 and 846 at 1,280 × 960, 765 and 801 at full screen. So
+  on the 4090 the picture costs little even full screen; the simulation is the limit.
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
   radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that

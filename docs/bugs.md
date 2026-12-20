@@ -41,3 +41,8 @@ bugs: they are under "Known limits" on the feature's page in
   had not run (every scene's text showed, the title read "Kettle"); a reload opened it normally.
   A guess: GitHub Pages still serving a mix of old and new files just after it republished. If it
   is seen again away from a push, look for a script that fails to load.
+
+- **Deno crashed once as it closed** (segmentation fault, after a passing run of one hysteresis
+  test; RTX 4090, Deno 2.9.9, NVIDIA driver 620.85, 2026-12-20; not seen again in some ten runs).
+  The test had passed and `scripts/test.sh` printed its result. A guess: the GPU device torn down
+  while Deno exits. If it comes back: the run's `build/test.log` and how often.

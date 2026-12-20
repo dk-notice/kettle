@@ -111,6 +111,14 @@ const TOLERANCE = 1e-5;
 // ten steps it stays well under 3e-3, while a population sent the wrong way is off by about 1e-2.
 const TOLERANCE_F16 = 3e-3;
 
+/**
+ * How near a face's measured angle may come to an end of its hysteresis window, as a share of its
+ * cot θ, before the test's setup is to blame. The GPU's float32 densities drift from the CPU
+ * copy's by about 10⁻⁶ over ten steps; a measured angle, a ratio of small differences, moves by up
+ * to about 10⁻⁴ of itself, enough to judge a face the other way and part the two runs rightly.
+ */
+const WINDOW_EDGE_MARGIN = 1e-3;
+
 // Rates other than 1 for the cascaded collision's bulk, third and fourth moments, so a rate read
 // from the wrong place or applied to the wrong moment shows.
 const RATES = { bulk: 1.2, third: 1.1, fourth: 0.9 };
@@ -183,16 +191,18 @@ const VAPOR_VISCOSITY = { nu: 0.25, rhoVapor: 0.95, rhoLiquid: 1.05 };
 const BUOYANCY_REFERENCE = 0.5;
 
 /**
- * Hysteresis windows round wallAngles' angles, 25° either way (at most 170° at the top end): the
+ * Hysteresis windows round wallAngles' angles, 28° either way (at most 170° at the top end): the
  * lumpy start meets the walls at many angles, so some faces fall inside a window and some outside
- * either end.
+ * either end (11 to 14 cells hold at once). At 25° one face measured 0.006% inside an end at step
+ * 10, and the RTX 4090 judged it outside (docs/testing.md): 28° keeps every face at least 0.1%
+ * from an end, which WINDOW_EDGE_MARGIN checks.
  * @param {{ nx: number, ny: number, nz: number }} dims
  */
 function wallWindows(dims) {
   const angle = wallAngles(dims);
   return {
-    receding: angle.map((a) => a - 25),
-    advancing: angle.map((a) => Math.min(a + 25, 170)),
+    receding: angle.map((a) => a - 28),
+    advancing: angle.map((a) => Math.min(a + 28, 170)),
   };
 }
 
@@ -306,6 +316,7 @@ for (const scheme of SCHEMES) {
         contactAngle: angles ? wallAngles(DIMS) : windows ? wallWindows(DIMS) : undefined,
         // The solid cells' psi, kept from step to step inside a window, as the GPU keeps it.
         held: windows ? new Float64Array(cells).fill(-1) : undefined,
+        windowEdge: windows ? { closest: Infinity } : undefined,
         vaporViscosity: vapor ? VAPOR_VISCOSITY : undefined,
       };
       // Tilted gravity is set after creation, so setGravity is checked too.
@@ -322,12 +333,24 @@ for (const scheme of SCHEMES) {
       if (Math.abs(lattice.rhoMean - options.rhoMean) > 1e-6) {
         throw new Error(`buoyancy from ${lattice.rhoMean}, expected ${options.rhoMean}`);
       }
+      // A fault of the setup, not the kernel, so it is checked before the runs are compared.
+      const clearOfEdges = () => {
+        const closest = options.windowEdge?.closest ?? Infinity;
+        if (!(closest >= WINDOW_EDGE_MARGIN)) {
+          throw new Error(
+            `${scheme}${name}: a face's angle came within ${closest.toExponential(2)} of its ` +
+              `window's end, where rounding decides it: choose other windows (wallWindows)`,
+          );
+        }
+      };
       let cpu = start;
       for (let k = 0; k < 9; k++) cpu = collideAndStream(cpu, DIMS, options);
+      clearOfEdges();
       expectClose(await run(device, lattice, 9), cpu, tolerance, `${scheme}${name} 9 steps`);
       // The flow field holds the velocity and density of the last step's collision.
       const lastFlow = flowOf(cpu, DIMS, options);
       cpu = collideAndStream(cpu, DIMS, options);
+      clearOfEdges();
       expectClose(await run(device, lattice, 1), cpu, tolerance, `${scheme}${name} 10 steps`);
       if (forced || external || gravity || tilted) {
         if (!lattice.flow) throw new Error(`${scheme}${name}: no flow field with the force on`);

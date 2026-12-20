@@ -48,7 +48,9 @@ In the app, the kettle shows its own share of real speed as it runs
 gravity and picture together, over the 18,083 that real speed needs at its gravity with 1 mm
 cells. In the desktop app's built-in Chromium on the M4 Max it read 8% with a picture of 2,786 ×
 1,440 pixels (about 1,460 steps a second) and 8.7% with a picture of 542 × 398 pixels (about
-1,565), in a box of 76 × 64 × 179 cells (step 8d1). Not measured on the RTX 4090.
+1,565), in a box of 76 × 64 × 179 cells (step 8d1). On the RTX 4090, in the same browser
+(2026-12-20), it read 12% at 12 steps per frame and 18% at 40 in a 1,280 × 960 picture, 11% and
+17% full screen at 3,838 × 1,910 ([app.md](app.md)).
 
 ## How to use it
 

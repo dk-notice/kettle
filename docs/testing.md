@@ -33,9 +33,12 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   with the force, gravity and walls (a floor, a side wall and a post, so outside and inside
   corners) at a different contact angle on each (30°, 135°, 60° and 90° on the post's top cell,
   which takes the wall pass's 90° shortcut); and cascaded with the force,
-  gravity tilted sideways (set after creation) and the same walls with hysteresis windows 25°
+  gravity tilted sideways (set after creation) and the same walls with hysteresis windows 28°
   either side of those angles, whose solid cells keep their density between steps (the CPU copy
-  keeps them in `held`); and each collision with a vapor viscosity of its own, the densities it
+  keeps them in `held`). These two also fail if the CPU copy measures any face's angle within 0.1%
+  of its window's end (`windowEdge`): there, rounding decides whether the face holds, and the GPU
+  can rightly part from the CPU copy. At 25° one face came within 0.006% at step 10, and the RTX
+  4090 judged it the other way from the M4 Max (2026-12-20); and each collision with a vapor viscosity of its own, the densities it
   runs between set inside the start's range. With a force, the flow field matches too. A heated fluid
   (`createHeatedFluid`) matches the CPU copies of the flow and the temperature run in turn, on
   both schemes after 5 and 6 steps: a different temperature in every cell, changing each step,

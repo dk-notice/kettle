@@ -21,7 +21,7 @@ surface tension 5×10⁻³, viscosity 0.005), against K1's pass marks:
 |---|---|
 | Liquid volume within 0.1% over 50,000 steps | within 0.008% |
 | Bubbles of 8, 10 and 12 cells each keep their volume within 5% over a full rise | within 0.8%, 0.3% and 0.9% when the three rise without the larger two; within 4.5%, 2.7% and 1.6% with all five in the pool |
-| At least 600 steps a second in Chrome | about 690 with drawing, at 12 steps per frame, in the desktop app's built-in browser; 1,050 for the kernel alone in Deno. Not measured in Chrome itself |
+| At least 600 steps a second in Chrome | about 690 with drawing, at 12 steps per frame, in the desktop app's built-in browser; 1,050 for the kernel alone in Deno. On the RTX 4090, in the same browser, 1,460 at 12 steps per frame and 1,783 at 40 ([app.md](app.md)). Not measured in Chrome itself |
 
 At gravity 3×10⁻⁴ and viscosity 0.01 the three small bubbles keep their volume within 2% on their own, and within
 9.1%, 5.7% and 4.9% with all five.
@@ -94,8 +94,8 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   about 25 radii of rise; the pool is 6 to 15 radii deep.
 - **The liquid's volume drifts** by 0.008% in 50,000 steps. A
   run of millions of steps has not been made.
-- **Not tested:** a contact angle other than 90°, a box without walls under gravity, and the
-  scene in Chrome itself or on the RTX 4090.
+- **Not tested:** a contact angle other than 90°, and a box without walls under gravity. In Chrome
+  on the RTX 4090 the scene looks as in the built-in browser (owner, 2026-12-20; [app.md](app.md)).
 - A pool at rest shows stray flow of about 10⁻³ cells a step at its surface.
 
 ## Decisions
