@@ -1,8 +1,10 @@
-// The kettle, a first try (step 8a): a sealed glass column with a pool of liquid over a metal
-// block held hotter than boiling, and a lid held at the boiling temperature, under gravity. The
-// fluid feels its temperature (sim/heated_fluid.js), so liquid next to the block turns to vapor
-// by itself: nothing here places a bubble. The glass insulates; only the block and the lid pass
-// heat. What each setting below was chosen from is in docs/validation/first-boil.md.
+// The kettle (steps 8a and 8b): a sealed glass column with a pool of liquid over a metal block held
+// hotter than boiling, under gravity, and a sloped roof held at the boiling temperature that leads
+// what condenses on it to a side pocket, which spills back into the pool (LOOP). Without the loop
+// it is step 8a's straight column with a level lid. The fluid feels its temperature
+// (sim/heated_fluid.js), so liquid next to the block turns to vapor by itself: nothing here places
+// a bubble or a drop. The glass insulates; only the block and the roof pass heat. What each setting
+// was chosen from is in docs/features/kettle.md, docs/validation/first-boil.md and full-loop.md.
 
 import { omegaFor } from "../physics/cascaded.js";
 import { Q, W } from "../physics/d3q19.js";
@@ -344,7 +346,8 @@ const SPILL = 8;
  *   to the pocket; 0 in a straight column)
  * @property {number} returned liquid's mass that has run over the lip to the pool since the
  *   start, less what ran the other way: the flow at each look times the steps between looks,
- *   so it is as good as the looks are close together
+ *   so it is as good as the looks are close together; what crosses more than SPILL cells over
+ *   the lip is not counted
  * @property {number} wetRoof the share of the roof with liquid on it (of the lid, in a straight
  *   column)
  * @property {number} fastest the fastest flow, in cells a step
@@ -369,7 +372,7 @@ export async function measureKettle(scene) {
   const { fluid, kinds, materials, surfaceDensity, loop, columnWidth } = scene;
   const { nx, ny, nz } = fluid.dims;
   const layer = nx * ny, cells = layer * nz;
-  const measuredAt = fluid.steps;
+  const measuredAt = fluid.steps, before = scene.spill;
   const flow = await readFloats(scene.device, scene.density);
   const T = await fluid.heat.read();
   const rho = new Float32Array(cells);
@@ -469,12 +472,13 @@ export async function measureKettle(scene) {
     }
   }
   const lowest = vapor.indexOf(1);
-  const since = measuredAt - scene.spill.step;
-  scene.spill = {
+  const spill = {
     step: measuredAt,
     rate: overLip,
-    total: scene.spill.total + 0.5 * (scene.spill.rate + overLip) * since,
+    total: before.total + 0.5 * (before.rate + overLip) * (measuredAt - before.step),
   };
+  // Not if the kettle was reset while this look was being read back: the count starts again.
+  if (scene.spill === before) scene.spill = spill;
   return {
     mass: mass / scene.startMass,
     attached,
@@ -485,7 +489,7 @@ export async function measureKettle(scene) {
     pocketLiquid,
     roofLiquid,
     overLip,
-    returned: scene.spill.total,
+    returned: spill.total,
     wetRoof: wetCells / roofCells,
     fastest,
     vaporLow: vaporHigh > 0 ? vaporLow : 0,

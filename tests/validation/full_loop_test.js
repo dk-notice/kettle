@@ -112,7 +112,7 @@ about 6.5).
 
 The box is ${box.nx} × ${box.ny} × ${box.nz} cells. The roof falls ${LOOP.slope} cells for each cell towards the pocket,
 which is ${LOOP.pocketWidth} cells wide and ${LOOP.pocketDepth} deep, with its lip at height ${LOOP.lip}. Liquid meets the roof and the
-pocket at ${LOOP.glassAngle}° and the column's glass at 90°.
+pocket at ${LOOP.glassAngle}°, the pocket's wall on the pool's side too, and the rest of the column's glass at 90°.
 
 **What is put there at the start:** the roof has a film ${LID_FILM} cells thick and the pocket is heaped
 ${-LOOP

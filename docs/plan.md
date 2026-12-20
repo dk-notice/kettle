@@ -19,8 +19,8 @@ longer run in order here (reordered 2026-12-19, owner's request).
 
 # Part 1 — a boiling kettle
 
-Kettle Lab's plan. One fluid boils on a heated block, its vapor condenses on a cold lid and
-drips into a side pocket, as close to real speed as the hardware allows, and every physics test
+Kettle Lab's plan. One fluid boils on a heated block, its vapor condenses on a cold roof and
+runs into a side pocket, as close to real speed as the hardware allows, and every physics test
 passes. Tag `v1.0` when done (the "done" list is in `state.md`).
 
 Throughout, each step:
@@ -57,7 +57,7 @@ below. What these steps found is under the step it bears on.
 
 ### 8 — The boiling kettle
 
-Heated block, cold lid, side pocket; boiling starts without scripting once the superheat is
+Heated block, cold roof, side pocket; boiling starts without scripting once the superheat is
 high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
 
 8a, does it boil, is done: vapor forms on the block by itself and leaves it as a bubble

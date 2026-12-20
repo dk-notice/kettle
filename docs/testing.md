@@ -119,9 +119,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   liquid on it after. Liquid on the block turns to vapor by itself within 30,000 steps at 14%
   of Tc above boiling and not at 4% (a few seconds: nothing may place the vapor). Not tested
   here: a bubble leaving the block (the first-boil suite), Reset keeping the heater's setting, the page's Heater slider and readout (all three by hand
-  in the browser, step 8a), and how the kettle is drawn. With the loop, in a
+  in the browser, steps 8a and 8b), and how the kettle is drawn. With the loop, in a
   lower box without heat: the film on the sloped roof drains, the pocket fills and liquid spills
-  over its lip to the pool. Not tested here: that fresh condensate keeps it going (the full-loop
+  over its lip to the pool; a reset during a measurement starts the count of it again. Not tested here: that fresh condensate keeps it going (the full-loop
   suite).
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
   numbers made up for the test: an error trips past twice its approved size and not before (a
@@ -324,8 +324,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   - **Full loop** (`tests/validation/full_loop_test.js`): the app's kettle, with its sloped roof and
     side pocket, followed for 360,000 steps and judged on the second half. *Proposed:* liquid
     spills over the pocket's lip to the pool; it is new condensate (what spilled, plus what the
-    roof and the pocket gained or lost, is more than none); a bubble leaves the block; and over the
-    whole run the pool's liquid stays within 5%, the mass within 10⁻³ and the vapor over the pool
+    roof and the pocket gained or lost, is more than none); a bubble leaves the block in that half; the
+    run ends in numbers; and over the whole run the pool's liquid stays within 5%, the mass within 10⁻³ and the vapor over the pool
     even within 5%. What spilled is added up from a look every 2,000 steps, an estimate. Not
     checked: where the kettle settles, how fast condensate should form, the heat in against the
     heat out (step 8c), other shapes.

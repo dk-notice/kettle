@@ -63,8 +63,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   solid cells, and the glass above it is solid.
 - **The pocket** is 10 cells wide and 14 deep, beyond a wall two cells thick whose top is the lip, 14
   cells over the pool's surface at the start. The roof's low end is 20 cells over the lip.
-- **What liquid wets** steers it: it meets the roof and the pocket at 40° and the column's glass at
-  90° ([contact-angle.md](contact-angle.md)).
+- **What liquid wets** steers it: it meets the roof and the pocket at 40°, the pocket's wall on the
+  pool's side too, and the rest of the column's glass at 90° ([contact-angle.md](contact-angle.md)).
 - **Heat** enters and leaves through held walls ([temperature.md](temperature.md)): the block's
   cells are held at the heater's temperature and the roof's at 0.86 Tc, the temperature at which the
   fluid boils at the pressure the column starts at. The rest of the glass insulates. Conduction is
@@ -94,8 +94,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
 ## Known limits
 
 - **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: at the
-  1,700 steps a second seen by hand in the desktop app's built-in Chromium on the M4 Max (step 8a),
-  one every 35 seconds.
+  1,870 steps a second the kettle ran at without its picture in the desktop app's built-in Chromium
+  on the M4 Max (step 8b, by hand; step 8a's straight column ran at 2,430), one every half minute.
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
   and shrinks on the way. Whether one reaches the surface is not measured.
 - **Only the hottest heater boils here.** With the block 8, 10 or 12% of Tc above boiling no vapor
@@ -108,8 +108,9 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   ([full-loop report](../validation/full-loop.md)). The roof does not yet give back all it takes.
 - **The condensate runs, it doesn't drip.** By estimate a drop would have to grow about 30 cells
   across, half the column's width, to fall off the glass.
-- **What spills is an estimate:** the flow over the lip at each look, taken to hold between looks.
-  On the page the looks are a second apart, thousands of steps.
+- **What spills is an estimate:** the flow over the lip at each look, taken to change evenly between
+  looks, and only up to 8 cells over the lip. On the page the looks are about a second apart, some
+  two thousand steps at most.
 - **The slope is a staircase.** The contact angle is checked only on flat walls
   ([contact-angle.md](contact-angle.md), "Known limits"); here it is only seen to drain.
 - **The glass over the roof and under the pocket is solid**, so it is drawn as thick green glass.
@@ -135,7 +136,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
 - **The page's readout counts any vapor in the pool that does not touch the block** as having left
   it, wherever it formed.
 - The page's controls for this scene were checked by hand in the desktop app's built-in Chromium on
-  the M4 Max (step 8a), not by a test.
+  the M4 Max, not by a test: the Heater slider in step 8a; the scene, its readout and Reset in 8b.
 
 ## Decisions
 

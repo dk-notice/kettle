@@ -7,6 +7,7 @@ import {
   HEATER,
   LOOP,
   measureKettle,
+  resetKettle,
   setHeater,
   startKettle,
   stepKettle,
@@ -99,9 +100,18 @@ Deno.test("liquid on the kettle's sloped roof runs into the side pocket, which s
     await measureKettle(scene);
   }
   const m = await measureKettle(scene);
+  // A reset while a look is being read back, as the page's button can do: the count of what has
+  // spilled starts again all the same.
+  const interrupted = measureKettle(scene);
+  resetKettle(scene);
+  await interrupted;
+  const afterReset = await measureKettle(scene);
   endKettle(scene);
   gpu.device.destroy();
   if (m.failed) throw new Error("the run failed");
+  if (!(Math.abs(afterReset.returned) < 0.1 * m.returned)) {
+    throw new Error(`expected the spill counted afresh, found ${afterReset.returned}`);
+  }
   if (!(m.roofLiquid < 0.97 * start.roofLiquid)) {
     throw new Error(`expected the roof to drain, found ${start.roofLiquid} → ${m.roofLiquid}`);
   }

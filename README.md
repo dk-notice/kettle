@@ -2,8 +2,8 @@
 
 A sealed glass column, simulated in 3D in real time in the browser. A heated metal block at the
 bottom boils a pool of liquid, vapor bubbles rise through it, perforated trays sit above, a cold
-plate at the top condenses the vapor, and the condensate drips into a side pocket. Nothing is
-drawn or scripted: the liquid surface, the bubbles and the drips all come out of the simulated
+plate at the top condenses the vapor, and the condensate runs into a side pocket. Nothing is
+drawn or scripted: the liquid surface, the bubbles and the condensate all come out of the simulated
 fluid, and the picture is a raymarch of its density.
 
 The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice units, chosen so the
