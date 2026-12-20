@@ -282,7 +282,8 @@ async function main() {
       if (kettle !== scene) return;
       const cells = (/** @type {number} */ n) => n.toLocaleString("en-US");
       const share = (/** @type {number} */ mass) =>
-        `${(100 * mass / kettle.startMass).toFixed(2)}%`;
+        // Adding 0 turns a rounded "-0" into 0.
+        `${(Number((100 * mass / kettle.startMass).toFixed(2)) + 0).toFixed(2)}%`;
       checks = m.failed
         ? " · the run has failed: press Reset"
         : ` · vapor on the block ${cells(m.attached)} cells · bubbles clear of it ${

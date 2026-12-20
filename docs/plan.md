@@ -9,7 +9,7 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
 at the start of each session.
 
-- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8a are done. The rest of step 8, the
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a and 8b are done. The rest of step 8, the
   boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
 - **Kettle:** experiment K1a is done; K1b or K2 is next, the owner's choice (below, "Kettle").
@@ -61,16 +61,16 @@ Heated block, cold lid, side pocket; boiling starts without scripting once the s
 high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
 
 8a, does it boil, is done: vapor forms on the block by itself and leaves it as a bubble
-([kettle.md](features/kettle.md), [first-boil report](validation/first-boil.md)). **Sub-steps
-8b to 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
+([kettle.md](features/kettle.md), [first-boil report](validation/first-boil.md)). 8b, the full
+loop, is done: vapor condenses on a sloped roof, runs into a side pocket and spills back to the
+pool ([full-loop report](validation/full-loop.md)). **Sub-steps 8c and 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
 them when each starts. What earlier steps found is sorted under the sub-step it bears on.
 
 From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 
 - The kettle makes one large bubble about every 60,000 steps, and only with the block at the
-  critical temperature (14% of Tc above boiling). Whether that is the kettle the owner wants,
-  or what would change it (a smaller heated patch, a warmer pool, a block that liquid wets
-  less), is open: ask before building on it.
+  critical temperature (14% of Tc above boiling). Accepted for this engine (recommended, owner
+  OK'd, 2026-12-19).
 - The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
   bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.
 - Not measured in 8a: the rise of a bubble of the size estimated for the heater, about 46 cells
@@ -83,35 +83,20 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   which no liquid exists, at the pool's bottom, from 0.942 Tc to 0.957 Tc. 8a's pool is 100
   deep. To weigh when the pool's depth or the gravity changes.
 - The column's pressure climbs as it runs (the vapor's density by a tenth in 240,000 steps):
-  the lid takes heat out more slowly than the block puts it in. 8b's condensation and 8c's
-  energy balance both meet this first.
+  the lid takes heat out more slowly than the block puts it in. 8b's roof has not stopped it
+  ([full-loop report](validation/full-loop.md)); 8c's energy balance meets it first.
 - Gravity is buoyancy from the density of vapor at the lid's temperature, which keeps the
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
-
-#### 8b — The full loop
-
-Vapor condenses on the lid, drips into the side pocket and gets back to the pool.
-
-- Condensate must get back to the pool (an overflow from the side pocket, say), or the pool
-  boils dry.
-- From step 8a: vapor condenses only on a lid that is already wet, and the film there
-  thickens without dripping. A guess, not measured: a film hanging under a lid drips only if
-  the lid is wider than about 2π√(γ/(g Δρ)), some 120 cells at this gravity, twice the
-  column's width. The lid's shape (a slope, a point to drip from) is part of this step.
-- From step 7a: the temperature's walls are held at a temperature or insulate; glass that
-  conducts heat is not built. Step 8a's kettle did without it, with glass that insulates; whether condensation on the glass
-  needs it is settled here.
-- From step 5e, not looked into: under gravity the higher of the column's droplets feeds the
-  lower through the vapor ([app.md](features/app.md), "Known limits"), which the kettle's
-  condensate will do too. The speeds near 1.1×10⁻² seen there at Furmidge's weight match what
-  step 5f found on a floor: the fastest flow is at the pushed droplet's own leading surface and
-  grows with the push (not checked in the column itself).
 
 #### 8c — The measurements
 
 The kettle against the papers and against its own books.
 
+- From step 8b: the kettle had not settled in 360,000 steps: the roof was still gaining liquid, the
+  pool losing it and the vapor getting denser. Whether it settles is this step's to find out.
+- From step 7a: glass that conducts heat is not built; the loop runs without it. Whether the energy
+  balance or the pressure's climb needs it is settled here.
 - Boiling's onset compared with Li et al. 2015. From step 8a: here vapor formed only with the
   block 14% of Tc above boiling, against their 12.5%, under a pool 100 cells deep; why is not
   looked into (the pool's weight at the block, the surface tension tuned at 0.86 Tc, or the
