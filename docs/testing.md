@@ -391,6 +391,7 @@ Tests removed, and files given a new skip or expected-failure marker, with the o
 Tests renamed, so `scripts/check-tests.py` doesn't count the old name as removed. No OK needed.
 One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2026-12-10)".
 
+- `every scene's whole box shows in a wide, a square and a tall picture, beside a panel or without one, and panning keeps up with the cursor there` -> `every scene's whole box shows in a wide, a square and a tall picture, beside a panel, under one or without one, and panning keeps up with the cursor there`: the panel can lie over the picture's foot too (2026-12-20)
 - `light bends into a sphere of liquid as Snell's law says, and the glass view draws it on the flat backdrop` -> `light bends into a sphere of liquid as Snell's law says, and the glass view draws the studio photograph behind it`: the backdrop is the photograph now, and the test compares it with the file (owner's OK, 2026-12-19)
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)

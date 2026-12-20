@@ -61,6 +61,19 @@ export function halfHeight({ fov, across }, aspect) {
 }
 
 /**
+ * Half the height of the whole picture, a cell in front of the camera, when the page's panel hides
+ * a share of its width at the right or of its height at the foot: the scene is fitted to the
+ * part left clear, as `halfHeight` fits it to a whole picture of that part's shape.
+ * @param {Camera} camera
+ * @param {number} aspect the whole picture's width over its height
+ * @param {number} [covered] the share of the width hidden at the right
+ * @param {number} [below] the share of the height hidden at the foot
+ */
+export function pictureHalfHeight(camera, aspect, covered = 0, below = 0) {
+  return halfHeight(camera, aspect * (1 - covered) / (1 - below)) / (1 - below);
+}
+
+/**
  * The camera turned round its target.
  * @param {Camera} camera @param {number} dAzimuth @param {number} dElevation radians
  * @returns {Camera}
@@ -92,12 +105,14 @@ export function zoom(camera, factor, nearest, farthest) {
  * would push the target nearer or farther once one of them stopped.
  * @param {Camera} camera @param {number} right @param {number} up
  * @param {import("../sim/collide_stream.js").Dims} dims
- * @param {number} [aspect] as for `halfHeight`; leave out for a picture wide enough for the grid
+ * @param {number} [aspect] the whole picture's width over its height; leave out for a picture
+ *   wide enough for the grid
+ * @param {number} [covered] as for `pictureHalfHeight` @param {number} [below] likewise
  * @returns {Camera}
  */
-export function pan(camera, right, up, { nx, ny, nz }, aspect = Infinity) {
+export function pan(camera, right, up, { nx, ny, nz }, aspect = Infinity, covered = 0, below = 0) {
   const frame = cameraFrame(camera);
-  const cellsPerHeight = 2 * camera.distance * halfHeight(camera, aspect);
+  const cellsPerHeight = 2 * camera.distance * pictureHalfHeight(camera, aspect, covered, below);
   const half = [nx / 2, ny / 2, nz / 2];
   // How far to slide the target along one of the picture's directions.
   const slide = (/** @type {number[]} */ axis, /** @type {number} */ heights) => {
@@ -132,13 +147,17 @@ export function cameraFrame({ target, distance, azimuth, elevation }) {
  * @param {number} x from -1 (left) to 1 (right) @param {number} y from -1 (bottom) to 1 (top)
  * @param {number} aspect the picture's width over its height
  * @param {number} [covered] the share of the picture's width hidden at its right, by the page's
- *   panel; the scene is centred in the rest
+ *   panel @param {number} [below] the share of its height hidden at its foot; the scene is centred
+ *   in the rest
  * @returns {{ origin: number[], direction: number[] }} direction of unit length
  */
-export function rayThrough(camera, x, y, aspect, covered = 0) {
+export function rayThrough(camera, x, y, aspect, covered = 0, below = 0) {
   const { eye, forward, right, up } = cameraFrame(camera);
-  const t = halfHeight(camera, aspect * (1 - covered));
-  const d = forward.map((f, k) => f + (x + covered) * aspect * t * right[k] + y * t * up[k]);
+  const t = pictureHalfHeight(camera, aspect, covered, below);
+  // The clear part's middle is at x = -covered, y = below.
+  const d = forward.map((f, k) =>
+    f + (x + covered) * aspect * t * right[k] + (y - below) * t * up[k]
+  );
   const length = Math.hypot(d[0], d[1], d[2]);
   return { origin: eye, direction: d.map((v) => v / length) };
 }

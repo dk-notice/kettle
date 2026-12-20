@@ -5,7 +5,7 @@
 // reads the simulation's buffer and never writes it.
 
 import { fetchOwnFile } from "../sim/own_file.js";
-import { cameraFrame, halfHeight } from "./camera.js";
+import { cameraFrame, pictureHalfHeight } from "./camera.js";
 
 /**
  * What the renderer draws: the liquid as clear glass in the studio, or one of the debug views.
@@ -126,7 +126,7 @@ export async function createSurfaceRenderer(
     compute: { module: fillModule, entryPoint: "fill" },
   });
   const uniforms = device.createBuffer({
-    size: 96,
+    size: 112,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const studio = await loadStudio(device);
@@ -204,16 +204,17 @@ export async function createSurfaceRenderer(
      * @param {import("./camera.js").Camera} camera
      * @param {ViewMode} mode
      * @param {number} aspect the picture's width over its height
-     * @param {number} [covered] the share of the picture's width hidden at its right; the scene
-     *   is centred in the rest
+     * @param {number} [covered] the share of the picture's width hidden at its right
+     * @param {number} [below] the share of its height hidden at its foot; the scene is centred in
+     *   the rest
      */
-    draw(target, camera, mode, aspect, covered = 0) {
+    draw(target, camera, mode, aspect, covered = 0, below = 0) {
       const { eye, forward, right, up } = cameraFrame(camera);
       const { near, far } = depthRange(camera, dims);
       // The layout of `View` in surface.wgsl.
-      const data = new ArrayBuffer(96);
+      const data = new ArrayBuffer(112);
       const floats = new Float32Array(data);
-      floats.set([...eye, halfHeight(camera, aspect * (1 - covered))], 0);
+      floats.set([...eye, pictureHalfHeight(camera, aspect, covered, below)], 0);
       floats.set([...right, aspect], 4);
       floats.set([...up, threshold], 8);
       floats.set(forward, 12);
@@ -221,6 +222,7 @@ export async function createSurfaceRenderer(
       floats.set([dims.nx, dims.ny, dims.nz, near, far, REFRACTIVE_INDEX], 16);
       floats[22] = covered;
       floats[23] = GLASS_INDEX;
+      floats[24] = below;
       device.queue.writeBuffer(uniforms, 0, data);
 
       const encoder = device.createCommandEncoder();
