@@ -31,5 +31,6 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [real-speed.md](real-speed.md) | The real-speed table: how close a full step comes to real speed, per grid and cell size |
 | [equation-of-state.md](equation-of-state.md) | The Peng-Robinson equation of state and the Maxwell construction: coexisting liquid and vapor densities, on the CPU |
 | [phase-field.md](phase-field.md) | Kettle's fluid, an experiment: a liquid and a gas that do not mix (a phase-field model), and the pool scene with rising bubbles |
-| [particle-bubbles.md](particle-bubbles.md) | Kettle's small bubbles, an experiment: bubbles too small for the grid, simulated as points with a radius that rise, push the liquid, merge and burst, and the plume scene |
+| [particle-bubbles.md](particle-bubbles.md) | Kettle's small bubbles, an experiment: bubbles too small for the grid, simulated as points with a radius that form on a hot plate, grow and shrink by heat, rise, push the liquid, merge and burst, and the boiling pool scene |
+| [liquid-heat.md](liquid-heat.md) | The temperature of Kettle's liquid: carried by the flow, conducted, taken in from the hot plate and given up to the bubbles |
 | [validation-report.md](validation-report.md) | The physics validation suites and the report they write for the reviewing engineer |

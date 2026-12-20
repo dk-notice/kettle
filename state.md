@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (K2a done)
+Updated: 2026-12-20 (K3 done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -30,9 +30,9 @@ Keeping it short without losing anything:
   design: `docs/plan.md`, "Kettle".
 - **Kettle's K1a is done and kept** (owner, 2026-12-18): a phase-field fluid and the app's
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled.
-- **Kettle's K2a is done:** small bubbles as particles, and the app's plume scene
-  (`docs/features/particle-bubbles.md`). The owner has not yet said what they make of its look
-  or of K1a's motion. **Next:** K2b, K1b or a Kettle Lab step, the owner's choice
+- **Kettle's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
+  that form on a hot plate and grow by heat (`docs/features/liquid-heat.md`): the app's boiling
+  pool. The owner has not yet judged its look or K1a's motion. **Next:** K2b, K1b or a Kettle Lab step, the owner's choice
   (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a to 8c and 8d1 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):

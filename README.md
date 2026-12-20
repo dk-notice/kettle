@@ -44,7 +44,7 @@ shows the latest `main`.
 
 A second engine, Kettle, is being tried beside this one: a liquid and a gas that do not mix,
 which can hold small bubbles ([docs/features/phase-field.md](docs/features/phase-field.md)). Its
-pool of rising bubbles and its plume of bubbles too small for the grid, simulated as particles
+pool of rising bubbles and its pool that boils on a hot plate, whose small bubbles are simulated as particles
 ([docs/features/particle-bubbles.md](docs/features/particle-bubbles.md)), are the app's last two
 scenes.
 

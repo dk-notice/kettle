@@ -80,7 +80,7 @@ export const POOL_PLUME = {
   patch: 0.5,
   slotsPerSite: 16,
   plate: 12,
-  start: -1,
+  start: -5,
   readiest: 4,
   slowest: 10,
   smallest: 1,
@@ -224,8 +224,9 @@ function plumeSites({ nx, ny }, plume) {
       (nx - 1) / 2 + r * Math.cos(k * goldenAngle),
       (ny - 1) / 2 + r * Math.sin(k * goldenAngle),
       GLASS_LAYERS - 0.5,
-      // A multiple of the golden ratio, less its whole part, fills 0 to 1 evenly in any run.
-      plume.readiest + (plume.slowest - plume.readiest) * ((0.618034 * k) % 1),
+      // Multiples of an irrational number, less their whole part, fill 0 to 1 evenly. Not of the
+      // golden ratio, which sets the angle: all the readiest sites would be on one side.
+      plume.readiest + (plume.slowest - plume.readiest) * ((Math.SQRT2 * k) % 1),
     ];
   });
 }

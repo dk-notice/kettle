@@ -12,7 +12,7 @@ at the start of each session.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a to 8c and 8d1 are done. The rest of step 8, the
   boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
-- **Kettle:** experiments K1a and K2a are done; K2b or K1b is next, the owner's choice (below,
+- **Kettle:** experiments K1a and K2a and step K3 are done; K2b or K1b is next, the owner's choice (below,
   "Kettle").
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -305,7 +305,9 @@ From K1a, for the rest of Kettle's design:
 
 K2 was split in two (recommended, owner OK'd, 2026-12-20). K2a, the plume of particle bubbles,
 is done: [particle-bubbles.md](features/particle-bubbles.md). The owner has not yet said what
-they make of its look.
+they make of its look. K3, heat, was built before K2b (recommended, owner OK'd, 2026-12-20), since
+bubbles without heat never grew large enough to put into the grid:
+[liquid-heat.md](features/liquid-heat.md).
 
 K2b: a particle bubble that has grown large is taken out and put into the grid as a bubble of
 the phase field ("promoting"); promoting at 10 cells compared with promoting only on merging.
@@ -314,20 +316,24 @@ From K2a:
 
 - Putting a bubble into the grid removes the liquid that was there, about 0.1% of the pool for
   a 10-cell bubble: it must be given back, at the pool's surface, or the pool drains.
-- The plume's merged bubbles reached only 3.9 cells across at its starting settings: for
-  bubbles to reach 10, K2b needs larger bubbles at birth, more merging, or growth (which needs
-  heat).
-- Buoyancy is 8 times the grid's gravity for particles. A promoted bubble feels the grid's
-  gravity alone and would slow down: to settle in K2b's proposal.
-- With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily; the cause
-  is not known, and it matters for the long soak below.
-- A bubble does not know of solid cells inside the box: a heater block needs that.
+- With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily (0.013 to 0.016%
+  with heat); the cause is not known, and it matters for the long soak below.
+- A bubble does not know of solid cells inside the box: a raised heater block needs that.
+
+From K3:
+
+- Bubbles pass 10 cells by themselves: up to 11 in the cold pool, 15 to 16 near boiling, mostly by merging.
+  Promoting at 10 cells has bubbles to work on.
+- Buoyancy is 3 times the grid's gravity for particles (8 before heat). A promoted bubble feels the
+  grid's gravity alone and would slow down: to settle in K2b's proposal.
+- A grid bubble neither grows nor shrinks by heat, so a promoted one would stop growing.
+- The boiling pool runs at about 450 steps a second against the pool's 680 (headless, M4 Max),
+  further from K1's mark of 600. How the cost splits between the heat and the bubbles' passes is not measured.
 
 ### Later (outline)
 
-Heat and boiling at the sites; the wall film; the renderer's changes; trays; a long soak (10
-million steps, mass within 1%). Settled with the owner after K1 and K2. The plume's sites fire by chance at a set rate (K2a):
-heat at the sites replaces that.
+A raised heater block in place of K3's flush plate; the wall film; the renderer's changes; trays; a long
+soak (10 million steps, mass within 1%). Settled with the owner after K1 and K2.
 
 # Part 2 — improving a working version
 

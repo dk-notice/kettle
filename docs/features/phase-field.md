@@ -9,9 +9,10 @@ Kettle, the visual engine, built as experiment K1a to find out whether the model
 bubbles and runs fast enough, and kept (owner, 2026-12-18).
 
 Its one scene is a sealed glass box, 96 × 96 × 192 cells, holding a pool 60 cells deep with five
-bubbles, 8 to 20 cells across, started near the floor. They rise and burst at the surface. There
-is no heat: nothing makes new bubbles. A second scene, the plume, has the same pool with bubbles
-too small for this model, simulated as particles: [particle-bubbles.md](particle-bubbles.md).
+bubbles, 8 to 20 cells across, started near the floor. They rise and burst at the surface. This
+scene has no heat: nothing makes new bubbles. A second scene, the boiling pool, has the same pool
+over a hot plate ([liquid-heat.md](liquid-heat.md)), with bubbles too small for this model,
+simulated as particles ([particle-bubbles.md](particle-bubbles.md)).
 
 Measured on the Apple M4 Max in Deno, at the scene's starting settings (gravity 1×10⁻⁴,
 surface tension 5×10⁻³, viscosity 0.01), against K1's pass marks:
