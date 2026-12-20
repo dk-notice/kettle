@@ -196,15 +196,16 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   but the 135° floor; sliding, zooming and double-click with events sent by a script, and
   (2026-12-20) the two-engine menu, every scene with its own texts, set by a script, and the notes opening one at
   a time, at 1,440 and 390 pixels wide.
-- **Full screen is not checked.** The page asks for it on a click or F; the built-in browser never
-  answered, on the M4 Max or on the RTX 4090 (2026-12-20). It is the owner's to try in Chrome.
+- **Full screen** works in Chrome on the RTX 4090, from the button and from F (owner, by hand,
+  2026-12-20). The desktop app's built-in browser never answers either, on the M4 Max or the 4090.
 - **On the RTX 4090** (2026-12-20, the desktop app's built-in Chromium 156 under CachyOS, not
   Chrome itself; Claude, with scripts and screenshots): every scene ran without an error, and all
   but the floating droplet were looked at; the column in each view, its Gravity slider (droplets running down at
   3, back on Reset with gravity kept), the floors at 45°, 90° and 135°, and the pushed droplet
   sliding at 3. In the column at gravity 1, about 40,000 steps after Reset, the upper droplet had
   fed the lower one through the vapor and the grown droplet had run down to the floor; not
-  compared with the M4 Max at that step.
+  compared with the M4 Max at that step. In Chrome itself on the 4090 the pool scenes look the
+  same as in the built-in browser (owner, by hand, 2026-12-20).
 - With the panel open over a phone's foot the scene is drawn in the top half, smaller; the title
   box may cover the top of a tall scene.
 - The page ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17, before Kettle Fun and

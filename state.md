@@ -31,7 +31,7 @@ Keeping it short without losing anything:
 - **Kettle Fun's K1, K1b, K2a, K3 and K4 are done:** the phase-field pool (kept, owner, 2026-12-18)
   and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
   `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
-  likes the motion now; K1b and K4 in Chrome itself; K4 on the owner's iPhone. **Next for
+  likes the motion now; K4 on the owner's iPhone. **Next for
   Kettle Fun:** a light session of aids for checking on the phone, then K5, a livelier boil
   (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
@@ -39,8 +39,7 @@ Keeping it short without losing anything:
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
-  the paper's (`docs/validation/boiling-onset.md`). 8d2's full screen
-  is not yet checked in Chrome. **Next:** Part 1's end and `v1.0`, in a session of its own (`docs/plan.md`); 6b and
+  the paper's (`docs/validation/boiling-onset.md`). **Next:** Part 1's end and `v1.0`, in a session of its own (`docs/plan.md`); 6b and
   6c dropped, 7d2 folded into the energy trial after `v1.0` (recommended, owner OK'd, 2026-12-20);
   7c4 optional.
 - The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,

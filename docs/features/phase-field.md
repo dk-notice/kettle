@@ -94,9 +94,8 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   about 25 radii of rise; the pool is 6 to 15 radii deep.
 - **The liquid's volume drifts** by 0.008% in 50,000 steps. A
   run of millions of steps has not been made.
-- **Not tested:** a contact angle other than 90°, a box without walls under gravity, and the
-  scene in Chrome itself (on the RTX 4090 it ran in the desktop app's built-in Chromium, 2026-12-20:
-  [app.md](app.md), "Known limits").
+- **Not tested:** a contact angle other than 90°, and a box without walls under gravity. In Chrome
+  on the RTX 4090 the scene looks as in the built-in browser (owner, 2026-12-20; [app.md](app.md)).
 - A pool at rest shows stray flow of about 10⁻³ cells a step at its surface.
 
 ## Decisions
