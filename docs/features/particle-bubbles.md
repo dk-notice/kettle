@@ -42,7 +42,7 @@ the same run: 27% slower, where the plume without heat was 7% slower. The heat's
 
 On the app page ([app.md](app.md)), choose the scene "Boiling pool (experiment)". **Heater** sets
 how hot the plate is, and **Buoyancy** how many times the pool's gravity lifts the bubbles; the
-pool's Gravity, Surface tension and Viscosity sliders work as in the pool. Under the controls,
+pool's Gravity, Surface tension and Viscosity sliders work as in the pool. In the panel,
 "Small bubbles" counts those alive.
 
 From code: `startPool` in `src/commands/pool.js` with a `plume` (`POOL_PLUME` is the scene's),

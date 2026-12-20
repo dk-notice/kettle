@@ -30,7 +30,7 @@ At gravity 3×10⁻⁴ the three small bubbles keep their volume within 2% on th
 
 On the app page ([app.md](app.md)), choose the scene "Pool with bubbles (experiment)". Gravity,
 Surface tension and Viscosity change the simulation while it runs; Reset starts the bubbles
-again. Under the picture are three checks: the liquid's volume since the start, how far the
+again. In the panel are three checks: the liquid's volume since the start, how far the
 phase field strays outside 0 to 1, and the fastest flow.
 
 From code: `startPool`, `stepPool`, `resetPool`, `measurePool` and the three setters in

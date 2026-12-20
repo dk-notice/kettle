@@ -11,16 +11,17 @@
     }
     :root {
       --text: #ececf1;
-      --quiet: #8e8e96;
+      --quiet: #a2a2ab;
       --line: #26262b;
-      --panel: #101013;
+      /* Dark enough to read on over the sky, which is bright, and still see-through. */
+      --panel: rgb(16 16 19 / .84);
       --accent: #f2a65a;
-      --column: 62rem;
+      --edge: .8rem;
     }
     body {
       font: 15px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif;
       margin: 0;
-      padding: 0 1rem 3rem;
+      overflow: hidden;
       color: var(--text);
       background: #000;
       accent-color: var(--accent);
@@ -33,80 +34,109 @@
     a:hover {
       text-decoration-color: var(--accent);
     }
+    /* The picture is the whole window; everything else lies over it. */
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #1e1e20;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas.dragging {
+      cursor: grabbing;
+    }
+    /* The title and what the fluid is: always shown, the panel folded or not. Drags pass
+    through to the picture. */
     header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: .2rem 1rem;
-      padding: 1rem 0 .8rem;
+      position: fixed;
+      top: var(--edge);
+      left: var(--edge);
+      max-width: 15rem;
+      padding: .5rem .8rem;
+      border-radius: 10px;
+      background: var(--panel);
+      pointer-events: none;
     }
     h1 {
-      font-size: 1.25rem;
+      font-size: 1.1rem;
       font-weight: 600;
       letter-spacing: .01em;
       margin: 0;
     }
     header p {
-      color: var(--quiet);
+      color: #b4b4bc;
+      font-size: .8rem;
+      line-height: 1.35;
       margin: 0;
-      flex: 1 1 20rem;
     }
-    header nav {
+    #window-buttons {
+      position: fixed;
+      top: var(--edge);
+      right: var(--edge);
       display: flex;
-      gap: 1.2rem;
-      font-size: .9rem;
+      gap: .5rem;
     }
-    /* Large fills the window's width and leaves room below for the controls; Medium is halfway
-    between Small and Large each way. A picture is about 16:10 at the tallest, so a narrow window doesn't
-    cut off the scene's sides. */
-    canvas {
-      --large-height: min(80vh, 62.5vw);
-      --small-width: min(100%, 62rem);
-      --small-height: min(38.75rem, var(--large-height));
-      display: block;
-      width: 100%;
-      height: var(--large-height);
-      margin: 0 auto;
+    /* What the page waits for or what went wrong: over the picture, so it is seen with the panel
+    folded too. */
+    #status {
+      position: fixed;
+      bottom: 1.6rem;
+      left: 50%;
+      transform: translateX(-50%);
+      box-sizing: border-box;
+      width: max-content;
+      max-width: min(36rem, 92vw);
+      margin: 0;
+      padding: .5rem 1rem;
       border-radius: 10px;
-      background: #1e1e20;
-      cursor: grab;
-      touch-action: none;
+      background: var(--panel);
+      text-align: center;
+      pointer-events: none;
+      z-index: 1;
     }
-    canvas[data-size="medium"] {
-      width: calc((var(--small-width) + 100%) / 2);
-      height: calc((var(--small-height) + var(--large-height)) / 2);
+    #status.error {
+      color: #ff9a92;
     }
-    canvas[data-size="small"] {
-      width: var(--small-width);
-      height: var(--small-height);
+    #status:empty {
+      display: none;
     }
-    canvas.dragging {
-      cursor: grabbing;
-    }
-    /* The controls: one quiet bar, in groups a hairline apart. */
-    #controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: .7rem 0;
-      margin: .9rem auto 0;
-      padding: .7rem .4rem;
+    /* The panel: beside the scene in a wide window, over the foot of a narrow one. */
+    #panel {
+      position: fixed;
+      top: 3.6rem;
+      right: var(--edge);
+      bottom: var(--edge);
+      width: 19rem;
+      box-sizing: border-box;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: .9rem 1rem;
       border: 1px solid var(--line);
       border-radius: 10px;
       background: var(--panel);
     }
+    #panel[hidden] {
+      display: none;
+    }
     .group {
       display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: .6rem 1rem;
-      padding: 0 .9rem;
-    }
-    .group + .group {
-      border-left: 1px solid var(--line);
+      flex-direction: column;
+      gap: .7rem;
+      padding-bottom: .9rem;
+      margin-bottom: .9rem;
+      border-bottom: 1px solid var(--line);
     }
     .group:not(:has(> :not([hidden]))) {
       display: none;
+    }
+    .buttons {
+      display: flex;
+      gap: .5rem;
+    }
+    .buttons button {
+      flex: 1;
     }
     #pool-controls,
     #plume-controls {
@@ -122,14 +152,9 @@
       gap: .25rem;
       font-size: .8rem;
       color: var(--quiet);
-      max-width: 100%;
     }
     label[hidden] {
       display: none;
-    }
-    /* A long caption takes two lines, so the bar stays one row on a wide window. */
-    label > span {
-      max-width: 15rem;
     }
     /* A control's name, and a number's: small capitals, quiet. */
     label b,
@@ -173,42 +198,29 @@
       outline-offset: 2px;
     }
     input[type="range"] {
-      width: 8.5rem;
+      width: 100%;
       height: 1.6rem;
       margin: 0;
     }
-    /* The numbers: what the simulation is doing now, a label over each. */
-    #status {
-      color: var(--quiet);
-      text-align: center;
-      margin: .9rem 0 0;
-    }
-    #status.error {
-      color: #ff7a70;
-    }
-    #status:empty {
-      display: none;
-    }
+    /* The numbers: what the simulation is doing now, a line each. */
     #numbers {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: .7rem 1.8rem;
-      margin: .9rem auto 0;
-      max-width: 76rem;
+      margin: 0;
     }
     #numbers div {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
     }
     #numbers dd {
       margin: 0;
+      font-size: .85rem;
+      text-align: right;
       font-variant-numeric: tabular-nums;
     }
     #about {
-      max-width: var(--column);
-      margin: 1.6rem auto 0;
-      color: #b4b4bc;
+      font-size: .85rem;
+      color: #c4c4cb;
     }
     #about p {
       margin: 0 0 .9rem;
@@ -223,9 +235,6 @@
       border-top: 1px solid var(--line);
       padding: .55rem 0;
     }
-    details:last-of-type {
-      border-bottom: 1px solid var(--line);
-    }
     summary {
       cursor: pointer;
       color: var(--text);
@@ -233,30 +242,58 @@
     details p {
       margin: .5rem 0 .3rem !important;
     }
-    @media (max-width: 40rem) {
-      .group + .group {
-        border-left: 0;
+    #panel nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .3rem 1.2rem;
+      padding-top: .7rem;
+      border-top: 1px solid var(--line);
+      font-size: .85rem;
+    }
+    /* app-page.js asks the same width whether the panel stands beside the scene. */
+    @media (max-width: 59.99rem) {
+      #panel {
+        top: auto;
+        left: var(--edge);
+        width: auto;
+        max-height: 50vh;
+      }
+      /* Clear of the open panel. */
+      #status:has(~ #panel:not([hidden])) {
+        bottom: calc(50vh + 1.6rem);
+      }
+    }
+    @media (max-width: 34rem) {
+      header {
+        max-width: 9rem;
+      }
+      #window-buttons {
+        flex-direction: column;
       }
     }
     </style>
   </head>
   <body>
-    <header>
-      <h1>Kettle</h1>
-      <p>A model fluid boiling, simulated live on your GPU.</p>
-      <nav>
-        <a href="benchmark.html">Benchmark and real-speed table</a>
-        <a href="https://github.com/dk-notice/kettle">Source</a>
-      </nav>
-    </header>
-
     <canvas id="view"></canvas>
 
-    <div id="controls">
+    <header>
+      <h1>Kettle</h1>
+      <p>A model fluid, not water, simulated live on your GPU.</p>
+    </header>
+    <div id="window-buttons">
+      <button id="full-screen" title="Full screen (F)">Full screen</button>
+      <button id="fold" title="Show or hide the controls (H)" aria-controls="panel"
+        aria-expanded="true">Hide controls</button>
+    </div>
+    <p id="status" role="status">Opening the GPU…</p>
+
+    <aside id="panel">
       <div class="group">
         <label><b>Scene</b> <select id="scene" disabled></select></label>
-        <button id="reset" disabled>Reset</button>
-        <button id="pause" disabled>Pause</button>
+        <div class="buttons">
+          <button id="reset" disabled>Reset</button>
+          <button id="pause" disabled>Pause</button>
+        </div>
       </div>
       <div class="group">
         <label id="push-control"
@@ -296,25 +333,20 @@
       </div>
       <div class="group">
         <label><b>View</b> <select id="mode"></select></label>
-        <label><b>Picture size</b> <select id="size" autocomplete="off">
-            <option value="small">Small</option>
-            <option value="medium">Medium</option>
-            <option value="large" selected>Large</option>
-          </select></label>
+        <label><b>Sharpness</b> <select id="sharpness"></select></label>
       </div>
-    </div>
+      <div class="group">
+        <dl id="numbers"></dl>
+      </div>
 
-    <p id="status">Opening the GPU…</p>
-    <dl id="numbers"></dl>
-
-    <div id="about">
-      <p
-        class="model"
-        data-scene="kettle droplet">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
+      <div id="about">
+        <p
+          class="model"
+          data-scene="kettle droplet">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
 and as thick as glycerin.</p>
 
-      <p
-        data-scene="kettle">A sealed glass column with a pool over a steel block held hotter than boiling, a
+        <p
+          data-scene="kettle">A sealed glass column with a pool over a steel block held hotter than boiling, a
 sloped glass roof held at the boiling temperature, a pocket at its low side, and gravity. Nothing
 places a bubble or a drop. With the heater at 14%, where it starts, the liquid on the block turns to
 vapor by itself after some 16,000 steps; the vapor grows until about step 100,000, pinches off as
@@ -323,14 +355,14 @@ condenses on the roof, runs down it into the pocket and spills over the pocket's
 pool. The roof starts wet and the pocket starts full, so that this need not be waited for; from
 about step 180,000 what spills is new condensate. Turn the heater down to a few percent and the
 vapor on the block condenses away.</p>
-      <p
-        data-scene="kettle">It runs in slow motion. Taking a cell as 1 mm, the column is 6 cm wide inside and
+        <p
+          data-scene="kettle">It runs in slow motion. Taking a cell as 1 mm, the column is 6 cm wide inside and
 about 18 cm tall, a step is 55 millionths of a second, and real speed would need about 18,000 steps
 a second: "Real speed" is the share of that your GPU manages, and "Simulated" the time that has
 passed in the kettle. Speed holds the simulation to a share of real speed; Full, where it starts,
 is all the GPU manages at the steps per frame chosen.</p>
-      <p
-        data-scene="kettle">It is not yet a kettle to compare with a real one: the bubble is about a third of the
+        <p
+          data-scene="kettle">It is not yet a kettle to compare with a real one: the bubble is about a third of the
 column wide, the condensate runs down the glass rather than dripping, and the block is set by its
 temperature, not its power. The numbers are the vapor touching the block, the vapor that has left
 it, the liquid on the roof and in the pocket, an estimate of what has run back over the lip (each
@@ -339,8 +371,8 @@ step (in the simulation's own units; until the roof's catches up, the kettle is 
 the heater at 14% the model makes about 12% more heat than the block gives), the fluid's mass
 against its start, which should not change, and the fastest flow in cells a step.</p>
 
-      <p
-        data-scene="droplet">A droplet of liquid in its own vapor. Floating, it starts stretched and surface tension
+        <p
+          data-scene="droplet">A droplet of liquid in its own vapor. Floating, it starts stretched and surface tension
 pulls it round. On a floor, it spreads or beads up until its surface meets the floor at the contact
 angle chosen: 45° wets the floor like water on clean glass, 135° shuns it like water on wax. Pushed
 along a floor, it is held in place, as raindrops cling to a window, until the push is strong enough:
@@ -351,8 +383,8 @@ droplet slowly evaporates and its liquid condenses on the other, far faster than
 these droplet scenes only the glass column has gravity downwards, and none has heat; the push is a
 sideways pull, applied as gravity is.</p>
 
-      <p
-        data-scene="pool">An experiment with a different model: a liquid and a gas that do not mix, the liquid 100
+        <p
+          data-scene="pool">An experiment with a different model: a liquid and a gas that do not mix, the liquid 100
 times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8 to 20 cells across, start
 near the floor of a sealed glass box, rise through the pool and burst at its surface; nothing makes
 new ones, so press Reset to see them again. Gravity, surface tension and the liquid's viscosity are
@@ -362,8 +394,8 @@ Reset starts it again. The numbers are checks: the liquid's volume against its s
 not change, how far the field that tells liquid from gas strays outside 0 to 1, and the fastest
 flow in cells a step.</p>
 
-      <p
-        data-scene="plume">An experiment: the pool of the scene before it, over a hot metal plate set into its
+        <p
+          data-scene="plume">An experiment: the pool of the scene before it, over a hot metal plate set into its
 floor. The plate warms the liquid, which starts 5 degrees below boiling. Where the liquid on one of
 24 spots on the plate is hot enough, 4 to 10 degrees above boiling, a bubble forms, once the last one there has moved off. A bubble takes heat from the liquid round it: in liquid above boiling it grows, and in
 colder liquid it shrinks, and while the pool is cold some vanish on the way up, warming it. The pool takes
@@ -376,24 +408,29 @@ stronger than the pool's gravity the bubbles' lift is, which is not physical: at
 slowly. The numbers are the pool's checks, how many small bubbles are alive, and how warm the liquid
 is.</p>
 
-      <details>
-        <summary>Looking around</summary>
-        <p>Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
-        zoom; double-click to go back to the starting view. A smaller picture is less work for a slow
-        GPU. The outline is the simulated box; fluid leaving one face comes back in at the opposite
+        <details>
+          <summary>Looking around</summary>
+          <p>Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
+        zoom; double-click to go back to the starting view. H hides and shows
+        the controls; F fills the screen. A lower Sharpness is less work for a slow GPU. The outline is the simulated box; fluid leaving one face comes back in at the opposite
         one, except through a wall.</p>
-      </details>
-      <details>
-        <summary>The picture and its views</summary>
-        <p>The liquid is drawn as clear glass lit by a photograph of a real sky at dusk; the glass look is not
+        </details>
+        <details>
+          <summary>The picture and its views</summary>
+          <p>The liquid is drawn as clear glass lit by a photograph of a real sky at dusk; the glass look is not
         the model fluid's own: it bends light as water does and has a faint tint chosen by eye. Walls
         are drawn where the simulation has them, as glass or steel. The other views are for checking.
         These look through the glass: the surface plainly lit (shaded), its direction (normals), its
         distance from the camera (depth) and how far light travels inside the liquid (thickness). The
         last follows the light through it, as the glass look does: the direction the light finally
         came from (rays).</p>
-      </details>
-    </div>
+        </details>
+      </div>
+      <nav>
+        <a href="benchmark.html">Benchmark and real-speed table</a>
+        <a href="https://github.com/dk-notice/kettle">Source</a>
+      </nav>
+    </aside>
 
     <script type="module" src="app-page.js"></script>
   </body>

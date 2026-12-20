@@ -13,7 +13,7 @@ It is what decides, in the boiling pool, where and when bubbles form. Built as s
 
 On the app page ([app.md](app.md)), choose "Boiling pool (experiment)". **Heater** sets the plate
 from 0 to 16 degrees above boiling; below 4, what the readiest site
-needs, no new bubble forms. "Liquid, on average" under the controls is
+needs, no new bubble forms. "Liquid, on average" in the panel is
 the pool's mean temperature.
 
 From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), and
