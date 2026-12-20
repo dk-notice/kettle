@@ -96,8 +96,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   float texture and read back. A sphere of density is drawn where exact geometry puts it: the
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
   radius. Light bends into the sphere as Snell's law says: the thickness view's path through
-  it is within 0.2 cells of the exact one, and the glass view draws colors on one flat
-  backdrop. A vapor bubble inside liquid that fills the box (step 8d1) is drawn where geometry
+  it is within 0.2 cells of the exact one, and the glass view draws colors, with the studio
+  photograph behind the sphere, within 0.01 of the file's own values. A vapor bubble inside liquid that fills the box (step 8d1) is drawn where geometry
   puts it: light bent at the liquid's flat face reaches the bubble, or passes it to the far
   face, within 0.2 cells of the exact path. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
@@ -369,6 +369,7 @@ Tests removed, and files given a new skip or expected-failure marker, with the o
 Tests renamed, so `scripts/check-tests.py` doesn't count the old name as removed. No OK needed.
 One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2026-12-10)".
 
+- `light bends into a sphere of liquid as Snell's law says, and the glass view draws it on the flat backdrop` -> `light bends into a sphere of liquid as Snell's law says, and the glass view draws the studio photograph behind it`: the backdrop is the photograph now, and the test compares it with the file (owner's OK, 2026-12-19)
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)
 - `the ${scheme} kernel, cascaded, with the force, gravity and walls matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel, cascaded, with the force, gravity and walls at three contact angles matches the CPU copy after an odd and an even number of steps`: the walls now carry contact angles (2026-12-17)
