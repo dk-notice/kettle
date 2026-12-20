@@ -93,6 +93,7 @@
       border-radius: 10px;
       background: var(--panel);
       text-align: center;
+      pointer-events: none;
       z-index: 1;
     }
     #status.error {
@@ -256,6 +257,10 @@
         left: var(--edge);
         width: auto;
         max-height: 50vh;
+      }
+      /* Clear of the open panel. */
+      #status:has(~ #panel:not([hidden])) {
+        bottom: calc(50vh + 1.6rem);
       }
     }
     @media (max-width: 34rem) {

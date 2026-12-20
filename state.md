@@ -38,7 +38,8 @@ Keeping it short without losing anything:
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
   the paper's (`docs/validation/boiling-onset.md`). 8d2's full screen
-  is not yet checked in Chrome. **Next:** Part 1's end, in a session of its own (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  is not yet checked in Chrome. **Next:** Part 1's end, in a session of its own (`docs/plan.md`); whether to
+  drop 6b, 6c and 7d2 is settled there; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,
   `heated-fluid.md`): no fix tried; a kernel change is the owner's call.
@@ -46,7 +47,7 @@ Keeping it short without losing anything:
   numbers and report pages are its, brought here by `scripts/validate-remote.sh`
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
-  the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
+  the owner in Chrome on the RTX 4090.
 - The studio photograph is a dusk sky (owner, 2026-12-19; `ASSETS.md`), drawn
   behind the scene too.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects

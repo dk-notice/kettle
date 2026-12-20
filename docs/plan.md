@@ -10,8 +10,8 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 at the start of each session.
 
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. What is left of Part 1 is its end
-  (below). Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
-  them; 7c4 is optional.
+  (below). Steps 6b, 6c and 7d2 were put off, and step 8 was finished
+  without them; 7c4 is optional.
 - **Kettle:** experiments K1a and K2a and step K3 are done; K1b or K2b is next, the owner's choice (below,
   "Kettle"); the owner finds the motion too slow or dull, which is K1b's condition (2026-12-20).
 
@@ -59,24 +59,13 @@ below. What these steps found is under the step it bears on.
 In a session of its own: the batch-end checks (`docs/howto.md`), every validation suite on the RTX
 4090, and the `v1.0` tag.
 
-### 8 — The boiling kettle (done)
+Steps 6b, 6c and 7d2 (below) were to be built only if step 8, the boiling kettle, called for them,
+and it was finished without them: settle with the owner there whether to drop them.
 
-Heated block, cold roof, side pocket; boiling starts without scripting once the superheat is
-high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
+### What step 8 left for later
 
-8a, does it boil, is done: vapor forms on the block by itself and leaves it as a bubble
-([kettle.md](features/kettle.md), [first-boil report](validation/first-boil.md)). 8b, the full
-loop, is done: vapor condenses on a sloped roof, runs into a side pocket and spills back to the
-pool ([full-loop report](validation/full-loop.md)). 8c was split in two (recommended, owner
-OK'd, 2026-12-19); 8c1, heat and mass over a long run, is done: the kettle warms through in about a
-million steps and its mass holds, but the heat that leaves and the heat stored come to about 12% more than
-goes in
-([heat-and-mass report](validation/heat-and-mass.md)). 8c2, how boiling starts, is done: the kettle
-boils later than Li et al. 2015's because its liquid, weighed from the vapor's density, presses
-harder on the block ([boiling-onset report](validation/boiling-onset.md)). 8d, the app, was split
-(recommended, owner OK'd, 2026-12-19); 8d1 is done: the page opens on the kettle and shows its
-share of real speed, with a Speed control and a new layout; 8d2 is done: the picture fills the
-window ([app.md](features/app.md)).
+Step 8 is done ([kettle.md](features/kettle.md), [app.md](features/app.md); its sub-steps are in
+[finished.md](finished.md)).
 
 From step 8a, for any later change to the kettle ([kettle.md](features/kettle.md), "Known limits"):
 
@@ -101,14 +90,14 @@ From step 8a, for any later change to the kettle ([kettle.md](features/kettle.md
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
 
-## Only if step 8 calls for them
+## Put off: steps step 8 did without
 
-Steps put off because the kettle may not need them. Each says what in step 8 would call for it;
+Steps put off because the kettle may not need them. Each says what in the kettle would call for it;
 where that line is marked as Claude's suggestion (2026-12-19), the owner has not agreed it.
 
 ### 7d2 — The latent heat at a bubble's surface
 
-- **Worth doing** before step 8 only if the kettle's bubbles grow or shrink at rates that look
+- **Worth doing** only if the kettle's bubbles grow or shrink at rates that look
   wrong: step 7d's results do not depend on it.
 - Step 7d measured how long bubbles last and what superheat holds them
   ([heated-bubble report](validation/heated-bubble.md)). Its first try at the droplet's
@@ -186,8 +175,8 @@ chosen gravity without the thermal coupling.
 - Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
   than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
   Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
-- The rise of a heater-sized bubble in the column, which was this step's, is now under step 8
-  ("From step 8a").
+- The rise of a heater-sized bubble in the column, which was this step's, is now under "What step 8 left
+  for later".
 - Also from ChatGPT's review (2026-12-17): a drifting droplet at U ≈ 0.05 (Galilean
   invariance: every two-phase check so far is at rest); a viscosity that depends on density,
   ν(ρ), as an option if the vapor's spurious currents limit the liquid's viscosity (no extra
@@ -244,7 +233,7 @@ are estimates, except where an experiment below has replaced them.
   (sharper small bubbles, no simulated vapor), then a pressure-projection solver (real speed,
   shares no simulation code).
 
-### K1b — Livelier motion, if wanted
+### K1b — Livelier motion
 
 K1 was split in two (recommended, owner OK'd, 2026-12-18). K1a, the phase-field core and the
 pool, is done and kept (owner, 2026-12-18): [phase-field.md](features/phase-field.md) has what

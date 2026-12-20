@@ -225,10 +225,13 @@ function setUpWindow() {
   };
 
   addEventListener("keydown", (e) => {
-    // In a menu, a letter picks an entry; with Ctrl or Cmd, it is the browser's.
+    // With Ctrl or Cmd, a key is the browser's.
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target instanceof HTMLSelectElement) return;
     const key = e.key.toLowerCase();
+    if (key !== "h" && key !== "f") return;
+    // A menu keeps the focus after a pick, and would take the letter as a choice: F in the Scene
+    // menu would start the floating droplet.
+    e.preventDefault();
     if (key === "h") fold(!panel.hidden);
     if (key === "f" && !fullScreen.hidden && !fullScreen.disabled) toggleFullScreen();
   });
@@ -577,8 +580,10 @@ async function main() {
     if (dragFrom.pans) {
       const clear = clientWidth * (1 - panelCovers()) / clientHeight;
       panView(view, dx / clientHeight, -dy / clientHeight, clear);
-    } // Dragging right turns the scene to the right: the camera goes the other way round.
-    else orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
+    } else {
+      // Dragging right turns the scene to the right: the camera goes the other way round.
+      orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
+    }
     dragFrom = { ...dragFrom, x: e.clientX, y: e.clientY };
   };
   canvas.onpointerup = canvas.onpointercancel = () => {

@@ -48,7 +48,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **Drag** turns the view; **scroll** zooms. **Right-drag**, or **Shift-drag** (or
   Ctrl-drag, a Mac's right-click), slides the scene
   with the cursor; turning and zooming then center on the new spot. The slide stops when the
-  middle of the picture reaches the edge of the box's outline, so the scene can't be lost.
+  middle of the picture (of the part beside the panel) reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
   droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the note
@@ -244,7 +244,8 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - **The picture fills the window, with the controls in a panel over it** (step 8d2; asked for by the
   owner, 2026-12-19; this layout recommended, owner OK'd, 2026-12-20). Before, it took up to 80% of
   the window's height, with the controls and notes below. The panel is at the side because the tall
-  scenes leave sky there.
+  scenes leave sky there. A picture in the shape of the scene's box was not taken: the window's shape
+  wastes none of it.
 - **Sharpness in place of the Picture size menu** (step 8d2; recommended, owner OK'd, 2026-12-20).
   The size menu (owner, 2026-12-19) was there so people with slower machines could choose; a picture
   that always fills the window needs another way to do less work.
