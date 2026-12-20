@@ -34,13 +34,12 @@ Keeping it short without losing anything:
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8a to 8c are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
-  it settles in about a million steps, but makes 12% more heat than its block gives. It boils later than Li et al. 2015's because its pool
-  presses harder on the block (`docs/validation/boiling-onset.md`). **Next:** 8d, the app, the owner's
-  OK on it first (`docs/plan.md`; it asks which density buoyancy is measured from); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
+  the paper's (`docs/validation/boiling-onset.md`). **Next:** 8d, the app, the owner's
+  OK on it first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
-- **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
-  droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
-  owner's call).
+- The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,
+  `heated-fluid.md`): no fix tried; a kernel change is the owner's call.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and report pages are its, brought here by `scripts/validate-remote.sh`
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
@@ -51,8 +50,7 @@ Keeping it short without losing anything:
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 8d has "Owner asked, not yet agreed" lines (`docs/plan.md`).
-- A one-slide status deck is a private artifact of the owner's; swap its droplet diagram for a
-  screenshot when used.
+- A one-slide status deck is the owner's private artifact; its droplet is a diagram, not a screenshot.
 - The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
   minutes after every push, so `main` is what visitors see.
 
