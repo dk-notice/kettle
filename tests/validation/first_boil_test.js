@@ -10,7 +10,13 @@
 //
 // Reference for the onset: Li et al. 2015 (Int. J. Heat Mass Transfer 85, 787; their Fig. 9),
 // in 2D: no boiling at a wall 9.1% of Tc above boiling, boiling at 12.5%
-// (research/validation.md). Nothing is fitted; the comparison is reported, not marked.
+// (research/validation.md). Nothing is fitted; the comparison is reported, not marked. Why this
+// kettle boils later is tests/validation/boiling_onset_test.js's.
+//
+// Reference for a bubble's size as it leaves (step 8c2): Fritz's correlation, D = 0.0208 θ
+// √(γ/(g Δρ)), θ in degrees (research/validation.md), meant for a wall little hotter than boiling.
+// Reported, not marked. Its surface tension γ is measured here on a droplet at rest, as
+// static_droplet_test.js does, at temperatures up to those round a bubble.
 //
 // Takes about four and a half minutes on the RTX 4090: the wide box is 2.6 million cells.
 
@@ -25,6 +31,13 @@ import {
   POOL_DEPTH,
   START_SUPERHEAT,
 } from "../../src/commands/kettle.js";
+import { omegaFor } from "../../src/physics/cascaded.js";
+import { Q, W } from "../../src/physics/d3q19.js";
+import { coexistence } from "../../src/physics/maxwell.js";
+import { criticalPoint, PAPERS_FLUID, pressure } from "../../src/physics/peng_robinson.js";
+import { SIGMA } from "../../src/physics/pseudopotential.js";
+import { createCollideStream } from "../../src/sim/collide_stream.js";
+import { readFloats } from "../../src/sim/readback.js";
 import { BUBBLE_CELLS, bubblesOf, count, crossSections, follow, LOOK } from "./kettle_run.js";
 import { failIfMoved, table, writePicture, writeReport } from "./report.js";
 
@@ -50,41 +63,150 @@ const last = (run) => run.looks[run.looks.length - 1];
 /** @param {number} x @param {number} [digits] @returns {string} */
 const percent = (x, digits = 1) => `${(100 * x).toFixed(digits)}%`;
 
+/** Temperatures the surface tension is measured at, as shares of Tc. */
+const TENSION_AT = [0.86, 0.90, 0.93];
+/** How far outside the mid-density radius the tension acts, in cells: static_droplet_test.js's. */
+const TENSION_OFFSET = 2;
+const DROPLET = { box: 96, radius: 28, steps: 16000, width: 5 };
+
+/**
+ * The surface tension at a temperature, from the pressure jump into one droplet at rest:
+ * γ = Δp (R + 2) / 2.
+ * @param {GPUDevice} device @param {number} t T/Tc @returns {Promise<number>}
+ */
+async function surfaceTension(device, t) {
+  const { box, radius, steps, width } = DROPLET;
+  const temperature = t * criticalPoint(PAPERS_FLUID).Tc, c = box / 2, cells = box ** 3;
+  const { rhoL, rhoV } = coexistence(temperature, PAPERS_FLUID);
+  const f = new Float32Array(cells * Q);
+  for (let n = 0; n < cells; n++) {
+    const x = n % box, y = Math.floor(n / box) % box, z = Math.floor(n / box ** 2);
+    const outside = Math.hypot(x - c, y - c, z - c) - radius;
+    const rho = 0.5 * (rhoL + rhoV) - 0.5 * (rhoL - rhoV) * Math.tanh(2 * outside / width);
+    for (let i = 0; i < Q; i++) f[i * cells + n] = W[i] * rho;
+  }
+  const dims = { nx: box, ny: box, nz: box };
+  const lattice = await createCollideStream(device, dims, "esoteric-pull", {
+    omega: omegaFor(0.1),
+    rates: { bulk: 0.8, third: 1.2, fourth: 1.2 },
+    phase: { fluid: PAPERS_FLUID, temperature, sigma: SIGMA },
+  });
+  lattice.upload(f);
+  for (let done = 0; done < steps; done += 500) {
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    lattice.encode(pass, 500);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+  }
+  const flow = await readFloats(device, /** @type {GPUBuffer} */ (lattice.flow));
+  lattice.destroy();
+  // The density from the centre out along x; the box's corner is the vapor furthest from it.
+  const along = (/** @type {number} */ k) => flow[4 * (c + k + box * (c + box * c)) + 3];
+  const inside = along(0), outside = flow[3], mid = 0.5 * (inside + outside);
+  let k = 1;
+  while (k < c - 1 && along(k) >= mid) k++;
+  const settled = k - 1 + (along(k - 1) - mid) / (along(k - 1) - along(k));
+  const jump = pressure(inside, temperature, PAPERS_FLUID) -
+    pressure(outside, temperature, PAPERS_FLUID);
+  return jump * (settled + TENSION_OFFSET) / 2;
+}
+
+/**
+ * The liquid's temperature beside a bubble at the look that first saw it clear of the block, as a
+ * share of Tc: the mean, in the slice through the column's middle, of the liquid 4 to 8 cells
+ * outside the vapor on either side. NaN if the slice misses it.
+ * @param {Run} run @param {import("./kettle_run.js").Bubble} bubble
+ */
+function besideBubble(run, bubble) {
+  const look = /** @type {import("./kettle_run.js").Look} */ (
+    run.looks.find((l) => l.step === bubble.step)
+  );
+  const { nx } = run.box;
+  const from = GLASS_LAYERS + HEATER.height + look.m.risenHeight;
+  const to = GLASS_LAYERS + run.poolDepth - 6;
+  let sum = 0, cells = 0;
+  for (let z = from; z < to; z++) {
+    const row = look.rho.subarray(nx * z, nx * (z + 1));
+    const vapor = (/** @type {number} */ x) => row[x] > 0 && row[x] < run.surfaceDensity;
+    let left = 0;
+    while (left < nx && !vapor(left)) left++;
+    if (left === nx) continue;
+    let right = nx - 1;
+    while (!vapor(right)) right--;
+    for (let k = 4; k <= 8; k++) {
+      for (const x of [left - k, right + k]) {
+        if (x < GLASS_LAYERS || x >= nx - GLASS_LAYERS || row[x] < run.surfaceDensity) continue;
+        sum += look.T[x + nx * z];
+        cells++;
+      }
+    }
+  }
+  return sum / cells;
+}
+
+/** Fritz's correlation, in cells. @param {number} angle degrees @param {number} t T/Tc
+ * @param {number} tension */
+function fritz(angle, t, tension) {
+  const { rhoL, rhoV } = coexistence(t * criticalPoint(PAPERS_FLUID).Tc, PAPERS_FLUID);
+  return 0.0208 * angle * Math.sqrt(tension / (KETTLE_GRAVITY * (rhoL - rhoV)));
+}
+
 Deno.test("First boil: vapor forms on the kettle's block by itself and bubbles leave it, in a sealed column whose vapor stays even and whose mass holds", async () => {
   const gpu = await openGpu();
-  /** @type {Run[]} */
-  const onset = [];
-  for (const superheat of ONSET_SUPERHEATS.filter((s) => s !== START_SUPERHEAT)) {
-    onset.push(await follow(gpu, percent(superheat, 0), { loop: null, superheat }, ONSET_STEPS));
-  }
-  const kettle = await follow(gpu, "The kettle", { loop: null }, KETTLE_STEPS);
+  // All side by side, so that the GPU works while the CPU sorts one kettle's vapor; none touches
+  // another's fields.
+  const [onset, kettle, others] = await Promise.all([
+    Promise.all(
+      ONSET_SUPERHEATS.filter((s) => s !== START_SUPERHEAT).map((superheat) =>
+        follow(gpu, percent(superheat, 0), { loop: null, superheat }, ONSET_STEPS)
+      ),
+    ),
+    follow(gpu, "The kettle", { loop: null }, KETTLE_STEPS),
+    Promise.all([
+      follow(gpu, "Block at 110°, as the column's", { loop: null, heaterAngle: 110 }, 160000),
+      follow(gpu, "Pool 48 cells deep, in the app's column", SHALLOW, 120000),
+      follow(gpu, "Pool 48 cells deep, with a dry lid", { ...SHALLOW, lidFilm: 0 }, 120000),
+      follow(gpu, "Pool 48 cells deep, at gravity 1×10⁻⁴", { ...SHALLOW, gravity: 1e-4 }, 60000),
+      follow(
+        gpu,
+        "Column twice as wide (124 cells inside)",
+        { loop: null, box: WIDE_BOX },
+        160000,
+      ),
+    ]),
+  ]);
   onset.push(kettle);
   onset.sort((a, b) =>
     (a.options.superheat ?? START_SUPERHEAT) - (b.options.superheat ?? START_SUPERHEAT)
   );
-  const others = [
-    await follow(gpu, "Block at 110°, as the column's", { loop: null, heaterAngle: 110 }, 160000),
-    await follow(gpu, "Pool 48 cells deep, in the app's column", SHALLOW, 120000),
-    await follow(
-      gpu,
-      "Pool 48 cells deep, with a dry lid",
-      { ...SHALLOW, lidFilm: 0 },
-      120000,
-    ),
-    await follow(
-      gpu,
-      "Pool 48 cells deep, at gravity 1×10⁻⁴",
-      { ...SHALLOW, gravity: 1e-4 },
-      60000,
-    ),
-    await follow(
-      gpu,
-      "Column twice as wide (124 cells inside)",
-      { loop: null, box: WIDE_BOX },
-      160000,
-    ),
-  ];
+  /** @type {Array<[number, number]>} T/Tc and the surface tension there */
+  const tensions = [];
+  for (const t of TENSION_AT) tensions.push([t, await surfaceTension(gpu.device, t)]);
   gpu.device.destroy();
+
+  /** The surface tension between those measured: a power of (1 − T/Tc) through the two nearest, as
+   * surface tension falls towards the critical point. @param {number} t */
+  const tensionAt = (t) => {
+    const k = t < tensions[1][0] ? 0 : 1;
+    const [t0, g0] = tensions[k], [t1, g1] = tensions[k + 1];
+    return g0 * (g1 / g0) ** (Math.log((1 - t) / (1 - t0)) / Math.log((1 - t1) / (1 - t0)));
+  };
+  /** A run's bubbles against Fritz's. @param {Run} r @param {number} angle */
+  const againstFritz = (r, angle) =>
+    bubblesOf(r).map((b) => {
+      const t = besideBubble(r, b);
+      const cool = fritz(angle, TENSION_AT[0], tensions[0][1]);
+      const warm = fritz(angle, t, tensionAt(t));
+      return [
+        `${angle}°`,
+        count(b.step),
+        b.diameter.toFixed(1),
+        `${t.toFixed(3)} Tc`,
+        `${cool.toFixed(1)} (${(b.diameter / cool).toFixed(2)} ×)`,
+        `${warm.toFixed(1)} (${(b.diameter / warm).toFixed(2)} ×)`,
+      ];
+    });
 
   const bubbles = bubblesOf(kettle);
   const first = bubbles[0];
@@ -277,6 +399,42 @@ seen has condensed in the pool or reached its surface; which is not told apart h
 Vapor is white, liquid coloured from blue at the boiling temperature to orange at the critical
 one, the block and the lid dark, the glass grey.
 
+## A bubble's size against Fritz's correlation
+
+D = 0.0208 θ √(γ/(g Δρ)): the size at which buoyancy pulls a bubble off a wall that liquid meets at θ
+degrees. It is meant for a wall little hotter than boiling, which this block is not, so it is a
+comparison, not a pass mark.
+
+${
+    table(
+      ["Temperature", "Surface tension γ"],
+      tensions.map(([t, g]) => [`${t.toFixed(2)} Tc`, g.toFixed(4)]),
+    )
+  }
+
+Each γ is from the pressure jump into one droplet at rest, as in the
+[static droplet report](static-droplet.md), which has 0.0683 at 0.86 Tc.
+
+${
+    table(
+      [
+        "Block's angle",
+        "Bubble first seen clear (step)",
+        "Across (cells)",
+        "Liquid beside it",
+        "Fritz at 0.86 Tc (found over it)",
+        "Fritz at the liquid's temperature (found over it)",
+      ],
+      [...againstFritz(kettle, HEATER_ANGLE), ...againstFritz(others[0], 110)],
+    )
+  }
+
+Looks are ${
+    count(LOOK)
+  } steps apart, so a bubble has been clear for up to that long, and has begun to
+shrink, when it is first measured. At 110° the correlation's bubble would be wider than the block's
+${HEATER.width} cells, or close to it: there the block's edge, not the angle, sets the size.
+
 ## What the settings change
 
 Each run is the kettle with the settings its name gives changed, at ${
@@ -297,8 +455,9 @@ ${table(head, [row(kettle), ...others.map(row)])}
   [full-loop report](full-loop.md). Here the film on the lid only thickens.
 - The heat the block gives against the heat the roof takes: the
   [heat-and-mass report](heat-and-mass.md), on the app's kettle.
-- When boiling starts against Li et al. 2015's, and the size of a bubble as it leaves against
-  Fritz's: step 8c2.
+- Why boiling starts later than in Li et al. 2015's kettle: the
+  [boiling-onset report](boiling-onset.md).
+- Whether a bubble's size goes as 1/√g, as Fritz's does: at gravity 1×10⁻⁴ none left the block.
 - A block held at a power, not a temperature; glass that conducts heat.
 - Superheats between those tried, and above ${
     percent(START_SUPERHEAT, 0)

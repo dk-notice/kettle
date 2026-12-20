@@ -109,6 +109,8 @@ export function loopBox(loop) {
  * @property {number} gravity lattice gravity
  * @property {number} superheat the block's temperature above boiling, as a share of Tc
  * @property {number} lidFilm the thickness of the film of liquid the lid starts with, in cells
+ * @property {number} heaterWidth the block's width, in cells
+ * @property {Fluctuation} [fluctuation] disturbances at the start
  * @property {number} Tc the fluid's critical temperature, for reading temperatures as shares
  * @property {number} startMass the fluid's mass at the start (Σρ over fluid cells)
  * @property {{ step: number, rate: number, total: number }} spill what has run over the lip to
@@ -120,12 +122,13 @@ export function loopBox(loop) {
  * What each cell of a kettle is made of: glass on all six sides, the block in the middle of the
  * floor, fluid elsewhere. With a loop, the roof over the fluid and the pocket's walls are glass too.
  * @param {import("../sim/collide_stream.js").Dims} dims @param {Loop | null} [loop]
+ * @param {number} [heaterWidth] the block's width, in cells
  * @returns {Uint8Array} cell (x, y, z) at x + nx (y + ny z)
  */
-export function kettleMaterials(dims, loop = null) {
+export function kettleMaterials(dims, loop = null, heaterWidth = HEATER.width) {
   const { nx, ny, nz } = dims;
   const g = GLASS_LAYERS;
-  const { x0, y0 } = blockCorner(loop ? COLUMN_WIDTH : nx, ny);
+  const { x0, y0 } = blockCorner(loop ? COLUMN_WIDTH : nx, ny, heaterWidth);
   const materials = new Uint8Array(nx * ny * nz);
   for (let z = 0; z < nz; z++) {
     for (let y = 0; y < ny; y++) {
@@ -137,7 +140,7 @@ export function kettleMaterials(dims, loop = null) {
         ) {
           materials[n] = MATERIAL.glass;
         } else if (
-          x >= x0 && x < x0 + HEATER.width && y >= y0 && y < y0 + HEATER.width &&
+          x >= x0 && x < x0 + heaterWidth && y >= y0 && y < y0 + heaterWidth &&
           z < g + HEATER.height
         ) {
           materials[n] = MATERIAL.metal;
@@ -148,10 +151,11 @@ export function kettleMaterials(dims, loop = null) {
   return materials;
 }
 
-/** The block's corner nearest the origin. @param {number} columnWidth @param {number} ny */
-const blockCorner = (columnWidth, ny) => ({
-  x0: Math.floor((columnWidth - HEATER.width) / 2),
-  y0: Math.floor((ny - HEATER.width) / 2),
+/** The block's corner nearest the origin. @param {number} columnWidth @param {number} ny
+ * @param {number} width the block's */
+const blockCorner = (columnWidth, ny, width) => ({
+  x0: Math.floor((columnWidth - width) / 2),
+  y0: Math.floor((ny - width) / 2),
 });
 
 /** Is a cell part of the loop's glass: the wall between column and pocket, the glass under the
@@ -179,13 +183,26 @@ const inLid = ({ nx, ny, nz }, loop, n) =>
   Math.floor(n / (nx * ny)) >= (loop ? roofAt(loop, nx, n % nx) : nz - GLASS_LAYERS);
 
 /**
+ * @typedef {object} Fluctuation small disturbances at the start, the same ones every time, as
+ *   Zhang & Chen 2003 add to help bubbles form
+ * @property {number} density each fluid cell's density is off by up to this share of itself
+ * @property {number} wall each of the block's cells is off by up to this share of its superheat,
+ *   until setHeater gives them all one temperature again
+ */
+
+/**
  * Create the kettle with its pool at rest at the boiling temperature and its block hot.
  * @param {import("./gpu.js").Gpu} gpu
  * @param {{ box?: import("../sim/collide_stream.js").Dims, poolDepth?: number, gravity?: number,
- *   superheat?: number, heaterAngle?: number, lidFilm?: number, loop?: Loop | null }} [options] the box, walls
+ *   superheat?: number, heaterAngle?: number, lidFilm?: number, loop?: Loop | null,
+ *   heaterWidth?: number, buoyancyFromMean?: boolean, vaporViscosity?: number,
+ *   fluctuation?: Fluctuation }} [options] the box, walls
  *   included; the pool's depth over the floor; lattice gravity; the block's temperature above
  *   boiling, as a share of Tc; the angle liquid meets the block at, in degrees; the thickness of
- *   the film of liquid the lid starts with, in cells (0: dry)
+ *   the film of liquid the lid starts with, in cells (0: dry). The last four are for comparing
+ *   with the papers' kettles (tests/validation/boiling_onset_test.js): the block's width, up to
+ *   the column's 60 cells; buoyancy measured from the fluid's mean density, as the papers do;
+ *   the vapor's own viscosity; small disturbances at the start
  * @returns {Promise<KettleScene>}
  */
 export async function startKettle(gpu, options = {}) {
@@ -197,10 +214,14 @@ export async function startKettle(gpu, options = {}) {
     superheat = START_SUPERHEAT,
     heaterAngle = HEATER_ANGLE,
     lidFilm = LID_FILM,
+    heaterWidth = HEATER.width,
+    buoyancyFromMean = false,
+    vaporViscosity,
+    fluctuation,
   } = options;
   if (loop && options.box) throw new Error("a loop sets its own box: give loop: null with a box");
   const { rhoL, rhoV } = coexistence(BOILING, PAPERS_FLUID);
-  const materials = kettleMaterials(box, loop);
+  const materials = kettleMaterials(box, loop, heaterWidth);
   // The block and the lid are held at a temperature; the rest of the glass insulates.
   const kinds = materials.map((m, n) =>
     m === MATERIAL.fluid ? 0 : m === MATERIAL.metal || inLid(box, loop, n) ? HELD : INSULATING
@@ -225,7 +246,10 @@ export async function startKettle(gpu, options = {}) {
       // Buoyancy from the density of vapor at the lid's temperature: the lid, held there, keeps
       // the vapor next to it at that density, so it feels no force, and hotter, lighter vapor
       // rises (step 8a; docs/features/walls-and-gravity.md has what the fluid's mean does).
-      buoyancyReference: rhoV,
+      buoyancyReference: buoyancyFromMean ? undefined : rhoV,
+      vaporViscosity: vaporViscosity
+        ? { nu: vaporViscosity, rhoVapor: rhoV, rhoLiquid: rhoL }
+        : undefined,
     },
     conduction: CONDUCTION,
     solid: kinds,
@@ -245,6 +269,8 @@ export async function startKettle(gpu, options = {}) {
     gravity,
     superheat,
     lidFilm,
+    heaterWidth,
+    fluctuation,
     Tc,
     startMass: 0,
     spill: { step: 0, rate: 0, total: 0 },
@@ -269,9 +295,19 @@ export function resetKettle(scene) {
   const across = loop ? 1 / Math.hypot(1, loop.slope) : 1;
   const f = new Float32Array(cells * Q);
   const T = new Float32Array(cells).fill(BOILING);
+  // Numbers between 0 and 1 in a fixed order (a linear congruential generator, Numerical Recipes'
+  // constants), so a run can be repeated.
+  let seed = 1;
+  const random = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
   let mass = 0;
   for (let n = 0; n < cells; n++) {
-    if (materials[n] === MATERIAL.metal) T[n] = BOILING + scene.superheat * Tc;
+    if (materials[n] === MATERIAL.metal) {
+      const wobble = scene.fluctuation ? scene.fluctuation.wall * (2 * random() - 1) : 0;
+      T[n] = BOILING + scene.superheat * (1 + wobble) * Tc;
+    }
     if (kinds[n]) continue;
     const z = Math.floor(n / (nx * ny));
     // Liquid below the pool's surface and, if the lid starts wet, above the film's.
@@ -282,7 +318,8 @@ export function resetKettle(scene) {
       : nz - GLASS_LAYERS;
     const film = across * (roof - 0.5 - z) - scene.lidFilm;
     const outside = Math.min(z - level, scene.lidFilm > 0 ? film : Infinity);
-    const rho = 0.5 * (rhoL + rhoV) - 0.5 * (rhoL - rhoV) * Math.tanh(2 * outside / START_WIDTH);
+    let rho = 0.5 * (rhoL + rhoV) - 0.5 * (rhoL - rhoV) * Math.tanh(2 * outside / START_WIDTH);
+    if (scene.fluctuation) rho *= 1 + scene.fluctuation.density * (2 * random() - 1);
     mass += rho;
     // At rest each population is its weight times the density.
     for (let i = 0; i < Q; i++) f[i * cells + n] = W[i] * rho;
@@ -300,10 +337,10 @@ export function resetKettle(scene) {
 export function setHeater(scene, superheat) {
   scene.superheat = superheat;
   const { nx, ny } = scene.fluid.dims;
-  const { x0, y0 } = blockCorner(scene.columnWidth, ny);
+  const { x0, y0 } = blockCorner(scene.columnWidth, ny, scene.heaterWidth);
   for (let z = GLASS_LAYERS; z < GLASS_LAYERS + HEATER.height; z++) {
-    for (let y = y0; y < y0 + HEATER.width; y++) {
-      scene.fluid.heat.setHeld(x0 + nx * (y + ny * z), HEATER.width, BOILING + superheat * Tc);
+    for (let y = y0; y < y0 + scene.heaterWidth; y++) {
+      scene.fluid.heat.setHeld(x0 + nx * (y + ny * z), scene.heaterWidth, BOILING + superheat * Tc);
     }
   }
 }
