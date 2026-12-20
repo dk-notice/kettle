@@ -186,7 +186,6 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle Fun's, with its prioriti
 
 ## Open questions
 
-- What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
   `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's, 8c1's and 8c2's are *proposed*; the
   vapor-evenness results of 8a (5.0%) and 8b (4.7% with the taller kettle) sit on their 5% mark.

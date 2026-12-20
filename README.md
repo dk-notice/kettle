@@ -23,8 +23,8 @@ A benchmark page times the simulation's kernels on the GPU and shows how close t
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).
 
-**Try it:** <https://dk-notice.github.io/kettle/> in Chrome on a computer with a recent GPU. It
-shows the latest `main`.
+**Try it:** <https://dk-notice.github.io/kettle/> in Chrome on a computer with a recent GPU, or in Safari on an
+iPhone. It shows the latest `main`.
 
 ## How it works, briefly
 
@@ -54,7 +54,7 @@ The research behind it (similar projects, methods, benchmarks) is in [research/]
 
 ## Build and run
 
-Needs [Deno](https://deno.com) 2.9 or later and Chrome (the app is built and checked for Chrome's WebGPU only), and
+Needs [Deno](https://deno.com) 2.9 or later and Chrome (the app is built for Chrome's WebGPU, and the app page is also checked by hand in Safari on an iPhone), and
 Python 3 for the test script and the checks it runs. There is nothing to build: the browser
 loads the source files as they are.
 

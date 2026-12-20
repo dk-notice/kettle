@@ -70,7 +70,7 @@ solid cells in it should be the simulation's.
   four times it. In a picture too narrow for the box's sides the field of view widens until they fit
   (with 8% to spare, enough for turning; tilted steeply, the kettle's corners can pass the sides by up
   to 13%), and where the page's panel hides part of the width (step 8d2) or of the
-  height (a panel over a phone's foot, 2026-12-20), the scene is centered and fitted in the rest
+  height (a panel over a narrow window's foot, 2026-12-20), the scene is centered and fitted in the rest
   by shifting the rays, not by turning the camera. Panning moves the point it orbits, across the picture's plane, as far as the
   edge of the box's outline in the picture. The depth view's scale is measured from the box's center, so it still spans the box then.
 - **The simulation's buffer is only read.** The renderer copies the density into its own texture

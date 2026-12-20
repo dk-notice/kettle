@@ -90,6 +90,9 @@ worth keeping goes in the feature page's "Decisions".
   Li et al. 2015) would settle it, then one experiment others would care about: whether another
   latent-heat term closes the shortfall. Since then: none of the seven phase-change papers read
   in full compares a droplet's slope with theory (`research/phase-change-papers.md`).
+- **Two checks from step 6c, untried:** a droplet drifting at U ≈ 0.05 (every two-phase check is at
+  rest), and a viscosity that depends on density, ν(ρ), if the vapor's spurious currents limit the
+  liquid's (ChatGPT's review, 2026-12-17).
 
 ## Not taken
 

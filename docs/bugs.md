@@ -22,8 +22,8 @@ bugs: they are under "Known limits" on the feature's page in
   grid with the force on, runs fine on the same phone, so size alone isn't it either. What
   differs: the benchmark submits steps in large batches and reads GPU timestamps; the app
   submits a few steps a frame and waits for each. A guess: Safari gives up on a single
-  submission that runs too long. Safari is not a
-  target (`state.md`); worth a look only if phones become one. The page has no time-out, so a
+  submission that runs too long. The benchmark page in
+  Safari is not a target (`state.md`), though the app page on an iPhone is. The page has no time-out, so a
   stuck row looks the same as a slow one (it now reports a lost GPU, but a wait that never
   returns isn't one). If it is looked at: await each pass rather than queueing a whole row, and
   give each row a time-out (Gemini's review, 2026-12-17).

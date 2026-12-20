@@ -283,8 +283,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     thermodynamics gives each; the marked bubbles at viscosities 0.05 and 0.02; the pressure
     jump and the densities either side beside thermodynamics'; and how long bubbles of 12 to 64
     cells last in a layer of liquid under a free surface, beside an estimate of the time to
-    rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b), heat
-    (step 7), walls.
+    rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b, dropped),
+    heat (step 7), walls.
   - **Conduction** (`tests/validation/conduction_test.js`): the temperature update alone, over
     a fluid that is given, not simulated. Approved: temperatures within 1% of the walls'
     difference in a slab of vapor between a hot and a cold wall as it warms and once settled,

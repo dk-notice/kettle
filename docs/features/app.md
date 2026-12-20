@@ -52,7 +52,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
   middle of the picture (of the part the panel leaves clear) reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
 - **On a touch screen:** one finger turns the view; two fingers **pinch** to zoom and slide the
-  scene as they move together; a **double tap** goes back to the starting view. Buttons, menus and
+  scene as they move the same way; a **double tap** goes back to the starting view. Buttons, menus and
   sliders are at least 44 points tall there, Apple's size for a touch target.
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
   droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the

@@ -694,6 +694,12 @@ async function main() {
       if (!switching) recenterView(view);
     } else lastTap = { x: e.clientX, y: e.clientY, at: now };
   };
+  // A pointer whose capture is lost without an up or a cancel (the system taking over a touch)
+  // must not stay counted: a phantom finger would turn every drag into a pinch, and two would
+  // block every touch until a reload. After an up it is gone already, and this does nothing.
+  canvas.onlostpointercapture = (e) => {
+    if (pointers.delete(e.pointerId) && pointers.size === 0) canvas.classList.remove("dragging");
+  };
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.ondblclick = () => {
     if (!switching) recenterView(view);

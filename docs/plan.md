@@ -146,9 +146,8 @@ fluid and the trays (Part 2) wait until the surplus is understood.
     19% less heat than the evaporation needs, the heat is taken up about a cell and a half
     outside the surface, and the surface runs cold. A bubble is curved the other way: whether the
     term falls short or overshoots there is not known.
-  - With it, the same sum with the divergence taken from the density's own change, which no
-    kernel uses and no paper read so far has tried (`research/phase-change-papers.md`, "Leads").
-    In that first try the two differed by 2 to 13%. A kernel that takes it that way is the first
+  - With it, the same sum with the divergence taken from the density's own change (the trial's
+    second way, above). In that first try the two differed by 2 to 13%. A kernel that takes it that way is the first
     fix to try if a bubble's term is far off, with the owner's OK: it would move approved numbers.
 
 ## Optional, any time
