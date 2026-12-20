@@ -1,0 +1,28 @@
+{
+  "run": "commit b64d3f5, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "Bubbles leave in the second half": {
+      "exact": true
+    },
+    "It is new condensate": {
+      "exact": true
+    },
+    "Liquid spills back in the second half": {
+      "exact": true
+    },
+    "The kettle's mass off its start": {
+      "error": 0.00012337149618413257,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "The pool's liquid off its start": {
+      "error": 0.022364300735194353,
+      "mark": 0.05
+    },
+    "The vapor's unevenness": {
+      "error": 0.03470994575344122,
+      "mark": 0.05
+    }
+  }
+}

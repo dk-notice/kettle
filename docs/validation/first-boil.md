@@ -3,8 +3,9 @@
 Step 8a's measurement: a sealed glass column with a pool of liquid over a metal block held hotter
 than boiling, a lid held at the boiling temperature (0.86 Tc) and glass that insulates, under
 gravity. The fluid feels its temperature ([heated fluid](../features/heated-fluid.md)) and
-nothing places a bubble. Written by `tests/validation/first_boil_test.js`
-(`scripts/test.sh validation`), through the commands the app's Kettle scene runs
+nothing places a bubble. The column is straight, with a level lid; the app's kettle, with a sloped
+roof and a side pocket, is in the [full-loop report](full-loop.md). Written by `tests/validation/first_boil_test.js`
+(`scripts/test.sh validation`), through the commands of the app's Kettle scene
 (`src/commands/kettle.js`); values in lattice units, temperatures as shares of the critical
 temperature Tc.
 
@@ -82,8 +83,8 @@ Each run is the kettle with the settings its name gives changed, at 14% of Tc ab
 
 ## Not covered here
 
-- Condensate dripping from the lid, the side pocket and the liquid's way back to the pool: step
-  8b. Here the film on the lid only thickens.
+- Condensate running off the roof and its way back to the pool: the
+  [full-loop report](full-loop.md). Here the film on the lid only thickens.
 - The boiling curve, the heat the block gives against the heat the lid takes, and the size of a
   bubble as it leaves against Fritz's: step 8c.
 - A block held at a power, not a temperature; glass that conducts heat.
@@ -95,16 +96,19 @@ Each run is the kettle with the settings its name gives changed, at 14% of Tc ab
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit 72af49f, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Vapor forms on the block | none | true | new |
-| A bubble leaves the block | none | true | new |
-| The kettle's mass off its start | none | 3.04e-5 | new (rounding noise) |
-| The vapor's unevenness | none | 0.0498 | new |
+| Vapor forms on the block | true | true | ok |
+| A bubble leaves the block | true | true | ok |
+| The kettle's mass off its start | 3.04e-5 | 3.04e-5 | ok (rounding noise) |
+| The vapor's unevenness | 0.0498 | 0.0498 | ok |
 
 ---
 
-*Produced at commit 72af49f, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit b64d3f5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

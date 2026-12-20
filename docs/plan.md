@@ -95,6 +95,9 @@ The kettle against the papers and against its own books.
 
 - From step 8b: the kettle had not settled in 360,000 steps: the roof was still gaining liquid, the
   pool losing it and the vapor getting denser. Whether it settles is this step's to find out.
+- From step 8b: liquid collects as a puddle in the roof's high corner and does not run down
+  ([kettle.md](features/kettle.md), "Known limits"). Try a fix (a steeper or rounded corner, say)
+  if the pool loses too much to it.
 - From step 7a: glass that conducts heat is not built; the loop runs without it. Whether the energy
   balance or the pressure's climb needs it is settled here.
 - Boiling's onset compared with Li et al. 2015. From step 8a: here vapor formed only with the

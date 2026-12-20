@@ -105,7 +105,9 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
 - **It does not settle in the time measured.** In 360,000 steps the pool lost about 2% of its liquid, most
   of it to the roof, and the vapor over it went on getting denser
-  ([full-loop report](../validation/full-loop.md)). The roof does not yet give back all it takes.
+  ([full-loop report](../validation/full-loop.md)). The roof does not yet give back all it takes: liquid hangs as a
+  puddle in its high corner, against the neutral glass, and grows there, and between it and the
+  pocket the middle of the roof is dry.
 - **The condensate runs, it doesn't drip.** By estimate a drop would have to grow about 30 cells
   across, half the column's width, to fall off the glass.
 - **What spills is an estimate:** the flow over the lip at each look, taken to change evenly between
