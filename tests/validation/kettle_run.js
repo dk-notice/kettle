@@ -1,10 +1,10 @@
 // A kettle run and looked at every so many steps, for the suites that follow one
-// (first_boil_test.js, full_loop_test.js): the looks, the bubbles that left the block, and
+// (first_boil_test.js, full_loop_test.js, heat_and_mass_test.js): the looks, the bubbles that left the block, and
 // pictures of the middle of the box.
 
 import { endKettle, measureKettle, startKettle, stepKettle } from "../../src/commands/kettle.js";
 
-/** Steps between two looks at a run, and per GPU submission. */
+/** Steps between two looks at a run, unless a suite asks for others, and per GPU submission. */
 export const LOOK = 2000;
 const CHUNK = 500;
 /** Vapor in the pool that does not touch the block counts as a bubble from this many cells. */
@@ -14,6 +14,7 @@ export const BUBBLE_CELLS = 100;
  * @typedef {object} Look one look at a run
  * @property {number} step
  * @property {Omit<import("../../src/commands/kettle.js").KettleMeasure, "rho" | "T">} m
+ * @property {number} measured what `measure` found at this look (0 without one)
  * @property {Float32Array} rho the density across the box's middle, x + nx z
  * @property {Float32Array} T the temperature there, as a share of Tc
  */
@@ -30,12 +31,15 @@ export const BUBBLE_CELLS = 100;
  */
 
 /**
- * Run a kettle and look at it every LOOK steps.
+ * Run a kettle and look at it every `every` steps.
  * @param {import("../../src/commands/gpu.js").Gpu} gpu @param {string} name
  * @param {Parameters<typeof startKettle>[1] & {}} options @param {number} steps
+ * @param {number} [every] steps between looks, a multiple of CHUNK
+ * @param {(rho: Float32Array, T: Float32Array) => number} [measure] a number of the suite's own to
+ *   work out at each look, from the whole fields (0 in the density's solid cells)
  * @returns {Promise<Run>}
  */
-export async function follow(gpu, name, options, steps) {
+export async function follow(gpu, name, options, steps, every = LOOK, measure = () => 0) {
   const scene = await startKettle(gpu, options);
   const box = scene.fluid.dims;
   const { nx, ny, nz } = box;
@@ -46,8 +50,8 @@ export async function follow(gpu, name, options, steps) {
   }
   /** @type {Look[]} */
   const looks = [];
-  for (let step = LOOK; step <= steps; step += LOOK) {
-    for (let done = 0; done < LOOK; done += CHUNK) stepKettle(scene, CHUNK);
+  for (let step = every; step <= steps; step += every) {
+    for (let done = 0; done < every; done += CHUNK) stepKettle(scene, CHUNK);
     const { rho, T, ...m } = await measureKettle(scene);
     const slice = new Float32Array(nx * nz), warm = new Float32Array(nx * nz);
     for (let z = 0; z < nz; z++) {
@@ -56,7 +60,7 @@ export async function follow(gpu, name, options, steps) {
         warm[x + nx * z] = T[x + nx * (y + ny * z)] / scene.Tc;
       }
     }
-    looks.push({ step, m, rho: slice, T: warm });
+    looks.push({ step, m, measured: measure(rho, T), rho: slice, T: warm });
     if (m.failed) break;
   }
   const run = {

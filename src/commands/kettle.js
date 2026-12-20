@@ -67,14 +67,15 @@ const COLUMN_WIDTH = KETTLE_BOX.nx;
 /**
  * The kettle's loop (step 8b): the shape that kept draining in trials. A film hanging under a level
  * lid doesn't drip in a column this narrow; on a slope it runs down, if liquid wets the glass
- * (at 90° it stays). docs/features/kettle.md, "Decisions", has what was tried.
+ * (at 90° it stays). The lip stands well over the pool's start, because the pool swells as it
+ * warms and fills with vapor (step 8c1). docs/features/kettle.md, "Decisions", has what was tried.
  * @type {Loop}
  */
 export const LOOP = {
   slope: 0.3,
   pocketWidth: 10,
   pocketDepth: 14,
-  lip: 116,
+  lip: 136,
   opening: 20,
   glassAngle: 40,
   fill: -8,
@@ -339,6 +340,8 @@ const SPILL = 8;
  * @property {number} dry cells of vapor in the layer on the block's top, of its 784
  * @property {number} poolLiquid the liquid's mass (Σρ over liquid cells) in the column under the
  *   level that parts pocket from roof, which takes in what runs down the wall to the pool,
+ * @property {number} poolLevel the height of the pool's surface over the box's bottom, in cells:
+ *   the lowest layer over the block that is mostly vapor
  * @property {number} pocketLiquid over the pocket and on its lip, and
  * @property {number} roofLiquid above that: on the roof and the glass near it (all three count
  *   the whole box as the pool in a straight column)
@@ -492,6 +495,7 @@ export async function measureKettle(scene) {
     risenHeight: lowest < 0 ? 0 : Math.floor(lowest / layer) - blockTop,
     dry,
     poolLiquid,
+    poolLevel: surfaceNow,
     pocketLiquid,
     roofLiquid,
     overLip,
