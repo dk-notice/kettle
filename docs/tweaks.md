@@ -6,6 +6,12 @@ comment. They are done together in a `/light-step` session. An entry says what w
 commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md](ideas.md).
 <!-- template:end intro -->
 
+- **The studio photograph may shimmer on moving curved surfaces** (review, 2026-12-19, with the
+  change to "Boiler Room" at 2048 × 1024): the texture has one level and `src/render/studio.wgsl`
+  samples only it, so a bubble's rim, which squeezes a wide sweep of the room into a few pixels,
+  can flicker between a lamp and a dark wall as it moves. Not seen on a still picture; not
+  checked on a boiling scene. If it shows, build smaller levels for the photograph and pick
+  the level from the ray's spread.
 - **Chart legends can cover data** (seen 2026-12-17, step 3a): on the flat-slab density profile
   (`docs/validation/flat-slab-profile.svg`) the legend sits on the top right of the plot, over
   the liquid plateau's dots. Put the legend outside the plot area in

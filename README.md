@@ -10,8 +10,8 @@ The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice unit
 simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
 about 1600), it is thicker than water, and its bubbles are centimetres across.
 
-**Status:** being built. The app page shows the first simulated fluid, drawn as clear glass in a
-photo studio: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
+**Status:** being built. The app page shows the first simulated fluid, drawn as clear glass lit by
+a photograph of a room: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
 pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
 glass until a gravity slider makes them run down it. In the newest scene, the
@@ -73,7 +73,7 @@ loads the source files as they are.
 ## Credits and licence
 
 The physics follows published work by Q. Li, K. H. Luo, L. Fei and colleagues; full citations
-are in [research/README.md](research/README.md). The scene is lit by the studio photograph
-"Monochrome Studio 02" by Grzegorz Wronkowski (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
+are in [research/README.md](research/README.md). The scene is lit by the photograph
+"Boiler Room" by Oliksiy Yakovlyev (Poly Haven, CC0). Outside material: [ASSETS.md](ASSETS.md).
 
 MIT licence: see [LICENSE](LICENSE).

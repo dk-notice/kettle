@@ -163,7 +163,7 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   first, a few seconds of GPU work during which the picture stands still (not timed).
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
-- Opening the page downloads the studio photograph, 4.2 MB, before the first picture.
+- Opening the page downloads the studio photograph, 16.8 MB, before the first picture.
 - The page shows steps a second, not a fraction of real speed: the real-time scale is chosen
   with the finished kettle's (step 8d).
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones

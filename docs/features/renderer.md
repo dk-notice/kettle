@@ -8,7 +8,7 @@ Nothing is modelled or drawn by hand: where the picture shows a surface, the fie
 
 Six views:
 
-- **glass:** the scene as a physical object in a photo studio. The liquid is a clear, faintly
+- **glass:** the scene as a physical object in a real room. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
   the studio's lights, and the room shows through the liquid and the glass, bent as a lens bends
   it. Around the object the backdrop is a flat dark gray, with the simulated box in outline.
@@ -90,14 +90,14 @@ solid cells in it should be the simulation's.
   (Beer-Lambert: what is left after L cells is exp(−a L)). The liquid's a is 0.011, 0.003 and
   0.0018 a cell for red, green and blue; the glass's 0.03, 0.008 and 0.02, green as window glass
   is, which shows most along the walls' edges.
-- **The studio is a photograph** of a real photo studio in every direction at once: "Monochrome
-  Studio 02" by Grzegorz Wronkowski (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
+- **The studio is a photograph** of a real room in every direction at once: "Boiler Room" by
+  Oliksiy Yakovlyev (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
   leaves the box, or a share split off it, takes the photograph's light in its direction. The
   studio is not drawn round the object, but it shows through the glass walls: the room is what
   lies behind them.
-- **The photograph is stored as plain numbers:** 1024 × 512 pixels of 16-bit floats (4.2 MB),
-  written once by `scripts/convert-studio.swift`, which reads the original Radiance `.hdr` with
-  macOS's own image reader and averages each four pixels into one. Its brightest value is 52.
+- **The photograph is stored as plain numbers:** 2048 × 1024 pixels of 16-bit floats (16.8 MB),
+  written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 113.
 - **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
@@ -107,7 +107,7 @@ solid cells in it should be the simulation's.
 - `src/render/surface.wgsl`, `src/render/surface.js`: the raymarch and the code that runs it
 - `src/render/field.wgsl`: the pass that writes the sampled field
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
-- `src/render/monochrome_studio_02.rgba16f`, `scripts/convert-studio.swift`: the photograph and
+- `src/render/boiler_room.rgba16f`, `scripts/convert-studio.swift`: the photograph and
   the script that converted it
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
@@ -142,16 +142,18 @@ solid cells in it should be the simulation's.
 
 ## Decisions
 
-- **The studio is "Monochrome Studio 02"** (owner, 2026-12-17, step 5d), chosen by eye on the
-  glass column over "Studio Small 09", the photograph of the owner's Lepine and Antikythera
-  projects: through the glass walls its darker room lets the walls read as clear glass, where the
-  bright studio made the column look like a lit display case. The flat dark gray backdrop (sRGB
-  30, 30, 32), exposure (1.15) and tone mapper are Lepine's and Antikythera's.
+- **The studio is "Boiler Room"** (owner, 2026-12-19): a photograph of a boiler room, not of a
+  photo studio, in place of "Monochrome Studio 02" (owner, 2026-12-17, step 5d), which had
+  replaced "Studio Small 09", the photograph of the owner's Lepine and Antikythera projects.
+  The flat dark gray backdrop (sRGB 30, 30, 32), exposure (1.15) and tone mapper are Lepine's
+  and Antikythera's.
 - **The studio is turned 0.59 radians** (by eye, step 4b, for "Studio Small 09"): turned to face
-  its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02",
-  which looked right at it (step 5d).
-- **The photograph is stored converted and at half size** (step 4b): the page reads plain floats
-  and decodes no image format, and 4.2 MB is a quarter of the full size's 16.8 MB.
+  its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02"
+  (step 5d) and, without retuning, for "Boiler Room".
+- **The photograph is 2048 × 1024** (owner, 2026-12-19): at 1024 × 512 the reflections in flat
+  glass were visibly soft once the picture on the page grew. It is stored converted, at half
+  the size of the 4096 × 2048 file it came from: the page reads plain floats and decodes no
+  image format. The file is 16.8 MB, where the smaller one was 4.2 MB.
 - **Water's refractive index, 1.33, and a faint blue-green tint for the liquid** (recommended,
   owner OK'd, 2026-12-17, step 4b); **window glass's 1.5 and a green tint for the walls, steel
   for the block** (recommended, owner OK'd, 2026-12-17, step 5d). Looks: the simulation has
