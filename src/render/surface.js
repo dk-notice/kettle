@@ -93,10 +93,12 @@ async function loadStudio(device) {
  * @param {GPUTextureFormat} scene.format the format of the pictures drawn into
  * @param {Uint8Array} [scene.materials] what each cell is made of (MATERIAL), cell (x, y, z) at
  *   x + nx (y + ny z); leave out for no walls. Solid cells here should be the simulation's.
+ * @param {() => GPUBuffer | null} [scene.bubbles] the buffer that holds the scene's particle
+ *   bubbles now (src/sim/particle_bubbles.js), asked for at each picture; leave out for none
  */
 export async function createSurfaceRenderer(
   device,
-  { dims, density, threshold, format, materials },
+  { dims, density, threshold, format, materials, bubbles },
 ) {
   const wgsl = async (/** @type {string} */ file) =>
     await (await fetchOwnFile(new URL(file, import.meta.url))).text();
@@ -159,16 +161,30 @@ export async function createSurfaceRenderer(
     addressModeU: "repeat",
     addressModeV: "clamp-to-edge",
   });
-  const bindGroup = device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: uniforms } },
-      { binding: 1, resource: field.createView() },
-      { binding: 2, resource: studio.createView() },
-      { binding: 3, resource: sampler },
-      { binding: 4, resource: fieldSampler },
-    ],
-  });
+  // A scene without particle bubbles draws one empty slot.
+  const noBubbles = device.createBuffer({ size: 32, usage: GPUBufferUsage.STORAGE });
+  /** A bind group for each buffer the bubbles have been in: the simulation swaps between two. */
+  /** @type {Map<GPUBuffer, GPUBindGroup>} */
+  const bindGroups = new Map();
+  /** @param {GPUBuffer} bubbleBuffer @returns {GPUBindGroup} */
+  const bindGroupFor = (bubbleBuffer) => {
+    let group = bindGroups.get(bubbleBuffer);
+    if (!group) {
+      group = device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniforms } },
+          { binding: 1, resource: field.createView() },
+          { binding: 2, resource: studio.createView() },
+          { binding: 3, resource: sampler },
+          { binding: 4, resource: fieldSampler },
+          { binding: 5, resource: { buffer: bubbleBuffer } },
+        ],
+      });
+      bindGroups.set(bubbleBuffer, group);
+    }
+    return group;
+  };
 
   return {
     /**
@@ -207,7 +223,7 @@ export async function createSurfaceRenderer(
         colorAttachments: [{ view: target, loadOp: "clear", storeOp: "store" }],
       });
       pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup);
+      pass.setBindGroup(0, bindGroupFor(bubbles?.() ?? noBubbles));
       pass.draw(3);
       pass.end();
       device.queue.submit([encoder.finish()]);
@@ -218,6 +234,7 @@ export async function createSurfaceRenderer(
       studio.destroy();
       materialBuffer.destroy();
       field.destroy();
+      noBubbles.destroy();
     },
   };
 }
