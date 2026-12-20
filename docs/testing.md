@@ -345,8 +345,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     mark: how long bubbles of 12 to 64 cells last at boiling, beside the estimated rise; what
     becomes of bubbles of 12 to 48 cells in pools superheated by 1 to 8% of Tc; the 20-cell
     bubble with Li, Yu & Luo 2022's conduction. Fails too if a pool is lost. Not checked:
-    gravity and a moving bubble (step 6b), a bubble at a wall, how fast a bubble grows, the
-    latent heat taken up at a bubble's surface (step 7d2).
+    gravity and a moving bubble (step 6b, dropped), a bubble at a wall, how fast a bubble grows,
+    the latent heat taken up at a bubble's surface (the energy trial, `docs/plan.md`).
     - **First boil** (`tests/validation/first_boil_test.js`; about four and a half minutes on the
     RTX 4090): the kettle scene through its
     commands, with nothing placing a bubble. *Proposed:* with the block 14% of Tc above

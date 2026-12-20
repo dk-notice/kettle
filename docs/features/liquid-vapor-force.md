@@ -140,7 +140,7 @@ does): a sharp step can be unstable.
   term: BGK is kept for speed comparisons, not for two-phase runs.
 - **Tested at viscosity 0.1** with Fei et al. 2020's rates, and one viscosity for both phases.
   A still bubble holds as well at 0.05 and 0.02; lower viscosities with a moving interface are
-  step 6b's measurement.
+  not measured (step 6b, which would have, was dropped, 2026-12-20).
 - **Below about 0.75 Tc** the interface is under 3 cells wide and leftover velocities grow (10⁻³
   at 0.65 Tc, against 4×10⁻⁶ at 0.86 Tc); nothing below 0.65 Tc was tried.
 - ψ is set to zero where p_EOS exceeds ρ/3 (liquid squeezed past about ρ = 9), where no real ψ

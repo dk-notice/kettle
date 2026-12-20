@@ -7,13 +7,18 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 `docs/features/`; the detail of a step is in its merge commit (`git log --grep "Step 7"`).
 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
-at the start of each session.
+at the start of each session. The order below was agreed on 2026-12-20 (recommended, after a
+second opinion from Gemini and ChatGPT Astra; owner OK'd), with steps 6b and 6c dropped and 7d2
+folded into the energy trial.
 
-- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. What is left of Part 1 is its end
-  (below). Steps 6b, 6c and 7d2 were put off, and step 8 was finished
-  without them; 7c4 is optional.
-- **Kettle Fun:** experiments K1 and K2a and step K3 are done; K2b is next (below, "Kettle Fun"), if the
-  owner, who found the motion too slow or dull before K1b (2026-12-20), wants to go on with it.
+- **First:** the app usable on an iPhone (a light session, 2026-12-20). After it, each step is also
+  tried on the owner's iPhone 18 Pro, in Safari, by hand.
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
+  then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
+  of the reports, Fun's steps don't: the two engines can take turns.
+- **Kettle Fun:** K1, K2a and K3 are done. Next, in order: K4, faster bubble pictures; K5, a
+  livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
+  "Later".
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
 longer run in order here (reordered 2026-12-19, owner's request).
@@ -39,7 +44,7 @@ was reviewed by Gemini on 2026-12-16; the changes it led to are in this version.
 
 **Where steps 6 and 7 stand.** Step 6 (bubble rise) was split in three (recommended, owner
 OK'd, 2026-12-18). 6a, whether a bubble lasts at all, is done
-([still-bubble report](validation/still-bubble.md)); 6b and 6c are below. Step 7 (heat and
+([still-bubble report](validation/still-bubble.md)); 6b and 6c were dropped (2026-12-20). Step 7 (heat and
 phase change) was split in four (recommended, owner OK'd, 2026-12-18): conduction first and on
 its own, so a wrong number later points at one cause. Done: 7a, conduction and the
 temperature's walls ([conduction report](validation/conduction.md),
@@ -51,16 +56,24 @@ rest ([false-heat report](validation/false-heat.md)); 7c2, evaporation against t
 7c3, why droplets evaporate faster than it (both in the
 [evaporation report](validation/evaporation.md)); and 7d, bubbles with heat
 ([heated-bubble report](validation/heated-bubble.md)). 7b was split in two (recommended, owner
-OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). 7c4 and 7d2 are
-below. What these steps found is under the step it bears on.
+OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). 7c4 is below, and 7d2 is folded
+into the energy trial. What these steps found is under the step it bears on.
 
-## Next: the end of Part 1
+## Next: the end of Part 1 and `v1.0`
 
 In a session of its own: the batch-end checks (`docs/howto.md`), every validation suite on the RTX
-4090, and the `v1.0` tag.
+4090, the owner's review of the pass marks still *proposed* (`state.md`, "Open questions"), and
+the `v1.0` tag.
 
-Steps 6b, 6c and 7d2 (below) were to be built only if step 8, the boiling kettle, called for them,
-and it was finished without them: settle with the owner there whether to drop them.
+- Steps 6b and 6c are dropped (recommended, owner OK'd, 2026-12-20): step 8 was finished without
+  them (`docs/ideas.md`, "Not taken", says where their findings are). Step 7d2 is folded into the
+  energy trial below.
+- The heat's goal was 5% and the kettle misses it: 15% was taken as the mark after the result was
+  seen ([heat-and-mass report](validation/heat-and-mass.md)). `v1.0` keeps 15% as the check
+  against getting worse, and says plainly that 5% is a goal not met (Astra's review, 2026-12-20).
+- The still-bubble and heated-bubble reports name step 6b as what measures a moving bubble
+  (their text is written by `tests/validation/still_bubble_test.js` and `heated_bubble_test.js`):
+  reword it there before this step's suite run, so the reports it writes are current.
 
 ### What step 8 left for later
 
@@ -90,97 +103,53 @@ From step 8a, for any later change to the kettle ([kettle.md](features/kettle.md
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
 
-## Put off: steps step 8 did without
+## After `v1.0`: the energy trial
 
-Steps put off because the kettle may not need them. Each says what in the kettle would call for it;
-where that line is marked as Claude's suggestion (2026-12-19), the owner has not agreed it.
+One small trial step, after the tag: whether another way of carrying heat closes the kettle's heat
+surplus. If none of the three below does, Kettle Lab keeps its errors stated and rests; the second
+fluid and the trays (Part 2) wait until the surplus is understood.
 
-### 7d2 — The latent heat at a bubble's surface
-
-- **Worth doing** only if the kettle's bubbles grow or shrink at rates that look
-  wrong: step 7d's results do not depend on it.
-- Step 7d measured how long bubbles last and what superheat holds them
-  ([heated-bubble report](validation/heated-bubble.md)). Its first try at the droplet's
-  account on a bubble did not add up and was taken out: the latent heat taken up for each unit
-  of vapor gained came to 0.41 on a growing 32-cell bubble and 0.62 on a condensing one,
-  against 0.31 to 0.34 needed. A guess at why, not checked: the sum over the surface takes in
-  the liquid's own expansion as it cools or warms, which weighs far more than the vapor's does
-  round a droplet. The code is in commit 7bf93a8 (`account`, `divergences`).
-- What it was for (from steps 7c2 and 7c3): on a droplet the latent-heat term takes up 12 to
-  19% less heat than the evaporation needs, the heat is taken up about a cell and a half
-  outside the surface, and the surface runs cold. A bubble is curved the other way: whether the
-  term falls short or overshoots there is not known.
-- With it, the same sum with the divergence taken from the density's own change, which no
-  kernel uses and no paper read so far has tried (`research/phase-change-papers.md`, "Leads").
-  In that first try the two differed by 2 to 13%. A kernel that takes it that way is the first
-  fix to try if a bubble's term is far off, with the owner's OK: it would move approved numbers.
-
-### 6b — Bubble rise
-
-Step 6 was planned before heat, because it tests a moving interface at low viscosity and the
-chosen gravity without the thermal coupling.
-
-- **Worth doing** (Claude's suggestion) if the kettle's bubbles rise at speeds or in shapes that
-  look wrong, or if step 8 needs a lower viscosity than has been shown stable on a moving
-  bubble.
-- **Step 7 was built before this one** (recommended, owner OK'd, 2026-12-18). In the kettle a bubble
-  rises under a free surface, where step 6a found it gone in a few hundred steps unless heat
-  keeps it open, so a rise in a sealed box says little about the kettle's bubbles.
-- Single bubbles of several sizes in a still liquid column, at the fluid's own 0.86 Tc (the fluid
-  that will boil), with Δρ in Eo and Mo. Shapes against the spherical, ellipsoidal and
-  spherical-cap regimes of Clift, Grace & Weber (skirted and wobbling left out); terminal speed
-  against correlations (about ±10%), with Clift's wall correction. The Grace diagram assumes a
-  density ratio near 1000 and this fluid's is about 17: how well the regimes hold is part of what
-  the report shows, for the engineer to judge.
-- **How it is judged** (recommended, owner OK'd, 2026-12-18): terminal speed is a pass mark,
-  within ±10% of the correlations with the wall correction; shape is the owner's judgment of
-  the report, each bubble shown beside its predicted regime, with no number. The temperature is
-  not lowered to raise the density ratio: that would test a different fluid from the one that
-  boils. The ratio is expected to cost a few percent (Claude's estimate, not measured: Δρ is
-  94% of the liquid's density, and Hadamard–Rybczynski gives a rise about 3% slower if the
-  vapor's viscosity is 1/17 of the liquid's). Open again when this step's box and gravity are
-  chosen.
-- Box sized to fit: bubbles 16–20 cells across in a box 6 diameters wide and 16 tall (the
-  published 32-cell bubble in an 8 × 8 × 32-diameter box would be 67 million cells).
-- **From step 6a: that box cannot hold a bubble**, and the choice of another is open, to settle
-  with the owner in this step's proposal. A bubble at one temperature lasts only sealed in
-  liquid, and only with about 2% of the box or more (about 1% at 32 cells): in a cube 3 diameters across, bubbles
-  started 20, 24 and 32 cells across stay within 10% of their size; 6 diameters across, none
-  does. The planned box gives a bubble under 0.1%. The ways on: a small sealed box, where the
-  bubble feels its neighbours across the wrap-round and its own wake; a lower surface tension
-  (Li & Luo 2013's tuning, listed under 6c), which loosens the limit; or larger bubbles, which
-  tolerate a smaller share. A bubble must start near the model's own balance (liquid at
-  Maxwell's density less about 3.2 over the diameter, vapor near 0.23), not at Maxwell's
-  densities, or it collapses within 2,000 steps.
-- **The lowest stable liquid viscosity is measured here,** on moving bubbles: a static droplet
-  can be stable where a moving interface isn't.
-- From step 3b ([static droplet report](validation/static-droplet.md)): spurious currents round
-  a still droplet grow fast below viscosity 0.1, so the viscosity chosen here needs a
-  spurious-current mark from the reviewing engineer.
-- **That mark** (recommended, owner OK'd, 2026-12-18): the largest spurious current round a
-  still bubble stays under 10% of that bubble's measured rise speed, at the same size and
-  viscosity. No published pass mark was found (searched 2026-12-18): Li et al.'s review (arXiv
-  1508.00940) says only that spurious currents as large as the flow's own velocities cannot be
-  told from it. On step 3b's droplet and an estimated rise of 0.026 for a 46-cell bubble, it
-  allows viscosity 0.05 (7%) and not 0.02 (32%). A mark for the heat spurious currents carry
-  across an interface is step 7's to propose.
-- Claude's estimate (2026-12-18, not measured): at g = 3×10⁻⁵ a 20-cell bubble has Eo ≈ 1, the
-  spherical regime only; Eo = 40 at 20 cells needs g ≈ 1×10⁻³ and a rise near 0.1 cells a step.
-  Which regimes are in reach is settled in this step's proposal, with the gravity it chooses.
-
-### 6c — The kettle's bubble
-
-- **Worth doing** (Claude's suggestion) if the kettle's bubbles are the wrong size for its
-  column, or the vapor's spurious currents limit the liquid's viscosity.
-- Surface-tension tuning (Li & Luo 2013), if the bubble sizes call for a surface tension other
-  than the one step 3b measures. Moved here from step 3 (recommended, owner OK'd, 2026-12-17):
-  Fei et al. 2020 don't use it, so step 3 can reproduce their published numbers as they are.
-- The rise of a heater-sized bubble in the column, which was this step's, is now under "What step 8 left
-  for later".
-- Also from ChatGPT's review (2026-12-17): a drifting droplet at U ≈ 0.05 (Galilean
-  invariance: every two-phase check so far is at rest); a viscosity that depends on density,
-  ν(ρ), as an option if the vapor's spurious currents limit the liquid's viscosity (no extra
-  memory read, but the CPU copy must match).
+- **What it compares,** on one droplet and one closed box, before another full kettle run:
+  1. today's temperature update;
+  2. the same with ∇·u taken from the density's own change, which no kernel uses and no paper
+     read so far has tried (`research/phase-change-papers.md`, "Leads");
+  3. the fluid's internal energy carried from cell to cell (below).
+- **First,** whether sampling the walls' heat more finely changes the measured surplus (Astra's
+  review, 2026-12-20): the roof alone takes out 107% of the heat in, before what is stored.
+- **Conserve energy in place of the temperature equation** (owner asked to note it, 2026-12-19;
+  advice from a side session and Google's AI). Carry the fluid's internal energy ρe(ρ, T) from
+  cell to cell, so that what leaves one enters the next, and work T back out of it each step. e
+  is `internalEnergy` in `src/physics/peng_robinson.js`; at a fixed density it rises with T, so T
+  has one answer and a few Newton steps should find it. It might close the kettle's heat account:
+  in trials of 1.5 million steps the heat leaving through the roof and the heat stored came to 10
+  to 12% more than the block gave from step 1,000,000, the largest surplus where vapor condenses
+  near the roof (step 8c1).
+  - Not cured by it, probably: the false heat of a droplet at rest (spurious currents still carry
+    heat through its surface), nor, perhaps, the droplets' fast evaporation.
+  - To settle: the work done by pressure. Inside a surface the pseudopotential's forces are not
+    the equation of state's pressure, which goes negative there (Gemini's review, 2026-12-20: with
+    the bulk pressure the surface's error stays; with the full stress it becomes research).
+    Gravity does work too; and stability. Liquid's true specific heat near 0.86 Tc is about 8.2
+    against the 6 used now (worked out by hand), so the pool would warm more slowly and many
+    approved numbers would move.
+  - Read first Zhang et al. 2021, then Márkus & Házi 2011 (`research/phase-change-papers.md`,
+    papers to fetch). Not He et al. 2026's scheme, whose latent heat is typed in.
+- **From step 7d2, folded in here:**
+  - Step 7d measured how long bubbles last and what superheat holds them
+    ([heated-bubble report](validation/heated-bubble.md)). Its first try at the droplet's
+    account on a bubble did not add up and was taken out: the latent heat taken up for each unit
+    of vapor gained came to 0.41 on a growing 32-cell bubble and 0.62 on a condensing one,
+    against 0.31 to 0.34 needed. A guess at why, not checked: the sum over the surface takes in
+    the liquid's own expansion as it cools or warms, which weighs far more than the vapor's does
+    round a droplet. The code is in commit 7bf93a8 (`account`, `divergences`).
+  - What it was for (from steps 7c2 and 7c3): on a droplet the latent-heat term takes up 12 to
+    19% less heat than the evaporation needs, the heat is taken up about a cell and a half
+    outside the surface, and the surface runs cold. A bubble is curved the other way: whether the
+    term falls short or overshoots there is not known.
+  - With it, the same sum with the divergence taken from the density's own change, which no
+    kernel uses and no paper read so far has tried (`research/phase-change-papers.md`, "Leads").
+    In that first try the two differed by 2 to 13%. A kernel that takes it that way is the first
+    fix to try if a bubble's term is far off, with the owner's OK: it would move approved numbers.
 
 ## Optional, any time
 
@@ -260,6 +229,74 @@ From K1a, for the rest of Kettle Fun's design:
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
   model.
 
+### K4 — Faster bubble pictures
+
+- Every ray through liquid tests every bubble slot, live or not (`bubble_entry` in
+  `src/render/surface.wgsl`), so a picture of the boiling pool takes about four times as long as
+  one of the pool ([renderer.md](features/renderer.md), "Known limits"). Gather the live bubbles
+  into a short list once a picture, and give them a box a ray must cross before it tests any
+  (both reviews, 2026-12-20).
+- Measured before and after, on the M4 Max and on the iPhone; the speed-up goes first to the
+  boiling pool's sharpness.
+- The owner sees: the boiling pool sharper, or smoother, especially on the phone.
+
+### K5 — A livelier boil
+
+- **Warm liquid rises by itself:** a buoyancy from the liquid's temperature, added to the
+  phase field's force (`src/sim/phase_field.wgsl`), so the hot plate drives a circulation of its
+  own and not only the bubbles do (`docs/features/liquid-heat.md`, "Known limits"). A cheat in
+  strength, if it needs one: listed in the app.
+- **The heat made visible:** the field's spare channel (`src/render/field.wgsl` writes 0 there)
+  carries the temperature to the renderer, which bends light in warm liquid (a shimmer) and
+  draws the plate glowing.
+- **Ripples when a bubble bursts:** a push on the surface where a particle bubble leaves, in
+  place of vanishing without a ripple.
+- To weigh in the proposal (Astra's review): bubbles that cling to the plate until their lift
+  beats a sticking force, and a warm start a degree below boiling.
+- The owner sees: the pool stirring by itself, plumes of warm liquid, ripples at the surface.
+
+### K6 — Touching the liquid
+
+- Drag to stir the liquid, tap to release a bubble, on a touch screen and with a mouse. The
+  page's turning and sliding of the view must stay usable alongside: how is settled in the
+  proposal.
+- The owner sees: the pool answering a finger.
+
+### K7 — A lava lamp
+
+- A new scene: two liquids of nearly the same density, the lower warmed at the base, blobs that
+  rise, cool and sink. Its rising force is K5's, from temperature. It also needs heat in both
+  liquids and a cooled top (today only the liquid carries heat and the gas is held at boiling:
+  `src/sim/liquid_heat.wgsl`), and a colored second liquid in the renderer, which draws the
+  phase field's second fluid as air.
+- A density ratio near 1 suits the model: the Laplace pressure's error falls from about 60% at
+  ratio 100 to 6% at ratio 1 ([phase-field.md](features/phase-field.md)). The risk is the
+  motion: blobs may merge into one, stick to the top, or settle into a steady loop. Judged after
+  ten minutes left alone; a tall narrow vessel and heat at the base's middle are first things to
+  try (Astra's review).
+- The owner sees: a lava lamp, on the Mac and the phone.
+
+### K8 — Bubble sounds
+
+- Each bubble's burst makes a sound pitched by its size (Minnaert's frequency), made by the
+  browser's own Web Audio, no recordings; off until the visitor turns it on.
+- The owner sees (hears): the boiling pool's bubbles.
+
+## Later
+
+Not ordered; settled with the owner when the steps above are done.
+
+- Large particle bubbles drawn flattened and wobbling, from their size and speed, in place of
+  perfect spheres (Gemini's review, 2026-12-20).
+- A lamp drawn into the studio for crisp highlights: the dusk sky has none (Gemini's review).
+- Tilting the phone moves gravity. Not before the gravity is reworked: buoyancy is measured from
+  the liquid's density below a level surface (`surface_z` in `src/sim/phase_field.wgsl`), and a
+  tilted gravity would stir false swirls at that height (both reviews). Reading the motion
+  sensor also needs the owner's OK (`CLAUDE.md`, "Exposure").
+- A raised heater block in place of K3's flush plate; the wall film; trays; a long soak (10
+  million steps, mass within 1%).
+- K2b, below.
+
 ### K2b — Particle bubbles become grid bubbles
 
 K2 was split in two (recommended, owner OK'd, 2026-12-20). K2a, the plume of particle bubbles,
@@ -289,11 +326,6 @@ From K3:
 - A grid bubble neither grows nor shrinks by heat, so a promoted one would stop growing.
 - The boiling pool runs at about 700 steps a second against the pool's 1,050 (headless, M4 Max, in K1b's
   shorter box). Most of the difference is the bubbles' first pass, not the heat's.
-
-### Later (outline)
-
-A raised heater block in place of K3's flush plate; the wall film; the renderer's changes; trays; a long
-soak (10 million steps, mass within 1%). Settled with the owner after K1 and K2.
 
 # Part 2 — improving a working version
 

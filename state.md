@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (K1b done; the app's scenes split by engine)
+Updated: 2026-12-20 (the plan reordered after a second opinion)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,21 +28,18 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle Fun, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle Fun's
   design: `docs/plan.md`, "Kettle Fun".
-- **Kettle Fun's K1 is done:** a phase-field fluid and the app's pool of rising bubbles
-  (`docs/features/phase-field.md`), kept (owner, 2026-12-18), and K1b, livelier motion (a faster
-  start, a shorter box, a thinner liquid). Open: whether the owner now likes the motion; K1b in
-  Chrome itself and on the RTX 4090.
-- **Kettle Fun's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
-  that form on a hot plate and grow by heat (`docs/features/liquid-heat.md`): the app's boiling
-  pool.
-  **Next:** K2b, or Part 1's end, the owner's choice (`docs/plan.md`).
+- **Kettle Fun's K1, K1b, K2a and K3 are done:** the phase-field pool (kept, owner, 2026-12-18)
+  and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
+  `particle-bubbles.md`, `liquid-heat.md`). Open: whether the owner likes the motion now; K1b in Chrome and on the 4090.
+- **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
+  "Status".
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
   the paper's (`docs/validation/boiling-onset.md`). 8d2's full screen
-  is not yet checked in Chrome. **Next:** Part 1's end, in a session of its own (`docs/plan.md`); whether to
-  drop 6b, 6c and 7d2 is settled there; 7c4 optional. What might close the
-  heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
+  is not yet checked in Chrome. **Next:** Part 1's end and `v1.0`, in a session of its own (`docs/plan.md`); 6b and
+  6c dropped, 7d2 folded into the energy trial after `v1.0` (recommended, owner OK'd, 2026-12-20);
+  7c4 optional.
 - The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,
   `heated-fluid.md`): no fix tried; a kernel change is the owner's call.
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
