@@ -2,7 +2,7 @@
 // so the raymarch (surface.wgsl) tests only those, and none for a ray that misses the box. The
 // simulation keeps hundreds of slots, most of them empty at any moment (the boiling pool has
 // 384, with about 40 alive); testing every slot at every surface made a picture of the boiling
-// pool take four times as long as one of the pool.
+// pool take over four times as long as one of the pool.
 //
 // Only reads the simulation's buffer. The list's head (the count and the box) is reset by
 // surface.js before each picture; the order of the list depends on the GPU's threads.

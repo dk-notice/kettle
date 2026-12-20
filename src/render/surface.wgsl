@@ -313,8 +313,8 @@ fn bubble_entry(origin: vec3f, dir: vec3f) -> vec2f {
 }
 
 // How far a ray inside a particle bubble runs before it leaves it.
-fn bubble_exit(origin: vec3f, dir: vec3f, slot: i32) -> f32 {
-  let b = bubble_list.items[slot];
+fn bubble_exit(origin: vec3f, dir: vec3f, place: i32) -> f32 {
+  let b = bubble_list.items[place];
   let o = origin - b.xyz;
   let along = dot(o, dir);
   return -along + sqrt(max(along * along - dot(o, o) + b.w * b.w, 0.0));

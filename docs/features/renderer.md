@@ -201,7 +201,7 @@ solid cells in it should be the simulation's.
   texture the column's glass view takes 3.2–3.8 ms and the floating droplet's 2.0–2.4 ms, against
   2.5–2.7 ms before (1954 × 1222 pixels, M4 Max, Deno, GPU work awaited).
 - **The live bubbles are gathered into a list with a box, once a picture** (K4): every ray tested
-  all 384 of the boiling pool's slots, about 40 of them alive, and its picture took 4.4 times the
+  all 384 of the boiling pool's slots, typically about 40 of them alive, and its picture took 4.4 times the
   pool's; now 1.8 times. Sorting the bubbles into a coarse grid, so a ray tests only those near
   it, was not built: worth it only if far more bubbles are alive at once. The list's order
   follows the GPU's threads, so where two bubbles overlap, which one a point counts as inside can
