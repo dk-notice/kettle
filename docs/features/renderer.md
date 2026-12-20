@@ -8,7 +8,7 @@ Nothing is modelled or drawn by hand: where the picture shows a surface, the fie
 
 Six views:
 
-- **glass:** the scene as a physical object in a photo studio. The liquid is a clear, faintly
+- **glass:** the scene as a physical object in a real room. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
   the studio's lights, and the room shows through the liquid and the glass, bent as a lens bends
   it. Around the object the backdrop is a flat dark gray, with the simulated box in outline.
@@ -90,14 +90,14 @@ solid cells in it should be the simulation's.
   (Beer-Lambert: what is left after L cells is exp(−a L)). The liquid's a is 0.011, 0.003 and
   0.0018 a cell for red, green and blue; the glass's 0.03, 0.008 and 0.02, green as window glass
   is, which shows most along the walls' edges.
-- **The studio is a photograph** of a real photo studio in every direction at once: "Monochrome
-  Studio 02" by Grzegorz Wronkowski (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
+- **The studio is a photograph** of a real room in every direction at once: "Boiler Room" by
+  Oliksiy Yakovlyev (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
   leaves the box, or a share split off it, takes the photograph's light in its direction. The
   studio is not drawn round the object, but it shows through the glass walls: the room is what
   lies behind them.
-- **The photograph is stored as plain numbers:** 1024 × 512 pixels of 16-bit floats (4.2 MB),
-  written once by `scripts/convert-studio.swift`, which reads the original Radiance `.hdr` with
-  macOS's own image reader and averages each four pixels into one. Its brightest value is 52.
+- **The photograph is stored as plain numbers:** 2048 × 1024 pixels of 16-bit floats (16.8 MB),
+  written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 113.
 - **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
