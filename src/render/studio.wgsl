@@ -2,14 +2,12 @@
 // a picture. The light is a photograph of a real sky at dusk, taken in every direction at once
 // ("Qwantani Dusk 2 (Pure Sky)", ASSETS.md; before it the rooms "Boiler Room", "Monochrome
 // Studio 02" and "Studio Small 09", the photo studio the owner's Lepine and Antikythera projects
-// use). As in those projects the studio lights the scene but is not drawn behind it: the
-// picture's own backdrop is a flat dark gray. Seen through the glass walls, though, it shows:
-// the sky is what lies behind them.
+// use). The studio lights the scene and is drawn behind it: the glass view's backdrop is the
+// photograph in each ray's direction, so the sky seen through the glass is the sky round it.
+// (Those projects, and this one while its light was a room, drew a flat dark gray instead.)
 
 const PI: f32 = 3.14159265358979;
 
-// The picture's backdrop, as those projects have it: sRGB (30, 30, 32), already display values.
-const BACKDROP: vec3f = vec3f(30.0 / 255.0, 30.0 / 255.0, 32.0 / 255.0);
 // Chosen by eye for the dusk sky, which is bright all over: at 1.15, Lepine's value and the
 // rooms', the glass washed out to pale pastel.
 const EXPOSURE: f32 = 0.5;

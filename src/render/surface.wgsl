@@ -356,8 +356,9 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       // Where the light finally came from, as 0.5 + 0.5 d; alpha 1 where the ray met anything.
       return select(vec4f(0.0), vec4f(0.5 * path.dir + vec3f(0.5), 1.0), path.hit);
     }
-    // The studio lights the scene but is not drawn behind it: the backdrop is flat.
-    var color = BACKDROP;
+    // The studio is drawn behind the scene too: a ray that meets nothing shows the photograph in
+    // its own direction, so the sky inside the glass is the sky round it.
+    var color = on_screen(studio(dir));
     if (t_in < t_out) {
       if (on_box_edge(view.eye + t_out * dir)) {
         color = mix(color, vec3f(0.42, 0.44, 0.47), 0.35);

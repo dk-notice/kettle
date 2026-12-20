@@ -335,7 +335,62 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   }
 });
 
-Deno.test("light bends into a sphere of liquid as Snell's law says, and the glass view draws it on the flat backdrop", async () => {
+/**
+ * The color the glass view should draw for a ray that meets nothing: the studio photograph in
+ * the ray's direction, worked out here from the photograph's file as src/render/studio.wgsl does
+ * it (the turn, the mapping, the exposure, the PBR Neutral tone mapper, the sRGB curve).
+ * @returns {Promise<(d: number[]) => number[]>} red, green and blue for a unit direction
+ */
+async function studioBackdrop() {
+  const wgsl = await Deno.readTextFile(new URL("../src/render/studio.wgsl", import.meta.url));
+  const constant = (/** @type {string} */ name) => {
+    const found = wgsl.match(new RegExp(`const ${name}: f32 = ([0-9.]+);`));
+    if (!found) throw new Error(`studio.wgsl has no ${name}`);
+    return Number(found[1]);
+  };
+  const exposure = constant("EXPOSURE"), turn = constant("STUDIO_TURN");
+  const js = await Deno.readTextFile(new URL("../src/render/surface.js", import.meta.url));
+  const file = js.match(/const STUDIO_FILE = "([^"]+)";/);
+  if (!file) throw new Error("surface.js names no studio photograph");
+  const bytes = await Deno.readFile(new URL(`../src/render/${file[1]}`, import.meta.url));
+  const texels = new Float16Array(bytes.buffer);
+  const width = 2048, height = 1024;
+  if (texels.length !== width * height * 4) throw new Error(`${file[1]} is not ${width} wide`);
+  const srgb = (/** @type {number} */ c) =>
+    c <= 0.0031308 ? 12.92 * c : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055;
+  return (d) => {
+    const c = Math.cos(turn), s = Math.sin(turn);
+    const p = [c * d[0] + s * d[1], d[2], s * d[0] - c * d[1]];
+    // The texture is sampled between texel centres, repeating across and held at top and bottom.
+    const x = (0.5 + Math.atan2(p[0], -p[2]) / (2 * Math.PI)) * width - 0.5;
+    const y = Math.acos(Math.min(1, Math.max(-1, p[1]))) / Math.PI * height - 0.5;
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const texel = (/** @type {number} */ col, /** @type {number} */ row, /** @type {number} */ k) =>
+      texels[
+        (Math.min(height - 1, Math.max(0, row)) * width + ((col % width) + width) % width) * 4 + k
+      ];
+    let color = [0, 1, 2].map((k) => {
+      const top = texel(x0, y0, k) + (x - x0) * (texel(x0 + 1, y0, k) - texel(x0, y0, k));
+      const low = texel(x0, y0 + 1, k) +
+        (x - x0) * (texel(x0 + 1, y0 + 1, k) - texel(x0, y0 + 1, k));
+      return Math.max(0, top + (y - y0) * (low - top)) * exposure;
+    });
+    // pbr_neutral, as studio.wgsl has it. Under the dusk sky this picture's backdrop stays in
+    // its plain middle range: neither the dark end nor the roll-off towards white is tried.
+    const least = Math.min(...color);
+    const offset = least < 0.08 ? least - 6.25 * least * least : 0.04;
+    color = color.map((v) => v - offset);
+    const peak = Math.max(...color);
+    if (peak >= 0.76) {
+      const newPeak = 1 - 0.24 * 0.24 / (peak + 0.24 - 0.76);
+      const g = 1 - 1 / (0.15 * (peak - newPeak) + 1);
+      color = color.map((v) => v * newPeak / peak).map((v) => v + (newPeak - v) * g);
+    }
+    return color.map((v) => srgb(Math.min(1, Math.max(0, v))));
+  };
+}
+
+Deno.test("light bends into a sphere of liquid as Snell's law says, and the glass view draws the studio photograph behind it", async () => {
   // The reference is exact: a ray meeting a sphere of radius R at angle i to the radius bends to
   // angle r, with sin i = n sin r (Snell), and then runs 2 R cos r through the sphere.
   const { device } = await openGpu();
@@ -352,11 +407,10 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
   const glass = await picture(device, size, size, (t) => renderer.draw(t, camera, "glass", 1));
   end();
   device.destroy();
+  const backdrop = await studioBackdrop();
 
   const diagonal = Math.hypot(n, n, n);
-  let onSphere = 0, worst = 0;
-  /** @type {Float32Array | null} */
-  let backdrop = null;
+  let onSphere = 0, worst = 0, behind = 0, worstBackdrop = 0;
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       const { origin, direction: d } = rayThrough(
@@ -374,10 +428,10 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
       }
       // The box's outline is drawn over the backdrop, so compare only rays that miss the box.
       if (miss > 0.5 * diagonal) {
-        backdrop ??= color;
-        if (color.some((v, k) => v !== /** @type {Float32Array} */ (backdrop)[k])) {
-          throw new Error(`pixel ${col},${row}: the backdrop is not one flat color`);
-        }
+        behind++;
+        backdrop(d).forEach((v, k) => {
+          worstBackdrop = Math.max(worstBackdrop, Math.abs(color[k] - v));
+        });
       }
       // Near the outline the ray grazes the surface, where a small error in the surface's
       // direction moves the path most: leave the outermost two cells out.
@@ -389,8 +443,14 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
       }
     }
   }
-  if (onSphere < 100 || !backdrop) {
-    throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
+  if (onSphere < 100 || behind < 100) {
+    throw new Error(
+      `the sphere fills the wrong share of the picture: ${onSphere} pixels on it, ${behind} past the box`,
+    );
+  }
+  // Measured 0.0002, over 812 pixels: the GPU blends the photograph's pixels a little coarser.
+  if (worstBackdrop > 0.01) {
+    throw new Error(`the backdrop is off the photograph by ${worstBackdrop}, expected under 0.01`);
   }
   // Measured 0.13: the surface is placed within 0.1 cells at each end of the path.
   if (worst > 0.2) {

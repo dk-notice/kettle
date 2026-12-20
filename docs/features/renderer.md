@@ -11,7 +11,7 @@ Six views:
 - **glass:** the scene as a physical object under a real sky. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
   the studio's light, and the sky shows through the liquid and the glass, bent as a lens bends
-  it. Around the object the backdrop is a flat dark gray, with the simulated box in outline.
+  it. Around the object is the same sky, with the simulated box in outline.
 - **shaded:** the liquid and the steel lit from one side on a plain light backdrop.
 - **normals:** each point colored by the direction the surface faces (red, green, blue for x, y,
   z).
@@ -93,9 +93,9 @@ solid cells in it should be the simulation's.
 - **The studio is a photograph** of a real sky at dusk in every direction at once: "Qwantani
   Dusk 2 (Pure Sky)" by Greg Zaal and Jarod Guest (Poly Haven, CC0;
   [ASSETS.md](../../ASSETS.md)). A ray that
-  leaves the box, or a share split off it, takes the photograph's light in its direction. The
-  studio is not drawn round the object, but it shows through the glass walls: the sky is what
-  lies behind them.
+  leaves the box, or a share split off it, takes the photograph's light in its direction. A
+  ray that meets nothing shows the photograph in its own direction, so the sky seen through
+  the glass is the sky drawn round the object.
 - **The photograph is stored as plain numbers:** 2048 × 1024 pixels of 16-bit floats (16.8 MB),
   written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
   macOS's own image reader and averages each four pixels into one. Its brightest value is 10:
@@ -122,7 +122,7 @@ solid cells in it should be the simulation's.
 - With the camera inside the liquid, the debug views show where its line of sight leaves the
   liquid, as if it were the surface in front.
 - The glass and shaded views' looks are checked by eye only; the tests read the debug views, and
-  of the glass view only that it draws colors on one flat backdrop.
+  of the glass view only that it draws colors, and the photograph behind the object.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the
   far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
   polished, not brushed: a rough finish needs many rays a pixel.
@@ -149,8 +149,11 @@ solid cells in it should be the simulation's.
   color, peach towards the horizon's glow and blue-gray away from it, where a room gave it
   things to reflect. Before it: "Boiler Room" (owner, earlier on 2026-12-19), "Monochrome
   Studio 02" (owner, 2026-12-17, step 5d) and "Studio Small 09", the photograph of the owner's
-  Lepine and Antikythera projects. The flat dark gray backdrop (sRGB 30, 30, 32) and tone
-  mapper are Lepine's and Antikythera's.
+  Lepine and Antikythera projects. The tone mapper is Lepine's and Antikythera's.
+- **The photograph is the backdrop** (owner, 2026-12-19): with the sky inside the glass and a
+  flat dark gray (sRGB 30, 30, 32, as Lepine and Antikythera have it) round it, the owner found
+  the picture awkward. The gray suited the rooms, which would have been a blur behind the
+  object.
 - **The exposure is 0.5** (by eye, 2026-12-19, for the dusk sky; the owner chose the sky from pictures drawn at it): at 1.15, Lepine's value and
   the rooms', the glass washed out to pale pastel, since the sky is bright in every direction
   where a room is mostly dark walls.
