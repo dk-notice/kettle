@@ -10,7 +10,7 @@ liquid's drag, makes the liquid round it lighter, merges with a bubble it touche
 when it reaches the pool's surface. The renderer draws each as the sphere of gas it is
 ([renderer.md](renderer.md)).
 
-Its scene is the boiling pool: Kettle's pool, 96 × 96 × 192 cells with liquid 60 deep, over a hot
+Its scene is the boiling pool: Kettle's pool, 96 × 96 × 128 cells with liquid 60 deep, over a hot
 plate set into the floor ([liquid-heat.md](liquid-heat.md)). A bubble forms at any of 24 sites on
 the plate where the liquid is hot enough, 1 to 1.5 cells across, grows in liquid above boiling and shrinks
 in colder liquid. Built as experiment K2a, with bubbles released by chance; heat came with step
@@ -18,25 +18,27 @@ K3. Bubbles that outgrow the particle picture are not yet turned into bubbles of
 K2b (`docs/plan.md`).
 
 Measured on the Apple M4 Max in Deno at the scene's starting settings (gravity 1×10⁻⁴, viscosity
-0.01, buoyancy 3 times gravity, the plate 12 degrees above boiling), over 50,000 steps from the
+0.005, buoyancy 3 times gravity, the plate 12 degrees above boiling), over 50,000 steps from the
 scene's cold start, 5 degrees below boiling, and from 1 degree below:
 
 | What | From 5 below | From 1 below |
 |---|---|---|
-| The pool's mean temperature at the end, in degrees from boiling | −3.1 | −0.1 |
-| Bubbles alive, looked at every 5,000 steps | 35 to 48 | 32 to 40 |
-| Their typical diameter, and the largest, in cells | 3; 10.6 | 3; 12.0 |
-| Fastest flow at those looks, in cells a step | 0.022 to 0.045 | 0.031 to 0.057 |
-| Liquid volume (mark: within 0.1%) | fell by 0.013% | fell by 0.016% |
+| The pool's mean temperature at the end, in degrees from boiling | −3.0 | 0.0 |
+| Most bubbles alive | 40 | 39 |
+| The largest, in cells | 13.0 | 17.1 |
+| Fastest flow, in cells a step: typical, and the highest seen | 0.04; 0.10 | 0.07; 0.19 |
+| Liquid volume (mark: within 0.1%) | fell by 0.014% | fell by 0.017% |
 
-How bubbles ended, watched every 20 steps from step 3,000 to 10,000: from 5 below, 7 vanished in the
+Looked at every 250 steps from the cold start and every 1,000 from the other.
+
+How bubbles ended in step K3's pool, with viscosity 0.01, watched every 20 steps from step 3,000 to 10,000: from 5 below, 7 vanished in the
 cold liquid, 31 reached the surface (typically 4.6 cells across) and 82 merged into others; from 1
 below, none vanished, 25 reached the surface (typically 7, the largest 13.4) and 159 merged. One that reaches the
 surface has typically lived about 3,000 steps.
 
-Speed, the kernels alone: about 500 steps a second, against 680 for the five-bubble pool timed in
-the same run: 27% slower, where the plume without heat was 7% slower. The heat's own pass takes about
-0.16 ms of a 2 ms step; most of the rest of the difference is the bubbles'.
+Speed, the kernels alone: about 700 steps a second, against 1,050 for the five-bubble pool timed in
+the same run. Most of the difference is the bubbles' own passes, not the heat's. On the app page:
+[app.md](app.md), "Decisions".
 
 ## How to use it
 
@@ -111,7 +113,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 ## Known limits
 
 - **No bubble becomes a bubble of the grid** (K2b). A merged bubble stays a sphere however
-  large; the largest seen was 15.6 cells across, in a pool started at boiling. A sphere that large should
+  large; the largest seen was 19.9 cells across, with the Heater at its limit. A sphere that large should
   flatten and wobble, and here cannot.
 - **Bubbles leave the plate at once.** A real one clings by surface tension until it is large
   enough to break away, and takes most of its heat there from the thin hot layer under it.
@@ -125,16 +127,22 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   give. Not measured apart from the plume's own upwelling.
 - **A bubble vanishes at the surface without a ripple,** and its gas is not added to the gas
   above.
-- **The liquid's volume falls steadily,** by 0.013 to 0.016% in 50,000 steps, where the pool without
-  particles moved 0.007% and levelled off ([phase-field.md](phase-field.md)). The cause is not
+- **The liquid's volume falls steadily,** by 0.014 to 0.017% in 50,000 steps and 0.037% in 100,000 at boiling, where the pool without
+  particles moved 0.008% in 50,000 ([phase-field.md](phase-field.md)). The cause is not
   established: the vapor is not taken from the liquid's volume, so boiling is not it. A run of
   millions of steps has not been made.
 - **Bubbles do not push each other apart or sideways:** there is no lift force and nothing
   like turbulence between them, only merging and the liquid's flow.
 - **Walls are the box's six faces.** A bubble does not know of solid cells inside the box, such
   as a heater block.
+- **The flow passes 0.1 cells a step in bursts once the pool is near boiling,** which is past where the
+  model is safe ([phase-field.md](phase-field.md), "Known limits"). Started at boiling and run for 100,000 steps, it
+  was over 0.1 at a quarter of the looks and peaked at 0.22; with the Heater at 16, in 50,000
+  steps from 1 below, at two fifths, peaking at 0.29. Neither run failed, and the phase field stayed within 0 to
+  1.03. At viscosity 0.01 a pool started at boiling peaked at 0.12 in 30,000 steps: raise
+  Viscosity for a calmer, safer pool.
 - **The limits of the sliders together** were tried for 20,000 steps from boiling (plate 16,
-  buoyancy 5, the pool's other sliders at their start): the flow peaked at 0.09, close to the model's limit. Not tried with
+  buoyancy 5, the pool's other sliders at their start, which was then viscosity 0.01): the flow peaked at 0.09, close to the model's limit. Not tried with
   more gravity or a thinner liquid, which can make the run fail.
 - **Not tested:** the scene in Chrome itself or on the RTX 4090; the full-size scene other than by
   hand; how fast a bubble grows against theory; the rule that a site waits for its last bubble to

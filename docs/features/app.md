@@ -78,7 +78,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   real speed, or **Full**, where each scene starts: all the GPU manages. It does not stop at real
   speed; a share the GPU can't reach runs as Full does.
 - **Steps per frame** (1 to 40) sets the most simulation steps run between two pictures. The
-  kettle starts at 40, the other scenes at 3.
+  kettle starts at 40, Kettle's two pools at 12, the other scenes at 3.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
 - **Sharpness:** how many of the screen's pixels are drawn: Full, Medium (half of them) or Low (a
   quarter), stretched over the window. Lower is less work for a slow GPU. Scenes start at Full, the
@@ -279,6 +279,11 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - **The page opens on the kettle, at Full speed and 40 steps per frame** (step 8d1; recommended,
   owner OK'd, 2026-12-19): at the droplets' 3 steps per frame its first vapor would take 45
   seconds on a 120 Hz display and its first bubble over four minutes.
+- **Kettle's pools start at 12 steps per frame** (step K1b; recommended, owner OK'd, 2026-12-20). At
+  the droplets' 3, where they started before, the boiling pool ran 146 steps a second in the built-in
+  Chromium on the M4 Max, and the owner found it too slow. At 12, in the shorter box and with a picture of
+  2,444 × 1,414 pixels, it ran 367, about 31 pictures a second. More steps per frame run faster but
+  less smoothly: with a picture of 1,528 × 2,142, 12 gave 376 at 31 pictures a second and 16 gave 426 at 27.
 - **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no
   stop at real speed: owner, 2026-12-17). It is shown only where a step has a length in seconds.
 - **The look: quiet controls, the numbers as labelled figures, one scene's notes at a time**

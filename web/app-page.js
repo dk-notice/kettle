@@ -76,6 +76,9 @@ const SHARPNESS = [
  * start slowly; the kettle needs tens of thousands of steps to show anything, so it starts at
  * the most the slider offers. */
 const DROPLET_STEPS = 3;
+/** Kettle's pools start at as many as still leave a smooth picture on the M4 Max
+ * (docs/features/app.md, "Decisions"). */
+const POOL_STEPS = 12;
 
 /** The boiling pool's starting place in SHARPNESS: its bubbles make it slow to draw
  * (docs/features/renderer.md, "Known limits"). */
@@ -380,7 +383,7 @@ async function main() {
     byId("speed-control").hidden = !isKettle(scene);
     speed.value = speed.max;
     speedText();
-    steps.value = isKettle(scene) ? steps.max : String(DROPLET_STEPS);
+    steps.value = isKettle(scene) ? steps.max : String(isPool(scene) ? POOL_STEPS : DROPLET_STEPS);
     byId("steps-value").textContent = steps.value;
     pace = createPace();
   };

@@ -12,8 +12,8 @@ at the start of each session.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. What is left of Part 1 is its end
   (below). Steps 6b, 6c and 7d2 were put off, and step 8 was finished
   without them; 7c4 is optional.
-- **Kettle:** experiments K1a and K2a and step K3 are done; K1b or K2b is next, the owner's choice (below,
-  "Kettle"); the owner finds the motion too slow or dull, which is K1b's condition (2026-12-20).
+- **Kettle:** experiments K1 and K2a and step K3 are done; K2b is next (below, "Kettle"), if the
+  owner, who found the motion too slow or dull before K1b (2026-12-20), wants to go on with it.
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
 longer run in order here (reordered 2026-12-19, owner's request).
@@ -233,19 +233,19 @@ are estimates, except where an experiment below has replaced them.
   (sharper small bubbles, no simulated vapor), then a pressure-projection solver (real speed,
   shares no simulation code).
 
-### K1b — Livelier motion
+### What K1 left for later
 
-K1 was split in two (recommended, owner OK'd, 2026-12-18). K1a, the phase-field core and the
-pool, is done and kept (owner, 2026-12-18): [phase-field.md](features/phase-field.md) has what
-was built and measured, [research/phase-field.md](../research/phase-field.md) what the
-literature says. Of its pass marks (*proposed* by Claude and Gemini), the liquid's volume and
-the small bubbles' volume were met; **speed is not settled** (at least 600 steps a second in
-Chrome on the M4 Max: 460 to 640 measured). Asked about the boiling pool, the owner chose "too slow
-or dull" (owner, 2026-12-20), so K1b is wanted.
+K1, the phase-field core, was split in two (recommended, owner OK'd, 2026-12-18), and both are done:
+[phase-field.md](features/phase-field.md) has what was built and measured,
+[research/phase-field.md](../research/phase-field.md) what the literature says.
 
-K1b: a D3Q7 phase lattice for speed,
-compared bubble for bubble with D3Q19; lower viscosity, with an eddy viscosity if it helps; a
-deeper pool or a stream of bubbles, so wakes can set bubbles wobbling.
+Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is short again:
+
+- A D3Q7 lattice for the phase field, compared bubble for bubble with D3Q19. It would move about a
+  third less memory, but has not been tried on small bubbles. The shorter box passed the speed mark
+  without it.
+- A deeper pool: at 90 cells, the flow and the surface's ripples grew by about a seventh and a
+  third, at viscosity 0.01, for more box to simulate.
 
 From K1a, for the rest of Kettle's design:
 
@@ -253,7 +253,7 @@ From K1a, for the rest of Kettle's design:
   as buoyancy from a reference that leaves a resting pool without pressure, and bubbles swell
   and shrink with each other. The design's "gravity is set independently" holds only within
   that.
-- Flow near 0.1 cells a step is the limit: in a pool 48 cells wide, 20-cell bubbles failed at
+- Flow near 0.1 cells a step is the limit (the boiling pool passes it in bursts since K1b: [particle-bubbles.md](features/particle-bubbles.md)): in a pool 48 cells wide, 20-cell bubbles failed at
   viscosity 0.003 and gravity 3×10⁻⁴.
 - One bubble released in a 60-cell pool surfaces before it could wobble (Tripathi et al. 2015).
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
@@ -273,20 +273,20 @@ From K2a:
 
 - Putting a bubble into the grid removes the liquid that was there, about 0.1% of the pool for
   a 10-cell bubble: it must be given back, at the pool's surface, or the pool drains.
-- With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily (0.013 to 0.016%
+- With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily (0.014 to 0.017%
   with heat); the cause is not known, and it matters for the long soak below.
 - A bubble does not know of solid cells inside the box: a raised heater block needs that.
 
 From K3:
 
-- Bubbles reach about 10 cells by themselves, mostly by merging: up to 11 in the cold pool, 13 to 16
+- Bubbles reach about 10 cells by themselves, mostly by merging: up to 13 in the cold pool, 15 to 18
   near boiling.
   Promoting at 10 cells has bubbles to work on.
 - Buoyancy is 3 times the grid's gravity for particles (8 before heat). A promoted bubble feels the
   grid's gravity alone and would slow down: to settle in K2b's proposal.
 - A grid bubble neither grows nor shrinks by heat, so a promoted one would stop growing.
-- The boiling pool runs at about 500 steps a second against the pool's 680 (headless, M4 Max), short
-  of K1's mark of 600. Most of the difference is the bubbles' first pass, not the heat's.
+- The boiling pool runs at about 700 steps a second against the pool's 1,050 (headless, M4 Max, in K1b's
+  shorter box). Most of the difference is the bubbles' first pass, not the heat's.
 
 ### Later (outline)
 

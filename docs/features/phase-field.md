@@ -8,22 +8,22 @@ Lab's model, and surface tension, viscosity and gravity are set independently. I
 Kettle, the visual engine, built as experiment K1a to find out whether the model holds small
 bubbles and runs fast enough, and kept (owner, 2026-12-18).
 
-Its first scene is a sealed glass box, 96 × 96 × 192 cells, holding a pool 60 cells deep with five
+Its first scene is a sealed glass box, 96 × 96 × 128 cells, holding a pool 60 cells deep with five
 bubbles, 8 to 20 cells across, started near the floor. They rise and burst at the surface. This
 scene has no heat: nothing makes new bubbles. A second scene, the boiling pool, has the same pool
 over a hot plate ([liquid-heat.md](liquid-heat.md)), with bubbles too small for this model,
 simulated as particles ([particle-bubbles.md](particle-bubbles.md)).
 
 Measured on the Apple M4 Max in Deno, at the scene's starting settings (gravity 1×10⁻⁴,
-surface tension 5×10⁻³, viscosity 0.01), against K1's pass marks:
+surface tension 5×10⁻³, viscosity 0.005), against K1's pass marks:
 
 | Mark | Measured |
 |---|---|
-| Liquid volume within 0.1% over 50,000 steps | within 0.007% |
-| Bubbles of 8, 10 and 12 cells each keep their volume within 5% over a full rise | within 0.6%, 0.3% and 0.9% when the three rise without the larger two; within 4.8%, 2.8% and 1.3% with all five in the pool |
-| At least 600 steps a second in Chrome | not settled: 460 to 640 steps a second for the kernel alone in Deno, typically near 480, on a machine doing other work; about 640 with drawing in the desktop app's built-in browser |
+| Liquid volume within 0.1% over 50,000 steps | within 0.008% |
+| Bubbles of 8, 10 and 12 cells each keep their volume within 5% over a full rise | within 0.8%, 0.3% and 0.9% when the three rise without the larger two; within 4.5%, 2.7% and 1.6% with all five in the pool |
+| At least 600 steps a second in Chrome | about 690 with drawing, at 12 steps per frame, in the desktop app's built-in browser; 1,050 for the kernel alone in Deno. Not measured in Chrome itself |
 
-At gravity 3×10⁻⁴ the three small bubbles keep their volume within 2% on their own, and within
+At gravity 3×10⁻⁴ and viscosity 0.01 the three small bubbles keep their volume within 2% on their own, and within
 9.1%, 5.7% and 4.9% with all five.
 
 ## How to use it
@@ -91,7 +91,7 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   across the boundary. What it does to moving bubbles is not measured.
 - **A single bubble should not wobble here.** Tripathi et al. 2015 find the zigzag begins after
   about 25 radii of rise; the pool is 6 to 15 radii deep.
-- **The liquid's volume drifts** by 0.007% in 50,000 steps, most of it in the first 25,000. A
+- **The liquid's volume drifts** by 0.008% in 50,000 steps. A
   run of millions of steps has not been made.
 - **Not tested:** a contact angle other than 90°, a box without walls under gravity, and the
   scene in Chrome itself or on the RTX 4090.
@@ -115,5 +115,13 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   2020). The gas's kinematic viscosity is fixed at 0.05 whatever the liquid's: with a gas as
   thin as the liquid (0.01), a 20-cell bubble at gravity 5×10⁻⁴ failed within 200 steps; at
   0.05 it runs, and so does a sudden change of gravity from 0 or 1×10⁻⁴ to 5×10⁻⁴.
+- **A box 128 cells tall, not 192** (K1b; recommended, owner OK'd, 2026-12-20): two thirds of the taller
+  box was gas doing nothing, and every cell costs the same. The kernel alone went from 690 steps a
+  second to 1,050, and the boiling pool's from 510 to 700. Condensation or trays over the pool may want
+  the height back.
+- **The liquid's viscosity starts at 0.005** (K1b; recommended, owner OK'd, 2026-12-20), half what it was,
+  for a livelier surface: over 15,000 steps of the boiling pool its ripples were 1.05 cells (root mean
+  square) against 0.82. At 0.003 they were 1.56, and the flow's peak over 50,000 steps 0.24 against 0.19
+  ([particle-bubbles.md](particle-bubbles.md), "Known limits").
 - **Boundary width 4, mobility 0.03** (K1a): Begmohammadi et al. 2020's range for density ratios
   of 10 to 100.

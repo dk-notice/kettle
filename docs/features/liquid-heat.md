@@ -71,8 +71,10 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
 - **A flush plate, not a block** (K3; owner, 2026-12-20): particle bubbles know only the box's six
   faces, and would pass through a block standing in the pool. It is square, since a round one would
   show stairs at this grid.
-- **Diffusivity of the starting viscosity / 7, water's ratio near room temperature** (K3, by trial;
-  the Viscosity slider does not change it): with 1.75,
+- **Diffusivity 0.01 / 7, water's ratio near room temperature at viscosity 0.01** (K3, by trial; kept when K1b
+  halved the starting viscosity, since it sets how much steam the plate makes, so at the start the
+  ratio is now 3.5; the Viscosity slider does not change it): with 1.75,
   water's at boiling, the plate made so much steam that bubbles merged into slugs 15 to 25 cells
   across, the flow passed 0.2 cells a step and runs failed.
-- **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1.
+- **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1, at viscosity 0.01. At 0.005 it does so at
+  16 too ([particle-bubbles.md](particle-bubbles.md), "Known limits").
