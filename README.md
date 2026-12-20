@@ -14,9 +14,10 @@ about 1600), it is thicker than water, and its bubbles are centimetres across.
 photo studio: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
 pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
-glass until a gravity slider makes them run down it. In the newest scene, a first try at the
+glass until a gravity slider makes them run down it. In the newest scene, the
 kettle, a pool over a hot block boils by itself: vapor grows on the block, pinches off as one
-large bubble and rises ([docs/features/kettle.md](docs/features/kettle.md)).
+large bubble and rises, while vapor condensing on a sloped roof runs into a side pocket and spills
+back into the pool ([docs/features/kettle.md](docs/features/kettle.md)).
 A benchmark page times the simulation's kernels on the GPU and shows how close they come to real
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).

@@ -21,9 +21,9 @@ one of eight scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
-- **Kettle (first try):** the sealed column with a pool over a hot steel block, where vapor
-  forms by itself and leaves the block as a bubble. It has a page of its own:
-  [kettle.md](kettle.md).
+- **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
+  leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
+  pocket. It has a page of its own: [kettle.md](kettle.md).
 - **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,

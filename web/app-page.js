@@ -75,7 +75,7 @@ const SCENES = [
     options: { pushed: true },
   },
   { name: "Glass column", options: { column: true } },
-  { name: "Kettle (first try)", kettle: true },
+  { name: "Kettle", kettle: true },
   { name: "Pool with bubbles (experiment)", pool: true },
 ];
 
@@ -281,13 +281,17 @@ async function main() {
       const m = await measureKettle(kettle);
       if (kettle !== scene) return;
       const cells = (/** @type {number} */ n) => n.toLocaleString("en-US");
+      const share = (/** @type {number} */ mass) =>
+        `${(100 * mass / kettle.startMass).toFixed(2)}%`;
       checks = m.failed
         ? " · the run has failed: press Reset"
         : ` · vapor on the block ${cells(m.attached)} cells · bubbles clear of it ${
           cells(m.risen)
-        } cells · mass ${(100 * (m.mass - 1)).toFixed(4)}% · fastest flow ${
-          m.fastest.toFixed(3)
-        } cells a step`;
+        } cells · liquid on the roof ${share(m.roofLiquid)}, in the pocket ${
+          share(m.pocketLiquid)
+        }, run back over the lip ${share(m.returned)} of all the fluid · mass ${
+          (100 * (m.mass - 1)).toFixed(4)
+        }% · fastest flow ${m.fastest.toFixed(3)} cells a step`;
       return;
     }
     if (!isPool(scene)) return;
