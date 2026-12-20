@@ -76,6 +76,18 @@ reading adds (all worked out here):
   sees them too. It might remove the instability that forced ∇·u onto the force's neighbours,
   and it needs no mirrored velocity at a wall. It needs one earlier density a cell.
 
+- **Weinmiller 2021** (paper 51, a master's thesis; chapters 5 and 6 read in part) describes the
+  false heat of [step 7c1](../docs/validation/false-heat.md) independently: spurious currents give
+  ∇·u at the surface, so "spurious condensation and evaporation", with cold spots on the
+  droplet's diagonals just inside it (Sec. 6.1.2; checked). It explains the pattern and gives
+  neither its size nor a fix.
+  - Its D² law is judged by straightness and by rates that rise with conductivity (Sec. 5.2), and a
+    run with a wrong latent heat also gave a straight line (Sec. 5.2.1): straightness does not
+    check the latent heat.
+  - At a = 3/49 its droplets ran away ("numerical explosive boiling"), and did not at 0.5/49
+    (Sec. 6.1.3; checked; another collision than Kettle Lab's). It supports lead 2 below.
+  - It starts boiling with random wall temperatures (Sec. 6.2), which bears on the plan's step 8c2.
+
 ## The older limits, read again
 
 - **The vapor round a droplet is far denser than the Kelvin effect gives.** Li et al.'s review

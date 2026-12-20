@@ -214,3 +214,8 @@ papers themselves, not checked against Crossref.
 50. F. Peng, S. Zhang, K. Wu, "Study on Spontaneous Capillary Imbibition in Irregular Geometries
     Using the Lattice Boltzmann Approach", Processes 13, 3527 (2025). doi 10.3390/pr13113527.
     Open access. Have. [`peng2025-capillary-imbibition.pdf`]
+51. J. N. Weinmiller, "Multiphase flow in micro-thrusters: using lattice Boltzmann modeling",
+    MSc thesis, TU Delft (2021).
+    <https://resolver.tudelft.nl/uuid:1ae02b2d-fa0b-485c-a8b4-cb08afd0ff3e>. Read in part
+    ([phase-change-papers.md](phase-change-papers.md)). Its code is the OpenLB extension in
+    [methods.md](methods.md). Have. [`weinmiller2021-micro-thrusters-thesis.pdf`]
