@@ -20,7 +20,7 @@ const TYPES = {
 };
 
 /**
- * Answer one request: a file under web/ or src/, a redirect from / to the page, or 404.
+ * Answer one request: a file under web/ or src/, a redirect from / or /web to the page, or 404.
  * @param {Request} request
  * @returns {Promise<Response>}
  */
@@ -32,7 +32,10 @@ export async function handle(request) {
   // A web page can point its own domain at 127.0.0.1 (DNS rebinding) and read our answers as its
   // own; its requests carry its own Host, so answer only to the loopback names.
   if (!LOCAL_HOSTS.includes(url.hostname)) return new Response("forbidden", { status: 403 });
-  if (url.pathname === "/") return Response.redirect(new URL("/web/", url), 302);
+  // A typed address without the page's closing slash finds it too; the search (?scene=…) stays.
+  if (url.pathname === "/" || url.pathname === "/web") {
+    return Response.redirect(new URL(`/web/${url.search}`, url), 302);
+  }
   let path;
   try {
     path = decodeURIComponent(url.pathname).slice(1);

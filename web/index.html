@@ -80,6 +80,15 @@
       line-height: 1.35;
       margin: 0;
     }
+    /* The steps a second, kept in view with the panel folded. */
+    #rate-line {
+      margin-top: .3rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    #rate-line:empty {
+      display: none;
+    }
     #window-buttons {
       position: fixed;
       top: var(--top);
@@ -126,6 +135,10 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       background: var(--panel);
+      /* A drag on the panel scrolls it, with a finger or through iPhone Mirroring, in place of
+      selecting its text. */
+      -webkit-user-select: none;
+      user-select: none;
     }
     #panel[hidden] {
       display: none;
@@ -319,6 +332,7 @@
     <header>
       <h1 id="engine">Kettle</h1>
       <p><span id="engine-line"></span> A model fluid, not water, simulated live on your GPU.</p>
+      <p id="rate-line"></p>
     </header>
     <div id="window-buttons">
       <button id="full-screen" title="Full screen (F)">Full screen</button>

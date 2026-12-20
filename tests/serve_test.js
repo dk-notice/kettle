@@ -28,6 +28,10 @@ Deno.test("the server sends the page, its scripts, the shaders and the studio ph
   if (home.status !== 302 || !home.headers.get("location")?.endsWith("/web/")) {
     throw new Error(`/ should redirect to /web/, got ${home.status}`);
   }
+  const bare = await get("/web?scene=boiling");
+  if (bare.status !== 302 || !bare.headers.get("location")?.endsWith("/web/?scene=boiling")) {
+    throw new Error(`/web should redirect to /web/, keeping its search, got ${bare.status}`);
+  }
 });
 
 Deno.test("the server refuses every file outside web/ and src/, however the path is written", async () => {
