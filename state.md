@@ -30,8 +30,7 @@ Keeping it short without losing anything:
   design: `docs/plan.md`, "Kettle Fun".
 - **Kettle Fun's K1, K1b, K2a, K3 and K4 are done:** the phase-field pool (kept, owner, 2026-12-18)
   and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
-  `particle-bubbles.md`, `liquid-heat.md`); K4 made the boiling pool's picture about 2.5 times
-  faster, so it starts at Full sharpness (`docs/features/renderer.md`). Open: whether the owner
+  `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
   likes the motion now; K1b in Chrome and on the 4090; K4 on the owner's iPhone. **Next for
   Kettle Fun:** K5, a livelier boil.
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
