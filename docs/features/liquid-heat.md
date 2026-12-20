@@ -76,5 +76,5 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
   ratio is now 3.5; the Viscosity slider does not change it): with 1.75,
   water's at boiling, the plate made so much steam that bubbles merged into slugs 15 to 25 cells
   across, the flow passed 0.2 cells a step and runs failed.
-- **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1, at viscosity 0.01. At 0.005 it does so at
-  16 too ([particle-bubbles.md](particle-bubbles.md), "Known limits").
+- **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1 in K3's trials. Longer runs
+  pass it in bursts at 12 too ([particle-bubbles.md](particle-bubbles.md), "Known limits").

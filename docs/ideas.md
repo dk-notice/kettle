@@ -70,7 +70,7 @@ worth keeping goes in the feature page's "Decisions".
   length, √(σ/ρg): about 7 cells at the pool's starting settings (Claude's estimate, not
   measured), less under stronger gravity. Known cost: walls at another angle than 90° make the
   liquid's volume drift slowly (`research/phase-field.md`). Kettle's condensing droplets and
-  the bubbles on its heater will need the same rule. Fits K1b or K2, or a step of its own.
+  the bubbles on its heater will need the same rule. Fits K2b, or a step of its own.
 
 - **Kettle Lab's standard** (advice, 2026-12-19, after step 7c3; the owner asked whether the
   project is hitting a wall, nothing decided): stop measuring errors more finely, try no fix

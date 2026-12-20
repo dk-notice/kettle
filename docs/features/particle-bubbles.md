@@ -141,9 +141,9 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   steps from 1 below, at two fifths, peaking at 0.29. Neither run failed, and the phase field stayed within 0 to
   1.03. At viscosity 0.01 a pool started at boiling peaked at 0.12 in 30,000 steps: raise
   Viscosity for a calmer, safer pool.
-- **The limits of the sliders together** were tried for 20,000 steps from boiling (plate 16,
-  buoyancy 5, the pool's other sliders at their start, which was then viscosity 0.01): the flow peaked at 0.09, close to the model's limit. Not tried with
-  more gravity or a thinner liquid, which can make the run fail.
+- **The limits of the sliders together** were tried for 15,000 steps from boiling (plate 16,
+  buoyancy 5, the pool's other sliders at their start): the flow peaked at 0.13 and the run held. Not
+  tried for longer, with more gravity or with a thinner liquid, which can make the run fail.
 - **Not tested:** the scene in Chrome itself or on the RTX 4090; the full-size scene other than by
   hand; how fast a bubble grows against theory; the rule that a site waits for its last bubble to
   clear.

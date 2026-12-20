@@ -191,10 +191,10 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - A larger picture costs GPU time the simulation would otherwise have. Headless on the M4 Max
   (2026-12-19, 40 pictures queued at a time), one glass-view picture at 1920 × 1200 and at
   3840 × 2160 pixels took 1.5 and 2.9 ms for the floating droplet, 2.1 and 4.4 ms for the column,
-  2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool. Not timed on the RTX 4090.
+  2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool (its box then 192 cells tall; the shorter one fills more of the picture, and is not timed). Not timed on the RTX 4090.
 - A 1,728 × 1,000 window on a screen of two pixels per CSS pixel draws 3,456 × 2,000. Headless on the
   M4 Max the same way (step 8d2), at Full, Medium and Low: the kettle 6.3, 4.0 and 2.9 ms a picture,
-  the pool 6.9, 4.7 and 3.2, the boiling pool 23.7, 15.0 and 11.2. In the built-in Chromium the
+  the pool 6.9, 4.7 and 3.2, the boiling pool 23.7, 15.0 and 11.2 (both pools in the box of 192 cells). In the built-in Chromium the
   kettle ran about 1,350 steps a second in that window at Full, 7.5% of real speed, against 1,460 with
   step 8d1's picture of 2,786 × 1,440.
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
@@ -281,7 +281,7 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   seconds on a 120 Hz display and its first bubble over four minutes.
 - **Kettle's pools start at 12 steps per frame** (step K1b; recommended, owner OK'd, 2026-12-20). At
   the droplets' 3, where they started before, the boiling pool ran 146 steps a second in the built-in
-  Chromium on the M4 Max, and the owner found it too slow. At 12, in the shorter box and with a picture of
+  Chromium on the M4 Max, with a picture of 1,080 × 1,515, and the owner found it too slow. At 12, in the shorter box and with a picture of
   2,444 × 1,414 pixels, it ran 367, about 31 pictures a second. More steps per frame run faster but
   less smoothly: with a picture of 1,528 × 2,142, 12 gave 376 at 31 pictures a second and 16 gave 426 at 27.
 - **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no

@@ -196,7 +196,7 @@ chosen gravity without the thermal coupling.
 
 # Kettle — the visual engine
 
-Its first experiment, K1a, is done and kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
+K1, K2a and K3 are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
 droplets (droplets of radius 13 are gone in 6,000 steps), its gravity is capped near 3×10⁻⁵,
 which makes bubbles about 46 cells across, and its spurious currents reach 4×10⁻² at viscosity
@@ -225,7 +225,8 @@ are estimates, except where an experiment below has replaced them.
   ray through liquid tests every bubble slot
   ([renderer.md](features/renderer.md), "Known limits"). A first thing to try: a box round the
   live bubbles, worked out once a picture, that a ray must cross before it tests any.
-- **Expected ceilings:** flow stays under about 0.1 cells a step, so a bubble crosses a 60-cell
+- **Expected ceilings:** flow stays under about 0.1 cells a step (the boiling pool passes it in
+  bursts since K1b), so a bubble crosses a 60-cell
   pool in about a second or more, slower than a real kettle; the smallest grid bubble is about
   8–12 cells; mass must be held over days (Kettle Lab's drift would be about 5% a day at 1,000
   steps a second).
@@ -242,8 +243,8 @@ K1, the phase-field core, was split in two (recommended, owner OK'd, 2026-12-18)
 Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is short again:
 
 - A D3Q7 lattice for the phase field, compared bubble for bubble with D3Q19. It would move about a
-  third less memory, but has not been tried on small bubbles. The shorter box passed the speed mark
-  without it.
+  third less memory, but has not been tried on small bubbles. With the shorter box the five-bubble
+  pool passes 600 steps a second on the page without it; the boiling pool, at about 370, does not.
 - A deeper pool: at 90 cells, the flow and the surface's ripples grew by about a seventh and a
   third, at viscosity 0.01, for more box to simulate.
 

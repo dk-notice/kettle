@@ -75,7 +75,8 @@ the literature says of their limits are in [research/phase-field.md](../../resea
 
 ## Known limits
 
-- **It fails at high speed.** A sweep of bubble size against gravity in a 48-cell-wide pool:
+- **It fails at high speed.** About 0.1 cells a step is the guideline: a lattice Boltzmann flow should be
+  slow against the lattice's speed of sound, 0.58. Some runs pass it and survive. A sweep of bubble size against gravity in a 48-cell-wide pool:
   at viscosity 0.01 every bubble from 8 to 20 cells ran at gravity up to 5×10⁻⁴ (flow up to
   0.13 cells a step). At viscosity 0.003, 20-cell bubbles failed at gravity 3×10⁻⁴ and above;
   at 0.002, also at 2×10⁻⁴, and 16-cell bubbles at 5×10⁻⁴. In the full pool,
@@ -106,7 +107,7 @@ the literature says of their limits are in [research/phase-field.md](../../resea
 - **D3Q19 for the phase field** (K1a; recommended, owner OK'd, 2026-12-18): published with a
   D3Q19 flow lattice (Holzer et al. 2021). A D3Q7 phase lattice would move about a third less
   memory, but has only been tested carrying a large sphere through a prescribed flow; it is the
-  first thing to try if the speed mark stays unmet.
+  first thing to try if speed is short again (K1b left it out).
 - **Buoyancy from the liquid below the surface and the gas above** (K1a): see "How it works".
   It ties gravity to the pool's resting level; a pool whose level moves far needs another
   answer.
@@ -120,7 +121,7 @@ the literature says of their limits are in [research/phase-field.md](../../resea
   second to 1,050, and the boiling pool's from 510 to 700. Condensation or trays over the pool may want
   the height back.
 - **The liquid's viscosity starts at 0.005** (K1b; recommended, owner OK'd, 2026-12-20), half what it was,
-  for a livelier surface: over 15,000 steps of the boiling pool its ripples were 1.05 cells (root mean
+  for a livelier surface: over steps 6,000 to 20,000 of the boiling pool, from 1 degree below boiling, its ripples were 1.05 cells (root mean
   square) against 0.82. At 0.003 they were 1.56, and the flow's peak over 50,000 steps 0.24 against 0.19
   ([particle-bubbles.md](particle-bubbles.md), "Known limits").
 - **Boundary width 4, mobility 0.03** (K1a): Begmohammadi et al. 2020's range for density ratios
