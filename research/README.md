@@ -117,7 +117,8 @@ in `papers/`.
     arXiv 1803.01262. Open.
 28. Lehmann, Krause, Amati, Sega, Harting, Gekle, "Accuracy and performance of the lattice
     Boltzmann method with 64-bit, 32-bit, and customized 16-bit number formats", Phys. Rev. E
-    106, 015308 (2022). arXiv 2112.08926. Open.
+    106, 015308 (2022). arXiv 2112.08926. Have, preprint.
+    [`lehmann2022-number-formats.pdf`]
 29. Sharaf, Premlata, Tripathi, Karri, Sahu, Phys. Fluids 29 (2017). doi 10.1063/1.5006726;
     arXiv 1810.08757. Open.
 30. Preprints, open: arXiv 2511.11360 (a comparison of phase-field lattice Boltzmann models),
@@ -181,3 +182,35 @@ by a search of titles and abstracts. All six are read: none closes the shortfall
     liquid-vapor phase change", Phys. Rev. E 96, 063303 (2017). doi 10.1103/PhysRevE.96.063303;
     arXiv 1709.04400. The 2D forerunner of paper 5. Have, preprint.
     [`li2017-improved-thermal.pdf`]
+
+### Wetting, condensation and methods
+
+Gathered 2026-12-19. Only titles and abstracts were read, and the details below come from the
+papers themselves, not checked against Crossref.
+
+43. Q. Li, K. H. Luo, Q. J. Kang, Q. Chen, "Contact angles in the pseudopotential lattice
+    Boltzmann modeling of wetting", arXiv 1410.2569v2 (2014). Have, preprint.
+    [`li2014-contact-angle.pdf`]
+44. Q. Li, Y. Yu, K. H. Luo, "Implementation of contact angles in the pseudopotential lattice
+    Boltzmann simulations with curved boundaries", arXiv 1908.04443v3 (2019). Have, preprint.
+    [`li2019-contact-angle-curved.pdf`]
+45. D. Wang, G. Lin, "Numerical Stability and Accuracy of Contact Angle Schemes in
+    Pseudopotential Lattice Boltzmann Model for Simulating Static Wetting and Dynamic Wetting",
+    CMES 137(1) (2023). doi 10.32604/cmes.2023.027280. Open access. Its abstract recommends the
+    geometric scheme, which this project uses. Have. [`wang2023-contact-angle-schemes.pdf`]
+46. W. Zhao, Y. Gao, R. Li, S. Qiu, Y. Zhang, B. Xu, "Hybrid phase-change lattice Boltzmann
+    simulation of vapor condensation on vertical subcooled walls", ASME J. Heat Transfer 142(4),
+    044503 (2020). doi 10.1115/1.4046304. The one closest to the kettle's roof. Have.
+    [`zhao2020-vapor-condensation.pdf`]
+47. M. Geier, M. Schönherr, A. Pasquali, M. Krafczyk, "The cumulant lattice Boltzmann equation
+    in three dimensions: Theory and validation", Comput. Math. Appl. 70, 507–547 (2015). Have.
+    [`geier2015-cumulant.pdf`]
+48. P. Bailey, J. Myre, S. D. C. Walsh, D. J. Lilja, M. O. Saar, "Accelerating Lattice Boltzmann
+    Fluid Flow Simulations Using Graphics Processors" (the A-A in-place streaming pattern). The
+    file dates from March 2009; where it appeared is not in it. Have. [`bailey2009-gpu-lbm.pdf`]
+49. H. Xu, Y. Wang, "Lattice Boltzmann Simulation of Droplet Collisions at Various Angles in the
+    Presence of a Non-Condensable Gas", SSRN 4828790 (2024, from the file's date). Preprint, not
+    peer reviewed. Peng-Robinson water and an ideal gas. Have. [`xu2024-droplet-collisions.pdf`]
+50. F. Peng, S. Zhang, K. Wu, "Study on Spontaneous Capillary Imbibition in Irregular Geometries
+    Using the Lattice Boltzmann Approach", Processes 13, 3527 (2025). doi 10.3390/pr13113527.
+    Open access. Have. [`peng2025-capillary-imbibition.pdf`]
