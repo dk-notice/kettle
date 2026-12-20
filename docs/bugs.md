@@ -35,3 +35,18 @@ bugs: they are under "Known limits" on the feature's page in
   page formats these as US English whatever the browser's region (`count` in `web/app-page.js`),
   and showed "47,561" and "1,528" in the desktop app's built-in Chromium, locally and published.
   No cause found. If it is seen again: a screenshot and the browser's name.
+
+- **Two kernel tests fail on the RTX 4090** (2026-12-20, Deno 2.9.9, NVIDIA driver 620.85;
+  reproduced three times; on the M4 Max they pass, as every push's full run there shows). In `tests/collide_stream_test.js`, "the
+  two-buffer kernel, cascaded, with the force, tilted gravity and walls with hysteresis windows
+  matches the CPU copy…" and the same for the esoteric-pull kernel: both kernels give the same
+  worst difference, 2.3×10⁻⁴ of the largest population at step 10 (one value, 0.05589 on the GPU
+  against 0.05597), against a tolerance of 10⁻⁵; step 9 passes. At step 5c's commit, where these
+  tests were added, they already failed here, by 0.13 at step 9, so they have never passed on the
+  4090 (`state.md` said `scripts/test.sh` passed there, which must predate step 5c). Every other
+  test passes. A guess: a solid cell's held density lands on the other side of a hysteresis
+  window's edge on NVIDIA through rounding, so one wall's choice flips and the GPU and CPU part.
+  Until it is fixed no push to `main` can come from the 4090, since the guard needs a full pass.
+  Possibly related: on the 4090 the app's glass column, at gravity 1, had its grown droplet run
+  down to the floor about 40,000 steps after Reset (`features/app.md`); not compared with the M4
+  Max.

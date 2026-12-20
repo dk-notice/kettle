@@ -144,7 +144,8 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **The limits of the sliders together** were tried for 15,000 steps from boiling (plate 16,
   buoyancy 5, the pool's other sliders at their start): the flow peaked at 0.13 and the run held. Not
   tried for longer, with more gravity or with a thinner liquid, which can make the run fail.
-- **Not tested:** the scene in Chrome itself or on the RTX 4090; the full-size scene other than by
+- **Not tested:** the scene in Chrome itself (on the RTX 4090 it ran in the desktop app's
+  built-in Chromium, 2026-12-20, 744 steps a second at 12 steps per frame: [app.md](app.md)); the full-size scene other than by
   hand; how fast a bubble grows against theory; the rule that a site waits for its last bubble to
   clear.
 

@@ -31,7 +31,7 @@ Keeping it short without losing anything:
 - **Kettle Fun's K1, K1b, K2a, K3 and K4 are done:** the phase-field pool (kept, owner, 2026-12-18)
   and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
   `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
-  likes the motion now; K1b in Chrome and on the 4090; K4 on the owner's iPhone. **Next for
+  likes the motion now; K1b and K4 in Chrome itself; K4 on the owner's iPhone. **Next for
   Kettle Fun:** a light session of aids for checking on the phone, then K5, a livelier boil
   (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
@@ -48,8 +48,7 @@ Keeping it short without losing anything:
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and report pages are its, brought here by `scripts/validate-remote.sh`
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
-- Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
-  the owner in Chrome on the RTX 4090.
+- Steps 5d and 5e: checked on the 4090 in the built-in browser, not in Chrome itself (`docs/features/app.md`).
 - The studio photograph is a dusk sky (owner, 2026-12-19; `ASSETS.md`), drawn
   behind the scene too.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
@@ -235,5 +234,5 @@ Changes to how we work that aren't specific to this project, to copy back into
   the pane is hidden its frames are throttled: speeds read there mean nothing.
 - macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
 - CachyOS Linux on an RTX 4090 (24 GB), NVIDIA driver 620, Chrome 159; Deno's WebGPU sees the
-  GPU headless there too, and `scripts/test.sh` passes. `gh` is signed in as dk-notice.
+  GPU headless there too; `scripts/test.sh` passes but for two tests (`docs/bugs.md`). `gh` is signed in as dk-notice.
 - `pdftotext` (poppler) to read the papers in `research/papers/`.
