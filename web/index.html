@@ -218,29 +218,43 @@
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
-    #about {
+    /* The scene in a sentence or two, under the menu: the one text every visitor should read. */
+    #about p {
+      margin: 0;
+      font-size: .9rem;
+      line-height: 1.45;
+    }
+    /* The longer notes, folded; opening one closes the last (they share a name). */
+    #notes {
       font-size: .85rem;
       color: #c4c4cb;
     }
-    #about p {
-      margin: 0 0 .9rem;
-    }
-    #about p[hidden] {
-      display: none;
-    }
-    #about .model {
+    #notes b {
+      font-weight: 600;
       color: var(--text);
+    }
+    #notes p {
+      margin: .5rem 0 .7rem;
+    }
+    #notes ul {
+      margin: .5rem 0 .7rem;
+      padding-left: 1.1rem;
+    }
+    #notes li {
+      margin-bottom: .35rem;
     }
     details {
       border-top: 1px solid var(--line);
       padding: .55rem 0;
     }
+    /* The group above has drawn its line already. */
+    details:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
     summary {
       cursor: pointer;
       color: var(--text);
-    }
-    details p {
-      margin: .5rem 0 .3rem !important;
     }
     #panel nav {
       display: flex;
@@ -277,8 +291,8 @@
     <canvas id="view"></canvas>
 
     <header>
-      <h1>Kettle</h1>
-      <p>A model fluid, not water, simulated live on your GPU.</p>
+      <h1 id="engine">Kettle</h1>
+      <p><span id="engine-line"></span> A model fluid, not water, simulated live on your GPU.</p>
     </header>
     <div id="window-buttons">
       <button id="full-screen" title="Full screen (F)">Full screen</button>
@@ -293,6 +307,30 @@
         <div class="buttons">
           <button id="reset" disabled>Reset</button>
           <button id="pause" disabled>Pause</button>
+        </div>
+        <div id="about">
+          <p
+            data-scene="kettle">A hot block heats a pool until a big bubble of vapor forms and floats up.
+Vapor also turns back to liquid on the cool roof, runs into a side pocket and spills back into the
+pool.</p>
+          <p
+            data-scene="floating">A stretched blob pulls itself into a ball, because a liquid's surface
+acts like a stretchy skin.</p>
+          <p
+            data-scene="floor">Some floors like liquid and some don't. At 45° the drop spreads, at 90° it
+makes a half-ball, and at 135° it beads up.</p>
+          <p
+            data-scene="pushed">Like a raindrop on a window, the drop leans but hangs on until you push
+hard enough.</p>
+          <p
+            data-scene="column">Two drops cling to the glass. Turn up gravity and they sag, then run
+down.</p>
+          <p
+            data-scene="pool">Five bubbles float up through a pool and pop at the top. Press Reset to see
+them again.</p>
+          <p
+            data-scene="plume">A hot plate warms the pool. Tiny bubbles appear on it, grow in hot liquid,
+shrink in cold liquid, join up and float to the top.</p>
         </div>
       </div>
       <div class="group">
@@ -339,91 +377,181 @@
         <dl id="numbers"></dl>
       </div>
 
-      <div id="about">
-        <p
-          class="model"
-          data-scene="kettle droplet">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
-and as thick as glycerin.</p>
-
-        <p
-          data-scene="kettle">A sealed glass column with a pool over a steel block held hotter than boiling, a
-sloped glass roof held at the boiling temperature, a pocket at its low side, and gravity. Nothing
-places a bubble or a drop. With the heater at 14%, where it starts, the liquid on the block turns to
-vapor by itself after some 16,000 steps; the vapor grows until about step 100,000, pinches off as
-one large bubble and rises into the cooler pool, where it shrinks and condenses again. Vapor
-condenses on the roof, runs down it into the pocket and spills over the pocket's lip back into the
-pool. The roof starts wet and the pocket starts full, so that this need not be waited for; from
-about step 180,000 what spills is new condensate. Turn the heater down to a few percent and the
-vapor on the block condenses away.</p>
-        <p
-          data-scene="kettle">It runs in slow motion. Taking a cell as 1 mm, the column is 6 cm wide inside and
-about 18 cm tall, a step is 55 millionths of a second, and real speed would need about 18,000 steps
-a second: "Real speed" is the share of that your GPU manages, and "Simulated" the time that has
-passed in the kettle. Speed holds the simulation to a share of real speed; Full, where it starts,
-is all the GPU manages at the steps per frame chosen.</p>
-        <p
-          data-scene="kettle">It is not yet a kettle to compare with a real one: the bubble is about a third of the
-column wide, the condensate runs down the glass rather than dripping, and the block is set by its
-temperature, not its power. The numbers are the vapor touching the block, the vapor that has left
-it, the liquid on the roof and in the pocket, an estimate of what has run back over the lip (each
-of these three as a share of all the fluid), the heat the block gives and the roof takes at each
-step (in the simulation's own units; until the roof's catches up, the kettle is still warming; with
-the heater at 14% the model makes about 12% more heat than the block gives), the fluid's mass
-against its start, which should not change, and the fastest flow in cells a step.</p>
-
-        <p
-          data-scene="droplet">A droplet of liquid in its own vapor. Floating, it starts stretched and surface tension
-pulls it round. On a floor, it spreads or beads up until its surface meets the floor at the contact
-angle chosen: 45° wets the floor like water on clean glass, 135° shuns it like water on wax. Pushed
-along a floor, it is held in place, as raindrops cling to a window, until the push is strong enough:
-the floor accepts any angle between 70° and 110°, and the droplet breaks free once its front edge
-passes 110° or its back edge 70°. In the glass column, two droplets cling to glass that accepts the
-same angles; raise Gravity and they sag, then run down the glass to the floor. Left alone, one
-droplet slowly evaporates and its liquid condenses on the other, far faster than in real water. Of
-these droplet scenes only the glass column has gravity downwards, and none has heat; the push is a
-sideways pull, applied as gravity is.</p>
-
-        <p
-          data-scene="pool">An experiment with a different model: a liquid and a gas that do not mix, the liquid 100
-times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8 to 20 cells across, start
-near the floor of a sealed glass box, rise through the pool and burst at its surface; nothing makes
-new ones, so press Reset to see them again. Gravity, surface tension and the liquid's viscosity are
-in the simulation's own units and can be changed while it runs. Large bubbles under strong gravity
-with a thin liquid move faster than the method can follow and the run fails: the page says so, and
-Reset starts it again. The numbers are checks: the liquid's volume against its start, which should
-not change, how far the field that tells liquid from gas strays outside 0 to 1, and the fastest
-flow in cells a step.</p>
-
-        <p
-          data-scene="plume">An experiment: the pool of the scene before it, over a hot metal plate set into its
-floor. The plate warms the liquid, which starts 5 degrees below boiling. Where the liquid on one of
-24 spots on the plate is hot enough, 4 to 10 degrees above boiling, a bubble forms, once the last one there has moved off. A bubble takes heat from the liquid round it: in liquid above boiling it grows, and in
-colder liquid it shrinks, and while the pool is cold some vanish on the way up, warming it. The pool takes
-well over 100,000 steps to reach boiling: many minutes, fewer with Steps per frame turned up. These bubbles
-are too small for the pool's grid to hold, so each is simulated as a point with a size and drawn as
-a sphere. A bubble is pushed up by its buoyancy and held back by the liquid's drag; it makes the
-liquid round it lighter, so many together carry the liquid up with them; bubbles that touch merge;
-and one that reaches the surface is gone. Heater is how hot the plate is. Buoyancy is how many times
-stronger than the pool's gravity the bubbles' lift is, which is not physical: at 1 they rise
-slowly. The numbers are the pool's checks, how many small bubbles are alive, and how warm the liquid
-is.</p>
-
-        <details>
-          <summary>Looking around</summary>
-          <p>Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
-        zoom; double-click to go back to the starting view. H hides and shows
-        the controls; F fills the screen. A lower Sharpness is less work for a slow GPU. The outline is the simulated box; fluid leaving one face comes back in at the opposite
-        one, except through a wall.</p>
+      <div id="notes">
+        <details name="notes">
+          <summary>How this scene works</summary>
+          <p
+            data-scene="kettle">The fluid's temperature decides whether it is liquid or vapor, so boiling and
+condensing happen by themselves, and both carry heat (latent heat). The block starts 14% of the
+critical temperature above boiling, and the roof is held at boiling. Vapor forms on the block after
+some 16,000 steps. Around step 100,000 it pinches off as one large bubble, which usually shrinks in
+the cooler pool as it rises. Turn the heater down to a few percent and the vapor on the block
+condenses away.</p>
+          <p
+            data-scene="floating">Surface tension makes the surface as small as it can be, which is a
+sphere. The droplet overshoots, wobbles and settles as the liquid's thickness (viscosity) damps it.
+There is one fixed temperature and no gravity.</p>
+          <p
+            data-scene="floor">The number is the contact angle, measured through the liquid where its
+surface meets the floor. The droplet starts 15° away from it, on the side nearer 90°, and spreads or beads up until it
+gets there. There is no gravity.</p>
+          <p
+            data-scene="pushed">This is contact-angle hysteresis. The droplet's edge stays put at any angle
+between 70° and 110°, and moves once the front passes 110° or the back drops below 70°. Push is a
+sideways pull, in multiples of Furmidge's estimate of the force the droplet can hold.</p>
+          <p data-scene="column">The glass holds a droplet's edge at any angle between 70° and 110°
+(contact-angle hysteresis), and gravity does the pulling. Gravity is in multiples of the weight the
+upper droplet is estimated to hold. Left alone, one droplet slowly feeds the other through the
+vapor.</p>
+          <p
+            data-scene="pool">The bubbles are gas on the simulation's grid, so they can change shape, merge
+and burst. There is no heat. Gravity, surface tension and viscosity are in the simulation's own
+units. Large bubbles under strong gravity in a thin liquid move faster than the method can follow,
+and the run fails: the page says so, and Reset starts it again.</p>
+          <p
+            data-scene="plume">The small bubbles are too small for the grid, so each is a particle: a point
+with a size. Each takes heat from the liquid near it, is pushed up by its buoyancy and held back by
+drag, and lifts the liquid round it. The pool starts 5 degrees below boiling and takes well over
+100,000 steps to reach it: many minutes, fewer with Steps per frame turned up.</p>
+          <p
+            data-scene="lab">Underneath, one fluid moves on a 3D grid by the lattice Boltzmann method: packets
+of fluid move between cells and collide. A force based on the Peng-Robinson equation of state makes
+the fluid separate into liquid and vapor by itself.</p>
+          <p
+            data-scene="fun">Underneath, a liquid and a gas move on a 3D grid by the lattice Boltzmann
+method: packets of fluid move between cells and collide. The two never turn into each other on the
+grid. A phase field marks which is which, across a boundary about 4 cells wide, and a second set of
+packets carries the flow.</p>
         </details>
-        <details>
-          <summary>The picture and its views</summary>
-          <p>The liquid is drawn as clear glass lit by a photograph of a real sky at dusk; the glass look is not
-        the model fluid's own: it bends light as water does and has a faint tint chosen by eye. Walls
-        are drawn where the simulation has them, as glass or steel. The other views are for checking.
-        These look through the glass: the surface plainly lit (shaded), its direction (normals), its
-        distance from the camera (depth) and how far light travels inside the liquid (thickness). The
-        last follows the light through it, as the glass look does: the direction the light finally
-        came from (rays).</p>
+        <details name="notes">
+          <summary><span data-scene="lab">Where this falls short</span><span data-scene="fun">Where this
+              cheats</span></summary>
+          <ul data-scene="lab">
+            <li>It is a model fluid, not water: its liquid is about 17 times denser than its vapor, and as
+              thick as glycerin.</li>
+            <li data-scene="kettle">It runs in slow motion.</li>
+            <li
+              data-scene="kettle">With the heater at 14%, the kettle makes about 12% more heat than its block
+              gives.</li>
+            <li
+              data-scene="kettle">The roof starts wet and the pocket full, to save waiting. From about step
+              180,000 what spills is new condensate.</li>
+            <li
+              data-scene="kettle">The bubble is about a third of the column wide, the condensate runs down the
+              glass rather than dripping, and the block is set by its temperature, not its power.</li>
+            <li
+              data-scene="floating floor pushed column">Small droplets evaporate, and feed larger ones, far
+              faster than water's do.</li>
+          </ul>
+          <p
+            data-scene="lab">These are limits and errors we have measured or know of, not choices made for
+looks. The <a href="https://github.com/dk-notice/kettle/tree/main/docs/validation">reports</a>
+compare the model with theory.</p>
+          <p
+            data-scene="fun">Nothing is animated or scripted: the liquid's motion and its surface are computed
+live<span data-scene="plume">, and so is the heat, which decides when a bubble forms and how fast it
+grows</span>. But:</p>
+          <ul data-scene="fun">
+            <li data-scene="pool">We place the five bubbles at the start.</li>
+            <li
+              data-scene="plume"><b>The small bubbles get 3 times the lift they should,</b> or they would rise
+              too slowly. This is the one plainly false force; Buoyancy changes it, and at 1 it is
+              honest.</li>
+            <li
+              data-scene="plume"><b>They aren't made of simulated gas.</b> Each is drawn as a perfect sphere,
+              even when it is large enough that a real one would flatten and wobble.</li>
+            <li
+              data-scene="plume"><b>We chose where they start:</b> 24 spots, each with a trigger temperature we
+              picked, 4 to 10 degrees above boiling. Their starting sizes are random, within a small
+              range.</li>
+            <li
+              data-scene="plume"><b>They skip the hard moments.</b> They leave the plate at once, merge the
+              instant they touch, and vanish at the surface without a ripple.</li>
+            <li
+              data-scene="plume"><b>Boiling never uses up liquid,</b> and steam never condenses above the
+              pool.</li>
+            <li
+              data-scene="plume"><b>Hot liquid doesn't rise by itself.</b> Only bubbles stir the pool.</li>
+            <li
+              data-scene="plume"><b>Heat spreads at a rate we tuned,</b> because a more realistic one made runs
+              fail.</li>
+            <li>The liquid is 100 times denser than the gas. For water and steam it is about 1,600.</li>
+            <li>The gas squashes far more easily than a real one, so gravity is applied in a simplified way to
+              make up for it.</li>
+          </ul>
+        </details>
+        <details name="notes">
+          <summary><span data-scene="lab">About Kettle Lab</span><span data-scene="fun">About Kettle
+              Fun</span></summary>
+          <div data-scene="lab">
+            <p><b>What it's doing.</b> The space is divided into tiny cubes, about 870,000 in the boiling
+kettle. Each tracks how much fluid it holds, where it's moving and, in the kettle, how hot it is.
+Over and over, every cube trades a little fluid and heat with its neighbors, following rules taken
+from physics.</p>
+            <p><b>What makes it interesting.</b> Nobody told it how to make a bubble. The rules only say how
+fluid pushes, pulls and carries heat. Heat the block enough and a bubble forms, grows and breaks
+away by itself. Droplets become round and cling to glass for the same reason: it follows from the
+rules.</p>
+            <p><b>How it differs from normal computer graphics.</b> In most games, boiling water is an effect:
+an artist decides what bubbles look like and when they appear. Films often do simulate water, but
+are free to adjust it until it looks right. Here the physics comes first and the picture shows
+whatever happened. We check the results against theory and publish the errors.</p>
+            <p><b>Why it's slow.</b> Fluid can only move about one cube at a time, so time must advance in tiny
+steps: about 18,000 for one second of real boiling. Your graphics card updates every cube at every
+step, over a billion updates a second on a fast Mac, and still reaches only about 8% of real speed.
+You're watching slow motion.</p>
+          </div>
+          <div data-scene="fun">
+            <p><b>What it's doing.</b> It also divides the scene into tiny cubes, about 1.2 million, and
+simulates the moving liquid live. But it uses simpler rules than Kettle Lab: liquid and gas are
+separate from the start, and small bubbles are tracked as individual balls.</p>
+            <p><b>What makes it interesting.</b> It's made to be watched. Lab's rules can't keep small bubbles
+alive, so it makes one large bubble at a time. Fun can have dozens, rising, merging and stirring the
+pool. No two moments are planned, and nothing is a recording or a loop.</p>
+            <p><b>How it differs from normal computer graphics.</b> It sits between the two. Like an effect, it
+bends the rules to look good, and "Where this cheats" lists how. Unlike a scripted effect, nobody
+decides what happens next: heat and flow do.</p>
+            <p><b>Why it's slow.</b> It has Lab's problem of tiny time steps, and it follows two sets of moving
+packets, one for the flow and one for where the liquid is. The boiling pool also has to track its
+bubbles, and drawing light bending through them is heavy work. Its motion is slower than a real
+kettle's, but we haven't matched it to real time, so it shows no percentage.</p>
+          </div>
+        </details>
+        <details name="notes">
+          <summary>What the numbers mean</summary>
+          <p>Step counts the simulation's steps since the start, and Steps a second how many your GPU finishes each
+second. Box is the size of the simulated space, in cells.</p>
+          <p
+            data-scene="kettle">Taking a cell as 1 mm, the column is 6 cm wide inside and about 18 cm tall, a
+step is 55 millionths of a second, and real speed would need about 18,000 steps a second. "Real
+speed" is the share of that your GPU manages, and "Simulated" the time that has passed in the
+kettle. Speed holds the simulation to a share of real speed; Full is all the GPU manages at the
+steps per frame chosen.</p>
+          <p
+            data-scene="kettle">The rest are the vapor touching the block; the vapor that has left it; the
+liquid on the roof and in the pocket and an estimate of what has run back over the lip, each as a
+share of all the fluid; the heat the block gives and the roof takes at each step, in the
+simulation's own units (until the roof's catches up, the kettle is still warming); the fluid's mass
+against its start, which should not change; and the fastest flow, in cells a step.</p>
+          <p
+            data-scene="fun">Three are checks: the liquid's volume against its start, which should not change;
+how far the field that tells liquid from gas strays outside 0 to 1; and the fastest flow, in cells a
+step.<span data-scene="plume"> The last two are how many small bubbles are alive and how warm the
+liquid is.</span></p>
+        </details>
+        <details name="notes">
+          <summary>Using the view</summary>
+          <p>Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
+zoom; double-click to go back to the starting view. H hides and shows the controls; F fills the
+screen. A lower Sharpness is less work for a slow GPU. The outline is the simulated box; fluid
+leaving one face comes back in at the opposite one, except through a wall.</p>
+          <p>The liquid is drawn as clear glass lit by a photograph of a real sky at dusk; the glass look is
+not the model fluid's own: it bends light as water does and has a faint tint chosen by eye. Walls
+are drawn where the simulation has them, as glass or steel.</p>
+          <p>The other views are for checking. These look through the glass: the surface plainly lit (shaded),
+its direction (normals), its distance from the camera (depth) and how far light travels inside the
+liquid (thickness). The last follows the light through it, as the glass look does: the direction the
+light finally came from (rays).</p>
         </details>
       </div>
       <nav>
