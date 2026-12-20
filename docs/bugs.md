@@ -27,3 +27,11 @@ bugs: they are under "Known limits" on the feature's page in
   stuck row looks the same as a slow one (it now reports a lost GPU, but a wait that never
   returns isn't one). If it is looked at: await each pass rather than queueing a whole row, and
   give each row a time-out (Gemini's review, 2026-12-17).
+
+- **Thousands shown without commas on the app page, once** (owner, 2026-12-19, on the published
+  site just after step 8d1; not reproduced). The owner saw the step count and the steps a second
+  written in a way that looked British or European to them, and minutes later the same page showed
+  commas. What was on screen was not recorded (a period, a space or nothing), nor the browser. The
+  page formats these as US English whatever the browser's region (`count` in `web/app-page.js`),
+  and showed "47,561" and "1,528" in the desktop app's built-in Chromium, locally and published.
+  No cause found. If it is seen again: a screenshot and the browser's name.
