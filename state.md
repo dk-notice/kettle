@@ -34,29 +34,24 @@ Keeping it short without losing anything:
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a, 8b and 8c1 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
-  it warms through in about a million steps and its mass holds, but the heat leaving and stored
-  comes to 12% more than the block gives. The pocket and roof were raised 20 cells, as the pool
-  swelled up to the lip. **Next:** 8c2, how boiling starts, the owner's OK on it first
+  it settles after about a million steps, but makes 12% more heat than the block gives. **Next:** 8c2, how boiling starts, the owner's OK on it first
   (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
   droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
   owner's call).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
-  numbers and the committed report pages are its, brought to the Mac by
-  `scripts/validate-remote.sh`; a full run took ten to twelve minutes there
-  before 8c1's suite, which takes eight by itself
-  (`docs/features/validation-report.md`).
+  numbers and report pages are its, brought here by `scripts/validate-remote.sh`
+  (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
-- Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
-  video (`docs/plan.md`).
-- A one-slide status deck exists as a private artifact of the owner's. Its
-  droplet is a diagram: swap in a real screenshot when the owner next wants slides.
+- Step 8d has "Owner asked, not yet agreed" lines (`docs/plan.md`).
+- A one-slide status deck is a private artifact of the owner's; its droplet is a diagram, to swap
+  for a real screenshot.
 - The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
   minutes after every push, so `main` is what visitors see.
 
