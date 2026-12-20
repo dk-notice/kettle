@@ -47,6 +47,10 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   `docs/features/real-speed.md` says a lower surface tension doesn't ease the hydrostatic
   limit, which holds only for a pool of a fixed depth in cells. Check each against its paper
   and correct it.
+- **The box's outline is faint against the sky** (review, 2026-12-19): its gray and its mix (0.35
+  far edges, 0.5 near, `src/render/surface.wgsl`) were chosen against the flat dark gray the
+  glass view drew before the photograph became its backdrop. Where the sky is about as bright
+  as the outline's gray it nearly disappears. Choose it again by eye, with the owner.
 - **Two old studio photographs are unused** (2026-12-19): `src/render/monochrome_studio_02.rgba16f`
   (4.2 MB) and `src/render/boiler_room.rgba16f` (16.8 MB), since the dusk sky took their place.
   Delete them if the owner agrees, and reword their rows in `ASSETS.md`.
