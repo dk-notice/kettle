@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8">
     <title>Kettle</title>
-    <!-- GitHub Pages serves the repository's top folder; the app is in web/. -->
+    <!-- GitHub Pages serves the repository's top folder; the app is in web/. The script keeps the
+    address's ?scene=; the refresh is for a browser without scripts. -->
+    <script>location.replace("web/" + location.search + location.hash);</script>
     <meta http-equiv="refresh" content="0; url=web/">
   </head>
   <body>
