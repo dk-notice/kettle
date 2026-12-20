@@ -25,7 +25,7 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   scene's droplet holds…" is read as "the pushed scene", and a rename to a name with an
   apostrophe isn't found under "Renamed". Two tests whose names share their words before an
   apostrophe would also count as one. Match the name up to the quote mark that opened it.
-- **Two duplicate papers to delete** (moved here from `state.md`, 2026-12-18): `research/papers/` (local only) holds two identical copies of Peng, Zhang & Wu
+- **Two duplicate papers to delete** (moved here from `state.md`, 2026-12-18): the papers folder in `research/` (local only, on the Mac) holds two identical copies of Peng, Zhang & Wu
   2025 (`Study_on_Spontaneous_Capillary*.pdf`), downloaded by mistake. The owner may delete
   them.
 - **A comment line in `src/sim/collide_stream.wgsl` runs past 100 columns** (seen 2026-12-19,
