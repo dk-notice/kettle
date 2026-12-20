@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (8c1 done)
+Updated: 2026-12-19 (8c2 done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,10 +32,11 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a, 8b and 8c1 are done. **The kettle's loop
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8a to 8c are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
-  it settles in about a million steps, but makes 12% more heat than its block gives. **Next:** 8c2, how boiling starts, the owner's OK on it first
-  (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  it settles in about a million steps, but makes 12% more heat than its block gives. It boils later than Li et al. 2015's because its pool
+  presses harder on the block (`docs/validation/boiling-onset.md`). **Next:** 8d, the app, the owner's
+  OK on it first (`docs/plan.md`; it asks which density buoyancy is measured from); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
   droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
@@ -190,7 +191,7 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - The cell size for real speed: at step 8d (`docs/features/real-speed.md`). The kettle's box
   and gravity are step 8a's (`docs/features/kettle.md`).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
-  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's and 8c1's are *proposed*; the
+  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's, 8c1's and 8c2's are *proposed*; the
   vapor-evenness results of 8a (5.0%) and 8b (4.7% with the taller kettle) sit on their 5% mark.
 
 ## Known limits
