@@ -18,6 +18,18 @@ export const DEFAULT_GRAVITY = 3e-5;
 export const DEFAULT_VISCOSITY = 0.1;
 
 /**
+ * What a running scene shows: the steps a second real speed needs at its gravity and cell size.
+ * The fraction of real speed is the steps a second the scene really ran, flow, temperature, walls
+ * and gravity together, over this; the simulated time is its step count over this.
+ * @param {number} gravity lattice gravity
+ * @param {number} cellMetres cell size
+ * @returns {number}
+ */
+export function stepsPerRealSecond(gravity, cellMetres) {
+  return 1 / timeStepSeconds(gravity, cellMetres);
+}
+
+/**
  * @typedef {object} RealSpeedRow
  * @property {number} size cube edge, in cells
  * @property {number} cellMetres

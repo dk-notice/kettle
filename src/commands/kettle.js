@@ -44,6 +44,9 @@ export const HEATER_ANGLE = 40;
 export const LID_FILM = 5;
 /** Gravity, as buoyancy from the vapor's density at the lid (below). Li et al. 2015's value. */
 export const KETTLE_GRAVITY = 3e-5;
+/** The cell size the app states the kettle's real size and real speed with, in metres: a column
+ * 6 cm wide inside (docs/features/kettle.md, "Decisions"). The simulation never uses it. */
+export const KETTLE_CELL_METRES = 0.001;
 /** The block's superheat at the start, and the most the page offers, as shares of Tc: at 14%
  * the block is at the critical temperature. */
 export const START_SUPERHEAT = 0.14;
