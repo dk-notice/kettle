@@ -36,23 +36,7 @@ bugs: they are under "Known limits" on the feature's page in
   and showed "47,561" and "1,528" in the desktop app's built-in Chromium, locally and published.
   No cause found. If it is seen again: a screenshot and the browser's name.
 
-- **Two kernel tests fail on the RTX 4090** (2026-12-20, Deno 2.9.9, NVIDIA driver 620.85;
-  reproduced three times; on the M4 Max they pass, as every push's full run there shows). In
-  `tests/collide_stream_test.js`, "the two-buffer kernel, cascaded, with the force, tilted gravity
-  and walls with hysteresis windows matches the CPU copy…" and the same for the esoteric-pull
-  kernel: both give a worst difference of 2.3×10⁻⁴ at step 10 against a tolerance of 10⁻⁵; step 9
-  passes. They have failed here since step 5c added them (`state.md` said `scripts/test.sh`
-  passed, which must predate 5c). **Cause, found by logging the CPU copy:** at step 10 one wall
-  cell (126, its −x face) measures an angle 0.006% inside its window's advancing edge, from a
-  gradient along the wall (1.8×10⁻³) just over the one judged. The GPU's 32-bit densities differ
-  from the CPU copy's 64-bit ones by about that much, so on the 4090 the cell is judged outside
-  and lets go, and on the M4 Max inside. The test's setup, not the kernel: a real run that goes
-  either way is equally right. Over the ten steps, 13 cells hold and 34 let go at once. **Fix,
-  not yet made:** widen the test's windows from ±25° to ±28° (the closest call is then 0.12% from an edge, at
-  step 2, and 0.5% or more after; 22° and 26° each had one call within 0.05%), and have the test
-  fail with a plain message if any decision of the CPU copy lies within 0.1% of an edge, so a
-  later change can't put a decision on the edge again unnoticed.
-  Possibly unrelated: on the 4090 the app's glass column, at gravity 1, had its grown droplet run
-  down to the floor about 40,000 steps after Reset (`features/app.md`); not compared with the M4
-  Max. Once, Deno crashed (segmentation fault) as it closed after a passing run of one of these
-  tests; not seen again.
+- **Deno crashed once as it closed** (segmentation fault, after a passing run of one hysteresis
+  test; RTX 4090, Deno 2.9.9, NVIDIA driver 620.85, 2026-12-20; not seen again in some ten runs).
+  The test had passed and `scripts/test.sh` printed its result. A guess: the GPU device torn down
+  while Deno exits. If it comes back: the run's `build/test.log` and how often.

@@ -233,5 +233,5 @@ Changes to how we work that aren't specific to this project, to copy back into
   the pane is hidden its frames are throttled: speeds read there mean nothing.
 - macOS 26 on an Apple M4 Max (64 GB); Deno's WebGPU sees the GPU headless.
 - CachyOS Linux on an RTX 4090 (24 GB), NVIDIA driver 620, Chrome 159; Deno's WebGPU sees the
-  GPU headless there too; `scripts/test.sh` passes but for two tests (`docs/bugs.md`). `gh` is signed in as dk-notice.
+  GPU headless there too, and `scripts/test.sh` passes (since 2026-12-20). `gh` is signed in as dk-notice.
 - `pdftotext` (poppler) to read the papers in `research/papers/`.

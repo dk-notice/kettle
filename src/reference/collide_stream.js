@@ -57,6 +57,10 @@ import { wettingSlope } from "../physics/wetting.js";
  * @property {Float64Array} [held] each solid cell's density from the step before, which a
  *   hysteresis window holds, negative where it has none (fill with -1 to start); collideAndStream
  *   updates it, as the GPU keeps it in solid cells from step to step
+ * @property {{ closest: number }} [windowEdge] lowered to the closest any judged face's measured
+ *   cot θ comes to an end of its hysteresis window, as a share of that cot θ (of 1 if smaller).
+ *   A test reads it: within float32's rounding of an end, the GPU can judge the face the other way
+ *   and its run part from this one's, rightly
  * @property {import("../physics/cascaded.js").VaporViscosity} [vaporViscosity] a viscosity for
  *   the vapor apart from the liquid's; absent for one viscosity everywhere
  * @property {{ cells: ArrayLike<number>, rho: number }} [openEdge] cells held at the density
@@ -113,7 +117,17 @@ function densityAndForce(f, dims, options) {
     psi = rho.map((r, n) => (solid?.[n] ? 0 : psiOf(r, at(field?.[n] ?? 0))));
     if (solid) {
       const angle = options.contactAngle ?? 90;
-      wallPsi(psi, rho, dims, solid, angle, (n) => field?.[n] ?? 0, at, options.held);
+      wallPsi(
+        psi,
+        rho,
+        dims,
+        solid,
+        angle,
+        (n) => field?.[n] ?? 0,
+        at,
+        options.held,
+        options.windowEdge,
+      );
     }
     const bulk = ratesFor(omega, rates).bulk;
     for (let n = 0; n < cells; n++) {
@@ -172,8 +186,10 @@ function densityAndForce(f, dims, options) {
  *   equation of state at a temperature
  * @param {Float64Array} [held] each solid cell's density from the step before, negative for
  *   none; updated with the density each cell shows now
+ * @param {{ closest: number }} [windowEdge] lowered to the closest call to a window's end
+ *   (StepOptions)
  */
-function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
+function wallPsi(psi, rho, dims, solid, angle, temperature, at, held, windowEdge) {
   const cells = dims.nx * dims.ny * dims.nz;
   /** @param {number} n @param {number[]} d @returns {number} */
   const off = (n, d) => shifted(dims, n, d[0], d[1], d[2]);
@@ -224,6 +240,13 @@ function wallPsi(psi, rho, dims, solid, angle, temperature, at, held) {
           if (Math.fround(size) > JUDGED_GRADIENT) {
             if (cot === measured) inside++;
             else outside++;
+            if (windowEdge) {
+              const gap = Math.min(Math.abs(measured - cotR), Math.abs(measured - cotA));
+              windowEdge.closest = Math.min(
+                windowEdge.closest,
+                gap / Math.max(1, Math.abs(measured)),
+              );
+            }
           }
         }
         if (cot !== 0 && size > 0) {
