@@ -201,7 +201,8 @@ renderer, the controls and the test harness:
   are the tools. Other outside material (an image, a data file) needs the owner's OK and an
   entry in `ASSETS.md`.
 - **Everything on screen comes from the simulation's fields** (owner, 2026-12-16): no drawn or
-  scripted liquid surface, bubble or drip.
+  scripted liquid surface, bubble or drip. For Kettle, from the simulation's state: its
+  particle bubbles are simulated but are not grid fields (recommended, owner OK'd, 2026-12-20).
 
 The table's rules are enforced by a test: `tests/architecture_test.js`, which fails when a folder
 imports one it may not, or imports anything from outside the repository. A failure there means the

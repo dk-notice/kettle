@@ -26,6 +26,8 @@ what it describes.
   density pass, then collide-and-stream. With walls there is a third between them, the wall pass
   (`src/sim/wetting.wgsl`), which gives each solid cell next to fluid the ψ its contact angle asks
   for.
+- **Particle bubble:** in Kettle, a bubble too small for the grid, simulated as a point with
+  a radius that the liquid's flow carries ([particle-bubbles.md](features/particle-bubbles.md)).
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
   pass for the temperature update and the renderer to read.

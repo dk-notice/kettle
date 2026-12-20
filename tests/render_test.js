@@ -471,78 +471,87 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
   }
 });
 
-for (const kind of /** @type {const} */ (["bubble", "particle"])) {
-  const what = kind === "bubble" ? "a vapor bubble" : "a particle bubble";
-  Deno.test(`${what} inside liquid is drawn where geometry puts it, seen through the liquid's flat face as Snell's law bends the light`, async () => {
-    // The reference is exact: liquid filling the box is cut flat at its faces, so a ray bends at
-    // the face it enters by (sin i = n sin r) and then runs straight to a sphere of radius R, which
-    // it meets after -b - sqrt(b² - |o - c|² + R²), with b = (o - c)·d; missing the bubble, it runs
-    // on to the face it leaves by. The thickness view carries that distance.
-    const { device } = await openGpu();
-    const n = 48, R = 12, centre = n / 2;
-    const { dims, renderer, end } = await sphereRenderer(device, n, R, kind);
-    const camera = orbit(cameraFor(dims), 0.7, 0.3);
-    const size = 64;
-    const thickness = await picture(
-      device,
-      size,
-      size,
-      (t) => renderer.draw(t, camera, "thickness", 1),
-    );
-    const glass = await picture(device, size, size, (t) => renderer.draw(t, camera, "glass", 1));
-    end();
-    device.destroy();
+/**
+ * A bubble inside liquid that fills the box, against a reference that is exact: liquid filling the box is
+ * cut flat at its faces, so a ray bends at the face it enters by (sin i = n sin r) and then runs
+ * straight to a sphere of radius R, which it meets after -b - sqrt(b² - |o - c|² + R²), with
+ * b = (o - c)·d; missing the bubble, it runs on to the face it leaves by. The thickness view
+ * carries that distance.
+ * @param {"bubble" | "particle"} kind a bubble of the field, or a particle bubble
+ */
+async function bubbleInLiquid(kind) {
+  const { device } = await openGpu();
+  const n = 48, R = 12, centre = n / 2;
+  const { dims, renderer, end } = await sphereRenderer(device, n, R, kind);
+  const camera = orbit(cameraFor(dims), 0.7, 0.3);
+  const size = 64;
+  const thickness = await picture(
+    device,
+    size,
+    size,
+    (t) => renderer.draw(t, camera, "thickness", 1),
+  );
+  const glass = await picture(device, size, size, (t) => renderer.draw(t, camera, "glass", 1));
+  end();
+  device.destroy();
 
-    const diagonal = Math.hypot(n, n, n);
-    let onBubble = 0, past = 0, worst = 0;
-    for (let row = 0; row < size; row++) {
-      for (let col = 0; col < size; col++) {
-        if (!glass(col, row).every((v) => v >= 0 && v <= 1)) {
-          throw new Error(`pixel ${col},${row}: the glass view drew ${[...glass(col, row)]}`);
-        }
-        const { origin, direction: d } = pixelRay(camera, size, col, row);
-        // Where the ray enters the box, and by which face.
-        let tIn = -Infinity, tOut = Infinity, face = 0;
-        for (let k = 0; k < 3; k++) {
-          const a = (0 - origin[k]) / d[k], b = (n - origin[k]) / d[k];
-          if (Math.min(a, b) > tIn) [tIn, face] = [Math.min(a, b), k];
-          tOut = Math.min(tOut, Math.max(a, b));
-        }
-        if (tIn >= tOut) continue;
-        const at = origin.map((v, k) => v + tIn * d[k]);
-        // Within two cells of the box's edges the face a ray enters by is in doubt.
-        if (at.some((v, k) => k !== face && (v < 2 || v > n - 2))) continue;
-        // Snell at a flat face: the part along the face shrinks by the index, the rest makes up
-        // unit length.
-        const bent = d.map((v) => v / REFRACTIVE_INDEX);
-        bent[face] = Math.sign(d[face]) *
-          Math.sqrt(1 - (bent[0] ** 2 + bent[1] ** 2 + bent[2] ** 2 - bent[face] ** 2));
-        const o = at.map((v) => v - centre);
-        const b = o[0] * bent[0] + o[1] * bent[1] + o[2] * bent[2];
-        const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
-        // Near the bubble's outline either answer is right.
-        if (Math.abs(miss - R) < 2) continue;
-        let expected;
-        if (miss < R) {
-          expected = -b - Math.sqrt(R * R - miss * miss);
-          onBubble++;
-        } else {
-          expected = Math.min(
-            ...bent.map((v, k) => Math.max((0 - at[k]) / v, (n - at[k]) / v)),
-          );
-          past++;
-        }
-        worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected));
+  const diagonal = Math.hypot(n, n, n);
+  let onBubble = 0, past = 0, worst = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (!glass(col, row).every((v) => v >= 0 && v <= 1)) {
+        throw new Error(`pixel ${col},${row}: the glass view drew ${[...glass(col, row)]}`);
       }
+      const { origin, direction: d } = pixelRay(camera, size, col, row);
+      // Where the ray enters the box, and by which face.
+      let tIn = -Infinity, tOut = Infinity, face = 0;
+      for (let k = 0; k < 3; k++) {
+        const a = (0 - origin[k]) / d[k], b = (n - origin[k]) / d[k];
+        if (Math.min(a, b) > tIn) [tIn, face] = [Math.min(a, b), k];
+        tOut = Math.min(tOut, Math.max(a, b));
+      }
+      if (tIn >= tOut) continue;
+      const at = origin.map((v, k) => v + tIn * d[k]);
+      // Within two cells of the box's edges the face a ray enters by is in doubt.
+      if (at.some((v, k) => k !== face && (v < 2 || v > n - 2))) continue;
+      // Snell at a flat face: the part along the face shrinks by the index, the rest makes up
+      // unit length.
+      const bent = d.map((v) => v / REFRACTIVE_INDEX);
+      bent[face] = Math.sign(d[face]) *
+        Math.sqrt(1 - (bent[0] ** 2 + bent[1] ** 2 + bent[2] ** 2 - bent[face] ** 2));
+      const o = at.map((v) => v - centre);
+      const b = o[0] * bent[0] + o[1] * bent[1] + o[2] * bent[2];
+      const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
+      // Near the bubble's outline either answer is right.
+      if (Math.abs(miss - R) < 2) continue;
+      let expected;
+      if (miss < R) {
+        expected = -b - Math.sqrt(R * R - miss * miss);
+        onBubble++;
+      } else {
+        expected = Math.min(
+          ...bent.map((v, k) => Math.max((0 - at[k]) / v, (n - at[k]) / v)),
+        );
+        past++;
+      }
+      worst = Math.max(worst, Math.abs(thickness(col, row)[0] * diagonal - expected));
     }
-    if (onBubble < 100 || past < 100) {
-      throw new Error(`too few rays to judge by: ${onBubble} meet the bubble, ${past} pass it`);
-    }
-    if (worst > 0.2) {
-      throw new Error(`a path to the bubble is off by ${worst} cells, expected under 0.2`);
-    }
-  });
+  }
+  if (onBubble < 100 || past < 100) {
+    throw new Error(`too few rays to judge by: ${onBubble} meet the bubble, ${past} pass it`);
+  }
+  if (worst > 0.2) {
+    throw new Error(`a path to the bubble is off by ${worst} cells, expected under 0.2`);
+  }
 }
+
+Deno.test("a vapor bubble inside liquid is drawn where geometry puts it, seen through the liquid's flat face as Snell's law bends the light", async () => {
+  await bubbleInLiquid("bubble");
+});
+
+Deno.test("a particle bubble inside liquid is drawn where geometry puts it, as a bubble of the field is", async () => {
+  await bubbleInLiquid("particle");
+});
 
 Deno.test("the droplet scene starts stretched, pulls itself round, and is drawn where the simulated field has its surface", async () => {
   // Takes a few seconds: 4,000 steps of the 96³ box, enough for the blob's one damped swing

@@ -4,7 +4,9 @@
 
 Draws the simulation straight from its own fields: the liquid's surface from the simulated
 density, and the walls from the simulation's solid cells, each drawn as glass or as steel.
-Nothing is modelled or drawn by hand: where the picture shows a surface, the fields have one.
+Kettle's particle bubbles, too small for the fields, are drawn as the spheres the simulation
+holds them as. Nothing is modelled or drawn by hand: where the picture shows a surface, the
+simulation has one.
 
 Six views:
 
@@ -74,6 +76,14 @@ solid cells in it should be the simulation's.
   the farthest (`depthRange`); thickness is the path's length over the box's diagonal. Drawn
   into a float picture, a test reads them back.
 
+- **Particle bubbles** ([particle-bubbles.md](particle-bubbles.md)) are spheres of gas, read
+  from the simulation's own buffer at each picture. A ray running through liquid is tested
+  against every bubble for where it first enters one, and that is taken if it comes before the
+  field's next surface; inside a bubble the ray runs to the sphere's far side, where the field
+  says what lies beyond. A bubble's surface faces along its radius. Bubbles lie inside the
+  liquid, so the views that show the first surface (shaded, normals, depth) do not show them;
+  glass, rays and thickness do.
+
 ### The glass view
 
 - **At each surface the light splits.** A clear surface (liquid or glass) mirrors a share by
@@ -82,7 +92,7 @@ solid cells in it should be the simulation's.
   through by Snell's law. Past the critical angle (49° from liquid into vapor, 42° from glass)
   everything is mirrored.
 - **The larger share is followed,** the smaller takes the studio's light in its direction
-  (Whitted-style ray tracing, one branch deep). Up to ten surfaces are followed; what is still
+  (Whitted-style ray tracing, one branch deep). Up to 16 surfaces are followed (a particle bubble on the way takes two); what is still
   carried after the last takes the studio's light where it heads.
 - **Steel only mirrors,** tinted by Schlick's approximation with stainless steel's reflectance
   head on (0.56, 0.57, 0.58), the value real-time rendering's tables of F0 give.
@@ -126,6 +136,12 @@ solid cells in it should be the simulation's.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the
   far wall of the column mirrored in the near one, say) is the studio's light instead. Steel is
   polished, not brushed: a rough finish needs many rays a pixel.
+- A ray tests every particle-bubble slot each time it runs through liquid. In the desktop
+  app's built-in browser the plume scene ran about 12% slower than the pool with a picture of
+  2,466 × 1,440 pixels, the simulation's own share of that being about 7%
+  ([particle-bubbles.md](particle-bubbles.md)); drawing time alone was not measured. A ray through more than six bubbles runs out of surfaces.
+- Two particle bubbles that overlap, in the step before they merge, are drawn one after the
+  other, not as one shape.
 - Glass only bends light and tints it; nothing scatters in it, so its edges show no frosting.
 - The tints are set per cell, not per millimetre: a bigger grid gives a deeper color.
 - The field is stored in half floats: about 0.004 of density near the liquid's 6.5, a few
