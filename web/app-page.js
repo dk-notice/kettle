@@ -29,15 +29,15 @@ import {
   endPool,
   measurePool,
   POOL_BOOST,
-  POOL_BUBBLING,
   POOL_GRAVITY,
+  POOL_HEATER,
   POOL_PLUME,
   POOL_SURFACE_TENSION,
   POOL_VISCOSITY,
   resetPool,
   setPoolBoost,
-  setPoolBubbling,
   setPoolGravity,
+  setPoolHeater,
   setPoolSurfaceTension,
   setPoolViscosity,
   startPool,
@@ -78,8 +78,8 @@ const FRAMES_IN_FLIGHT = 2;
  * The scenes the page offers: the kettle, a pool over a hot block (`kettle`), which the page
  * opens on; the floating droplet, one on a floor at each angle, one held on a floor by hysteresis
  * and pushed along it, droplets clinging to the glass column under gravity; and Kettle's pool, an
- * experiment with the phase-field model (`pool`), and the same pool with a plume of particle
- * bubbles in place of its five (`plume`). The rest are droplet scenes with these options.
+ * experiment with the phase-field model (`pool`), and the same pool with a hot plate and the
+ * particle bubbles it makes in place of its five (`plume`). The rest are droplet scenes with these options.
  * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean,
  *   plume?: boolean, kettle?: boolean }>}
  */
@@ -96,7 +96,7 @@ const SCENES = [
   },
   { name: "Glass column", options: { column: true } },
   { name: "Pool with bubbles (experiment)", pool: true },
-  { name: "Plume of small bubbles (experiment)", pool: true, plume: true },
+  { name: "Boiling pool (experiment)", pool: true, plume: true },
 ];
 
 /** How often the pool or the kettle is measured for the numbers shown, in milliseconds. */
@@ -347,8 +347,8 @@ async function main() {
 
   // The pool's three settings, shown and used only in the pool, and the plume's two, only in a
   // pool with a plume; each starts where the scene does. The sliders count in units a reader can
-  // take in: gravity in 10⁻⁴, surface tension in 10⁻³, bubbling in bubbles a site in a thousand
-  // steps.
+  // take in: gravity in 10⁻⁴, surface tension in 10⁻³, the heater in degrees above
+  // boiling.
   const poolSliders = [
     {
       id: "pool-gravity",
@@ -366,11 +366,11 @@ async function main() {
     },
     { id: "pool-viscosity", range: POOL_VISCOSITY, unit: 1, digits: 3, set: setPoolViscosity },
     {
-      id: "pool-bubbling",
-      range: POOL_BUBBLING,
-      unit: 1e-3,
+      id: "pool-heater",
+      range: POOL_HEATER,
+      unit: 1,
       digits: 0,
-      set: setPoolBubbling,
+      set: setPoolHeater,
       plume: true,
     },
     { id: "pool-boost", range: POOL_BOOST, unit: 1, digits: 0, set: setPoolBoost, plume: true },
@@ -448,7 +448,15 @@ async function main() {
       ["Field", `${m.lowest.toFixed(4)} to ${m.highest.toFixed(4)}`],
       ["Fastest flow", m.speed.toFixed(3)],
       ...(pool.plume
-        ? [/** @type {[string, string]} */ (["Small bubbles", count(m.particles.length)])]
+        ? /** @type {Array<[string, string]>} */ ([
+          ["Small bubbles", count(m.particles.length)],
+          [
+            "Liquid, on average",
+            `${Math.abs(m.temperature).toFixed(2)}° ${
+              m.temperature < 0 ? "below" : "above"
+            } boiling`,
+          ],
+        ])
         : []),
     ];
   };

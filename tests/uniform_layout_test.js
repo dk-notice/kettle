@@ -4,6 +4,7 @@
 // kernel would run on with the wrong numbers.
 
 import { PARAMS as FLOW_PARAMS } from "../src/sim/collide_stream.js";
+import { PARAMS as LIQUID_HEAT_PARAMS } from "../src/sim/liquid_heat.js";
 import { PARAMS as BUBBLE_PARAMS } from "../src/sim/particle_bubbles.js";
 import { PARAMS as HEAT_PARAMS } from "../src/sim/temperature.js";
 import { uniformBytes, uniformLayout } from "../src/sim/uniform_layout.js";
@@ -30,6 +31,7 @@ Deno.test("the JavaScript fills each kernel's Params member for member as its sh
       ["collide_stream.wgsl", FLOW_PARAMS],
       ["temperature.wgsl", HEAT_PARAMS],
       ["particle_bubbles.wgsl", BUBBLE_PARAMS],
+      ["liquid_heat.wgsl", LIQUID_HEAT_PARAMS],
     ])
   ) {
     const inShader = JSON.stringify(await declared(file));

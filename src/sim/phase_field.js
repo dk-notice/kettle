@@ -4,6 +4,7 @@
 import { C, Q, W } from "../physics/d3q19.js";
 import { dispatchSize, gravityVector, memoryIndex, WORKGROUP } from "./collide_stream.js";
 import { fetchOwnFile } from "./own_file.js";
+import { createLiquidHeat } from "./liquid_heat.js";
 import { createParticleBubbles } from "./particle_bubbles.js";
 import { readFloats } from "./readback.js";
 import {
@@ -34,7 +35,10 @@ import { SELF_SOLID, wallMask } from "./walls.js";
  *   (phase_field.wgsl); 0, the gas's everywhere, unless given
  * @property {ArrayLike<number>} [solid] 1 where a cell is solid; no walls unless given
  * @property {import("./particle_bubbles.js").ParticleBubbleOptions} [particles] bubbles too small
- *   for the grid, as points that rise through the liquid and push it; none unless given
+ *   for the grid, as points that rise through the liquid and push it; none unless given. They
+ *   need `heat`, which they form from, grow by and shrink by.
+ * @property {import("./liquid_heat.js").LiquidHeatOptions} [heat] the liquid's temperature; none
+ *   unless given
  */
 
 /** Byte offsets in the kernels' Params of the values that can change while it runs. */
@@ -61,6 +65,7 @@ export async function createPhaseField(device, dims, options) {
     surfaceZ = 0,
     solid,
     particles: particleOptions,
+    heat: heatOptions,
   } = options;
   const cells = dims.nx * dims.ny * dims.nz;
   const usage = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
@@ -74,11 +79,20 @@ export async function createPhaseField(device, dims, options) {
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
   const lift = storage(particleOptions ? cells * 4 : 4);
-  const particles = particleOptions
+  const heat = heatOptions
+    ? await createLiquidHeat(device, dims, { ...heatOptions, flow, solid })
+    : null;
+  if (particleOptions && !(heat && heatOptions)) {
+    throw new Error("particle bubbles need the liquid's heat");
+  }
+  const particles = particleOptions && heat && heatOptions
     ? await createParticleBubbles(device, dims, {
       ...particleOptions,
       flow,
       lift,
+      heat,
+      diffusivity: heatOptions.diffusivity,
+      latentHeat: heatOptions.latentHeat,
       viscosity,
       densityShare: 1 - rhoGas / rhoLiquid,
       gravity,
@@ -172,12 +186,14 @@ export async function createPhaseField(device, dims, options) {
     cells,
     /** Bytes of GPU memory the two lattices and their fields take. */
     bytes: flowLattice.size + phaseLattice.size + phi.size + flow.size + (mask ? walls.size : 0) +
-      (particles ? lift.size + 2 * particles.buffers[0].size : 0),
+      (particles ? lift.size + 2 * particles.buffers[0].size : 0) + (heat?.bytes ?? 0),
     /** Velocity and phase field, vec4f(u, phi) a cell, for the renderer to read. Solid cells
      * hold zeros. */
     flow,
     /** The particle bubbles, if the fluid has them: read with `readParticles`. */
     particles,
+    /** The liquid's temperature, if the fluid has one: read with `readTemperature`. */
+    heat,
     /** The buffer holding the particle bubbles as of the last step; null without them. */
     get particleBuffer() {
       return particles ? particles.buffers[steps % 2] : null;
@@ -201,6 +217,8 @@ export async function createPhaseField(device, dims, options) {
           pass.setBindGroup(0, group);
           pass.dispatchWorkgroups(groupsX, groupsY);
         }
+        // The heat is carried by this step's flow, less what the bubbles took.
+        heat?.encode(pass, steps);
         steps++;
       }
     },
@@ -227,12 +245,15 @@ export async function createPhaseField(device, dims, options) {
 
     /**
      * Start again, at rest, from a phase field and a normalized pressure p / (rho cs²) per cell.
-     * Solid cells' values are ignored. No particle bubbles unless given.
+     * Solid cells' values are ignored. No particle bubbles unless given; liquid with a
+     * temperature starts at `temperature`, boiling unless given.
      * @param {Float32Array} phiStart @param {Float32Array} [pressure] zero unless given
      * @param {Parameters<import("./particle_bubbles.js").ParticleBubbles["place"]>[0]} [bubbles]
+     * @param {number | Float32Array} [temperature] in degrees above boiling, everywhere or a cell
      */
-    upload(phiStart, pressure, bubbles = []) {
+    upload(phiStart, pressure, bubbles = [], temperature = 0) {
       steps = 0;
+      heat?.start(temperature);
       if (particles) {
         particles.place(bubbles);
         device.queue.writeBuffer(lift, 0, new Int32Array(cells));
@@ -292,8 +313,18 @@ export async function createPhaseField(device, dims, options) {
       return particles ? await particles.read(steps) : [];
     },
 
+    /**
+     * The liquid's temperature in every cell after the last step, in degrees above boiling; it
+     * means something only in liquid. Null if the fluid has none. Waits for submitted work.
+     * @returns {Promise<Float32Array | null>}
+     */
+    async readTemperature() {
+      return heat ? await heat.read(steps) : null;
+    },
+
     destroy() {
       particles?.destroy();
+      heat?.destroy();
       for (const buffer of [flowLattice, phaseLattice, phi, flow, walls, lift, params]) {
         buffer.destroy();
       }

@@ -3,8 +3,9 @@
 // gas started near its floor. Gravity lifts them through the pool and they burst at its surface.
 // There is no heat: no bubble forms on its own, and a reset starts them again.
 //
-// The plume (docs/plan.md, K2a) is the same pool with, in place of those bubbles, sites on its
-// floor that release bubbles too small for the grid, as particles (src/sim/particle_bubbles.js).
+// The plume is the same pool with, in place of those bubbles, a hot metal plate set into its
+// floor. The plate warms the liquid (src/sim/liquid_heat.js), and bubbles too small for the grid
+// form on it where the liquid is hot enough, as particles (src/sim/particle_bubbles.js).
 
 import { MATERIAL } from "../render/surface.js";
 import { createPhaseField } from "../sim/phase_field.js";
@@ -44,31 +45,50 @@ export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
 const GAS_VISCOSITY = 0.05;
 
 /**
- * The plume's sites and bubbles. Without heat nothing can say when a site fires: `rate`, the
- * chance a step that a site with room releases a bubble, stands in for it.
+ * The liquid's thermal diffusivity: its starting viscosity over 7, water's Prandtl number near
+ * room temperature. With 1.75, water's at boiling, the plate made so much steam that the bubbles
+ * merged into slugs 15 to 25 cells across and the run failed.
+ */
+const DIFFUSIVITY = POOL_VISCOSITY.start / 7;
+/**
+ * How far a cell of liquid cools, in degrees, to give one cell of vapor, with water's latent heat
+ * (2,257 kJ/kg) and specific heat (4.2 kJ/kg K) and this gas's density, a hundredth of the
+ * liquid's. (Real steam at 1 bar is 1,600 times lighter than water: 0.34 degrees.)
+ */
+const LATENT_HEAT = 2257 / 4.2 / DENSITY_RATIO;
+
+/**
+ * The plume: its hot plate, its sites and its bubbles. Temperatures are in degrees above boiling.
  * @typedef {object} Plume
- * @property {number} sites how many, spread over a round patch in the middle of the floor
- * @property {number} patch the patch's diameter, as a fraction of the box's inside width
+ * @property {number} sites how many, spread over a round patch in the middle of the plate
+ * @property {number} patch the patch's diameter, as a fraction of the box's inside width; the
+ *   plate is the square round it
+ * @property {number} plate how hot the plate is
+ * @property {number} start how hot the liquid starts
+ * @property {number} readiest @property {number} slowest how hot the liquid on a site must be for
+ *   a bubble to form there: the sites are spread between the two
  * @property {number} slotsPerSite the most bubbles of one site's making alive at once
- * @property {number} rate
  * @property {number} smallest @property {number} largest the diameters bubbles are born with,
  *   in cells
  * @property {number} boost how many times the grid's gravity the bubbles' buoyancy is
  */
 
-/** The plume scene's settings, and what the page's Bubbling slider may reach. */
+/** The plume scene's settings, and what the page's Heater slider may reach. */
 /** @type {Plume} */
 export const POOL_PLUME = {
   sites: 24,
   patch: 0.5,
   slotsPerSite: 16,
-  rate: 0.006,
+  plate: 12,
+  start: -1,
+  readiest: 4,
+  slowest: 10,
   smallest: 1,
-  largest: 3,
-  boost: 8,
+  largest: 1.5,
+  boost: 3,
 };
-export const POOL_BUBBLING = { start: POOL_PLUME.rate, min: 0, max: 0.02 };
-export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 16 };
+export const POOL_HEATER = { start: POOL_PLUME.plate, min: 0, max: 16 };
+export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 5 };
 
 /**
  * @typedef {object} PoolScene
@@ -119,7 +139,8 @@ export async function startPool(gpu, options = {}) {
     for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
         if (x < g || y < g || z < g || x >= nx - g || y >= ny - g || z >= nz - g) {
-          materials[x + nx * (y + ny * z)] = MATERIAL.glass;
+          const hot = plume && z < g && onPlate(box, plume, x) && onPlate(box, plume, y);
+          materials[x + nx * (y + ny * z)] = hot ? MATERIAL.metal : MATERIAL.glass;
         }
       }
     }
@@ -139,10 +160,17 @@ export async function startPool(gpu, options = {}) {
         slotsPerSite: plume.slotsPerSite,
         low: [g - 0.5, g - 0.5, g - 0.5],
         high: [nx - g - 0.5, ny - g - 0.5, nz - g - 0.5],
-        rate: plume.rate,
         smallest: plume.smallest,
         largest: plume.largest,
         boost: plume.boost,
+      }
+      : undefined,
+    heat: plume
+      ? {
+        diffusivity: DIFFUSIVITY,
+        latentHeat: LATENT_HEAT,
+        plate: plume.plate,
+        plateCells: materials.map((m) => m === MATERIAL.metal ? 1 : 0),
       }
       : undefined,
   });
@@ -168,10 +196,24 @@ export async function startPool(gpu, options = {}) {
 }
 
 /**
- * Where a plume's sites are, on the floor's surface: spread evenly over a round patch in the
- * middle, as a sunflower's seeds are (each a golden angle round from the last, Vogel 1979).
+ * Whether a cell of the floor is in the plume's plate, along one axis: the plate is the square
+ * round the sites' patch, a cell wider on each side.
  * @param {import("../sim/collide_stream.js").Dims} box @param {Plume} plume
- * @returns {number[][]} [x, y, z] in cells
+ * @param {number} at the cell's place along x or y (the box is as wide as it is deep)
+ * @returns {boolean}
+ */
+function onPlate({ nx, ny }, plume, at) {
+  const width = Math.min(nx, ny);
+  return Math.abs(at - (width - 1) / 2) <= 0.5 * plume.patch * (width - 2 * GLASS_LAYERS) + 1;
+}
+
+/**
+ * Where a plume's sites are, on the floor's surface: spread evenly over a round patch in the
+ * middle, as a sunflower's seeds are (each a golden angle round from the last, Vogel 1979); and
+ * how hot the liquid on each must be. The steps of that go round the sites in an order that
+ * leaves no ring or side of the patch readier than another.
+ * @param {import("../sim/collide_stream.js").Dims} box @param {Plume} plume
+ * @returns {number[][]} [x, y, z, temperature], in cells and degrees above boiling
  */
 function plumeSites({ nx, ny }, plume) {
   const reach = 0.5 * plume.patch * (Math.min(nx, ny) - 2 * GLASS_LAYERS);
@@ -182,6 +224,8 @@ function plumeSites({ nx, ny }, plume) {
       (nx - 1) / 2 + r * Math.cos(k * goldenAngle),
       (ny - 1) / 2 + r * Math.sin(k * goldenAngle),
       GLASS_LAYERS - 0.5,
+      // A multiple of the golden ratio, less its whole part, fills 0 to 1 evenly in any run.
+      plume.readiest + (plume.slowest - plume.readiest) * ((0.618034 * k) % 1),
     ];
   });
 }
@@ -245,7 +289,7 @@ export function resetPool(scene) {
       }
     }
   }
-  lattice.upload(phi, pressure, scene.particles);
+  lattice.upload(phi, pressure, scene.particles, scene.plume?.start);
 }
 
 /**
@@ -279,13 +323,13 @@ export function setPoolViscosity(scene, viscosity) {
 }
 
 /**
- * How readily the plume's sites release bubbles.
- * @param {PoolScene} scene @param {number} rate the chance a step, for a site with room
+ * Turn the plume's hot plate up or down.
+ * @param {PoolScene} scene @param {number} plate in degrees above boiling
  */
-export function setPoolBubbling(scene, rate) {
-  if (!scene.plume || !scene.lattice.particles) throw new Error("this pool has no plume");
-  scene.plume.rate = rate;
-  scene.lattice.particles.setRate(rate);
+export function setPoolHeater(scene, plate) {
+  if (!scene.plume || !scene.lattice.heat) throw new Error("this pool has no hot plate");
+  scene.plume.plate = plate;
+  scene.lattice.heat.setPlate(plate);
 }
 
 /**
@@ -310,6 +354,7 @@ export function setPoolBoost(scene, boost) {
  *   with no gas there
  * @property {import("../sim/particle_bubbles.js").ParticleBubble[]} particles the particle
  *   bubbles alive; none in a pool without a plume
+ * @property {number} temperature the liquid's mean, in degrees above boiling; NaN without a plume
  */
 
 /**
@@ -320,12 +365,14 @@ export function setPoolBoost(scene, boost) {
 export async function measurePool(scene) {
   const flow = await scene.lattice.readFlow();
   const particles = await scene.lattice.readParticles();
+  const temperature = await scene.lattice.readTemperature();
   const { nx, ny, nz } = scene.lattice.dims;
   // Below the surface by more than its own width, so the surface's gas side isn't counted.
   const top = Math.floor(surfaceHeight(scene.depth) - WIDTH);
   const starts = scene.bubbles.map((b) => bubbleStart(scene, b));
   const bubbles = starts.map(() => 0);
   const moments = starts.map(() => 0);
+  let warmth = 0, wet = 0;
   let liquid = 0, lowest = Infinity, highest = -Infinity, speed = 0;
   for (let z = GLASS_LAYERS; z < nz - GLASS_LAYERS; z++) {
     for (let y = GLASS_LAYERS; y < ny - GLASS_LAYERS; y++) {
@@ -336,6 +383,11 @@ export async function measurePool(scene) {
         lowest = Math.min(lowest, phi);
         highest = Math.max(highest, phi);
         speed = Math.max(speed, Math.hypot(flow[at], flow[at + 1], flow[at + 2]));
+        // The cells that have a temperature (liquid_heat.wgsl).
+        if (temperature && phi >= 0.5) {
+          warmth += temperature[at / 4];
+          wet++;
+        }
         if (z > top) continue;
         starts.forEach((b, k) => {
           if (Math.abs(x - b.x) <= 2 * b.radius && Math.abs(y - b.y) <= 2 * b.radius) {
@@ -354,6 +406,7 @@ export async function measurePool(scene) {
     bubbles,
     heights: moments.map((m, k) => bubbles[k] > 1e-6 ? m / bubbles[k] : NaN),
     particles,
+    temperature: temperature ? warmth / wet : NaN,
   };
 }
 
