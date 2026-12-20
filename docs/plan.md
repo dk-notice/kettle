@@ -16,8 +16,8 @@ folded into the energy trial.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
-- **Kettle Fun:** K1, K2a, K3 and K4 are done. Next, in order: a light session of aids for
-  checking on the phone (below); K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
+- **Kettle Fun:** K1, K2a, K3 and K4 are done, and the aids for checking on the phone (2026-12-20).
+  Next, in order: K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -227,19 +227,6 @@ From K1a, for the rest of Kettle Fun's design:
 - One bubble released in a 60-cell pool surfaces before it could wobble (Tripathi et al. 2015).
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
   model.
-
-### Before K5: aids for checking on the phone (a light session)
-
-Each step is now tried on the owner's iPhone, and Claude can do that through iPhone Mirroring
-(`docs/howto.md`, "Checking it works"), but only slowly: a drag there selects the panel's text in
-place of scrolling it, and the speed is at the panel's foot. Placed here (recommended, owner OK'd,
-2026-12-20) so K5 and every step after it can be checked on the phone:
-
-- The panel's text is not selectable, so a drag scrolls it (real thumbs too).
-- The steps a second always in view, in the title box or over the picture, without opening the
-  panel.
-- The page's address can name the scene, e.g. `?scene=boiling`, so a check opens the right scene
-  without the menu. Read from the page's own address only; an unknown name opens the default.
 
 ### K5 — A livelier boil
 

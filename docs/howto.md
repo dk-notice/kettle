@@ -6,7 +6,7 @@ There is no build: the browser and Deno load the source files as they are. Needs
 later (`brew install deno`).
 
 - The page: `deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js [port]` (port 8000 by
-  default), then open <http://127.0.0.1:8000/> for the app, or
+  default), then open <http://127.0.0.1:8000/> for the app (`/web` and `/web/` work too), or
   <http://127.0.0.1:8000/web/benchmark.html> for the benchmark. It serves only `web/` and `src/`.
 - Online: every push to `main` is published by GitHub Pages at
   <https://dk-notice.github.io/kettle/> within a few minutes (the repository's Settings, Pages:
@@ -80,10 +80,12 @@ minutes. The traps it guards against are in its header.
 - **On the owner's iPhone, by Claude:** macOS's iPhone Mirroring app, driven by computer use
   with the owner's OK (full-screen control: scroll events sent to the app in the background don't
   reach the phone). It shows the real phone running the online page. Taps arrive late, so look
-  before the next one. A drag selects text instead of scrolling the panel, and the scroll wheel
-  does nothing: Safari's Find on Page (in the ≡ menu) scrolls the panel to a word, such as
-  "Steps a second". Judge speed by the page's numbers, not by how smooth the mirrored picture
-  looks.
+  before the next one. Open the scene by its address (`?scene=boiling`: `docs/features/app.md`,
+  "How to use it") rather than the menu; the steps a second are under the title, with the panel
+  folded. The panel's text isn't selectable, so a drag scrolls it; the scroll wheel does nothing.
+  The phone can't reach this Mac's local server (it listens on 127.0.0.1 only): it checks the
+  online page, so a change is checked there after its merge. Judge speed by the page's numbers,
+  not by how smooth the mirrored picture looks.
 
 ## Reading by kind of step
 

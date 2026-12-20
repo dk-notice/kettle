@@ -173,6 +173,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   `scripts/test.sh`'s own use of it (tried by hand), a file a suite would read some other way
   (none does), and `scripts/validate-remote.sh`, which needs the second machine.
 - **Server** (`tests/serve_test.js`): sends the page, scripts, shaders and the studio photograph with their content types,
+  redirects `/` and `/web` to the page (keeping `?scene=`),
   and refuses files outside `web/` and `src/`, including `..` encoded once or twice, and requests
   addressed to another host name. Calls the handler
   directly; doesn't open a socket.
