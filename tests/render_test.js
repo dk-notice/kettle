@@ -355,6 +355,7 @@ async function studioBackdrop() {
   const bytes = await Deno.readFile(new URL(`../src/render/${file[1]}`, import.meta.url));
   const texels = new Float16Array(bytes.buffer);
   const width = 2048, height = 1024;
+  if (texels.length !== width * height * 4) throw new Error(`${file[1]} is not ${width} wide`);
   const srgb = (/** @type {number} */ c) =>
     c <= 0.0031308 ? 12.92 * c : 1.055 * Math.max(c, 0) ** (1 / 2.4) - 0.055;
   return (d) => {
@@ -372,9 +373,10 @@ async function studioBackdrop() {
       const top = texel(x0, y0, k) + (x - x0) * (texel(x0 + 1, y0, k) - texel(x0, y0, k));
       const low = texel(x0, y0 + 1, k) +
         (x - x0) * (texel(x0 + 1, y0 + 1, k) - texel(x0, y0 + 1, k));
-      return (top + (y - y0) * (low - top)) * exposure;
+      return Math.max(0, top + (y - y0) * (low - top)) * exposure;
     });
-    // pbr_neutral, as studio.wgsl has it.
+    // pbr_neutral, as studio.wgsl has it. Under the dusk sky this picture's backdrop stays in
+    // its plain middle range: neither the dark end nor the roll-off towards white is tried.
     const least = Math.min(...color);
     const offset = least < 0.08 ? least - 6.25 * least * least : 0.04;
     color = color.map((v) => v - offset);
@@ -442,7 +444,9 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
     }
   }
   if (onSphere < 100 || behind < 100) {
-    throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
+    throw new Error(
+      `the sphere fills the wrong share of the picture: ${onSphere} pixels on it, ${behind} past the box`,
+    );
   }
   // Measured 0.0002, over 812 pixels: the GPU blends the photograph's pixels a little coarser.
   if (worstBackdrop > 0.01) {
