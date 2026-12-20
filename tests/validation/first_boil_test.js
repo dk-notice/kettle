@@ -197,14 +197,15 @@ Deno.test("First boil: vapor forms on the kettle's block by itself and bubbles l
     bubblesOf(r).map((b) => {
       const t = besideBubble(r, b);
       const cool = fritz(angle, TENSION_AT[0], tensions[0][1]);
-      const warm = fritz(angle, t, tensionAt(t));
+      const seen = !Number.isNaN(t);
+      const warm = seen ? fritz(angle, t, tensionAt(t)) : NaN;
       return [
         `${angle}°`,
         count(b.step),
         b.diameter.toFixed(1),
-        `${t.toFixed(3)} Tc`,
+        seen ? `${t.toFixed(3)} Tc` : "not in the slice",
         `${cool.toFixed(1)} (${(b.diameter / cool).toFixed(2)} ×)`,
-        `${warm.toFixed(1)} (${(b.diameter / warm).toFixed(2)} ×)`,
+        seen ? `${warm.toFixed(1)} (${(b.diameter / warm).toFixed(2)} ×)` : "",
       ];
     });
 
