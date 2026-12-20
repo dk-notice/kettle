@@ -1,6 +1,6 @@
 // The real-speed table (src/commands/real_speed.js) and the unit conversion behind it.
 
-import { realSpeedTable } from "../src/commands/real_speed.js";
+import { realSpeedTable, stepsPerRealSecond } from "../src/commands/real_speed.js";
 
 /** @param {number} got @param {number} want @param {number} rel @param {string} what */
 function near(got, want, rel, what) {
@@ -34,6 +34,8 @@ Deno.test("the real-speed table gives the published budget at lattice gravity 3e
   near(mm1.stepsNeeded, 18000, 0.01, "steps needed, 1 mm");
   near(mm2.stepsNeeded, 12800, 0.01, "steps needed, 2 mm");
   near(mm1.fraction, 2000 / mm1.stepsNeeded, 1e-9, "fraction of real speed");
+  // What the app's kettle shows is worked out from the same number.
+  near(stepsPerRealSecond(3e-5, 0.001), mm1.stepsNeeded, 1e-9, "a running scene's steps needed");
   near(mm1.bubbleCells, 46, 0.01, "bubble cells");
   near(mm2.bubbleMetres, 0.092, 0.01, "bubble size, 2 mm");
   near(mm1.bubblesAcross, 100 / 46.2, 0.01, "bubbles across");

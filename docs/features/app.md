@@ -5,6 +5,10 @@
 The page a visitor opens first. It runs the simulation live and shows it in
 one of eight scenes:
 
+- **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
+  leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
+  pocket. The page opens on it, running as fast as the GPU allows. It has a page of its own:
+  [kettle.md](kettle.md).
 - **Floating droplet:** a blob of liquid in its own vapor. It starts stretched, and surface
   tension pulls it into a sphere.
 - **On a floor at 45°, 90° or 135°:** a droplet resting on a floor whose
@@ -21,16 +25,13 @@ one of eight scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
-- **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
-  leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
-  pocket. It has a page of its own: [kettle.md](kettle.md).
 - **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
   **Surface tension** and **Viscosity** sliders change the simulation as it runs, in its own
-  units. The readout adds three checks: the liquid's volume since the start, the range of the
-  field that tells liquid from gas, and the fastest flow. Settings too fast for the method make
-  the run fail; the readout says so, and Reset starts it again.
+  units. The numbers under the controls add three checks: the liquid's volume since the start, the
+  range of the field that tells liquid from gas, and the fastest flow. Settings too fast for the
+  method make the run fail; the page says so, and Reset starts it again.
 
 ## How to use it
 
@@ -43,8 +44,9 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   with the cursor; turning and zooming then center on the new spot. The slide stops when the
   middle of the picture reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
-- **Scene** chooses the floating droplet, a floor at one of three angles, the pushed droplet,
-  the glass column, the kettle or the pool; the new scene starts from the beginning.
+- **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
+  droplet, the glass column or the pool; the new scene starts from the beginning, and the note
+  under the numbers changes to the one about it.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
@@ -64,16 +66,23 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   place, and a View chosen meanwhile is applied to it.
 - If the GPU is lost or reports an error, the simulation stops and the page says so in red.
 - **Pause / Run** stops and restarts the simulation; the view still turns while paused.
-- **Steps per frame** (1 to 40, 3 at first) sets how many simulation steps run between two
-  pictures.
+- **Speed** (the kettle only) holds the simulation to a share of real speed, from 0.5% to 5 times
+  real speed, or **Full**, where each scene starts: all the GPU manages. It does not stop at real
+  speed; a share the GPU can't reach runs as Full does.
+- **Steps per frame** (1 to 40) sets the most simulation steps run between two pictures. The
+  kettle starts at 40, the other scenes at 3.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
 - **Picture size:** Large (at first) fills the window's width and up to 80% of its height; Small
   is 992 × 620 CSS pixels at most; Medium is halfway between the two each way. In a 1728 × 1000
   window: 1681 × 800, 1337 × 710 and 992 × 620. A smaller picture is less work for a slow GPU.
   The choice is not kept when the page is reloaded.
-- The line beside the controls shows the step count and the steps run each second.
+- The numbers under the controls show the step count, the steps the GPU finished each second and
+  the box's size in cells; in the kettle also the share of real speed and the simulated time
+  ([real-speed.md](real-speed.md)), and the scene's own measurements.
+- Under the numbers: a line saying the fluid is a model fluid, the note about the scene shown,
+  and two notes that open when clicked, on looking around and on the picture's views.
 
-The benchmark is linked at the end of the first note under the controls ([benchmark.md](benchmark.md)).
+The benchmark and the source are linked at the top of the page ([benchmark.md](benchmark.md)).
 
 ## How it works
 
@@ -107,9 +116,14 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   renderer draws ([renderer.md](renderer.md)); the simulation is given the same cells as solid.
 - **Changing scene** ends the old scene and its view and starts the new one between two frames;
   the view's mode is kept, and the camera starts again from its default for the new box.
-- **Each frame** the page runs the chosen number of steps, draws, and waits for the GPU to
-  finish and then for the display's next refresh. Work can't pile up, and the rate shown is what
-  the GPU managed, at most the steps per frame times the display's refresh rate.
+- **Each frame**, at the display's refresh, the page hands the GPU the frame's steps and its
+  picture, unless two frames it handed over earlier are still unfinished: then it leaves that
+  refresh out. So the GPU always has one frame waiting while it works on another, and work can't
+  pile up. Steps are counted when the GPU has finished them, so the rate shown is what it managed:
+  at most the steps per frame times the display's refresh rate.
+- **How many steps a frame runs** is the Speed control's (`src/commands/pace.js`): the steps a
+  second asked for, times the time since the frame before, with parts of a step carried over and
+  never more than Steps per frame. Steps a slow GPU could not run are dropped, not saved up.
 - **The picture** is drawn at the screen's own pixels, up to two per CSS pixel. Its
   size on the page is the style sheet's (`web/index.html`): about 16:10 at the tallest, so a narrow
   window doesn't cut off the scene's sides.
@@ -141,7 +155,10 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   it, the Heater slider and Reset, (step 8b) its roof and pocket, the new readout and Reset, (step 8c1) its heat in and out, the taller
   kettle and both pages in black, and
   (2026-12-19) the three picture sizes, double-click, and
-  right-drag and Shift-drag, these two with events sent by a script, not a mouse.
+  right-drag and Shift-drag, these two with events sent by a script, not a mouse, and (step 8d1)
+  the new layout at 445 and 1,440 pixels wide, the page opening on the kettle, the Speed control
+  at 0.5%, 5%, 100% and Full, Pause, Reset, and each kind of scene with its own controls, numbers
+  and note; the sliders were set by a script.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom or slide.
@@ -164,8 +181,12 @@ The benchmark is linked at the end of the first note under the controls ([benchm
 - The published site is the whole repository at its latest `main`, docs included, and changes
   with every merge.
 - Opening the page downloads the studio photograph, 16.8 MB, before the first picture.
-- The page shows steps a second, not a fraction of real speed: the real-time scale is chosen
-  with the finished kettle's (step 8d).
+- Only the kettle shows a share of real speed: the droplet scenes have no gravity to set a
+  step's length in seconds by, the column's is a slider, and the pool is another model.
+- Before the page measures a scene (once a second, in the kettle and the pool) it waits for the
+  frames in flight to finish, so that their time stays on the clock: only the read-back's time
+  is left out of the steps a second.
+- With one frame waiting, a drag or a slider shows on screen up to one frame later than before.
 - **The column's droplets don't last.** This model fluid's small droplets feed larger ones
   through the vapor far faster than water's do ([liquid-vapor-force.md](liquid-vapor-force.md),
   "Known limits"). Without gravity the lower droplet lost a quarter of its liquid to the upper
@@ -182,8 +203,8 @@ The benchmark is linked at the end of the first note under the controls ([benchm
 - In the column's reset the droplets settle for 4,000 steps first, during which the picture
   stands still (not timed).
 - The wobble is short: at viscosity 0.1 the blob looked round by eye after about 1,000 steps
-  (the test allows it 4,000). That is why the page starts at three steps per frame: at eight,
-  on a 120 Hz display, it was over in a second.
+  (the test allows it 4,000). That is why the droplet scenes start at three steps per frame: at
+  eight, on a 120 Hz display, it was over in a second.
 
 ## Decisions
 
@@ -215,5 +236,19 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   5b): 45°, 90° and 135°, chosen from a list rather than a free slider.
 - **Hysteresis is shown with a push slider, not fixed scenes** (owner, 2026-12-17): the
   interesting thing is the threshold, which a slider lets a visitor find.
-- **The page waits for the GPU every frame** (step 4a): without it a slow GPU would queue steps
-  faster than it runs them, and the steps-a-second figure would count work not yet done.
+- **The page keeps one frame waiting for the GPU, and no more** (step 8d1; step 4a's page waited
+  for each frame to finish before starting the next). Waiting left the GPU idle until the
+  display's next refresh: in the built-in Chromium on the M4 Max, with the kettle at 40 steps per
+  frame and a picture of 2,786 × 1,440 pixels, it ran about 1,255 steps a second, against 1,460
+  with one frame waiting, 16% more, and 1,460 with two. Two waiting gains nothing and puts the
+  picture a frame further behind the mouse. Without any limit a slow GPU would be handed steps faster than it
+  runs them.
+- **The page opens on the kettle, at Full speed and 40 steps per frame** (step 8d1; recommended,
+  owner OK'd, 2026-12-19): at the droplets' 3 steps per frame its first vapor would take 45
+  seconds on a 120 Hz display and its first bubble over four minutes.
+- **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no
+  stop at real speed: owner, 2026-12-17). It is shown only where a step has a length in seconds.
+- **The look: one quiet bar of controls, the numbers as labelled figures, one scene's notes at a
+  time**
+  (step 8d1; the owner asked for an elegant page, not a fancy one, 2026-12-19). Before, the
+  numbers were one long line of text and all four notes showed at once.

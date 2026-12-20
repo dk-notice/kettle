@@ -15,6 +15,7 @@ import {
 import { openGpu, watchGpu } from "../src/commands/gpu.js";
 import {
   endKettle,
+  KETTLE_CELL_METRES,
   MAX_SUPERHEAT,
   measureKettle,
   resetKettle,
@@ -23,6 +24,7 @@ import {
   startKettle,
   stepKettle,
 } from "../src/commands/kettle.js";
+import { createPace, SPEEDS, stepsDue } from "../src/commands/pace.js";
 import {
   endPool,
   measurePool,
@@ -36,6 +38,7 @@ import {
   startPool,
   stepPool,
 } from "../src/commands/pool.js";
+import { stepsPerRealSecond } from "../src/commands/real_speed.js";
 import {
   createView,
   drawView,
@@ -56,15 +59,26 @@ const TURN_PER_PIXEL = 0.006;
 /** The canvas is drawn at the screen's own pixels, up to this many per CSS pixel. */
 const MAX_PIXEL_RATIO = 2;
 
+/** Steps per frame when a scene starts. The droplets' wobble is over in a thousand steps, so they
+ * start slowly; the kettle needs tens of thousands of steps to show anything, so it starts at
+ * the most the slider offers. */
+const DROPLET_STEPS = 3;
+
+/** The GPU's frames still unfinished when the page stops handing it more. With one, the page
+ * would wait for each frame before starting the next, and the GPU would idle until the display's
+ * next refresh; with two, one is always waiting its turn (docs/features/app.md, "Decisions"). */
+const FRAMES_IN_FLIGHT = 2;
+
 /**
- * The scenes the page offers: the floating droplet, one on a floor at each angle, one held on a
- * floor by hysteresis and pushed along it, droplets clinging to the glass column under gravity,
- * the kettle, a pool over a hot block (`kettle`), and Kettle's pool, an experiment with the
- * phase-field model (`pool`; the rest are droplet scenes with these options).
+ * The scenes the page offers: the kettle, a pool over a hot block (`kettle`), which the page
+ * opens on; the floating droplet, one on a floor at each angle, one held on a floor by hysteresis
+ * and pushed along it, droplets clinging to the glass column under gravity; and Kettle's pool, an
+ * experiment with the phase-field model (`pool`; the rest are droplet scenes with these options).
  * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean,
  *   kettle?: boolean }>}
  */
 const SCENES = [
+  { name: "Kettle", kettle: true },
   { name: "Floating droplet", options: {} },
   ...FLOOR_ANGLES.map((angle) => ({
     name: `On a floor at ${angle}°`,
@@ -75,11 +89,10 @@ const SCENES = [
     options: { pushed: true },
   },
   { name: "Glass column", options: { column: true } },
-  { name: "Kettle", kettle: true },
   { name: "Pool with bubbles (experiment)", pool: true },
 ];
 
-/** How often the pool or the kettle is measured for the readout, in milliseconds. */
+/** How often the pool or the kettle is measured for the numbers shown, in milliseconds. */
 const MEASURE_EVERY = 1000;
 
 /**
@@ -96,11 +109,60 @@ const isKettle = (scene) => "fluid" in scene;
 /** @param {Scene} scene @returns {scene is DropletScene} */
 const isDroplet = (scene) => !isPool(scene) && !isKettle(scene);
 
-/** @param {string} text @param {boolean} [error] */
-function readout(text, error = false) {
-  const el = byId("readout");
+/**
+ * The line for what the page is waiting for or what went wrong; empty while all is well.
+ * @param {string} text @param {boolean} [error]
+ */
+function status(text, error = false) {
+  const el = byId("status");
   el.textContent = text;
   el.className = error ? "error" : "";
+}
+
+/**
+ * The numbers under the controls, a label over each. The elements are made again only when the
+ * labels change, so a selection or the layout isn't disturbed every frame.
+ * @param {Array<[label: string, value: string]>} items
+ */
+function numbers(items) {
+  const list = byId("numbers");
+  const labels = items.map(([label]) => label).join("|");
+  if (list.dataset.labels !== labels) {
+    list.dataset.labels = labels;
+    list.replaceChildren(...items.map(([label]) => {
+      const item = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      item.append(dt, document.createElement("dd"));
+      return item;
+    }));
+  }
+  items.forEach(([, value], k) => {
+    const dd = /** @type {HTMLElement} */ (list.children[k].lastChild);
+    if (dd.textContent !== value) dd.textContent = value;
+  });
+}
+
+/** @param {number} n */
+const count = (n) => Math.round(n).toLocaleString("en-US");
+
+/**
+ * A share as a percentage with two figures that count, or more above 10%: 0.091 is "9.1%".
+ * @param {number} share
+ */
+function percent(share) {
+  const p = 100 * share;
+  // From 99.5 up, two figures would round to three digits and print as "1.0e+2".
+  return `${p >= 99.5 ? count(p) : p.toPrecision(2)}%`;
+}
+
+/**
+ * A time as a reader says it: "8.4 s", "3 min 20 s".
+ * @param {number} seconds
+ */
+function duration(seconds) {
+  if (seconds < 60) return `${seconds.toFixed(1)} s`;
+  return `${Math.floor(seconds / 60)} min ${Math.floor(seconds % 60)} s`;
 }
 
 /** @returns {Promise<void>} */
@@ -112,8 +174,12 @@ async function main() {
   let failure = null;
   watchGpu(gpu, (message) => {
     failure ??= `${message} Reload the page to start again.`;
-    readout(failure, true);
+    status(failure, true);
   });
+  // A failure's message stays: nothing that finishes later may clear it.
+  const clearStatus = () => {
+    if (!failure) status("");
+  };
   // Deno's DOM types don't know the "webgpu" canvas context, so say what it is.
   const context = /** @type {GPUCanvasContext | null} */ (
     /** @type {unknown} */ (canvas.getContext("webgpu"))
@@ -122,9 +188,16 @@ async function main() {
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device: gpu.device, format, alphaMode: "opaque" });
 
-  readout("Starting the simulation…");
+  status("Starting the simulation…");
+  /** @param {typeof SCENES[number]} chosen @returns {Promise<Scene>} */
+  const start = (chosen) =>
+    chosen.pool
+      ? startPool(gpu)
+      : chosen.kettle
+      ? startKettle(gpu)
+      : startDroplet(gpu, chosen.options);
   /** @type {Scene} */
-  let scene = await startDroplet(gpu);
+  let scene = await start(SCENES[0]);
   let view = await createView(scene, format);
   /** @param {number} count */
   const step = (count) =>
@@ -145,11 +218,15 @@ async function main() {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
   };
-  const showBox = () => {
-    const { nx, ny, nz } = scene.lattice.dims;
-    byId("box-size").textContent = `${nx} × ${ny} × ${nz}`;
+  // The note under the picture is the one for the scene shown.
+  const showNotes = () => {
+    // A note names the kinds of scene it is about, with spaces between.
+    const kind = isKettle(scene) ? "kettle" : isPool(scene) ? "pool" : "droplet";
+    for (const note of document.querySelectorAll("#about [data-scene]")) {
+      const el = /** @type {HTMLElement} */ (note);
+      el.hidden = !(el.dataset.scene ?? "").split(" ").includes(kind);
+    }
   };
-  showBox();
 
   // The page's style sheet holds the sizes; the loop below redraws at whatever size results.
   const size = /** @type {HTMLSelectElement} */ (byId("size"));
@@ -173,36 +250,56 @@ async function main() {
   const switchScene = async () => {
     shown = choice.value;
     switching = true;
-    readout("Starting the simulation…");
+    status("Starting the simulation…");
     // Reset, the push and gravity would reach the old scene, destroyed below, until the new one
     // is in place.
     reset.disabled = true;
+    byId("speed-control").hidden = true;
     byId("push-control").hidden = true;
     byId("gravity-control").hidden = true;
     byId("pool-controls").hidden = true;
     byId("heater-control").hidden = true;
+    // The frames still in flight read the old scene's buffers.
+    await gpu.device.queue.onSubmittedWorkDone();
     endView(view);
     end();
-    const chosen = SCENES[Number(shown)];
-    scene = chosen.pool
-      ? await startPool(gpu)
-      : chosen.kettle
-      ? await startKettle(gpu)
-      : await startDroplet(gpu, chosen.options);
+    scene = await start(SCENES[Number(shown)]);
     view = await createView(scene, format);
     setViewMode(view, mode.value);
-    showBox();
-    showPush();
-    showGravity();
-    showPool();
-    showHeater();
-    checks = "";
+    clearStatus();
+    showScene();
+    checks = [];
     measuredAt = 0;
     reset.disabled = false;
     switching = false;
     countedFrom = performance.now();
     countedSteps = 0;
     rate = null;
+  };
+
+  // The speed, shown and used only where a step has a length in seconds: the kettle. Each new
+  // scene starts at Full, and at its own steps per frame.
+  const speed = /** @type {HTMLInputElement} */ (byId("speed"));
+  speed.max = String(SPEEDS.length - 1);
+  const speedText = () => {
+    const share = SPEEDS[Number(speed.value)];
+    byId("speed-value").textContent = share === Infinity
+      ? "Full"
+      : `${percent(share)} of real speed`;
+  };
+  speed.oninput = speedText;
+  const showScene = () => {
+    showNotes();
+    showPush();
+    showGravity();
+    showPool();
+    showHeater();
+    byId("speed-control").hidden = !isKettle(scene);
+    speed.value = speed.max;
+    speedText();
+    steps.value = isKettle(scene) ? steps.max : String(DROPLET_STEPS);
+    byId("steps-value").textContent = steps.value;
+    pace = createPace();
   };
 
   // The push, shown and used only in the pushed scene; it starts at none in each new scene.
@@ -272,47 +369,52 @@ async function main() {
     if (isKettle(scene) && !switching) setHeater(scene, Number(heater.value) / 100);
   };
 
-  // The pool's or the kettle's checks, measured about once a second: the text for the readout,
+  // The pool's or the kettle's checks, measured about once a second: the numbers to show,
   // and the pool's liquid volume when the scene started.
-  let checks = "", measuredAt = 0, liquidAtStart = 0;
+  /** @type {Array<[string, string]>} */
+  let checks = [];
+  let measuredAt = 0, liquidAtStart = 0;
   const measure = async () => {
     if (isKettle(scene)) {
       const kettle = scene;
       const m = await measureKettle(kettle);
-      if (kettle !== scene) return;
-      const cells = (/** @type {number} */ n) => n.toLocaleString("en-US");
+      if (kettle !== scene || failure) return;
       const share = (/** @type {number} */ mass) =>
         // Adding 0 turns a rounded "-0" into 0.
         `${(Number((100 * mass / kettle.startMass).toFixed(2)) + 0).toFixed(2)}%`;
-      checks = m.failed
-        ? " · the run has failed: press Reset"
-        : ` · vapor on the block ${cells(m.attached)} cells · bubbles clear of it ${
-          cells(m.risen)
-        } cells · liquid on the roof ${share(m.roofLiquid)}, in the pocket ${
-          share(m.pocketLiquid)
-        }, run back over the lip ${share(m.returned)} of all the fluid · heat in from the block ${
-          m.heatIn.toFixed(3)
-        }, out through the roof ${m.heatOut.toFixed(3)} a step · mass ${
-          (100 * (m.mass - 1)).toFixed(4)
-        }% · fastest flow ${m.fastest.toFixed(3)} cells a step`;
+      status(m.failed ? "The run has failed: press Reset." : "", m.failed);
+      checks = m.failed ? [] : [
+        ["Vapor on the block", `${count(m.attached)} cells`],
+        ["Bubbles clear of it", `${count(m.risen)} cells`],
+        ["On the roof", share(m.roofLiquid)],
+        ["In the pocket", share(m.pocketLiquid)],
+        ["Run back over the lip", share(m.returned)],
+        ["Heat in, block", m.heatIn.toFixed(3)],
+        ["Heat out, roof", m.heatOut.toFixed(3)],
+        ["Mass", `${(Number((100 * (m.mass - 1)).toFixed(4)) + 0).toFixed(4)}%`],
+        ["Fastest flow", m.fastest.toFixed(3)],
+      ];
       return;
     }
     if (!isPool(scene)) return;
     const pool = scene;
     const m = await measurePool(pool);
-    if (pool !== scene) return;
+    if (pool !== scene || failure) return;
     if (pool.lattice.steps <= 1 || !liquidAtStart) liquidAtStart = m.liquid;
-    checks = !Number.isFinite(m.liquid)
-      ? " · the run has failed at these settings: press Reset"
-      : ` · liquid volume ${(100 * (m.liquid / liquidAtStart - 1)).toFixed(4)}% · field ${
-        m.lowest.toFixed(4)
-      } to ${m.highest.toFixed(4)} · fastest flow ${m.speed.toFixed(3)} cells a step`;
+    const failed = !Number.isFinite(m.liquid);
+    status(failed ? "The run has failed at these settings: press Reset." : "", failed);
+    checks = failed ? [] : [
+      ["Liquid volume", `${(100 * (m.liquid / liquidAtStart - 1)).toFixed(4)}%`],
+      ["Field", `${m.lowest.toFixed(4)} to ${m.highest.toFixed(4)}`],
+      ["Fastest flow", m.speed.toFixed(3)],
+    ];
   };
 
   const steps = /** @type {HTMLInputElement} */ (byId("steps"));
   steps.oninput = () => byId("steps-value").textContent = steps.value;
+  let pace = createPace();
 
-  // Steps a second: the steps this page ran, counted over about a second of the clock. Null
+  // Steps a second: the steps the GPU finished, counted over about a second of the clock. Null
   // until a full second has been counted since the page opened or the simulation resumed.
   let countedFrom = performance.now(), countedSteps = 0;
   /** @type {number | null} */
@@ -337,6 +439,7 @@ async function main() {
     } else if (isKettle(scene)) resetKettle(scene);
     else resetDroplet(scene);
     await gpu.device.queue.onSubmittedWorkDone();
+    clearStatus();
     if (!switching) reset.disabled = false;
   };
   pause.disabled = reset.disabled = choice.disabled = false;
@@ -373,27 +476,47 @@ async function main() {
     zoomView(view, Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
 
+  showScene();
+  clearStatus();
+  let inFlight = 0, frameAt = performance.now();
   for (;;) {
+    await new Promise(requestAnimationFrame);
     if (failure) return;
+    // The GPU has enough to do: leave this refresh out, so work can't pile up faster than it is
+    // done.
+    if (inFlight >= FRAMES_IN_FLIGHT) continue;
     if (choice.value !== shown) await switchScene();
     fit();
-    if (running) {
-      const count = Number(steps.value);
-      step(count);
-      countedSteps += count;
-    }
-    drawView(view, context.getCurrentTexture().createView(), canvas.width, canvas.height);
-    // Wait for the GPU before the next frame, so work can't pile up faster than it is done and
-    // the rate shown is what the GPU really manages.
-    await gpu.device.queue.onSubmittedWorkDone();
-    await new Promise(requestAnimationFrame);
     let now = performance.now();
+    // Steps a second real speed needs, where a step has a length in seconds.
+    const needed = isKettle(scene) ? stepsPerRealSecond(scene.gravity, KETTLE_CELL_METRES) : null;
+    let ran = 0;
+    if (running) {
+      const share = SPEEDS[Number(speed.value)];
+      const asked = needed === null || share === Infinity ? Infinity : share * needed;
+      ran = stepsDue(pace, asked, (now - frameAt) / 1000, Number(steps.value));
+      if (ran > 0) step(ran);
+    }
+    frameAt = now;
+    drawView(view, context.getCurrentTexture().createView(), canvas.width, canvas.height);
+    // Steps count once the GPU has finished them, so the rate shown is what it really manages.
+    inFlight++;
+    const counted = scene;
+    gpu.device.queue.onSubmittedWorkDone().then(() => {
+      inFlight--;
+      if (counted === scene) countedSteps += ran;
+    });
     if (!isDroplet(scene) && now - measuredAt >= MEASURE_EVERY) {
       measuredAt = now;
-      await measure();
       // Measuring reads the whole field back: its time is no part of the simulation's speed.
+      // The frames in flight finish first, on the clock, or their steps would be counted and
+      // their time left out.
+      await gpu.device.queue.onSubmittedWorkDone();
+      const before = performance.now();
+      await measure();
       const after = performance.now();
-      countedFrom += after - now;
+      countedFrom += after - before;
+      frameAt += after - before;
       now = after;
     }
     if (now - countedFrom >= 1000) {
@@ -401,19 +524,22 @@ async function main() {
       countedFrom = now;
       countedSteps = 0;
     }
-    const speed = !running
-      ? " · paused"
-      : rate === null
-      ? ""
-      : ` · ${Math.round(rate).toLocaleString("en-US")} steps a second`;
-    if (!failure) {
-      readout(
-        `Step ${scene.lattice.steps.toLocaleString("en-US")}${speed}${
-          isDroplet(scene) ? "" : checks
-        }`,
+    if (failure) return;
+    const { nx, ny, nz } = scene.lattice.dims;
+    /** @type {Array<[string, string]>} */
+    const shownNumbers = [
+      ["Step", count(scene.lattice.steps)],
+      ["Steps a second", !running ? "paused" : rate === null ? "…" : count(rate)],
+    ];
+    if (needed !== null) {
+      shownNumbers.push(
+        ["Real speed", !running ? "paused" : rate === null ? "…" : percent(rate / needed)],
+        ["Simulated", duration(scene.lattice.steps / needed)],
       );
     }
+    shownNumbers.push(["Box", `${nx} × ${ny} × ${nz} cells`]);
+    numbers(isDroplet(scene) ? shownNumbers : [...shownNumbers, ...checks]);
   }
 }
 
-main().catch((e) => readout(String(e instanceof Error ? e.message : e), true));
+main().catch((e) => status(String(e instanceof Error ? e.message : e), true));

@@ -71,8 +71,14 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   numbers are right (compared once with the wall clock, step 1a).
 - **Real speed** (`tests/real_speed_test.js`): the table gives the budget worked out before step 1b
   (about 18,000 and 12,800 steps a second for real speed with 1 and 2 mm cells, 46-cell bubbles at
-  lattice gravity 3×10⁻⁵) and adds flow and temperature times per step. Not checked: the page's
-  drawing of it (checked by hand in step 1b).
+  lattice gravity 3×10⁻⁵) and adds flow and temperature times per step, and the steps a running
+  scene needs for real speed are the table's. Not checked: the page's drawing of either (checked
+  by hand in steps 1b and 8d1).
+- **Speed control** (`tests/pace_test.js`): a speed limit runs the steps a second asked for on a
+  60 Hz and a 120 Hz display, a rate below the frame rate still runs, a rate out of reach runs
+  the most a frame may and is not made up for afterwards, and the speeds offered go past real
+  speed. Not tested: the page's frame loop that uses it, and how many frames it keeps waiting
+  (measured by hand, [features/app.md](features/app.md), "Decisions").
 - **Equation of state** (`tests/equation_of_state_test.js`): Peng-Robinson's critical point is
   where the pressure curve turns flat, at the published Tc and pc. The Maxwell construction gives
   the papers' liquid and vapor densities and saturation pressure at 0.86 Tc, with equal pressure
@@ -91,7 +97,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   outline within a cell, the depth within 0.1 cells, the surface direction within 2.6° of the
   radius. Light bends into the sphere as Snell's law says: the thickness view's path through
   it is within 0.2 cells of the exact one, and the glass view draws colors on one flat
-  backdrop. The droplet scene, through its commands, is drawn stretched at the start and round
+  backdrop. A vapor bubble inside liquid that fills the box (step 8d1) is drawn where geometry
+  puts it: light bent at the liquid's flat face reaches the bubble, or passes it to the far
+  face, within 0.2 cells of the exact path. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when

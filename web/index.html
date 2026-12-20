@@ -2,31 +2,59 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Kettle</title>
     <style>
-    /* The browser draws its own buttons, menus, sliders and scroll bar dark too. */
+    /* The browser draws its own menus, sliders and scroll bar dark too. */
     html {
       color-scheme: dark;
     }
+    :root {
+      --text: #ececf1;
+      --quiet: #8e8e96;
+      --line: #26262b;
+      --panel: #101013;
+      --accent: #f2a65a;
+      --column: 62rem;
+    }
     body {
-      font: 15px/1.45 -apple-system, system-ui, sans-serif;
-      margin: 1rem auto;
-      padding: 0 1rem;
-      color: #e8e8ed;
+      font: 15px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif;
+      margin: 0;
+      padding: 0 1rem 3rem;
+      color: var(--text);
       background: #000;
+      accent-color: var(--accent);
     }
     a {
-      color: #6cb4ff;
+      color: var(--text);
+      text-decoration-color: var(--quiet);
+      text-underline-offset: 3px;
+    }
+    a:hover {
+      text-decoration-color: var(--accent);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: .2rem 1rem;
+      padding: 1rem 0 .8rem;
     }
     h1 {
-      font-size: 1.5rem;
-      margin: 0 auto .6rem;
-      max-width: 62rem;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      margin: 0;
     }
-    p.note {
-      color: #a1a1a6;
-      margin: 0 auto 1rem;
-      max-width: 62rem;
+    header p {
+      color: var(--quiet);
+      margin: 0;
+      flex: 1 1 20rem;
+    }
+    header nav {
+      display: flex;
+      gap: 1.2rem;
+      font-size: .9rem;
     }
     /* Large fills the window's width and leaves room below for the controls; Medium is halfway
     between Small and Large each way. A picture is about 16:10 at the tallest, so a narrow window doesn't
@@ -39,7 +67,7 @@
       width: 100%;
       height: var(--large-height);
       margin: 0 auto;
-      border-radius: 8px;
+      border-radius: 10px;
       background: #1e1e20;
       cursor: grab;
       touch-action: none;
@@ -55,122 +83,294 @@
     canvas.dragging {
       cursor: grabbing;
     }
+    /* The controls: one quiet bar, in groups a hairline apart. */
     #controls {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       justify-content: center;
-      gap: .4rem 1.2rem;
-      margin: .8rem 0;
+      gap: .7rem 0;
+      margin: .9rem auto 0;
+      padding: .7rem .4rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+    }
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: .6rem 1rem;
+      padding: 0 .9rem;
+    }
+    .group + .group {
+      border-left: 1px solid var(--line);
+    }
+    .group:not(:has(> :not([hidden]))) {
+      display: none;
+    }
+    #pool-controls {
+      display: contents;
+    }
+    #pool-controls[hidden] {
+      display: none;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: .25rem;
+      font-size: .8rem;
+      color: var(--quiet);
+      max-width: 100%;
+    }
+    label[hidden] {
+      display: none;
+    }
+    /* A long caption takes two lines, so the bar stays one row on a wide window. */
+    label > span {
+      max-width: 15rem;
+    }
+    /* A control's name, and a number's: small capitals, quiet. */
+    label b,
+    #numbers dt {
+      font-size: .72rem;
+      font-weight: 400;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--quiet);
+    }
+    label b {
+      margin-right: .4rem;
+    }
+    label .value {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
     button,
     select {
       font: inherit;
-      padding: .3rem .9rem;
+      font-size: .9rem;
+      color: var(--text);
+      background: #1b1b20;
+      border: 1px solid #303037;
+      border-radius: 7px;
+      padding: .32rem .8rem;
     }
-    label {
-      white-space: nowrap;
+    button {
+      min-width: 4.6rem;
+    }
+    button:hover:enabled,
+    select:hover:enabled {
+      border-color: #4a4a54;
+    }
+    button:disabled,
+    select:disabled {
+      opacity: .45;
+    }
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     input[type="range"] {
-      vertical-align: middle;
-      width: 9rem;
+      width: 8.5rem;
+      height: 1.6rem;
+      margin: 0;
     }
-    #readout {
-      color: #a1a1a6;
+    /* The numbers: what the simulation is doing now, a label over each. */
+    #status {
+      color: var(--quiet);
+      text-align: center;
+      margin: .9rem 0 0;
+    }
+    #status.error {
+      color: #ff7a70;
+    }
+    #status:empty {
+      display: none;
+    }
+    #numbers {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .7rem 1.8rem;
+      margin: .9rem auto 0;
+      max-width: 76rem;
+    }
+    #numbers div {
+      display: flex;
+      flex-direction: column;
+    }
+    #numbers dd {
+      margin: 0;
       font-variant-numeric: tabular-nums;
     }
-    #readout.error {
-      color: #ff7a70;
+    #about {
+      max-width: var(--column);
+      margin: 1.6rem auto 0;
+      color: #b4b4bc;
+    }
+    #about p {
+      margin: 0 0 .9rem;
+    }
+    #about p[hidden] {
+      display: none;
+    }
+    #about .model {
+      color: var(--text);
+    }
+    details {
+      border-top: 1px solid var(--line);
+      padding: .55rem 0;
+    }
+    details:last-of-type {
+      border-bottom: 1px solid var(--line);
+    }
+    summary {
+      cursor: pointer;
+      color: var(--text);
+    }
+    details p {
+      margin: .5rem 0 .3rem !important;
+    }
+    @media (max-width: 40rem) {
+      .group + .group {
+        border-left: 0;
+      }
     }
     </style>
   </head>
   <body>
-    <h1>Kettle</h1>
+    <header>
+      <h1>Kettle</h1>
+      <p>A model fluid boiling, simulated live on your GPU.</p>
+      <nav>
+        <a href="benchmark.html">Benchmark and real-speed table</a>
+        <a href="https://github.com/dk-notice/kettle">Source</a>
+      </nav>
+    </header>
+
     <canvas id="view"></canvas>
 
     <div id="controls">
-      <label>Scene <select id="scene" disabled></select></label>
-      <button id="reset" disabled>Reset</button>
-      <button id="pause" disabled>Pause</button>
-      <label id="push-control" hidden>Push <input id="push" type="range" min="0" max="3" step="0.1"
-    value="0"> <span id="push-value">0.0</span>× Furmidge's force</label>
-      <label id="gravity-control" hidden>Gravity <input id="gravity" type="range" min="0" max="3"
-    step="0.1" value="0"> <span id="gravity-value">0.0</span>× the weight a droplet is
-    estimated to hold</label>
-      <label id="heater-control" hidden>Heater <input id="heater" type="range" min="0" max="14"
-    step="1" value="14"> <span id="heater-value">14</span>% of the critical temperature above
-    boiling</label>
-      <span id="pool-controls" hidden>
-        <label>Gravity <input id="pool-gravity" type="range" step="0.1"> <span
-            id="pool-gravity-value"></span> × 10⁻⁴</label>
-        <label>Surface tension <input id="pool-tension" type="range" step="0.5"> <span
-            id="pool-tension-value"></span> × 10⁻³</label>
-        <label>Viscosity <input id="pool-viscosity" type="range" step="0.001"> <span
-            id="pool-viscosity-value"></span></label>
-      </span>
-      <label>Steps per frame <input id="steps" type="range" min="1" max="40" value="3">
-    <span id="steps-value">3</span></label>
-      <label>View <select id="mode"></select></label>
-      <label>Picture size <select id="size" autocomplete="off">
-          <option value="small">Small</option>
-          <option value="medium">Medium</option>
-          <option value="large" selected>Large</option>
-        </select></label>
-      <span id="readout">Opening the GPU…</span>
+      <div class="group">
+        <label><b>Scene</b> <select id="scene" disabled></select></label>
+        <button id="reset" disabled>Reset</button>
+        <button id="pause" disabled>Pause</button>
+      </div>
+      <div class="group">
+        <label id="push-control"
+          hidden><span><b>Push</b><span class="value" id="push-value">0.0</span>× Furmidge's
+            force</span>
+          <input id="push" type="range" min="0" max="3" step="0.1" value="0"></label>
+        <label id="gravity-control"
+          hidden><span><b>Gravity</b><span class="value" id="gravity-value">0.0</span>×
+            the weight a droplet is estimated to hold</span>
+          <input id="gravity" type="range" min="0" max="3" step="0.1" value="0"></label>
+        <label id="heater-control"
+          hidden><span><b>Heater</b><span class="value" id="heater-value">14</span>% of the
+            critical temperature above boiling</span>
+          <input id="heater" type="range" min="0" max="14" step="1" value="14"></label>
+        <span id="pool-controls" hidden>
+          <label><span><b>Gravity</b><span class="value" id="pool-gravity-value"></span> × 10⁻⁴</span>
+            <input id="pool-gravity" type="range" step="0.1"></label>
+          <label><span><b>Surface tension</b><span class="value" id="pool-tension-value"></span> × 10⁻³</span>
+            <input id="pool-tension" type="range" step="0.5"></label>
+          <label><span><b>Viscosity</b><span class="value" id="pool-viscosity-value"></span></span>
+            <input id="pool-viscosity" type="range" step="0.001"></label>
+        </span>
+      </div>
+      <div class="group">
+        <label id="speed-control"
+          hidden><span><b>Speed</b><span class="value" id="speed-value">Full</span></span>
+          <input id="speed" type="range" min="0" step="1"></label>
+        <label><span><b>Steps per frame</b><span class="value" id="steps-value">3</span></span>
+          <input id="steps" type="range" min="1" max="40" value="3"></label>
+      </div>
+      <div class="group">
+        <label><b>View</b> <select id="mode"></select></label>
+        <label><b>Picture size</b> <select id="size" autocomplete="off">
+            <option value="small">Small</option>
+            <option value="medium">Medium</option>
+            <option value="large" selected>Large</option>
+          </select></label>
+      </div>
     </div>
 
-    <p
-      class="note">Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
-zoom; double-click to go back to the starting view. A smaller picture is less work for a slow GPU. The outline is the simulated box, <span id="box-size">96 × 96 × 96</span> cells;
-fluid leaving one face comes back in at the opposite one, except through a wall. The liquid is
-drawn as clear glass lit by a photograph of a studio; the glass look is not the model fluid's own:
-it bends light as water does and has a faint tint chosen by eye. Walls are drawn where the
-simulation has them, as glass or steel. The other views are for checking. These look through the
-glass: the surface plainly lit (shaded), its direction (normals), its distance from the camera
-(depth) and how far light travels inside the liquid (thickness). The last follows the light
-through it, as the glass look does: the direction the light finally came from (rays).
-<a href="benchmark.html">Benchmark and real-speed table</a>.</p>
+    <p id="status">Opening the GPU…</p>
+    <dl id="numbers"></dl>
 
-    <p
-      class="note">A droplet of liquid in its own vapor, simulated live on your GPU. Floating, it starts
-stretched and surface tension pulls it round. On a floor, it spreads or beads up until its surface
-meets the floor at the contact angle chosen: 45° wets the floor like water on clean glass, 135°
-shuns it like water on wax. Pushed along a floor, it is held in place, as raindrops cling to a
-window, until the push is strong enough: the floor accepts any angle between 70° and 110°, and
-the droplet breaks free once its front edge passes 110° or its back edge 70°. In the glass
-column, two droplets cling to glass that accepts the same angles; raise Gravity and they sag,
-then run down the glass to the floor. Left alone, one droplet slowly evaporates and its liquid
-condenses on the other, far faster than in real water.
-The fluid is a model fluid, not
-water: its liquid is about 17 times denser than its vapor and as thick as glycerin. Of these
-droplet scenes only the glass column has gravity downwards, and none has heat; the push is a sideways pull,
-applied as gravity is.</p>
-    <p
-      class="note">The kettle boils the same model fluid: a sealed glass column with a pool over a
-steel block held hotter than boiling, a sloped glass roof held at the boiling temperature, a
-pocket at its low side, and gravity. Nothing places a bubble or a drop. With the heater at 14%, where it starts, the liquid on the block
-turns to vapor by itself after some 16,000 steps; the vapor grows until about step 100,000,
-pinches off as one large bubble and rises into the cooler pool, where it shrinks and condenses
-again. Vapor condenses on the roof, runs down it into the pocket and spills over the pocket's lip
-back into the pool. The roof starts wet and the pocket starts full, so that this need not be waited
-for; from about step 180,000 what spills is new condensate. Turn the heater down to a few percent and the vapor on the block condenses away. It is
-slow: raise Steps per frame. It is not yet a kettle to compare with a real one: the bubble is about a third of the column wide,
-the condensate runs down the glass rather than dripping, and the block is set by its temperature, not its power. The numbers
-under the picture are the vapor touching the block, the vapor that has left it, the liquid on the
-roof and in the pocket, an estimate of what has run back over the lip, the heat the block gives and the roof takes at each step (in
-the simulation's own units; until the roof's catches up, the kettle is still warming; with the heater at 14% the model makes about a
-tenth more heat than the block gives), the fluid's mass,
-which should not change, and the fastest flow.</p>
-    <p
-      class="note">The last scene, the pool, is an experiment with a different model: a liquid and a gas that do
-not mix, the liquid 100 times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8
-to 20 cells across, start near the floor of a sealed glass box, rise through the pool and burst
-at its surface; nothing makes new ones, so press Reset to see them again. Gravity, surface
-tension and the liquid's viscosity are in the simulation's own units and can be changed while
-it runs. Large bubbles under strong gravity with a thin liquid move faster than the method can
-follow and the run fails: the page says so, and Reset starts it again. The numbers under the
-picture are checks: the liquid's volume, which should not change, how far the field that tells
-liquid from gas strays outside 0 to 1, and the fastest flow.</p>
+    <div id="about">
+      <p
+        class="model"
+        data-scene="kettle droplet">The fluid is a model fluid, not water: its liquid is about 17 times denser than its vapor
+and as thick as glycerin.</p>
+
+      <p
+        data-scene="kettle">A sealed glass column with a pool over a steel block held hotter than boiling, a
+sloped glass roof held at the boiling temperature, a pocket at its low side, and gravity. Nothing
+places a bubble or a drop. With the heater at 14%, where it starts, the liquid on the block turns to
+vapor by itself after some 16,000 steps; the vapor grows until about step 100,000, pinches off as
+one large bubble and rises into the cooler pool, where it shrinks and condenses again. Vapor
+condenses on the roof, runs down it into the pocket and spills over the pocket's lip back into the
+pool. The roof starts wet and the pocket starts full, so that this need not be waited for; from
+about step 180,000 what spills is new condensate. Turn the heater down to a few percent and the
+vapor on the block condenses away.</p>
+      <p
+        data-scene="kettle">It runs in slow motion. Taking a cell as 1 mm, the column is 6 cm wide inside and
+about 18 cm tall, a step is 55 millionths of a second, and real speed would need about 18,000 steps
+a second: "Real speed" is the share of that your GPU manages, and "Simulated" the time that has
+passed in the kettle. Speed holds the simulation to a share of real speed; Full, where it starts,
+is all the GPU manages at the steps per frame chosen.</p>
+      <p
+        data-scene="kettle">It is not yet a kettle to compare with a real one: the bubble is about a third of the
+column wide, the condensate runs down the glass rather than dripping, and the block is set by its
+temperature, not its power. The numbers are the vapor touching the block, the vapor that has left
+it, the liquid on the roof and in the pocket, an estimate of what has run back over the lip (each
+of these three as a share of all the fluid), the heat the block gives and the roof takes at each
+step (in the simulation's own units; until the roof's catches up, the kettle is still warming; with
+the heater at 14% the model makes about 12% more heat than the block gives), the fluid's mass
+against its start, which should not change, and the fastest flow in cells a step.</p>
+
+      <p
+        data-scene="droplet">A droplet of liquid in its own vapor. Floating, it starts stretched and surface tension
+pulls it round. On a floor, it spreads or beads up until its surface meets the floor at the contact
+angle chosen: 45° wets the floor like water on clean glass, 135° shuns it like water on wax. Pushed
+along a floor, it is held in place, as raindrops cling to a window, until the push is strong enough:
+the floor accepts any angle between 70° and 110°, and the droplet breaks free once its front edge
+passes 110° or its back edge 70°. In the glass column, two droplets cling to glass that accepts the
+same angles; raise Gravity and they sag, then run down the glass to the floor. Left alone, one
+droplet slowly evaporates and its liquid condenses on the other, far faster than in real water. Of
+these droplet scenes only the glass column has gravity downwards, and none has heat; the push is a
+sideways pull, applied as gravity is.</p>
+
+      <p
+        data-scene="pool">An experiment with a different model: a liquid and a gas that do not mix, the liquid 100
+times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8 to 20 cells across, start
+near the floor of a sealed glass box, rise through the pool and burst at its surface; nothing makes
+new ones, so press Reset to see them again. Gravity, surface tension and the liquid's viscosity are
+in the simulation's own units and can be changed while it runs. Large bubbles under strong gravity
+with a thin liquid move faster than the method can follow and the run fails: the page says so, and
+Reset starts it again. The numbers are checks: the liquid's volume against its start, which should
+not change, how far the field that tells liquid from gas strays outside 0 to 1, and the fastest
+flow in cells a step.</p>
+
+      <details>
+        <summary>Looking around</summary>
+        <p>Drag to turn the view; drag with the right button, or with Shift held, to slide it; scroll to
+        zoom; double-click to go back to the starting view. A smaller picture is less work for a slow
+        GPU. The outline is the simulated box; fluid leaving one face comes back in at the opposite
+        one, except through a wall.</p>
+      </details>
+      <details>
+        <summary>The picture and its views</summary>
+        <p>The liquid is drawn as clear glass lit by a photograph of a real room; the glass look is not
+        the model fluid's own: it bends light as water does and has a faint tint chosen by eye. Walls
+        are drawn where the simulation has them, as glass or steel. The other views are for checking.
+        These look through the glass: the surface plainly lit (shaded), its direction (normals), its
+        distance from the camera (depth) and how far light travels inside the liquid (thickness). The
+        last follows the light through it, as the glass look does: the direction the light finally
+        came from (rays).</p>
+      </details>
+    </div>
 
     <script type="module" src="app-page.js"></script>
   </body>

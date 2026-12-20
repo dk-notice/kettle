@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (8c2 done)
+Updated: 2026-12-19 (8d1 done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,11 +32,11 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8a to 8c are done. **The kettle's loop
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a to 8c and 8d1 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
-  the paper's (`docs/validation/boiling-onset.md`). **Next:** 8d, the app, the owner's
-  OK on it first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  the paper's (`docs/validation/boiling-onset.md`). **Next:** 8d2, the rest of the app, the owner's OK first (`docs/plan.md`), then
+  Part 1's end; 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,
   `heated-fluid.md`): no fix tried; a kernel change is the owner's call.
@@ -49,7 +49,7 @@ Keeping it short without losing anything:
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
-- Step 8d has "Owner asked, not yet agreed" lines (`docs/plan.md`).
+- Step 8d2 has "Owner asked" lines and questions left unanswered at 8d1 (`docs/plan.md`).
 - A one-slide status deck is the owner's private artifact; its droplet is a diagram, not a screenshot.
 - The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
   minutes after every push, so `main` is what visitors see.
@@ -143,6 +143,7 @@ Only what a step in any area must respect, one line each, with who decided and w
   checks"). Run it in the background, and meanwhile don't edit `src/`, `tests/` or the script.
 - The 4090's address is in `validation-remote.local`, not committed: a new checkout needs it
   again (`scripts/validate-remote.sh`'s header).
+- Never give `deno fmt` `docs/` or a `.md` file: it rewraps them whole.
 - Speed numbers for decisions come from Chrome, where the app runs (Deno now agrees within a few
   percent on the M4 Max, but was 2× slower before the code was unrolled).
 - The studio photograph is loaded as plain floats the project converted itself
@@ -186,8 +187,6 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - Kettle will draw particles and wall films, simulated but not grid fields: does "everything
   on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - What box step 6b uses, if it is built (`docs/plan.md`, 6b).
-- The cell size for real speed: at step 8d (`docs/features/real-speed.md`). The kettle's box
-  and gravity are step 8a's (`docs/features/kettle.md`).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
   `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's, 8c1's and 8c2's are *proposed*; the
   vapor-evenness results of 8a (5.0%) and 8b (4.7% with the taller kettle) sit on their 5% mark.

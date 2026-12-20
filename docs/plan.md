@@ -9,7 +9,7 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
 at the start of each session.
 
-- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8a to 8c are done. The rest of step 8, the
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a to 8c and 8d1 are done. The rest of step 8, the
   boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
 - **Kettle:** experiment K1a is done; K1b or K2 is next, the owner's choice (below, "Kettle").
@@ -69,8 +69,10 @@ million steps and its mass holds, but the heat that leaves and the heat stored c
 goes in
 ([heat-and-mass report](validation/heat-and-mass.md)). 8c2, how boiling starts, is done: the kettle
 boils later than Li et al. 2015's because its liquid, weighed from the vapor's density, presses
-harder on the block ([boiling-onset report](validation/boiling-onset.md)). **Sub-step 8d is
-proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes it when it starts. What earlier steps found is sorted under the sub-step it bears on.
+harder on the block ([boiling-onset report](validation/boiling-onset.md)). 8d, the app, was split
+(recommended, owner OK'd, 2026-12-19); 8d1 is done: the page opens on the kettle and shows its
+share of real speed, with a Speed control and a new layout ([app.md](features/app.md)). **Sub-step
+8d2 is proposed, not yet agreed**: the owner confirms or changes it when it starts. What earlier steps found is sorted under the sub-step it bears on.
 
 From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 
@@ -95,24 +97,26 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
 
-#### 8d — The app
+#### 8d2 — The rest of the app
+
+8d1 built the speed readout, the Speed control, the frame loop's pacing, the render test for a
+bubble and a tidier page. After the items below, Part 1 ends: the batch-end checks, every
+validation suite on the RTX 4090, and the `v1.0` tag, in a session of its own.
+
+- Asked at 8d1 (2026-12-19) and not answered: where the two "Owner asked" items below go.
+  Recommended: the picture here, the record mode in the "RTX 4090 and quality" batch.
+- Asked at 8d1 and not answered: a heater set by power, not temperature. Recommended: leave it;
+  it is new physics code with its own validation ([kettle.md](features/kettle.md), "Decisions").
 
 - From step 8c2: measuring buoyancy from the mean density, as the papers do, lets the block boil
   from 11% of Tc above boiling in place of 13%, which would give the heater's slider a wider useful
   range. In a sealed column it also makes the vapor under the lid denser than over the pool
   ([sealed-column report](validation/sealed-column.md)); a shallower pool weighs less too, but in
   one 48 cells deep the vapor bursts through the surface. Advice given (2026-12-19): keep the vapor's
-  density; the owner has not chosen.
-- The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
-  note on screen. The app runs in slow motion and says how slow (owner, 2026-12-17). The speed
-  control does not stop at real speed: hardware years from now may run faster than real time,
-  and the app lets it (owner, 2026-12-17, in place of a cap at real speed agreed earlier that
-  day). The frame loop's pacing is designed here: keeping one frame in flight, instead of
-  waiting for the GPU every frame, may gain speed (Gemini's review).
-- The fraction of real speed is measured on the coupled kettle step (flow, temperature, walls,
-  gravity), not on the benchmark's separate rows: a separate 128³ temperature row fits in the
-  GPU's cache and reads fast.
-- Render tests for a vapor bubble inside the liquid, once bubbles exist.
+  density; the owner has not chosen (asked again at 8d1, not answered). A change means tuning
+  the loop again and running the full-loop and heat-and-mass suites on the RTX 4090.
+- The cell is taken as 1 mm (8d1; recommended, the owner did not pick between 1 and 2 mm:
+  [kettle.md](features/kettle.md), "Decisions"). Open again if the owner asks.
 - Owner asked (2026-12-17), not yet agreed: a record mode that renders the simulation to a video
   that plays at real speed, beside the live app in slow motion (at 5% of real speed, a
   30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
@@ -120,11 +124,11 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
   be checked, not yet looked up). Frames would be stamped from simulated time, so the video
   plays at the same speed whatever GPU made it (ChatGPT's review, 2026-12-17).
-- Owner asked (2026-12-19), not yet agreed: the picture's size and shape on the page. It is a
-  16:10 picture in a column at most 62 rem wide, a default from step 4a that was never
-  decided; a tall scene (the glass column) then sits small in a wide picture on a wide
-  screen. Recommended: the picture fills the browser window, with the controls over it or
-  folded away and a full-screen button. Still to settle: whether the picture's shape follows
+- Owner asked (2026-12-19), not yet agreed: the picture's size and shape on the page. Since a
+  light step that day, Large fills the window's width and up to 80% of its height, and 8d1 laid
+  the controls out afresh below it; a tall scene (the kettle) still sits small in a wide
+  picture on a wide screen. Recommended: the picture fills the browser window, with the
+  controls over it or folded away and a full-screen button. Still to settle: whether the picture's shape follows
   the scene's box (tall for the column) or the window; where the controls and the model-fluid
   note go; the cost, since drawing time grows with the pixels (2.5 ms a frame at 1,954 ×
   1,222 on the M4 Max, step 5d).

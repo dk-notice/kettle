@@ -10,14 +10,15 @@ The fluid is a **model fluid**, not water: a Peng-Robinson fluid in lattice unit
 simulation stays stable and fast. Its liquid is about 17 times denser than its vapor (water's is
 about 1600), it is thicker than water, and its bubbles are centimetres across.
 
-**Status:** being built. The app page shows the first simulated fluid, drawn as clear glass lit by
-a photograph of a room: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
+**Status:** being built. The app page opens on the kettle: a pool over a hot block boils by
+itself: vapor grows on the block, pinches off as one
+large bubble and rises, while vapor condensing on a sloped roof runs into a side pocket and spills
+back into the pool ([docs/features/kettle.md](docs/features/kettle.md)). It runs in slow motion,
+and the page says how slow: about 8% of real speed on an Apple M4 Max. The fluid is drawn as
+clear glass lit by a photograph of a room. Its other scenes: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
 pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
-glass until a gravity slider makes them run down it. In the newest scene, the
-kettle, a pool over a hot block boils by itself: vapor grows on the block, pinches off as one
-large bubble and rises, while vapor condensing on a sloped roof runs into a side pocket and spills
-back into the pool ([docs/features/kettle.md](docs/features/kettle.md)).
+glass until a gravity slider makes them run down it.
 A benchmark page times the simulation's kernels on the GPU and shows how close they come to real
 speed (a few percent on an Apple M4 Max, for a grid big enough to boil in), and the
 [validation report](docs/validation/README.md) checks the physics against exact answers. The plan is in [docs/plan.md](docs/plan.md).
