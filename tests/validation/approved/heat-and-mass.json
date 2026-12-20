@@ -1,0 +1,18 @@
+{
+  "run": "commit fc0faa3, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "The heat's account once settled": {
+      "error": 0.11478105487075714,
+      "mark": 0.15
+    },
+    "The kettle's mass off its start": {
+      "error": 0.0002603876876118294,
+      "mark": 0.001,
+      "rounding": true
+    },
+    "The pool stays under the lip": {
+      "exact": true
+    }
+  }
+}

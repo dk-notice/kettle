@@ -34,7 +34,7 @@ Keeping it short without losing anything:
   next, the owner's choice (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a, 8b and 8c1 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
-  it settles after about a million steps, but makes 12% more heat than the block gives. **Next:** 8c2, how boiling starts, the owner's OK on it first
+  it settles in about a million steps, but makes 12% more heat than the block gives. **Next:** 8c2, how boiling starts, the owner's OK on it first
   (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
