@@ -29,7 +29,7 @@ one of nine scenes:
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
   **Surface tension** and **Viscosity** sliders change the simulation as it runs, in its own
-  units. The numbers under the controls add three checks: the liquid's volume since the start, the
+  units. The numbers in the panel add three checks: the liquid's volume since the start, the
   range of the field that tells liquid from gas, and the fastest flow. Settings too fast for the
   method make the run fail; the page says so, and Reset starts it again.
 - **Boiling pool (experiment):** the same pool with, in place of the five bubbles, a hot metal
@@ -80,17 +80,23 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **Steps per frame** (1 to 40) sets the most simulation steps run between two pictures. The
   kettle starts at 40, the other scenes at 3.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
-- **Picture size:** Large (at first) fills the window's width and up to 80% of its height; Small
-  is 992 × 620 CSS pixels at most; Medium is halfway between the two each way. In a 1728 × 1000
-  window: 1681 × 800, 1337 × 710 and 992 × 620. A smaller picture is less work for a slow GPU.
-  The choice is not kept when the page is reloaded.
-- The numbers under the controls show the step count, the steps the GPU finished each second and
+- **Sharpness:** how many of the screen's pixels are drawn: Full, Medium (half of them) or Low (a
+  quarter), stretched over the window. Lower is less work for a slow GPU. Scenes start at Full, the
+  boiling pool at Medium; a choice made stays when the scene changes, but not when the page is
+  reloaded.
+- **The window:** the picture fills it, and the controls, numbers and notes are in a panel at its
+  right. **Hide controls**, or the H key, folds the panel away; **Full screen**, or F, gives the
+  page the whole screen. The scene is centered in what the panel leaves clear. In a window under
+  960 CSS pixels wide the panel lies over the bottom half instead, and starts folded. The title,
+  with the line that says the fluid is a model fluid, is always shown.
+- The numbers in the panel show the step count, the steps the GPU finished each second and
   the box's size in cells; in the kettle also the share of real speed and the simulated time
   ([real-speed.md](real-speed.md)), and the scene's own measurements.
-- Under the numbers: a line saying the fluid is a model fluid, the note about the scene shown,
+- Under the numbers: the note about the scene shown (for the kettle and the droplets, also how the
+  model fluid differs from water),
   and two notes that open when clicked, on looking around and on the picture's views.
 
-The benchmark and the source are linked at the top of the page ([benchmark.md](benchmark.md)).
+The benchmark and the source are linked at the foot of the panel ([benchmark.md](benchmark.md)).
 
 ## How it works
 
@@ -132,9 +138,10 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 - **How many steps a frame runs** is the Speed control's (`src/commands/pace.js`): the steps a
   second asked for, times the time since the frame before, with parts of a step carried over and
   never more than Steps per frame. Steps a slow GPU could not run are dropped, not saved up.
-- **The picture** is drawn at the screen's own pixels, up to two per CSS pixel. Its
-  size on the page is the style sheet's (`web/index.html`): about 16:10 at the tallest, so a narrow
-  window doesn't cut off the scene's sides.
+- **The picture** is drawn at the screen's own pixels, up to two per CSS pixel along each side,
+  times the Sharpness. Each frame the page tells the renderer what share of the width the panel
+  hides; the camera centers the scene in the rest and, where that is narrow, sees a wider field so
+  that the scene's sides aren't cut off ([renderer.md](renderer.md)).
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
 - **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle's kernel
@@ -167,11 +174,16 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
   right-drag and Shift-drag, these two with events sent by a script, not a mouse, and (step 8d1)
   the new layout at 445 and 1,440 pixels wide, the page opening on the kettle, the Speed control
   at 0.5%, 5%, 100% and Full, Pause, Reset, and each kind of scene with its own controls, numbers
-  and note; the sliders were set by a script.
+  and note; the sliders were set by a script, and (step 8d2) the panel's fold, the scene beside it at
+  1,728 and 980 pixels wide and without it at 390, Sharpness, Reset and Pause, and every scene
+  but the 135° floor; sliding, zooming and double-click with events sent by a script.
+- **Full screen is not checked.** The page asks for it on a click or F; the built-in browser never
+  answered.
+- In a narrow window the open panel covers the scene's lower half; the scene does not move up.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
   there is tested; on a touch screen there is no way to zoom or slide.
-- Speed was measured on one machine only, with a picture of at most 992 × 620, now the Small size: in the built-in Chromium on the M4 Max, at eight
+- Speed was measured on one machine only, with a picture of at most 992 × 620: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second
   (about 40 pictures a second; owner, by hand, 2026-12-17). Headless, a frame of eight steps
@@ -180,6 +192,11 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
   (2026-12-19, 40 pictures queued at a time), one glass-view picture at 1920 × 1200 and at
   3840 × 2160 pixels took 1.5 and 2.9 ms for the floating droplet, 2.1 and 4.4 ms for the column,
   2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool. Not timed on the RTX 4090.
+- A 1,728 × 1,000 window on a screen of two pixels per CSS pixel draws 3,456 × 2,000. Headless on the
+  M4 Max the same way (step 8d2), at Full, Medium and Low: the kettle 6.3, 4.0 and 2.9 ms a picture,
+  the pool 6.9, 4.7 and 3.2, the boiling pool 23.7, 15.0 and 11.2. In the built-in Chromium the
+  kettle ran about 1,350 steps a second in that window at Full, 7.5% of real speed, against 1,460 with
+  step 8d1's picture of 2,786 × 1,440.
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
   radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that
@@ -224,9 +241,15 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 
 - **The app is the front page; the benchmark has its own** (`web/benchmark.html`) (recommended,
   owner OK'd, 2026-12-17).
-- **The picture starts Large, with a menu for smaller ones**, so people with slower or faster
-  machines can choose (the menu: owner, 2026-12-19; its three sizes and the start at Large:
-  recommended, owner OK'd, 2026-12-19). The explanations moved below the picture to make room.
+- **The picture fills the window, with the controls in a panel over it** (step 8d2; asked for by the
+  owner, 2026-12-19; this layout recommended, owner OK'd, 2026-12-20). Before, it took up to 80% of
+  the window's height, with the controls and notes below. The panel is at the side because the tall
+  scenes leave sky there.
+- **Sharpness in place of the Picture size menu** (step 8d2; recommended, owner OK'd, 2026-12-20).
+  The size menu (owner, 2026-12-19) was there so people with slower machines could choose; a picture
+  that always fills the window needs another way to do less work.
+- **The boiling pool starts at Medium** (step 8d2): at Full its picture takes about four times the
+  kettle's.
 - **The simulation runs live and the blob starts stretched**, so the picture shows the physics
   moving, not a still sphere (recommended, owner OK'd, 2026-12-17). A stretch of 1.5 stayed
   stable; larger ones were not tried.
@@ -257,7 +280,6 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
   seconds on a 120 Hz display and its first bubble over four minutes.
 - **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no
   stop at real speed: owner, 2026-12-17). It is shown only where a step has a length in seconds.
-- **The look: one quiet bar of controls, the numbers as labelled figures, one scene's notes at a
-  time**
+- **The look: quiet controls, the numbers as labelled figures, one scene's notes at a time**
   (step 8d1; the owner asked for an elegant page, not a fancy one, 2026-12-19). Before, the
   numbers were one long line of text and all four notes showed at once.

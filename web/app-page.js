@@ -79,7 +79,7 @@ const DROPLET_STEPS = 3;
 
 /** The boiling pool's starting place in SHARPNESS: its bubbles make it slow to draw
  * (docs/features/renderer.md, "Known limits"). */
-const PLUME_SHARPNESS = 2;
+const PLUME_SHARPNESS = 1;
 
 /** The GPU's frames still unfinished when the page stops handing it more. With one, the page
  * would wait for each frame before starting the next, and the GPU would idle until the display's

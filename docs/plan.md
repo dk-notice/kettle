@@ -9,11 +9,11 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
 at the start of each session.
 
-- **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a to 8c and 8d1 are done. The rest of step 8, the
-  boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. What is left of Part 1 is its end
+  (below). Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
-- **Kettle:** experiments K1a and K2a and step K3 are done; K2b or K1b is next, the owner's choice (below,
-  "Kettle").
+- **Kettle:** experiments K1a and K2a and step K3 are done; K1b or K2b is next, the owner's choice (below,
+  "Kettle"); the owner finds the motion too slow or dull, which is K1b's condition (2026-12-20).
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
 longer run in order here (reordered 2026-12-19, owner's request).
@@ -54,9 +54,12 @@ rest ([false-heat report](validation/false-heat.md)); 7c2, evaporation against t
 OK'd, 2026-12-18), and 7c in four (recommended, owner OK'd, 2026-12-19). 7c4 and 7d2 are
 below. What these steps found is under the step it bears on.
 
-## Next: step 8
+## Next: the end of Part 1
 
-### 8 — The boiling kettle
+In a session of its own: the batch-end checks (`docs/howto.md`), every validation suite on the RTX
+4090, and the `v1.0` tag.
+
+### 8 — The boiling kettle (done)
 
 Heated block, cold roof, side pocket; boiling starts without scripting once the superheat is
 high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
@@ -72,10 +75,10 @@ goes in
 boils later than Li et al. 2015's because its liquid, weighed from the vapor's density, presses
 harder on the block ([boiling-onset report](validation/boiling-onset.md)). 8d, the app, was split
 (recommended, owner OK'd, 2026-12-19); 8d1 is done: the page opens on the kettle and shows its
-share of real speed, with a Speed control and a new layout ([app.md](features/app.md)). **Sub-step
-8d2 is proposed, not yet agreed**: the owner confirms or changes it when it starts. What earlier steps found is sorted under the sub-step it bears on.
+share of real speed, with a Speed control and a new layout; 8d2 is done: the picture fills the
+window ([app.md](features/app.md)).
 
-From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
+From step 8a, for any later change to the kettle ([kettle.md](features/kettle.md), "Known limits"):
 
 - The kettle makes one large bubble about every 60,000 steps, and only with the block at the
   critical temperature (14% of Tc above boiling; at 13% vapor forms, and whether it leaves is not measured). Accepted for this engine (recommended, owner
@@ -97,42 +100,6 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 - Gravity is buoyancy from the density of vapor at the lid's temperature, which keeps the
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
-
-#### 8d2 — The rest of the app
-
-8d1 built the speed readout, the Speed control, the frame loop's pacing, the render test for a
-bubble and a tidier page. After the items below, Part 1 ends: the batch-end checks, every
-validation suite on the RTX 4090, and the `v1.0` tag, in a session of its own.
-
-- Asked at 8d1 (2026-12-19) and not answered: where the two "Owner asked" items below go.
-  Recommended: the picture here, the record mode in the "RTX 4090 and quality" batch.
-- Asked at 8d1 and not answered: a heater set by power, not temperature. Recommended: leave it;
-  it is new physics code with its own validation ([kettle.md](features/kettle.md), "Decisions").
-
-- From step 8c2: measuring buoyancy from the mean density, as the papers do, lets the block boil
-  from 11% of Tc above boiling in place of 13%, which would give the heater's slider a wider useful
-  range. In a sealed column it also makes the vapor under the lid denser than over the pool
-  ([sealed-column report](validation/sealed-column.md)); a shallower pool weighs less too, but in
-  one 48 cells deep the vapor bursts through the surface. Advice given (2026-12-19): keep the vapor's
-  density; the owner has not chosen (asked again at 8d1, not answered). A change means tuning
-  the loop again and running the full-loop and heat-and-mass suites on the RTX 4090.
-- The cell is taken as 1 mm (8d1; recommended, the owner did not pick between 1 and 2 mm:
-  [kettle.md](features/kettle.md), "Decisions"). Open again if the owner asks.
-- Owner asked (2026-12-17), not yet agreed: a record mode that renders the simulation to a video
-  that plays at real speed, beside the live app in slow motion (at 5% of real speed, a
-  30-second clip takes about 10 minutes to make). Still to settle: whether it belongs in this
-  step or the "RTX 4090 and quality" batch; how the file is written without a library (Chrome's
-  built-in WebCodecs with a small file-writer of our own, or numbered images for `ffmpeg`; to
-  be checked, not yet looked up). Frames would be stamped from simulated time, so the video
-  plays at the same speed whatever GPU made it (ChatGPT's review, 2026-12-17).
-- Owner asked (2026-12-19), not yet agreed: the picture's size and shape on the page. Since a
-  light step that day, Large fills the window's width and up to 80% of its height, and 8d1 laid
-  the controls out afresh below it; a tall scene (the kettle) still sits small in a wide
-  picture on a wide screen. Recommended: the picture fills the browser window, with the
-  controls over it or folded away and a full-screen button. Still to settle: whether the picture's shape follows
-  the scene's box (tall for the column) or the window; where the controls and the model-fluid
-  note go; the cost, since drawing time grows with the pixels (2.5 ms a frame at 1,954 ×
-  1,222 on the M4 Max, step 5d).
 
 ## Only if step 8 calls for them
 
@@ -284,9 +251,10 @@ pool, is done and kept (owner, 2026-12-18): [phase-field.md](features/phase-fiel
 was built and measured, [research/phase-field.md](../research/phase-field.md) what the
 literature says. Of its pass marks (*proposed* by Claude and Gemini), the liquid's volume and
 the small bubbles' volume were met; **speed is not settled** (at least 600 steps a second in
-Chrome on the M4 Max: 460 to 640 measured), and the owner's judgment of the motion is open.
+Chrome on the M4 Max: 460 to 640 measured). Asked about the boiling pool, the owner chose "too slow
+or dull" (owner, 2026-12-20), so K1b is wanted.
 
-K1b, only if the owner finds K1a's motion too slow or dull: a D3Q7 phase lattice for speed,
+K1b: a D3Q7 phase lattice for speed,
 compared bubble for bubble with D3Q19; lower viscosity, with an eddy viscosity if it helps; a
 deeper pool or a stream of bubbles, so wakes can set bubbles wobbling.
 
@@ -305,8 +273,7 @@ From K1a, for the rest of Kettle's design:
 ### K2b — Particle bubbles become grid bubbles
 
 K2 was split in two (recommended, owner OK'd, 2026-12-20). K2a, the plume of particle bubbles,
-is done: [particle-bubbles.md](features/particle-bubbles.md). The owner has not yet said what
-they make of its look. K3, heat, was built before K2b (recommended, owner OK'd, 2026-12-20), since
+is done: [particle-bubbles.md](features/particle-bubbles.md). K3, heat, was built before K2b (recommended, owner OK'd, 2026-12-20), since
 bubbles without heat never grew large enough to put into the grid:
 [liquid-heat.md](features/liquid-heat.md).
 
@@ -355,6 +322,13 @@ owner after they've used the result, and adjust.
   compositions over time against McCabe-Thiele on the simulation's own x–y curve, Fenske for
   the minimum stages, the Rayleigh equation for the pot (*proposed:* stage count within ±1).
 - **The RTX 4090 and quality.** Grid and speed settings for the 4090; rendering polish.
+  - A record mode (owner asked, 2026-12-17; moved here from step 8d2: recommended, owner OK'd,
+    2026-12-20): renders the simulation to a video that plays at real speed, beside the live app in
+    slow motion (at 5% of real speed, a 30-second clip takes about 10 minutes to make). To settle:
+    how the file is written without a library (Chrome's built-in WebCodecs with a small file-writer of
+    our own, or numbered images for `ffmpeg`; not yet looked up). Frames would be stamped from
+    simulated time, so the video plays at the same speed whatever GPU made it (ChatGPT's review,
+    2026-12-17).
 
 ## How batches work
 

@@ -168,8 +168,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - **The app keeps its weight and its onset** (step 8c2). Buoyancy from the mean density would let the
   block boil from 11%, but it makes the vapor in a sealed column denser under the lid than over the
   pool ([walls-and-gravity.md](walls-and-gravity.md)). Measured from the vapor, the liquid weighs what
-  it does in a real kettle. Whether to trade the one for the other is the owner's choice, not yet
-  made ([plan.md](../plan.md), step 8d2).
+  it does in a real kettle. Kept (recommended, owner OK'd, 2026-12-20): the trade would also mean
+  tuning the loop again and running its suites again.
 - **Fritz's correlation is reported, not marked** (step 8c2): it is meant for a wall little hotter than
   boiling.
 - **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
@@ -209,8 +209,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - **The column stays 60 cells wide inside** (step 8a): the "how wide must the kettle be" question
   from ChatGPT's review. Twice as wide, nothing left the block.
 - **The heater is set by temperature** (step 8a; recommended, owner OK'd, 2026-12-19): walls can be
-  held at a temperature today, and a wall given a power would be new physics code. Step 8d1 kept
-  it; a heater set by power is still open ([plan.md](../plan.md), step 8d2).
+  held at a temperature today, and a wall given a power would be new physics code. Kept again at
+  step 8d2 (recommended, owner OK'd, 2026-12-20).
 - **A cell is taken as 1 mm** for the page's real size and real speed (step 8d1; recommended, and
   built with the owner's OK of the step, 2026-12-19; the owner did not pick between 1 and 2 mm):
   a column 6 cm wide inside and 18 cm tall, with bubbles of 1.8 cm, and a liquid of 1,800 mm²/s.

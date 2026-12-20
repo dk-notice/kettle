@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (K3 done)
+Updated: 2026-12-20 (8d2 done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,13 +32,13 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled.
 - **Kettle's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
   that form on a hot plate and grow by heat (`docs/features/liquid-heat.md`): the app's boiling
-  pool. The owner has not yet judged its look or K1a's motion. **Next:** K2b, K1b or a Kettle Lab step, the owner's choice
-  (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a to 8c and 8d1 are done. **The kettle's loop
+  pool. The owner finds its motion too slow or dull (owner, 2026-12-20), so K1b is wanted.
+  **Next:** K1b or K2b, or Part 1's end, the owner's choice (`docs/plan.md`).
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
-  the paper's (`docs/validation/boiling-onset.md`). **Next:** 8d2, the rest of the app, the owner's OK first (`docs/plan.md`), then
-  Part 1's end; 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  the paper's (`docs/validation/boiling-onset.md`). 8d2's full screen
+  is not yet checked in Chrome. **Next:** Part 1's end, in a session of its own (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
   heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - The false heat and the fast evaporation of droplets (`docs/features/temperature.md`,
   `heated-fluid.md`): no fix tried; a kernel change is the owner's call.
@@ -51,7 +51,6 @@ Keeping it short without losing anything:
   behind the scene too.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
-- Step 8d2 has "Owner asked" lines and questions left unanswered at 8d1 (`docs/plan.md`).
 - A one-slide status deck is the owner's private artifact; its droplet is a diagram, not a screenshot.
 - The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
   minutes after every push, so `main` is what visitors see.
