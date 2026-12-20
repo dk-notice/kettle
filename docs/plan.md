@@ -17,7 +17,7 @@ folded into the energy trial.
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
 - **Kettle Fun:** K1, K1b, K2a, K3 and K4 are done, and the aids for checking on the phone (2026-12-20).
-  Next, in order: K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
+  Next, in order: K5, a livelier boil (K5a, then K5b); K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -230,23 +230,40 @@ From K1a, for the rest of Kettle Fun's design:
 
 ### K5 — A livelier boil
 
+Split in two (recommended, owner OK'd, 2026-12-20): K5a, the simulation; K5b, the picture. Each is
+timed on the iPhone on its own. Bubbles that cling to the plate until their lift beats a sticking
+force (Astra's review) are left out: `docs/ideas.md`.
+
+#### K5a — Warm rise and ripples
+
 - **Warm liquid rises by itself:** a buoyancy from the liquid's temperature, added to the
   phase field's force (`src/sim/phase_field.wgsl`), so the hot plate drives a circulation of its
-  own and not only the bubbles do (`docs/features/liquid-heat.md`, "Known limits"). A cheat in
-  strength, if it needs one: listed in the app.
-- **The heat made visible:** the field's spare channel (`src/render/field.wgsl` writes 0 there)
-  carries the temperature to the renderer, which bends light in warm liquid (a shimmer) and
-  draws the plate glowing.
+  own and not only the bubbles do (`docs/features/liquid-heat.md`, "Known limits"). Water's
+  expansion first; boosted if the plumes can't be seen beside the bubbles, and then listed in the
+  app as a cheat.
 - **Ripples when a bubble bursts:** a push on the surface where a particle bubble leaves, in
-  place of vanishing without a ripple.
-- To weigh in the proposal (Astra's review): bubbles that cling to the plate until their lift
-  beats a sticking force, and a warm start a degree below boiling.
+  place of vanishing without a ripple. Listed in the app as a cheat.
+- **A warm start,** a degree below boiling in place of five (Astra's review).
+- **A Temperature debug view:** the field's spare channel (`src/render/field.wgsl` writes 0 there)
+  carries the temperature to the renderer, which colors the liquid by it, so the plumes can be
+  seen and checked.
 - **On the iPhone the boiling pool is held back by the simulation:** after K4 it ran 145 steps a
   second at Full sharpness and only 159 at Low, about 13 pictures a second
-  ([app.md](features/app.md), "Known limits"). K5 adds work to every step, so it is measured on the
-  phone before and after; if it gets slower there, K1b's D3Q7 phase field (under "What K1 left for
+  ([app.md](features/app.md), "Known limits"). K5a adds work to every step, so it is timed on the
+  phone after its merge; if it got slower there, K1b's D3Q7 phase field (under "What K1 left for
   later") is the first thing to try, with the owner's OK.
-- The owner sees: the pool stirring by itself, plumes of warm liquid, ripples at the surface.
+- The owner sees: the pool stirring by itself, plumes of warm liquid in the Temperature view,
+  rings at the surface where bubbles burst.
+
+#### K5b — The heat made visible
+
+- **A shimmer:** the renderer bends light in warm liquid, from the temperature K5a carries to it.
+  Water's change of refractive index with temperature is far too small to see at this scale, so
+  it is boosted: a cheat, listed in the app.
+- **The plate glowing:** a plate 16 degrees above boiling would not glow in life; a glow is a
+  cheat, to be agreed in the proposal.
+- Timed on the iPhone too, though the phone is held back by the simulation, not the picture.
+- The owner sees: warm liquid shimmering over the plate, and the plate glowing.
 
 ### K6 — Touching the liquid
 

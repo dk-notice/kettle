@@ -94,6 +94,11 @@ worth keeping goes in the feature page's "Decisions".
   rest), and a viscosity that depends on density, ν(ρ), if the vapor's spurious currents limit the
   liquid's (ChatGPT's review, 2026-12-17).
 
+- **Bubbles that cling to the plate** (Astra's review of K5, 2026-12-20; left out of K5a,
+  recommended, owner OK'd): a particle bubble held on its site until its lift beats a sticking
+  force from surface tension, growing there from the hot layer under it, as a real one does
+  (`docs/features/particle-bubbles.md`, "Known limits"). It changes how bubbles are born.
+
 ## Not taken
 
 Suggestions (from reviews, outside readers, earlier sessions) that were weighed and turned down,
