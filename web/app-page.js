@@ -204,7 +204,9 @@ function duration(seconds) {
  * Room for the panel to stand beside the scene: a wide window, or a phone held sideways. The style
  * sheet (index.html) asks the same, the other way round.
  */
-const PANEL_BESIDE = matchMedia("(min-width: 60rem), (orientation: landscape) and (min-width: 40rem)");
+const PANEL_BESIDE = matchMedia(
+  "(min-width: 60rem), (orientation: landscape) and (min-width: 40rem)",
+);
 
 /**
  * The shares of the picture the panel hides: of its width at the right, where the panel stands
@@ -626,7 +628,14 @@ async function main() {
   const slide = (/** @type {number} */ dx, /** @type {number} */ dy) => {
     const { clientWidth, clientHeight } = canvas;
     const { covered, below } = panelCovers();
-    panView(view, dx / clientHeight, -dy / clientHeight, clientWidth / clientHeight, covered, below);
+    panView(
+      view,
+      dx / clientHeight,
+      -dy / clientHeight,
+      clientWidth / clientHeight,
+      covered,
+      below,
+    );
   };
   // The two fingers' middle and how far apart they are.
   const pinch = () => {
@@ -674,7 +683,7 @@ async function main() {
     // screen sends no double-click to a picture that takes its own gestures. A tap is a lone
     // finger lifted near where it touched down.
     const tapped = touchedAt && Math.hypot(e.clientX - touchedAt.x, e.clientY - touchedAt.y) <
-      DOUBLE_TAP_PX;
+        DOUBLE_TAP_PX;
     if (e.type !== "pointerup" || e.pointerType !== "touch" || !tapped) return;
     const now = performance.now();
     if (
