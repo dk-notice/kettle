@@ -32,7 +32,8 @@ Keeping it short without losing anything:
   and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
   `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
   likes the motion now; K1b in Chrome and on the 4090; K4 on the owner's iPhone. **Next for
-  Kettle Fun:** K5, a livelier boil.
+  Kettle Fun:** a light session of aids for checking on the phone, then K5, a livelier boil
+  (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
   "Status".
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8 are done. **The kettle's loop

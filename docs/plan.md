@@ -16,8 +16,8 @@ folded into the energy trial.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
-- **Kettle Fun:** K1, K2a, K3 and K4 are done. Next, in order: K5, a
-  livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
+- **Kettle Fun:** K1, K2a, K3 and K4 are done. Next, in order: a light session of aids for
+  checking on the phone (below); K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -207,7 +207,8 @@ K1, the phase-field core, was split in two (recommended, owner OK'd, 2026-12-18)
 [phase-field.md](features/phase-field.md) has what was built and measured,
 [research/phase-field.md](../research/phase-field.md) what the literature says.
 
-Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is short again:
+Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is short again (it is
+short on the iPhone: K5 says when):
 
 - A D3Q7 lattice for the phase field, compared bubble for bubble with D3Q19. It would move about a
   third less memory, but has not been tried on small bubbles. With the shorter box the five-bubble
@@ -227,6 +228,19 @@ From K1a, for the rest of Kettle Fun's design:
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
   model.
 
+### Before K5: aids for checking on the phone (a light session)
+
+Each step is now tried on the owner's iPhone, and Claude can do that through iPhone Mirroring
+(`docs/howto.md`, "Checking it works"), but only slowly: a drag there selects the panel's text in
+place of scrolling it, and the speed is at the panel's foot. Placed here (recommended, owner OK'd,
+2026-12-20) so K5 and every step after it can be checked on the phone:
+
+- The panel's text is not selectable, so a drag scrolls it (real thumbs too).
+- The steps a second always in view, in the title box or over the picture, without opening the
+  panel.
+- The page's address can name the scene, e.g. `?scene=boiling`, so a check opens the right scene
+  without the menu. Read from the page's own address only; an unknown name opens the default.
+
 ### K5 — A livelier boil
 
 - **Warm liquid rises by itself:** a buoyancy from the liquid's temperature, added to the
@@ -240,6 +254,11 @@ From K1a, for the rest of Kettle Fun's design:
   place of vanishing without a ripple.
 - To weigh in the proposal (Astra's review): bubbles that cling to the plate until their lift
   beats a sticking force, and a warm start a degree below boiling.
+- **On the iPhone the boiling pool is held back by the simulation:** after K4 it ran 145 steps a
+  second at Full sharpness and only 159 at Low, about 13 pictures a second
+  ([app.md](features/app.md), "Known limits"). K5 adds work to every step, so it is measured on the
+  phone before and after; if it gets slower there, K1b's D3Q7 phase field (under "What K1 left for
+  later") is the first thing to try, with the owner's OK.
 - The owner sees: the pool stirring by itself, plumes of warm liquid, ripples at the surface.
 
 ### K6 — Touching the liquid

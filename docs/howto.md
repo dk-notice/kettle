@@ -77,6 +77,13 @@ minutes. The traps it guards against are in its header.
   app); the app page in Safari on the owner's iPhone. Safari on the Mac, and the benchmark page in Safari, are not targets
   (`state.md`, decisions). The iOS Simulator's Safari has no GPU adapter: it shows the page's
   layout, not the scene.
+- **On the owner's iPhone, by Claude:** macOS's iPhone Mirroring app, driven by computer use
+  with the owner's OK (full-screen control: scroll events sent to the app in the background don't
+  reach the phone). It shows the real phone running the online page. Taps arrive late, so look
+  before the next one. A drag selects text instead of scrolling the panel, and the scroll wheel
+  does nothing: Safari's Find on Page (in the ≡ menu) scrolls the panel to a word, such as
+  "Steps a second". Judge speed by the page's numbers, not by how smooth the mirrored picture
+  looks.
 
 ## Reading by kind of step
 

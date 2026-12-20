@@ -202,7 +202,10 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   box may cover the top of a tall scene.
 - The page ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17, before Kettle Fun and
   the touch gestures): 446 steps a second at 40 steps per frame, about 11 pictures a second.
-  Kettle Fun's scenes have not been timed there.
+  The boiling pool, timed there through macOS's iPhone Mirroring (2026-12-20, after K4, the
+  online page, 12 steps per frame): 142 to 145 steps a second at Full sharpness, 154 to 159 at
+  Medium and 159 at Low, about 13 pictures a second. The phone is held back by the simulation,
+  not by drawing.
 - **Touch is checked only with pointer events sent by a script** (2026-12-20), in the built-in
   Chromium at 375 × 812 and 812 × 375: pinch, a two-finger slide, a one-finger turn, a double tap,
   and a drag then a tap not counted as one. On a real iPhone it is the owner's to try. The iOS
