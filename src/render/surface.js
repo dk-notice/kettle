@@ -5,7 +5,7 @@
 // reads the simulation's buffer and never writes it.
 
 import { fetchOwnFile } from "../sim/own_file.js";
-import { cameraFrame } from "./camera.js";
+import { cameraFrame, halfHeight } from "./camera.js";
 
 /**
  * What the renderer draws: the liquid as clear glass in the studio, or one of the debug views.
@@ -204,19 +204,22 @@ export async function createSurfaceRenderer(
      * @param {import("./camera.js").Camera} camera
      * @param {ViewMode} mode
      * @param {number} aspect the picture's width over its height
+     * @param {number} [covered] the share of the picture's width hidden at its right; the scene
+     *   is centred in the rest
      */
-    draw(target, camera, mode, aspect) {
+    draw(target, camera, mode, aspect, covered = 0) {
       const { eye, forward, right, up } = cameraFrame(camera);
       const { near, far } = depthRange(camera, dims);
       // The layout of `View` in surface.wgsl.
       const data = new ArrayBuffer(96);
       const floats = new Float32Array(data);
-      floats.set([...eye, Math.tan(camera.fov / 2)], 0);
+      floats.set([...eye, halfHeight(camera, aspect * (1 - covered))], 0);
       floats.set([...right, aspect], 4);
       floats.set([...up, threshold], 8);
       floats.set(forward, 12);
       new Uint32Array(data)[15] = VIEW_MODES.indexOf(mode);
       floats.set([dims.nx, dims.ny, dims.nz, near, far, REFRACTIVE_INDEX], 16);
+      floats[22] = covered;
       floats[23] = GLASS_INDEX;
       device.queue.writeBuffer(uniforms, 0, data);
 

@@ -57,9 +57,11 @@ export function orbitView(view, dAzimuth, dElevation) {
  * at the edge of the grid's outline in the picture.
  * @param {View} view
  * @param {number} right @param {number} up how far the scene moves, in picture heights
+ * @param {number} [aspect] the width over the height of the part of the picture the scene has to
+ *   itself, for the scene to keep up with the cursor in a narrow one
  */
-export function panView(view, right, up) {
-  view.camera = pan(view.camera, right, up, view.dims);
+export function panView(view, right, up, aspect) {
+  view.camera = pan(view.camera, right, up, view.dims, aspect);
 }
 
 /**
@@ -94,9 +96,11 @@ export function setViewMode(view, mode) {
  * @param {View} view
  * @param {GPUTextureView} target a picture of the view's format
  * @param {number} width @param {number} height the picture's size in pixels
+ * @param {number} [covered] the share of its width hidden at its right, by the page's panel: the
+ *   scene is centred in the rest
  */
-export function drawView(view, target, width, height) {
-  view.renderer.draw(target, view.camera, view.mode, width / height);
+export function drawView(view, target, width, height, covered = 0) {
+  view.renderer.draw(target, view.camera, view.mode, width / height, covered);
 }
 
 /** @param {View} view */

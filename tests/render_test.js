@@ -14,6 +14,7 @@ import {
   stepDroplet,
 } from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
+import { LOOP, loopBox } from "../src/commands/kettle.js";
 import {
   createView,
   drawView,
@@ -258,6 +259,55 @@ Deno.test("panning moves the point looked at with the cursor, without turning or
   }
 });
 
+Deno.test("every scene's whole box shows in a wide, a square and a tall picture, beside a panel or without one, and panning keeps up with the cursor there", () => {
+  const boxes = [
+    loopBox(LOOP),
+    { nx: 96, ny: 96, nz: 192 }, // the pool
+    { nx: 96, ny: 96, nz: 96 }, // the floating droplet
+    { nx: 96, ny: 96, nz: 48 }, // a floor
+    { nx: 64, ny: 64, nz: 112 }, // the glass column
+  ];
+  const dot = (/** @type {number[]} */ a, /** @type {number[]} */ b) =>
+    a.reduce((sum, v, k) => sum + v * b[k], 0);
+  for (const dims of boxes) {
+    const { nx, ny, nz } = dims;
+    const camera = cameraFor(dims);
+    const { eye, forward, right, up } = cameraFrame(camera);
+    for (const [aspect, covered] of [[2.4, 0], [1.7, 0.2], [1, 0], [1, 0.35], [0.45, 0]]) {
+      // How far right and up a ray through a spot of the picture goes for each cell forward.
+      const through = (/** @type {number} */ x, /** @type {number} */ y) => {
+        const { direction } = rayThrough(camera, x, y, aspect, covered);
+        return [dot(right, direction), dot(up, direction)].map((v) => v / dot(forward, direction));
+      };
+      const left = through(-1, 0)[0], clear = through(1 - 2 * covered, 0)[0];
+      const top = through(0, 1)[1];
+      if (Math.abs(left + clear) > 1e-9) {
+        throw new Error(`the scene is not centred in the clear part: ${left} to ${clear}`);
+      }
+      for (const corner of [0, 1, 2, 3, 4, 5, 6, 7]) {
+        const at = [(corner & 1) * nx, (corner >> 1 & 1) * ny, (corner >> 2) * nz];
+        const to = at.map((v, k) => v - eye[k]);
+        const across = dot(right, to) / dot(forward, to) / clear;
+        const high = dot(up, to) / dot(forward, to) / top;
+        // The tallest boxes just touch the picture's top: 1% over is a few pixels.
+        if (Math.abs(across) > 1 || Math.abs(high) > 1.01) {
+          throw new Error(
+            `corner ${at} of ${nx} x ${ny} x ${nz} is outside a picture ${aspect} times as wide ` +
+              `as high with ${covered} covered: ${across} across, ${high} up`,
+          );
+        }
+      }
+      // The old target was at the clear part's middle, x = -covered.
+      const moved = pan(camera, 0.1, 0.05, dims, aspect * (1 - covered));
+      const { origin, direction } = rayThrough(moved, 0.2 / aspect - covered, 0.1, aspect, covered);
+      const to = camera.target.map((t, k) => t - origin[k]);
+      const reach = dot(to, direction);
+      const miss = Math.hypot(...to.map((t, k) => t - reach * direction[k]));
+      if (miss > 1e-9) throw new Error(`panning missed the cursor by ${miss} cells`);
+    }
+  }
+});
+
 Deno.test("after panning, the depth view's scale still spans the grid, and recentering brings the starting view back", () => {
   const dims = { nx: 64, ny: 64, nz: 160 };
   const size = Math.hypot(dims.nx, dims.ny, dims.nz);
@@ -298,6 +348,15 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   const size = 64;
   const depth = await picture(device, size, size, (t) => renderer.draw(t, camera, "depth", 1));
   const normals = await picture(device, size, size, (t) => renderer.draw(t, camera, "normals", 1));
+  // A tall picture with a quarter of it under the page's panel: the shader and `rayThrough` must
+  // widen and shift it alike.
+  const narrow = 48, covered = 0.25;
+  const beside = await picture(
+    device,
+    narrow,
+    size,
+    (t) => renderer.draw(t, camera, "depth", narrow / size, covered),
+  );
   end();
   device.destroy();
 
@@ -342,6 +401,22 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   if (onSphere < 150 || offSphere < 1000) {
     throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
   }
+  let drawnBeside = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < narrow; col++) {
+      const x = (col + 0.5) / narrow * 2 - 1, y = 1 - (row + 0.5) / size * 2;
+      const { origin, direction: d } = rayThrough(camera, x, y, narrow / size, covered);
+      const o = origin.map((v) => v - centre);
+      const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
+      const hit = beside(col, row)[3] === 1;
+      if (hit) drawnBeside++;
+      if (Math.abs(miss - R) > 1 && hit !== (miss < R)) {
+        throw new Error(`beside a panel, pixel ${col},${row}: the sphere is drawn out of place`);
+      }
+    }
+  }
+  if (drawnBeside < 60) throw new Error(`only ${drawnBeside} pixels of sphere beside a panel`);
   if (worstDepth > 0.1) throw new Error(`depth off by ${worstDepth} cells, expected under 0.1`);
   // 0.999: within 2.6 degrees of the radius.
   if (worstNormal < 0.999) {

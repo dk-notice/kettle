@@ -9,7 +9,8 @@
 
 struct View {
   eye: vec3f,
-  tan_half_fov: f32,
+  // Half the picture's height, a cell in front of the eye (`halfHeight` in camera.js).
+  half_height: f32,
   right: vec3f,
   aspect: f32,
   up: vec3f,
@@ -21,7 +22,8 @@ struct View {
   depth_far: f32,
   // The liquid's and the glass's refractive indices (the vapor's is taken as 1).
   liquid_ior: f32,
-  pad: u32,
+  // The share of the picture's width hidden at its right: the scene is centred in the rest.
+  covered: f32,
   glass_ior: f32,
 }
 
@@ -466,8 +468,8 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
 @fragment
 fn fragment(in: VertexOut) -> @location(0) vec4f {
   let dir = normalize(
-    view.forward + in.screen.x * view.aspect * view.tan_half_fov * view.right +
-      in.screen.y * view.tan_half_fov * view.up,
+    view.forward + (in.screen.x + view.covered) * view.aspect * view.half_height * view.right +
+      in.screen.y * view.half_height * view.up,
   );
 
   // Where the ray is inside the grid: the box's outline is drawn from these.

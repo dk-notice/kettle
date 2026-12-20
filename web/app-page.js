@@ -61,13 +61,25 @@ const byId = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
 
 /** Radians the view turns for each pixel dragged. */
 const TURN_PER_PIXEL = 0.006;
-/** The canvas is drawn at the screen's own pixels, up to this many per CSS pixel. */
+/** The canvas is drawn at the screen's own pixels, up to this many per CSS pixel, times the
+ * Sharpness chosen. */
 const MAX_PIXEL_RATIO = 2;
+
+/** The Sharpness menu: the share of those pixels drawn along each side. */
+const SHARPNESS = [
+  { name: "Full", share: 1 },
+  { name: "Medium (half the pixels)", share: Math.SQRT1_2 },
+  { name: "Low (a quarter)", share: 0.5 },
+];
 
 /** Steps per frame when a scene starts. The droplets' wobble is over in a thousand steps, so they
  * start slowly; the kettle needs tens of thousands of steps to show anything, so it starts at
  * the most the slider offers. */
 const DROPLET_STEPS = 3;
+
+/** The boiling pool's starting place in SHARPNESS: its bubbles make it slow to draw
+ * (docs/features/renderer.md, "Known limits"). */
+const PLUME_SHARPNESS = 2;
 
 /** The GPU's frames still unfinished when the page stops handing it more. With one, the page
  * would wait for each frame before starting the next, and the GPU would idle until the display's
@@ -127,7 +139,7 @@ function status(text, error = false) {
 }
 
 /**
- * The numbers under the controls, a label over each. The elements are made again only when the
+ * The numbers in the panel, a label beside each. The elements are made again only when the
  * labels change, so a selection or the layout isn't disturbed every frame.
  * @param {Array<[label: string, value: string]>} items
  */
@@ -170,6 +182,56 @@ function percent(share) {
 function duration(seconds) {
   if (seconds < 60) return `${seconds.toFixed(1)} s`;
   return `${Math.floor(seconds / 60)} min ${Math.floor(seconds % 60)} s`;
+}
+
+/** Wide enough for the panel to stand beside the scene; the style sheet (index.html) asks the same. */
+const PANEL_BESIDE = matchMedia("(min-width: 60rem)");
+
+/**
+ * The share of the picture's width the panel hides at its right: none when folded, or when it
+ * lies over the foot of a narrow window.
+ */
+function panelCovers() {
+  const panel = byId("panel");
+  if (panel.hidden || !PANEL_BESIDE.matches) return 0;
+  return 1 - panel.getBoundingClientRect().left / innerWidth;
+}
+
+/** The panel's fold, full screen and their keys: they work whether or not the simulation does. */
+function setUpWindow() {
+  const panel = byId("panel"), foldButton = byId("fold");
+  const fold = (/** @type {boolean} */ hidden) => {
+    panel.hidden = hidden;
+    foldButton.textContent = hidden ? "Show controls" : "Hide controls";
+    foldButton.setAttribute("aria-expanded", String(!hidden));
+  };
+  fold(!PANEL_BESIDE.matches);
+  foldButton.onclick = () => fold(!panel.hidden);
+
+  const fullScreen = /** @type {HTMLButtonElement} */ (byId("full-screen"));
+  fullScreen.hidden = !document.fullscreenEnabled;
+  const toggleFullScreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      fullScreen.textContent = "Full screen refused";
+      fullScreen.disabled = true;
+    }
+  };
+  fullScreen.onclick = toggleFullScreen;
+  document.onfullscreenchange = () => {
+    fullScreen.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen";
+  };
+
+  addEventListener("keydown", (e) => {
+    // In a menu, a letter picks an entry; with Ctrl or Cmd, it is the browser's.
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLSelectElement) return;
+    const key = e.key.toLowerCase();
+    if (key === "h") fold(!panel.hidden);
+    if (key === "f" && !fullScreen.hidden && !fullScreen.disabled) toggleFullScreen();
+  });
 }
 
 /** @returns {Promise<void>} */
@@ -219,13 +281,13 @@ async function main() {
   // Called every frame: the page's size and the screen's pixel ratio (a window dragged to
   // another display) can both change, and setting a canvas's size clears it.
   const fit = () => {
-    const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
+    const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO) * Number(sharpness.value);
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
   };
-  // The note under the picture is the one for the scene shown.
+  // The note in the panel is the one for the scene shown.
   const showNotes = () => {
     // A note names the kinds of scene it is about, with spaces between.
     const kind = isKettle(scene)
@@ -241,11 +303,11 @@ async function main() {
     }
   };
 
-  // The page's style sheet holds the sizes; the loop below redraws at whatever size results.
-  const size = /** @type {HTMLSelectElement} */ (byId("size"));
-  const showSize = () => canvas.dataset.size = size.value;
-  size.oninput = showSize;
-  showSize();
+  // Each scene starts at its own sharpness until the visitor picks one, which then stays.
+  const sharpness = /** @type {HTMLSelectElement} */ (byId("sharpness"));
+  for (const { name, share } of SHARPNESS) sharpness.append(new Option(name, String(share)));
+  let sharpnessPicked = false;
+  sharpness.oninput = () => sharpnessPicked = true;
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
@@ -305,6 +367,9 @@ async function main() {
   speed.oninput = speedText;
   const showScene = () => {
     showNotes();
+    if (!sharpnessPicked) {
+      sharpness.selectedIndex = isPool(scene) && scene.plume ? PLUME_SHARPNESS : 0;
+    }
     showPush();
     showGravity();
     showPool();
@@ -508,8 +573,11 @@ async function main() {
   canvas.onpointermove = (e) => {
     if (!dragFrom || switching) return;
     const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
-    if (dragFrom.pans) panView(view, dx / canvas.clientHeight, -dy / canvas.clientHeight);
-    // Dragging right turns the scene to the right: the camera goes the other way round.
+    const { clientWidth, clientHeight } = canvas;
+    if (dragFrom.pans) {
+      const clear = clientWidth * (1 - panelCovers()) / clientHeight;
+      panView(view, dx / clientHeight, -dy / clientHeight, clear);
+    } // Dragging right turns the scene to the right: the camera goes the other way round.
     else orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
     dragFrom = { ...dragFrom, x: e.clientX, y: e.clientY };
   };
@@ -549,7 +617,8 @@ async function main() {
       if (ran > 0) step(ran);
     }
     frameAt = now;
-    drawView(view, context.getCurrentTexture().createView(), canvas.width, canvas.height);
+    const target = context.getCurrentTexture().createView();
+    drawView(view, target, canvas.width, canvas.height, panelCovers());
     // Steps count once the GPU has finished them, so the rate shown is what it really manages.
     inFlight++;
     const counted = scene;
@@ -593,4 +662,5 @@ async function main() {
   }
 }
 
+setUpWindow();
 main().catch((e) => status(String(e instanceof Error ? e.message : e), true));

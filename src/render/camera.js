@@ -6,11 +6,17 @@
  * @property {number} distance from the target, in cells
  * @property {number} azimuth angle round the z axis, in radians; 0 looks along -x
  * @property {number} elevation angle above the horizontal, in radians
- * @property {number} fov vertical field of view, in radians
+ * @property {number} fov vertical field of view, in radians, in a picture wide enough for the grid
+ * @property {number} across how wide a picture must be, as a share of its height, to show the
+ *   grid's sides at that field of view; a narrower one sees a taller field (`halfHeight`)
  */
 
 /** How close to straight up or down the camera may go: beyond it "up" has no direction. */
 export const MAX_ELEVATION = 85 * Math.PI / 180;
+
+/** Room left beside the grid in a narrow picture: a little over what turning it needs, since a box
+ * seen corner on is wider than in the starting view. */
+const SIDE_MARGIN = 1.08;
 
 /**
  * A camera that shows the whole grid from a little above, to one side.
@@ -18,13 +24,39 @@ export const MAX_ELEVATION = 85 * Math.PI / 180;
  * @returns {Camera}
  */
 export function cameraFor({ nx, ny, nz }) {
-  return {
+  /** @type {Camera} */
+  const camera = {
     target: [nx / 2, ny / 2, nz / 2],
     distance: 1.6 * Math.hypot(nx, ny, nz),
     azimuth: -Math.PI / 3,
     elevation: Math.PI / 9,
     fov: Math.PI / 5,
+    across: 0,
   };
+  const { eye, forward, right } = cameraFrame(camera);
+  for (const x of [0, nx]) {
+    for (const y of [0, ny]) {
+      for (const z of [0, nz]) {
+        const to = [x - eye[0], y - eye[1], z - eye[2]];
+        const along = (/** @type {number[]} */ axis) =>
+          to.reduce((sum, t, k) => sum + t * axis[k], 0);
+        const aside = Math.abs(along(right)) / along(forward) / Math.tan(camera.fov / 2);
+        camera.across = Math.max(camera.across, SIDE_MARGIN * aside);
+      }
+    }
+  }
+  return camera;
+}
+
+/**
+ * Half the height the picture sees, a cell in front of the camera. A picture too narrow for the
+ * grid's sides sees a taller field, so that its width takes in what `across` asks for.
+ * @param {Camera} camera
+ * @param {number} aspect the width over the height of the part of the picture the scene has to
+ *   itself
+ */
+export function halfHeight({ fov, across }, aspect) {
+  return Math.tan(fov / 2) * Math.max(1, across / aspect);
 }
 
 /**
@@ -58,11 +90,12 @@ export function zoom(camera, factor, nearest, farthest) {
  * would push the target nearer or farther once one of them stopped.
  * @param {Camera} camera @param {number} right @param {number} up
  * @param {import("../sim/collide_stream.js").Dims} dims
+ * @param {number} [aspect] as for `halfHeight`; leave out for a picture wide enough for the grid
  * @returns {Camera}
  */
-export function pan(camera, right, up, { nx, ny, nz }) {
+export function pan(camera, right, up, { nx, ny, nz }, aspect = Infinity) {
   const frame = cameraFrame(camera);
-  const cellsPerHeight = 2 * camera.distance * Math.tan(camera.fov / 2);
+  const cellsPerHeight = 2 * camera.distance * halfHeight(camera, aspect);
   const half = [nx / 2, ny / 2, nz / 2];
   // How far to slide the target along one of the picture's directions.
   const slide = (/** @type {number[]} */ axis, /** @type {number} */ heights) => {
@@ -96,12 +129,14 @@ export function cameraFrame({ target, distance, azimuth, elevation }) {
  * @param {Camera} camera
  * @param {number} x from -1 (left) to 1 (right) @param {number} y from -1 (bottom) to 1 (top)
  * @param {number} aspect the picture's width over its height
+ * @param {number} [covered] the share of the picture's width hidden at its right, by the page's
+ *   panel; the scene is centred in the rest
  * @returns {{ origin: number[], direction: number[] }} direction of unit length
  */
-export function rayThrough(camera, x, y, aspect) {
+export function rayThrough(camera, x, y, aspect, covered = 0) {
   const { eye, forward, right, up } = cameraFrame(camera);
-  const t = Math.tan(camera.fov / 2);
-  const d = forward.map((f, k) => f + x * aspect * t * right[k] + y * t * up[k]);
+  const t = halfHeight(camera, aspect * (1 - covered));
+  const d = forward.map((f, k) => f + (x + covered) * aspect * t * right[k] + y * t * up[k]);
   const length = Math.hypot(d[0], d[1], d[2]);
   return { origin: eye, direction: d.map((v) => v / length) };
 }
