@@ -76,7 +76,7 @@ reading adds (all worked out here):
   sees them too. It might remove the instability that forced ∇·u onto the force's neighbours,
   and it needs no mirrored velocity at a wall. It needs one earlier density a cell.
 
-- **Weinmiller 2021** (paper 51, a master's thesis; chapters 5 and 6 read in part) describes the
+- **Weinmiller 2021** (paper 51, a master's thesis) describes the
   false heat of [step 7c1](../docs/validation/false-heat.md) independently: spurious currents give
   ∇·u at the surface, so "spurious condensation and evaporation", with cold spots on the
   droplet's diagonals just inside it (Sec. 6.1.2; checked). It explains the pattern and gives
@@ -86,7 +86,49 @@ reading adds (all worked out here):
     check the latent heat.
   - At a = 3/49 its droplets ran away ("numerical explosive boiling"), and did not at 0.5/49
     (Sec. 6.1.3; checked; another collision than Kettle Lab's). It supports lead 2 below.
-  - It starts boiling with random wall temperatures (Sec. 6.2), which bears on the plan's step 8c2.
+  - It starts boiling with random wall temperatures (Sec. 6.2): "How boiling starts", below.
+
+## How boiling starts
+
+Read for step 8c2 (2026-12-19); what Kettle Lab measured is in the
+[boiling-onset report](../docs/validation/boiling-onset.md).
+
+- **No paper gives a threshold with its reason.** Li et al. 2015 show no boiling at 9.1% of Tc above
+  boiling and boiling at 12.5% (checked). Weinmiller 2021 sees none on an even wall 10% of Tc above
+  his fluid's start, in gravity of 10⁻⁹ to 10⁻¹⁰ (2D, a = 0.5/49, 0.7 Tc; Sec. 6.2.3); his reason is
+  that the liquid stays metastable and expands gently where the surface is wide, gravity weak and
+  heating slow.
+- **Nobody discusses the liquid's weight raising the boiling temperature at the heater.** Li et al.
+  2015 (Eq. 9; checked), Fei et al. 2020, Gabbana et al. 2025 and W. Gong et al. 2018 (checked)
+  measure buoyancy from the mean density, Zhao et al. 2020 from the vapor's. Measured from the mean in
+  a box part full of vapor, the liquid weighs much less.
+- **What sets boiling off.** Zhang & Chen 2003 start with the density off by 1% at random, and add
+  "small temperature fluctuations" to the equation of state in the layer next to the hot wall, with
+  no size or timing given (checked). Li et al. 2015 follow them (checked); Gabbana et al. 2025 make a
+  small disturbance at the start (checked); Li, Zhou & Yan 2017 set three cells to 1.25 Tc;
+  Weinmiller fixes a random temperature on each wall cell, with spots to 1.2 Tc (Sec. 6.2.6), and
+  vapor then forms at fixed sites. No paper here uses a rough surface.
+- **A bubble's size as it leaves:** Li, Yu & Luo 2022 fit 0.253 g^−0.5 (checked). The others give at
+  most the proportionality to √(σ/(gΔρ)).
+- **Nobody checks the heat in against the heat out.**
+
+## Other papers, in a line each
+
+Read 2026-12-19.
+
+- **Zhao et al. 2020** (46) runs the same fluid with a = 3/49 (from its Tc; worked out here). Its
+  second-order Runge-Kutta gave lopsided condensation; fourth-order cured it.
+- **Wang & Lin 2023** (45): with wall-force schemes the contact angle changes with the density ratio,
+  so with temperature; the geometric scheme, Kettle Lab's, holds it.
+- **Li, Yu & Luo 2019** (44): spurious currents of about 0.1 with a wall-force scheme against under
+  0.006; its Eq. 13 gives a smooth wall direction on a stepped wall, a lead for the sloped roof.
+- **Li et al. 2014** (43): a vapor 5 to 10 times more viscous than the liquid weakens the currents at
+  a wall (Fig. 10, 2D).
+- **Geier et al. 2015** (47): the cascaded collision's viscosity error grows as the viscosity falls; the
+  cumulant collision's does not, but it needs 27 directions.
+- **Weinmiller 2021** (51), on the latent heat: its size is T∫(1/ρ²)(∂p/∂T)dρ between the phases
+  (Eq. 5.6). Worked out here: the denser vapor round Kettle Lab's droplets accounts for 1.7 to 4.5%
+  of it, not the 12 to 19% missing.
 
 ## The older limits, read again
 
@@ -139,17 +181,24 @@ In the order they look worth a trial. None is planned: each is a line for
 
 Cited by the papers above; not read, and the citations are as those papers give them.
 
-- C. Zhang, H. Liang, X. Yuan, G. Liu, Z. Guo, L. Wang, Int. J. Heat Mass Transfer 179, 121741
-  (2021): errors from how T∇·u enters the temperature equation. The nearest to the shortfall.
-- Q. Li, K. H. Luo, Appl. Therm. Eng. 72, 56 (2014), and E. S. Kikkinides et al., Phys. Rev. E
-  78, 036702 (2008): the review's sources for densities that depend on the radius.
+- C. Zhang, H. Liang, X. Yuan, G. Liu, Z. Guo, L. Wang, "Lattice-Boltzmann model for van der Waals
+  fluids with liquid-vapor phase transition", Int. J. Heat Mass Transfer 179, 121741 (2021): errors
+  from how T∇·u enters the temperature equation (unconfirmed: the title doesn't suggest it).
+- E. S. Kikkinides et al., Phys. Rev. E 78, 036702 (2008): with paper 54, now in the folder, the
+  review's source for densities that depend on the radius.
 - W. Gong, Y. Y. Yan, S. Chen, Int. J. Heat Mass Transfer 123, 815 (2018): unphysical mass
   transfer between droplets and bubbles.
 - A. Márkus, G. Házi, Phys. Rev. E 83, 046705 (2011): evaporation measured against theory.
-- R. Huang, H. Wu, N. A. Adams, Phys. Rev. Lett. 126, 244501 (2021), and Qiao et al., J. Fluid
-  Mech. 1029, A30 (2026): energy equations with no ∇·u source; the second tests the D² law.
-- S. Zhang, J. Tang, H. Wu, R. Huang, Phys. Rev. E 103, 043308 (2021): a latent heat set apart
-  from the equation of state.
+- Qiao et al., J. Fluid Mech. 1029, A30 (2026), doi 10.1017/jfm.2026.11152: an energy equation
+  with no ∇·u source, tested on the D² law. (Paper 53, of the same kind, is now in the folder.)
+- S. Zhang, J. Tang, H. Wu, R. Huang, "Improved thermal multiple-relaxation-time lattice Boltzmann
+  model for liquid-vapor phase change", Phys. Rev. E 103, 043308 (2021): a latent heat set apart
+  from the equation of state (unconfirmed, as above).
+- On boiling: G. Házi, A. Márkus, Int. J. Heat Mass Transfer 52, 1472 (2009), a bubble's size and
+  timing as it leaves; S. Gong, P. Cheng, Int. J. Heat Mass Transfer 64, 122 (2013), and Int. Commun.
+  Heat Mass Transfer 87, 61 (2017), on the heater's own response.
+- Latent heat put in by hand: Kamali et al., Phys. Rev. E 88, 033302 (2013); Zarghami & Van den
+  Akker, Phys. Rev. E 95, 043310 (2017).
 
 ## Where the project's docs and the papers differ
 
