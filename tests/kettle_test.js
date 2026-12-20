@@ -71,6 +71,43 @@ Deno.test("the kettle's block heats the liquid on it and follows the heater, its
   gpu.device.destroy();
 });
 
+Deno.test("a kettle set up as the papers' heats its whole floor, weighs its liquid from the mean density and starts the same each time", async () => {
+  const gpu = await openGpu();
+  const scene = await startKettle(gpu, {
+    ...SMALL,
+    superheat: 0.06,
+    heaterWidth: 44,
+    buoyancyFromMean: true,
+    fluctuation: { density: 0.01, wall: 0.1 },
+  });
+  const first = await measureKettle(scene);
+  resetKettle(scene);
+  const again = await measureKettle(scene);
+  if (first.rho.some((r, n) => r !== again.rho[n]) || first.T.some((t, n) => t !== again.T[n])) {
+    throw new Error("the disturbances at the start changed on a reset");
+  }
+  const floor = Array.from(first.T.subarray(at(0, 24, GLASS_LAYERS), at(48, 24, GLASS_LAYERS)))
+    .slice(GLASS_LAYERS, -GLASS_LAYERS).map((t) => t / scene.Tc);
+  if (!(Math.min(...floor) > 0.913 && Math.max(...floor) < 0.927 && new Set(floor).size > 20)) {
+    throw new Error(`expected a floor unevenly near 0.92 Tc from wall to wall, found ${floor}`);
+  }
+  const fluidCells = scene.kinds.filter((k) => k === 0).length;
+  if (Math.abs(scene.lattice.rhoMean / (scene.startMass / fluidCells) - 1) > 1e-4) {
+    throw new Error(`buoyancy is measured from ${scene.lattice.rhoMean}, not the mean density`);
+  }
+  // The heater reaches the whole floor too, and evens it out.
+  setHeater(scene, 0.02);
+  const { T } = await measureKettle(scene);
+  for (const x of [GLASS_LAYERS, 24, SMALL.box.nx - GLASS_LAYERS - 1]) {
+    const found = T[at(x, GLASS_LAYERS, GLASS_LAYERS)] / scene.Tc;
+    if (Math.abs(found - 0.88) > 1e-5) {
+      throw new Error(`expected 0.88 Tc at x ${x}, found ${found}`);
+    }
+  }
+  endKettle(scene);
+  gpu.device.destroy();
+});
+
 Deno.test("liquid on the kettle's block turns to vapor by itself at 14% of Tc above boiling, and not at 4%", async () => {
   // Takes a few seconds: vapor needs some 15,000 steps to appear, and nothing may place it.
   const gpu = await openGpu();

@@ -9,7 +9,7 @@ feature works now and why it is built that way (its "Decisions") is on its page 
 **Status:** two engines since 2026-12-18 (`CLAUDE.md`, "Two engines"), and the owner picks one
 at the start of each session.
 
-- **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a, 8b and 8c1 are done. The rest of step 8, the
+- **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8a to 8c are done. The rest of step 8, the
   boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
 - **Kettle:** experiment K1a is done; K1b or K2 is next, the owner's choice (below, "Kettle").
@@ -67,13 +67,15 @@ pool ([full-loop report](validation/full-loop.md)). 8c was split in two (recomme
 OK'd, 2026-12-19); 8c1, heat and mass over a long run, is done: the kettle warms through in about a
 million steps and its mass holds, but the heat that leaves and the heat stored come to about 12% more than
 goes in
-([heat-and-mass report](validation/heat-and-mass.md)). **Sub-steps 8c2 and 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
-them when each starts. What earlier steps found is sorted under the sub-step it bears on.
+([heat-and-mass report](validation/heat-and-mass.md)). 8c2, how boiling starts, is done: the kettle
+boils later than Li et al. 2015's because its liquid, weighed from the vapor's density, presses
+harder on the block ([boiling-onset report](validation/boiling-onset.md)). **Sub-step 8d is
+proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes it when it starts. What earlier steps found is sorted under the sub-step it bears on.
 
 From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
 
 - The kettle makes one large bubble about every 60,000 steps, and only with the block at the
-  critical temperature (14% of Tc above boiling). Accepted for this engine (recommended, owner
+  critical temperature (14% of Tc above boiling; at 13% vapor forms, and whether it leaves is not measured). Accepted for this engine (recommended, owner
   OK'd, 2026-12-19).
 - The column is 60 cells wide inside and its pool 100 deep: twice as wide, no
   bubble leaves the block; half as deep, the vapor bursts through the surface while still on it. A change to either is checked against the first-boil suite.
@@ -93,47 +95,13 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
 
-#### 8c2 — How boiling starts
-
-**Proposed, not yet agreed** in detail: the owner confirms it when it starts.
-
-- Boiling's onset compared with Li et al. 2015 (the onset only, not the whole curve: theirs is in
-  2D, heats the whole floor and goes to about 32% of Tc above boiling). From step 8a: here vapor
-  formed only with the block 14% of Tc above boiling, against their 12.5%; why is not looked into.
-  Their pool is 90 cells deep to this one's 100, so depth is an unlikely reason; they add small
-  fluctuations to help bubbles form (their Sec. 3.2), which this kettle does not: try that first,
-  then the surface tension tuned at 0.86 Tc and the false heat below.
-- From step 8c1: once warm, the kettle holds far more vapor than in 8a's 240,000 steps (up to
-  about 40,000 cells of it on the block in a trial, against about 10,000 before step 600,000), so say which stretch of a run a
-  bubble's size or a heat is taken from; and its heat is off by about 12%
-  ([heat-and-mass report](validation/heat-and-mass.md)).
-- A bubble's size as it leaves the block against Fritz's correlation, one number: about 20 cells
-  at 40° (estimated with σ = 0.111), against the 17 to 20 of steps 8a and 8b; at 110° about 56
-  against 26. Its g^-0.5 scaling is not measured (recommended, owner OK'd, 2026-12-19): at gravity
-  1×10⁻⁴, in a shallower pool, no bubble left the block, and none did in a column twice as wide.
-- From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
-  0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
-  boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
-- From step 5b: a contact angle above about 120° is resolved only on a large enough patch of
-  wall (5° off at 135° on a droplet with the volume of a sphere of radius 24, under 2° at 48:
-  [contact-angle report](validation/contact-angle.md)). If the heater gets a hydrophobic patch,
-  as Li, Yu & Luo 2022 use (130°), check the angle at the kettle's resolution.
-- From step 7c1 ([false-heat report](validation/false-heat.md)): a droplet at rest warms and
-  cools itself by about 1.1% of Tc, a tenth of the superheats at which Li et al. 2015's kettle
-  starts to boil, whatever its size or viscosity; a vapor viscosity of its own (0.5/3, built
-  as the `vaporViscosity` option) does not lower it. Not measured on a bubble or at a wall,
-  where boiling starts: measure it on a bubble at the heater before reading the boiling
-  curve's onset, and use the papers' vapor viscosity when comparing with their curve. The
-  droplet and its vapor also gain heat from nowhere, 4.5×10⁻⁸ Tc a step in their mean
-  temperature (0.45% of Tc in 100,000 steps if it holds). Step 7c2 found that most of that heat goes into evaporating the droplet instead, so the
-  mean temperature understates it ([temperature.md](features/temperature.md), "Known limits").
-- From step 7b2: next to a wall the latent heat's ∇·u gives the part along the wall 5/12 of
-  its weight in place of 1/2 ([temperature.md](features/temperature.md), "Known limits").
-  Check latent heat at the heater against a known heat before trusting the boiling curve; an
-  exact mirror needs to know which way each wall faces.
-
 #### 8d — The app
 
+- From step 8c2: measuring buoyancy from the mean density, as the papers do, lets the block boil
+  from 11% of Tc above boiling in place of 13%, which would give the heater's slider a wider useful
+  range. In a sealed column it also makes the vapor under the lid denser than over the pool
+  ([sealed-column report](validation/sealed-column.md)); a shallower pool weighs less too, but in
+  one 48 cells deep the vapor bursts through the surface. The owner's choice, not yet put to them.
 - The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
   note on screen. The app runs in slow motion and says how slow (owner, 2026-12-17). The speed
   control does not stop at real speed: hardware years from now may run faster than real time,

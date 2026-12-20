@@ -124,7 +124,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   here: a bubble leaving the block (the first-boil suite), Reset keeping the heater's setting, the page's Heater slider and readout (all three by hand
   in the browser, steps 8a and 8b), and how the kettle is drawn. With the loop, in a
   lower box without heat: the film on the sloped roof drains, the pocket fills and liquid spills
-  over its lip to the pool; a reset during a measurement starts the count of it again. Not tested here: that fresh condensate keeps it going (the full-loop
+  over its lip to the pool; a reset during a measurement starts the count of it again. Set up as the
+  papers' kettles: the heater reaches the whole floor, buoyancy is measured from the mean density, and the
+  disturbances at the start are the same after a reset. Not tested here: that fresh condensate keeps it going (the full-loop
   suite).
 - **Approved numbers** (`tests/approved_numbers_test.js`): the validation guard's rule, on
   numbers made up for the test: an error trips past twice its approved size and not before (a
@@ -149,8 +151,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
 
 - **Every pass mark of the suites below is approved** by the engineer reviewing the physics
   (2026-12-18; the conduction suite's and the pressure-and-temperature suite's on 2026-12-19),
-  except the latent-heat, false-heat, evaporation, heated-bubble, first-boil, full-loop and
-  heat-and-mass suites',
+  except the latent-heat, false-heat, evaporation, heated-bubble, first-boil, boiling-onset,
+  full-loop and heat-and-mass suites',
   which are *proposed*.
 - **Every suite is also guarded:** each number with a pass mark is compared with the last
   approved run's (`tests/validation/approved/`), and the suite fails when one is more than
@@ -322,10 +324,17 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     mass stays within 10⁻³ of its start; the vapor over the pool is even within 5% (its densest
     layer against its thinnest); no run ends in numbers that are not numbers. Reported without
     a mark: when vapor first forms with the block 8 to 14% of Tc above boiling; each bubble
-    that left the block; and the same kettle with the block at 110°, a pool 48 cells deep, that
+    that left the block, with its size against Fritz's correlation, and the surface tension at 0.86,
+    0.90 and 0.93 Tc; and the same kettle with the block at 110°, a pool 48 cells deep, that
     pool under a dry lid and at gravity 10⁻⁴, and a column twice as wide. The column is straight, with a level
-    lid. Not checked: liquid coming back from the roof (the full-loop suite); when boiling starts against Li et al. 2015's and the size of
-    a bubble as it leaves (step 8c2); whether a bubble reaches the surface.
+    lid. Not checked: liquid coming back from the roof (the full-loop suite); whether a bubble reaches the surface.
+  - **Boiling onset** (`tests/validation/boiling_onset_test.js`; about two minutes on the RTX 4090): the superheat at which vapor first forms on the block within 80,000 steps, for the kettle and
+    with its settings moved towards the papers' one at a time (small and large disturbances, the block at
+    55.5°, the whole floor heated, buoyancy from the mean density), then together with their vapor viscosity. *Proposed:*
+    together, no vapor at 9.1% of Tc above boiling and vapor at 12.5%, as theirs; no run ends in numbers that
+    are not numbers. Reported without a mark: the pressure on the block, and the temperatures it makes the
+    fluid boil at and lose its liquid at. Not checked: their 2D box and fluid, a longer wait, other
+    contact angles.
   - **Full loop** (`tests/validation/full_loop_test.js`): the app's kettle, with its sloped roof and
     side pocket, followed for 360,000 steps and judged on the second half. *Proposed:* liquid
     spills over the pocket's lip to the pool; it is new condensate (what spilled, plus what the

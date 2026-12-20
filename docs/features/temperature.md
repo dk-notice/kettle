@@ -134,8 +134,8 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
   on the wall's side it leaves out how the flow changes along the wall, so that part of ∇·u gets
   5/12 of its weight where it should get 1/2: up to 17% too little latent heat for fluid stretching
   along a wall. The wall mask does not say which way a wall faces, which an exact mirror would need.
-  The CPU copy does the same, and no check so far has latent heat at a wall: step 8c2 measures
-  whether it matters at the heater.
+  The CPU copy does the same, and no check so far has latent heat at a wall. Whether
+  it matters at the heater is not measured: it would show in how fast vapor grows there.
 - **The latent heat's fluid must be the flow's.** `createTemperature` takes the fluid apart from the
   flow field it reads and cannot check the two belong together; `createHeatedFluid` passes the
   lattice's own.

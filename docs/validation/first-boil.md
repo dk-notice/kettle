@@ -62,6 +62,33 @@ seen has condensed in the pool or reached its surface; which is not told apart h
 Vapor is white, liquid coloured from blue at the boiling temperature to orange at the critical
 one, the block and the lid dark, the glass grey.
 
+## A bubble's size against Fritz's correlation
+
+D = 0.0208 θ √(γ/(g Δρ)): the size at which buoyancy pulls a bubble off a wall that liquid meets at θ
+degrees. It is meant for a wall little hotter than boiling, which this block is not, so it is a
+comparison, not a pass mark.
+
+| Temperature | Surface tension γ |
+| --- | --- |
+| 0.86 Tc | 0.0683 |
+| 0.90 Tc | 0.0427 |
+| 0.93 Tc | 0.0257 |
+
+Each γ is from the pressure jump into one droplet at rest, as in the
+[static droplet report](static-droplet.md), which has 0.0683 at 0.86 Tc.
+
+| Block's angle | Bubble first seen clear (step) | Across (cells) | Liquid beside it | Fritz at 0.86 Tc (found over it) | Fritz at the liquid's temperature (found over it) |
+| --- | --- | --- | --- | --- | --- |
+| 40° | 102,000 | 17.3 | 0.924 Tc | 16.1 (1.08 ×) | 11.9 (1.46 ×) |
+| 40° | 162,000 | 19.0 | 0.924 Tc | 16.1 (1.18 ×) | 11.8 (1.60 ×) |
+| 40° | 218,000 | 18.8 | 0.927 Tc | 16.1 (1.17 ×) | 11.6 (1.62 ×) |
+| 110° | 92,000 | 25.1 | 0.907 Tc | 44.1 (0.57 ×) | 36.0 (0.70 ×) |
+| 110° | 142,000 | 25.8 | 0.917 Tc | 44.1 (0.58 ×) | 34.1 (0.76 ×) |
+
+Looks are 2,000 steps apart, so a bubble has been clear for up to that long, and has begun to
+shrink, when it is first measured. At 110° the correlation's bubble would be wider than the block's
+28 cells: a guess at why those found are smaller is that the block's edge sets their size.
+
 ## What the settings change
 
 Each run is the kettle with the settings its name gives changed, at 14% of Tc above boiling.
@@ -87,8 +114,9 @@ Each run is the kettle with the settings its name gives changed, at 14% of Tc ab
   [full-loop report](full-loop.md). Here the film on the lid only thickens.
 - The heat the block gives against the heat the roof takes: the
   [heat-and-mass report](heat-and-mass.md), on the app's kettle.
-- When boiling starts against Li et al. 2015's, and the size of a bubble as it leaves against
-  Fritz's: step 8c2.
+- Why boiling starts later than in Li et al. 2015's kettle: the
+  [boiling-onset report](boiling-onset.md).
+- Whether a bubble's size goes as 1/√g, as Fritz's does: at gravity 1×10⁻⁴ none left the block.
 - A block held at a power, not a temperature; glass that conducts heat.
 - Superheats between those tried, and above 14%, where the block would be hotter than
   the critical temperature.
@@ -113,4 +141,4 @@ long run) may be 10 times as far off (`docs/features/validation-report.md`, "The
 
 ---
 
-*Produced at commit 250923f, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit b1d3689, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

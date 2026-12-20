@@ -185,14 +185,17 @@ by a search of titles and abstracts. All six are read: none closes the shortfall
 
 ### Wetting, condensation and methods
 
-Gathered 2026-12-19. Only titles and abstracts were read, and the details below come from the
-papers themselves, not checked against Crossref.
+Gathered 2026-12-19 and read in full, except 47 (and 28, above), read in their key sections only.
+Papers 43, 44 and 47 were checked against Crossref; 48 and 49 could not be, and the rest are as the
+papers give them. What they say is in [phase-change-papers.md](phase-change-papers.md).
 
 43. Q. Li, K. H. Luo, Q. J. Kang, Q. Chen, "Contact angles in the pseudopotential lattice
-    Boltzmann modeling of wetting", arXiv 1410.2569v2 (2014). Have, preprint.
+    Boltzmann modeling of wetting", Phys. Rev. E 90, 053301 (2014).
+    doi 10.1103/PhysRevE.90.053301; arXiv 1410.2569v2. Have, preprint.
     [`li2014-contact-angle.pdf`]
 44. Q. Li, Y. Yu, K. H. Luo, "Implementation of contact angles in the pseudopotential lattice
-    Boltzmann simulations with curved boundaries", arXiv 1908.04443v3 (2019). Have, preprint.
+    Boltzmann simulations with curved boundaries", Phys. Rev. E 100, 053313 (2019).
+    doi 10.1103/PhysRevE.100.053313; arXiv 1908.04443v3. Have, preprint.
     [`li2019-contact-angle-curved.pdf`]
 45. D. Wang, G. Lin, "Numerical Stability and Accuracy of Contact Angle Schemes in
     Pseudopotential Lattice Boltzmann Model for Simulating Static Wetting and Dynamic Wetting",
@@ -203,7 +206,8 @@ papers themselves, not checked against Crossref.
     044503 (2020). doi 10.1115/1.4046304. The one closest to the kettle's roof. Have.
     [`zhao2020-vapor-condensation.pdf`]
 47. M. Geier, M. Schönherr, A. Pasquali, M. Krafczyk, "The cumulant lattice Boltzmann equation
-    in three dimensions: Theory and validation", Comput. Math. Appl. 70, 507–547 (2015). Have.
+    in three dimensions: Theory and validation", Comput. Math. Appl. 70, 507–547 (2015).
+    doi 10.1016/j.camwa.2015.05.001. Have.
     [`geier2015-cumulant.pdf`]
 48. P. Bailey, J. Myre, S. D. C. Walsh, D. J. Lilja, M. O. Saar, "Accelerating Lattice Boltzmann
     Fluid Flow Simulations Using Graphics Processors" (the A-A in-place streaming pattern). The
@@ -216,6 +220,21 @@ papers themselves, not checked against Crossref.
     Open access. Have. [`peng2025-capillary-imbibition.pdf`]
 51. J. N. Weinmiller, "Multiphase flow in micro-thrusters: using lattice Boltzmann modeling",
     MSc thesis, TU Delft (2021).
-    <https://resolver.tudelft.nl/uuid:1ae02b2d-fa0b-485c-a8b4-cb08afd0ff3e>. Read in part
+    <https://resolver.tudelft.nl/uuid:1ae02b2d-fa0b-485c-a8b4-cb08afd0ff3e>. Read, its text in full
     ([phase-change-papers.md](phase-change-papers.md)). Its code is the OpenLB extension in
     [methods.md](methods.md). Have. [`weinmiller2021-micro-thrusters-thesis.pdf`]
+
+### How boiling starts, and energy
+
+Gathered 2026-12-19. Paper 52 was read for how its boiling starts (step 8c2); the other two are not
+read yet.
+
+52. R. Zhang, H. Chen, "Lattice Boltzmann method for simulations of liquid-vapor thermal flows",
+    Phys. Rev. E 67, 066711 (2003). doi 10.1103/PhysRevE.67.066711; arXiv physics/0210054. Li et al.
+    2015 take their starting disturbances from it. Have, preprint. [`0210054v1.pdf`]
+53. R. Huang, H. Wu, N. A. Adams, "Mesoscopic lattice Boltzmann modeling of the liquid-vapor phase
+    transition", Phys. Rev. Lett. 126, 244501 (2021). doi 10.1103/PhysRevLett.126.244501;
+    arXiv 2106.01557. Have, preprint. [`2106.01557v1.pdf`]
+54. Q. Li, K. H. Luo, "Thermodynamic consistency of the pseudopotential lattice Boltzmann model for
+    simulating liquid-vapor flows", Appl. Therm. Eng. 72, 56–61 (2014).
+    doi 10.1016/j.applthermaleng.2014.03.030. Have. [`1-s2.0-S1359431114002051-main.pdf`]

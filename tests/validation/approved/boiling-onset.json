@@ -1,0 +1,12 @@
+{
+  "run": "commit b1d3689, with no uncommitted changes",
+  "gpu": "NVIDIA GeForce RTX 4090",
+  "numbers": {
+    "Boils at 12.5% near the paper's setup": {
+      "exact": true
+    },
+    "Quiet at 9.1% near the paper's setup": {
+      "exact": true
+    }
+  }
+}

@@ -113,7 +113,8 @@ if one was started again without the other. Read, and change gravity or the cont
   wall.** A wall shows the fluid its neighbour's ψ, which is right where nothing changes
   towards the wall. With a temperature gradient into the wall, the three or four cells next to
   it settle up to 0.58% off in density (vapor, walls 0.1 Tc apart over 32 cells); the liquid's
-  density is off by 0.15% and its pressure, liquid being stiff, by 4%.
+  density is off by 0.15% and its pressure, liquid being stiff, by 4%. If it ever disturbs boiling at
+  the heater, the wall's ψ would need the temperature's gradient into the wall.
 - **Contact angles and hysteresis at uneven temperatures** are compared with the CPU copy
   only: no physical result is checked.
 - **A temperature below zero counts as zero** in the equation of state, so the square root in
