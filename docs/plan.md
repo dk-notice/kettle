@@ -101,7 +101,8 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   from 11% of Tc above boiling in place of 13%, which would give the heater's slider a wider useful
   range. In a sealed column it also makes the vapor under the lid denser than over the pool
   ([sealed-column report](validation/sealed-column.md)); a shallower pool weighs less too, but in
-  one 48 cells deep the vapor bursts through the surface. The owner's choice, not yet put to them.
+  one 48 cells deep the vapor bursts through the surface. Advice given (2026-12-19): keep the vapor's
+  density; the owner has not chosen.
 - The app: heater power, speed, steps per frame, the fraction of real speed and the model-fluid
   note on screen. The app runs in slow motion and says how slow (owner, 2026-12-17). The speed
   control does not stop at real speed: hardware years from now may run faster than real time,
