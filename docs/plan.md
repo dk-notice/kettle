@@ -65,7 +65,7 @@ high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
 loop, is done: vapor condenses on a sloped roof, runs into a side pocket and spills back to the
 pool ([full-loop report](validation/full-loop.md)). 8c was split in two (recommended, owner
 OK'd, 2026-12-19); 8c1, heat and mass over a long run, is done: the kettle warms through in about a
-million steps and its mass holds, but the heat that leaves and the heat stored come to about HEATGAP more than
+million steps and its mass holds, but the heat that leaves and the heat stored come to about 12% more than
 goes in
 ([heat-and-mass report](validation/heat-and-mass.md)). **Sub-steps 8c2 and 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
 them when each starts. What earlier steps found is sorted under the sub-step it bears on.
@@ -105,7 +105,7 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   then the surface tension tuned at 0.86 Tc and the false heat below.
 - From step 8c1: once warm, the kettle holds far more vapor than in 8a's 240,000 steps (up to
   about 40,000 cells of it on the block in a trial, against about 10,000 before step 600,000), so say which stretch of a run a
-  bubble's size or a heat is taken from; and its heat is off by about HEATGAP
+  bubble's size or a heat is taken from; and its heat is off by about 12%
   ([heat-and-mass report](validation/heat-and-mass.md)).
 - A bubble's size as it leaves the block against Fritz's correlation, one number: about 20 cells
   at 40° (estimated with σ = 0.111), against the 17 to 20 of steps 8a and 8b; at 110° about 56

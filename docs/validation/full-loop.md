@@ -8,8 +8,8 @@ a side pocket ([kettle.md](../features/kettle.md)). The roof is held at the boil
 Amounts of liquid are masses (the sum of the density over liquid cells; a cell of liquid is
 about 6.5).
 
-The box is 76 × 64 × 159 cells. The roof falls 0.3 cells for each cell towards the pocket,
-which is 10 cells wide and 14 deep, with its lip at height 116. Liquid meets the roof and the
+The box is 76 × 64 × 179 cells. The roof falls 0.3 cells for each cell towards the pocket,
+which is 10 cells wide and 14 deep, with its lip at height 136. Liquid meets the roof and the
 pocket at 40°, the pocket's wall on the pool's side too, and the rest of the column's glass at 90°.
 
 **What is put there at the start:** the roof has a film 5 cells thick and the pocket is heaped
@@ -24,27 +24,27 @@ up, so it is an estimate.
 
 | Test | Found | Pass mark (proposed) | Result |
 | --- | --- | --- | --- |
-| Liquid spills over the lip to the pool, in the run's second half | 96,868, 4.28% of the pool's liquid | more than none | pass |
-| It is new condensate: what spilled, plus what the roof and pocket gained or lost | 138,701 | more than none | pass |
-| Bubbles still leave the block | 5, 3 of them in the second half | at least one in the second half | pass |
-| The pool's liquid, at its furthest from the first look | 2.2% | within 5% | pass |
-| The kettle's mass, at its furthest from the start | 1.2e-4 | within 1e-3 | pass |
-| The vapor over the pool: its densest layer against its thinnest, at worst | 3.5% | within 5% | pass |
+| Liquid spills over the lip to the pool, in the run's second half | 51,015, 2.26% of the pool's liquid | more than none | pass |
+| It is new condensate: what spilled, plus what the roof and pocket gained or lost | 78,739 | more than none | pass |
+| Bubbles still leave the block | 5, 4 of them in the second half | at least one in the second half | pass |
+| The pool's liquid, at its furthest from the first look | 1.8% | within 5% | pass |
+| The kettle's mass, at its furthest from the start | 1.6e-4 | within 1e-3 | pass |
+| The vapor over the pool: its densest layer against its thinnest, at worst | 4.7% | within 5% | pass |
 | The run ends in numbers | yes | yes | pass |
 
 ## Where the liquid is
 
 | Step | Pool | Pocket | Roof | Roof wet | Spilled to the pool so far | Vapor's density over the pool |
 | --- | --- | --- | --- | --- | --- | --- |
-| 40,000 | 2,272,815 | 87,148 | 97,473 | 53% | 8,092 | 0.432 |
-| 80,000 | 2,273,009 | 87,631 | 98,247 | 41% | 11,820 | 0.431 |
-| 120,000 | 2,275,731 | 88,432 | 101,896 | 41% | 10,927 | 0.419 |
-| 160,000 | 2,256,817 | 89,344 | 114,353 | 45% | 5,018 | 0.429 |
-| 200,000 | 2,248,448 | 89,413 | 122,474 | 46% | 15,076 | 0.440 |
-| 240,000 | 2,247,667 | 89,265 | 127,412 | 49% | 34,984 | 0.453 |
-| 280,000 | 2,238,862 | 89,065 | 135,326 | 50% | 57,709 | 0.465 |
-| 320,000 | 2,219,897 | 88,913 | 149,717 | 54% | 80,260 | 0.472 |
-| 360,000 | 2,210,376 | 88,840 | 160,678 | 57% | 105,922 | 0.479 |
+| 40,000 | 2,252,701 | 83,903 | 115,197 | 85% | 1,006 | 0.406 |
+| 80,000 | 2,248,716 | 87,978 | 110,391 | 47% | 13,115 | 0.442 |
+| 120,000 | 2,262,208 | 88,133 | 109,456 | 46% | 23,701 | 0.444 |
+| 160,000 | 2,258,671 | 88,175 | 109,297 | 47% | 33,893 | 0.454 |
+| 200,000 | 2,261,030 | 88,176 | 110,869 | 47% | 44,136 | 0.460 |
+| 240,000 | 2,247,281 | 88,194 | 114,403 | 47% | 54,819 | 0.475 |
+| 280,000 | 2,243,361 | 88,258 | 120,384 | 47% | 66,174 | 0.478 |
+| 320,000 | 2,243,202 | 88,351 | 128,274 | 50% | 78,019 | 0.479 |
+| 360,000 | 2,221,534 | 88,444 | 137,335 | 54% | 89,992 | 0.493 |
 
 ![Liquid on the roof, in the pocket, and spilled to the pool](full-loop-liquid.svg)
 
@@ -53,30 +53,33 @@ up, so it is an estimate.
 Vapor is white, liquid coloured from blue at the boiling temperature to orange at the critical
 one, the block and the roof dark, the glass grey.
 
-Bubbles that left the block: step 106,000 (17 cells across), step 164,000 (19 cells across), step 218,000 (20 cells across), step 272,000 (19 cells across), step 324,000 (19 cells across).
+Bubbles that left the block: step 114,000 (14 cells across), step 182,000 (16 cells across), step 244,000 (17 cells across), step 302,000 (18 cells across), step 354,000 (19 cells across).
 
 ## Not covered here
 
-- Where the kettle settles, if it does: the pool, the roof's liquid and the vapor's density may
-  still be moving when the run ends (the table).
+- Where the kettle settles, and the heat in against the heat out: the
+  [heat-and-mass report](heat-and-mass.md), from a longer run.
 - Other slopes, pockets and contact angles: what was tried by hand is in
   [kettle.md](../features/kettle.md), "Decisions".
-- How fast condensate should form, and the heat in against the heat out: step 8c.
+- How fast condensate should form.
 
 ## Against the last approved run
 
-This suite has no approved numbers on file yet, so nothing was compared
-(`docs/features/validation-report.md`, "The guard").
+Each number with a pass mark, as how far it is from where it should be, beside the same
+number from the last approved run (commit b64d3f5, with no uncommitted changes, on NVIDIA GeForce RTX 4090).
+The suite fails when one is more than 2 times as far off as approved, however much
+room its pass mark leaves; a number that is rounding noise (a run come to rest, the mass over a
+long run) may be 10 times as far off (`docs/features/validation-report.md`, "The guard").
 
 | Number | Approved | This run |  |
 | --- | --- | --- | --- |
-| Liquid spills back in the second half | none | true | new |
-| It is new condensate | none | true | new |
-| Bubbles leave in the second half | none | true | new |
-| The pool's liquid off its start | none | 0.0224 | new |
-| The kettle's mass off its start | none | 1.23e-4 | new (rounding noise) |
-| The vapor's unevenness | none | 0.0347 | new |
+| Liquid spills back in the second half | true | true | ok |
+| It is new condensate | true | true | ok |
+| Bubbles leave in the second half | true | true | ok |
+| The pool's liquid off its start | 0.0224 | 0.0176 | ok |
+| The kettle's mass off its start | 1.23e-4 | 1.63e-4 | ok (rounding noise) |
+| The vapor's unevenness | 0.0347 | 0.0471 | ok |
 
 ---
 
-*Produced at commit b64d3f5, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*
+*Produced at commit 250923f, with no uncommitted changes, on NVIDIA GeForce RTX 4090.*

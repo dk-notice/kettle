@@ -158,7 +158,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   ([validation-report.md](features/validation-report.md), "The guard").
 - **Physics validation:** `scripts/test.sh validation` runs the suites whose files changed
   since they last passed on that machine, three at a time; `--all` runs every one, in ten to
-  twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max
+  twelve minutes on the RTX 4090 and about twenty-one and a half on the M4 Max before the
+  heat-and-mass suite was added (not timed whole since)
   ([validation-report.md](features/validation-report.md), "Skipping"). One at a time on the
   M4 Max, the static droplet takes about six and a half minutes, the contact angle about
   seven, evaporation about seven, the heated bubble about thirteen, the still bubble about four, the clinging droplet and the false
@@ -333,7 +334,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     even within 5%. What spilled is added up from a look every 2,000 steps, an estimate. Not
     checked: how fast condensate should form, other shapes.
   - **Heat and mass** (`tests/validation/heat_and_mass_test.js`): the same kettle followed for
-    1,500,000 steps, looked at every 5,000. *Proposed:* from step 1,000,000, the heat out
+    1,500,000 steps, looked at every 5,000 (about eight minutes on the RTX 4090). *Proposed:* from step 1,000,000, the heat out
     through the roof and the heat stored are within 15% of the heat in (the goal was 5%, and it is
     missed); the pool's surface, averaged over the column, stays
     under the pocket's lip; the mass within 10⁻³ of its start;

@@ -13,7 +13,7 @@ The condensate comes back to the pool:
 - Vapor condenses on the roof's film, which runs down the slope into a side pocket.
 - The pocket spills over its lip and down into the pool.
 - The roof starts with a film and the pocket starts heaped full, so that this need not be waited
-  for. From step 180,000 to 360,000, long after that had settled, liquid worth about LOOPSHARE
+  for. From step 180,000 to 360,000, long after that had settled, liquid worth about 2%
   of the pool's ran back over the lip while the roof went on gaining it: new condensate
   ([full-loop report](../validation/full-loop.md)).
 
@@ -113,7 +113,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   2015's kettle boils at 12.5%. The surface tension is tuned at 0.86 Tc
   ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
 - **The kettle makes heat.** From step 1,000,000 on the roof took out, and the fluid stored,
-  about HEATGAP more heat than the block gave; the goal was 5%. So the kettle's heat is known
+  about 12% more heat than the block gave; the goal was 5%. So the kettle's heat is known
   only to about that ([heat-and-mass report](../validation/heat-and-mass.md), which has where the
   surplus appears and how much of it is explained).
 - **It takes about a million steps to warm through**, some nine minutes on the M4 Max at step 8b's
@@ -166,7 +166,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   2026-12-19): the kettle misses 5%, and a fix would change the temperature kernel and the
   approved numbers. What might close it: [ideas.md](../ideas.md), "Conserve energy".
 - **No glass that conducts heat, and no remedy for the mass** (step 8c1): the kettle settles with
-  glass that insulates, and its mass moved by MASSOFF at most in 1.5 million steps.
+  glass that insulates, and its mass moved by 2.6×10⁻⁴ at most in 1.5 million steps.
 - **A sloped roof, not a level lid to drip from** (step 8b; recommended, owner OK'd, 2026-12-19). A
   film 16 cells thick under a level lid stayed flat for 60,000 steps in this column and only rippled
   in one twice as wide.
