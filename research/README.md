@@ -7,7 +7,7 @@ tested.
 |---|---|
 | [prior-art.md](prior-art.md) | Similar projects and code, and what can be borrowed |
 | [methods.md](methods.md) | How published work builds each part of the physics, with its parameters |
-| [phase-field.md](phase-field.md) | The phase-field model for Kettle, the visual engine: equations, published settings, limits |
+| [phase-field.md](phase-field.md) | The phase-field model for Kettle Fun, the visual engine: equations, published settings, limits |
 | [validation.md](validation.md) | Published benchmarks and proposed pass marks for each step |
 | [phase-change-papers.md](phase-change-papers.md) | What papers 37 to 42, and the older ones read again, say about Kettle Lab's measured limits |
 | [../docs/plan.md](../docs/plan.md) | The build plan that this research led to |
@@ -88,7 +88,7 @@ Full citations checked against Crossref (December 2026). "Have" means the PDF is
     method", Phys. Fluids 36, 012130 (2024). doi 10.1063/5.0185681. Paywalled. (step 5c: the
     hold rule, Sec. II C) Have. [`zhang2024-hysteresis.pdf`]
 
-### Kettle (phase field)
+### Kettle Fun (phase field)
 
 Gathered 2026-12-18 for [phase-field.md](phase-field.md). "Open" was read online and is not
 in `papers/`.

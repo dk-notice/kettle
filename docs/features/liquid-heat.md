@@ -1,8 +1,8 @@
-# The liquid's heat: Kettle's temperature
+# The liquid's heat: Kettle Fun's temperature
 
 ## What it does
 
-Gives Kettle's liquid a temperature, in degrees above boiling. A hot metal plate set into the
+Gives Kettle Fun's liquid a temperature, in degrees above boiling. A hot metal plate set into the
 pool's floor warms the liquid, the flow carries the heat, it spreads from cell to cell, and the
 small bubbles take it up as they form and grow ([particle-bubbles.md](particle-bubbles.md)).
 Liquid hotter than boiling gives its heat up at the pool's surface.
@@ -11,7 +11,7 @@ It is what decides, in the boiling pool, where and when bubbles form. Built as s
 
 ## How to use it
 
-On the app page ([app.md](app.md)), choose "Boiling pool (experiment)". **Heater** sets the plate
+On the app page ([app.md](app.md)), choose "Boiling pool". **Heater** sets the plate
 from 0 to 16 degrees above boiling; below 4, what the readiest site
 needs, no new bubble forms. "Liquid, on average" in the panel is
 the pool's mean temperature.
@@ -66,7 +66,7 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
 
 - **Heat before grid bubbles** (K3; recommended, owner OK'd, 2026-12-20): step K2b turns a
   particle bubble into a grid bubble at about 10 cells, and without heat none grew past 3.9.
-- **An update of Kettle's own, not Kettle Lab's** (K3): only the liquid has a temperature here, and
+- **An update of Kettle Fun's own, not Kettle Lab's** (K3): only the liquid has a temperature here, and
   it must not overshoot. Neither engine is changed to suit the other (`CLAUDE.md`).
 - **A flush plate, not a block** (K3; owner, 2026-12-20): particle bubbles know only the box's six
   faces, and would pass through a block standing in the pool. It is square, since a round one would

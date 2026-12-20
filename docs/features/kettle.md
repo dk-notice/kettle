@@ -33,7 +33,7 @@ Over a long run ([heat-and-mass report](../validation/heat-and-mass.md)): the po
 million steps, swelling as it does, until the roof takes out as much heat as the block gives. The
 heat does not balance exactly ("Known limits").
 
-It is the app's "Kettle" scene, built in step 8 of the plan. It is not yet a kettle to compare with
+It is the app's "Boiling kettle" scene, built in step 8 of the plan. It is not yet a kettle to compare with
 a real one or with the papers': "Known limits" says what is missing.
 
 ## How to use it

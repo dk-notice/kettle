@@ -4,7 +4,7 @@
 
 Draws the simulation straight from its own fields: the liquid's surface from the simulated
 density, and the walls from the simulation's solid cells, each drawn as glass or as steel.
-Kettle's particle bubbles, too small for the fields, are drawn as the spheres the simulation
+Kettle Fun's particle bubbles, too small for the fields, are drawn as the spheres the simulation
 holds them as. Nothing is modelled or drawn by hand: where the picture shows a surface, the
 simulation has one.
 

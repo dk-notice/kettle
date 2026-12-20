@@ -1,8 +1,8 @@
-# Particle bubbles: Kettle's small bubbles
+# Particle bubbles: Kettle Fun's small bubbles
 
 ## What it does
 
-Simulates bubbles too small for the grid. Kettle's fluid ([phase-field.md](phase-field.md))
+Simulates bubbles too small for the grid. Kettle Fun's fluid ([phase-field.md](phase-field.md))
 tells liquid from gas across a boundary 4 cells wide, so it cannot hold a bubble a cell or two
 across. Each small bubble is instead a point with a radius, moved through the liquid's flow: the
 point-bubble (Euler-Lagrange) method. A bubble is pushed up by its buoyancy and held back by the
@@ -10,7 +10,7 @@ liquid's drag, makes the liquid round it lighter, merges with a bubble it touche
 when it reaches the pool's surface. The renderer draws each as the sphere of gas it is
 ([renderer.md](renderer.md)).
 
-Its scene is the boiling pool: Kettle's pool, 96 × 96 × 128 cells with liquid 60 deep, over a hot
+Its scene is the boiling pool: Kettle Fun's pool, 96 × 96 × 128 cells with liquid 60 deep, over a hot
 plate set into the floor ([liquid-heat.md](liquid-heat.md)). A bubble forms at any of 24 sites on
 the plate where the liquid is hot enough, 1 to 1.5 cells across, grows in liquid above boiling and shrinks
 in colder liquid. Built as experiment K2a, with bubbles released by chance; heat came with step
@@ -42,7 +42,7 @@ the same run. Most of the difference is the bubbles' own passes, not the heat's.
 
 ## How to use it
 
-On the app page ([app.md](app.md)), choose the scene "Boiling pool (experiment)". **Heater** sets
+On the app page ([app.md](app.md)), choose the scene "Boiling pool". **Heater** sets
 how hot the plate is, and **Buoyancy** how many times the pool's gravity lifts the bubbles; the
 pool's Gravity, Surface tension and Viscosity sliders work as in the pool. In the panel,
 "Small bubbles" counts those alive.
@@ -97,7 +97,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   liquid gains exactly the momentum the bubbles' buoyancy gives, whatever the bubbles are doing,
   except at the pool's surface, where the share that falls in gas is lost. Walls take no share.
 - **Buoyancy is boosted,** 3 times the pool's gravity, on the bubbles and on the liquid alike: at the
-  pool's gravity the small bubbles of step K2a rose about 0.003 cells a step. Kettle allows artificial forces
+  pool's gravity the small bubbles of step K2a rose about 0.003 cells a step. Kettle Fun allows artificial forces
   (`CLAUDE.md`, "Two engines"). The Gravity slider moves the grid's fluid too; this moves only the
   small bubbles and the liquid round them.
 

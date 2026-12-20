@@ -26,13 +26,13 @@ Keeping it short without losing anything:
 ## Now
 
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
-  is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
-  design: `docs/plan.md`, "Kettle".
-- **Kettle's K1 is done:** a phase-field fluid and the app's pool of rising bubbles
+  is its plan), and Kettle Fun, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle Fun's
+  design: `docs/plan.md`, "Kettle Fun".
+- **Kettle Fun's K1 is done:** a phase-field fluid and the app's pool of rising bubbles
   (`docs/features/phase-field.md`), kept (owner, 2026-12-18), and K1b, livelier motion (a faster
   start, a shorter box, a thinner liquid). Open: whether the owner now likes the motion; K1b in
   Chrome itself and on the RTX 4090.
-- **Kettle's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
+- **Kettle Fun's K2a and K3 are done:** small bubbles as particles (`docs/features/particle-bubbles.md`)
   that form on a hot plate and grow by heat (`docs/features/liquid-heat.md`): the app's boiling
   pool.
   **Next:** K2b, or Part 1's end, the owner's choice (`docs/plan.md`).
@@ -172,7 +172,7 @@ Only what a step in any area must respect, one line each, with who decided and w
 - No libraries (owner, 2026-12-16): `CLAUDE.md`, "Architecture". Other outside material, such
   as an image, is allowed with the owner's OK (owner, 2026-12-17).
 - Everything on screen comes from the simulation's fields; the app says the fluid is a model fluid
-  (owner, 2026-12-16); for Kettle, from the simulation's state (`CLAUDE.md`, "Architecture").
+  (owner, 2026-12-16); for Kettle Fun, from the simulation's state (`CLAUDE.md`, "Architecture").
 
 ## Owner's direction
 
@@ -183,7 +183,7 @@ volatile fluid and the trays are compared against McCabe-Thiele. The rendering i
 object in a studio, with refraction, Fresnel and absorption, in the style of the owner's earlier
 projects (Lepine, Foldscape). Physics at real speed.
 
-Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, is in
+Since 2026-12-18 that is Kettle Lab's direction; Kettle Fun's, with its priorities, is in
 `CLAUDE.md`, "Two engines".
 
 ## Open questions

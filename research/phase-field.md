@@ -1,6 +1,6 @@
 # Phase-field lattice Boltzmann: what the literature says
 
-Background for Kettle, the visual engine (`docs/plan.md`, "Kettle"): a conservative Allen-Cahn
+Background for Kettle Fun, the visual engine (`docs/plan.md`, "Kettle Fun"): a conservative Allen-Cahn
 phase-field model of two fluids that do not mix. Gathered 2026-12-18, before any of it was built.
 
 How each source was read is marked: **read** (the paper's own text), **summary** (the full text
@@ -113,7 +113,7 @@ is a drop 20 cells across at W = 3, judged marginal at high shear (Mit18, Sec. 4
 - **But the published floor is about 10 cells.** Schw23 (Sec. 2.4.4, read): "the minimum droplet
   diameter is increased to at least 10 cells", against 3 for free-surface lattice Boltzmann.
   Their 3D rising bubble (ρ ratio 1000, W = 5, Bo = 115, a skirted bubble with a thin gas film)
-  gave no results below 32 cells across (Fig. 8, read). Kettle's 8–12-cell bubbles at ρ ratio
+  gave no results below 32 cells across (Fig. 8, read). Kettle Fun's 8–12-cell bubbles at ρ ratio
   100 are below every published working case.
 - **Under strong breakup volume is lost:** fragments near the boundary's width dissolve (about
   60% of a drop's volume left at We = 600; Li25, Sec. IV.2, summary). A thinner boundary
@@ -126,7 +126,7 @@ is a drop 20 cells across at W = 3, judged marginal at high shear (Mit18, Sec. 4
   volume from small bubbles to large ones (same paper).
 - **Single precision:** storing f_i − w_i, computed in Lehmann's order, cuts round-off at no cost
   (Lehmann et al. 2022, Sec. 2.2, read). No published measurement of long-run drift in single
-  precision was found: the long soak planned for Kettle (10 million steps) needs our own run.
+  precision was found: the long soak planned for Kettle Fun (10 million steps) needs our own run.
 - **Measure volume as Σφ**, not as a count of cells over ½ (arXiv 2602.03065).
 
 ## Speed
