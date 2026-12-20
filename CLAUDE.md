@@ -195,8 +195,10 @@ renderer, the controls and the test harness:
 - **Actions run without the interface:** everything the page can do is a command in
   `src/commands/`, so tests and headless scripts drive the same code a click does.
 - **Platform:** WebGPU in Chrome on macOS 26 (Apple M4 Max) and on Linux (CachyOS, RTX 4090;
-  Linux in place of Windows, owner, 2026-12-17). Not Safari: its WebGPU has been too buggy
-  (owner, 2026-12-16). Tests run headless in Deno 2.9 (its built-in WebGPU).
+  Linux in place of Windows, owner, 2026-12-17). The app page should also work in Safari on
+  an iPhone, checked by hand (recommended, owner OK'd, 2026-12-20); Safari on the Mac and the
+  benchmark page in Safari are not targets: its WebGPU has been too buggy (owner, 2026-12-16).
+  Tests run headless in Deno 2.9 (its built-in WebGPU).
 - **Language:** JavaScript ES modules with JSDoc types, checked strictly by `deno check`; WGSL for
   the GPU. No build step: the browser loads the same files the tests do.
 - **No libraries** (owner, 2026-12-16; reworded with the owner, 2026-12-17): no npm or JSR

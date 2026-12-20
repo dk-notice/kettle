@@ -283,8 +283,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     thermodynamics gives each; the marked bubbles at viscosities 0.05 and 0.02; the pressure
     jump and the densities either side beside thermodynamics'; and how long bubbles of 12 to 64
     cells last in a layer of liquid under a free surface, beside an estimate of the time to
-    rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b), heat
-    (step 7), walls.
+    rise through a 60-cell pool. Not checked: gravity and a moving bubble (step 6b, dropped),
+    heat (step 7), walls.
   - **Conduction** (`tests/validation/conduction_test.js`): the temperature update alone, over
     a fluid that is given, not simulated. Approved: temperatures within 1% of the walls'
     difference in a slab of vapor between a hot and a cold wall as it warms and once settled,
@@ -345,8 +345,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
     mark: how long bubbles of 12 to 64 cells last at boiling, beside the estimated rise; what
     becomes of bubbles of 12 to 48 cells in pools superheated by 1 to 8% of Tc; the 20-cell
     bubble with Li, Yu & Luo 2022's conduction. Fails too if a pool is lost. Not checked:
-    gravity and a moving bubble (step 6b), a bubble at a wall, how fast a bubble grows, the
-    latent heat taken up at a bubble's surface (step 7d2).
+    gravity and a moving bubble (step 6b, dropped), a bubble at a wall, how fast a bubble grows,
+    the latent heat taken up at a bubble's surface (the energy trial, `docs/plan.md`).
     - **First boil** (`tests/validation/first_boil_test.js`; about four and a half minutes on the
     RTX 4090): the kettle scene through its
     commands, with nothing placing a bubble. *Proposed:* with the block 14% of Tc above
@@ -391,6 +391,7 @@ Tests removed, and files given a new skip or expected-failure marker, with the o
 Tests renamed, so `scripts/check-tests.py` doesn't count the old name as removed. No OK needed.
 One line each, e.g. "- `exportTest` -> `exportRoundTrip`: says what it checks (2026-12-10)".
 
+- `every scene's whole box shows in a wide, a square and a tall picture, beside a panel or without one, and panning keeps up with the cursor there` -> `every scene's whole box shows in a wide, a square and a tall picture, beside a panel, under one or without one, and panning keeps up with the cursor there`: the panel can lie over the picture's foot too (2026-12-20)
 - `light bends into a sphere of liquid as Snell's law says, and the glass view draws it on the flat backdrop` -> `light bends into a sphere of liquid as Snell's law says, and the glass view draws the studio photograph behind it`: the backdrop is the photograph now, and the test compares it with the file (owner's OK, 2026-12-19)
 - `both kernels conserve mass and momentum over many steps on a larger grid` -> `both kernels conserve mass and momentum over many steps on a larger grid, with and without the force`: now covers the force too (2026-12-16)
 - `the ${scheme} kernel matches the CPU copy after an odd and an even number of steps` -> `the ${scheme} kernel${name} matches the CPU copy after an odd and an even number of steps`: one test per variant: plain, with the force, and with the force in 16-bit storage (2026-12-16)

@@ -42,15 +42,18 @@ the scientific engine, then two of **Kettle Fun**, the visual one:
 
 ## How to use it
 
-Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the server
+Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPhone. Locally: start the server
 (`deno run --allow-net=127.0.0.1 --allow-read=web,src web/serve.js`) and open
 <http://127.0.0.1:8000/>.
 
 - **Drag** turns the view; **scroll** zooms. **Right-drag**, or **Shift-drag** (or
   Ctrl-drag, a Mac's right-click), slides the scene
   with the cursor; turning and zooming then center on the new spot. The slide stops when the
-  middle of the picture (of the part beside the panel) reaches the edge of the box's outline, so the scene can't be lost.
+  middle of the picture (of the part the panel leaves clear) reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
+- **On a touch screen:** one finger turns the view; two fingers **pinch** to zoom and slide the
+  scene as they move the same way; a **double tap** goes back to the starting view. Buttons, menus and
+  sliders are at least 44 points tall there, Apple's size for a touch target.
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
   droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the
   texts change to the ones about it.
@@ -87,9 +90,13 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   reloaded.
 - **The window:** the picture fills it, and the controls, numbers and notes are in a panel at its
   right. **Hide controls**, or the H key, folds the panel away; **Full screen**, or F, gives the
-  page the whole screen. The scene is centered in what the panel leaves clear. In a window under
-  960 CSS pixels wide the panel lies over the bottom half instead, and starts folded. The
-  engine's name, what it is for and that the fluid is a model fluid are always shown, at the top left.
+  page the whole screen (not offered on an iPhone, whose Safari has no full screen for a page).
+  The scene is centered in what the panel leaves clear. In a window under 960 CSS pixels wide and
+  taller than wide, or under 640 wide, the panel lies over the bottom half instead, starts folded,
+  and the scene moves up into the top half while it is open; a phone held sideways keeps it at the
+  side. The engine's name, what it is for and that the fluid is a model fluid are always shown, at
+  the top left; on a phone the box takes the width the buttons leave. Nothing is put under a
+  phone's notch, rounded corners or home bar.
 - The numbers in the panel show the step count, the steps the GPU finished each second and
   the box's size in cells; in the kettle also the share of real speed and the simulated time
   ([real-speed.md](real-speed.md)), and the scene's own measurements.
@@ -142,9 +149,14 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   second asked for, times the time since the frame before, with parts of a step carried over and
   never more than Steps per frame. Steps a slow GPU could not run are dropped, not saved up.
 - **The picture** is drawn at the screen's own pixels, up to two per CSS pixel along each side,
-  times the Sharpness. Each frame the page tells the renderer what share of the width the panel
-  hides; the camera centers the scene in the rest and, where that is narrow, sees a wider field so
-  that the scene's sides aren't cut off ([renderer.md](renderer.md)).
+  times the Sharpness. Each frame the page tells the renderer what share of the width (a panel at
+  the side) or of the height (a panel over the foot) the panel hides; the camera centers the scene
+  in the rest and, where that is narrow, sees a wider field so that the scene's sides aren't cut
+  off ([renderer.md](renderer.md)).
+- **Touch** is read from pointer events: the page keeps each finger on the picture, turns the view
+  with one, and with two zooms by the change in their distance and slides by their middle's
+  move. A touch screen sends no double-click to a picture that takes its own gestures, so the page
+  counts a double tap itself: two taps within 350 ms and 30 CSS pixels.
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
 - **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle Fun's kernel
@@ -187,10 +199,16 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   a time, at 1,440 and 390 pixels wide.
 - **Full screen is not checked.** The page asks for it on a click or F; the built-in browser never
   answered.
-- In a narrow window the open panel covers the scene's lower half; the scene does not move up.
-- The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
-  second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
-  there is tested; on a touch screen there is no way to zoom or slide.
+- With the panel open over a phone's foot the scene is drawn in the top half, smaller; the title
+  box may cover the top of a tall scene.
+- The page ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17, before Kettle Fun and
+  the touch gestures): 446 steps a second at 40 steps per frame, about 11 pictures a second.
+  Kettle Fun's scenes have not been timed there.
+- **Touch is checked only with pointer events sent by a script** (2026-12-20), in the built-in
+  Chromium at 375 × 812 and 812 × 375: pinch, a two-finger slide, a one-finger turn, a double tap,
+  and a drag then a tap not counted as one. On a real iPhone it is the owner's to try. The iOS
+  Simulator's Safari showed the layout (the title clear of the Dynamic Island, the panel above
+  Safari's toolbar, no full-screen button) but has no GPU adapter, so no scene ran there.
 - Speed was measured on one machine only, with a picture of at most 992 × 620: in the built-in Chromium on the M4 Max, at eight
   steps per frame, the page ran about 960 steps a second, which is every frame of its 120 Hz
   display. At 40 steps per frame, where the GPU is the limit, it ran 1,615 steps a second

@@ -95,7 +95,7 @@ if one was started again without the other. Read, and change gravity or the cont
   0.8 on a flat layer), and the surface is colder than the boiling temperature, partly from the
   denser vapor this model keeps round a droplet. Why the term falls short on a curved surface
   is not known; the speed of the spurious currents is not it. On a bubble the same sums did not
-  add up at a first try (step 7d; `docs/plan.md`, 7d2).
+  add up at a first try (step 7d; `docs/plan.md`, the energy trial, which took in step 7d2).
   The latent heat's own checks and limits are on [temperature.md](temperature.md).
 - **A bubble needs a hot pool, and a small one cannot be held at all.** Under a free surface
   at boiling a bubble still shrinks, but far more slowly than without latent heat: those of 12

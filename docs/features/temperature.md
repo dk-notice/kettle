@@ -223,7 +223,7 @@ temperature, `createHeatedFluid` makes the lattice and the temperature together
 - **The false heat's pass mark, proposed** (step 7c1): with Li et al. 2015's conductivity (0.028
   times the density) and a viscosity of 0.1 for liquid and vapor alike, under a tenth of the smallest superheat at which they show
   their kettle boiling (0.0137 in their units, 12.5% of Tc: so under 1.25% of Tc). A tenth, as for
-  the spurious currents' own mark against a bubble's rise (`docs/plan.md`, 6b).
+  the spurious currents' own mark against a bubble's rise (step 6b's, now dropped: `docs/ideas.md`, "Not taken").
 - **Li et al. 2015's conductivity is 0.028 times the density** (step 7c1; their Sec. 3.1,
   λ = ρc_vχ with c_vχ = 0.028). Steps 7a and 7b2 read it as 0.028 for liquid and vapor alike, and
   compared the false heat, a share of Tc, with their superheats, which are in their lattice units

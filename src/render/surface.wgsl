@@ -22,9 +22,11 @@ struct View {
   depth_far: f32,
   // The liquid's and the glass's refractive indices (the vapor's is taken as 1).
   liquid_ior: f32,
-  // The share of the picture's width hidden at its right: the scene is centred in the rest.
+  // The shares of the picture's width hidden at its right and of its height hidden at its foot,
+  // by the page's panel: the scene is centred in the rest.
   covered: f32,
   glass_ior: f32,
+  below: f32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -469,7 +471,7 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
 fn fragment(in: VertexOut) -> @location(0) vec4f {
   let dir = normalize(
     view.forward + (in.screen.x + view.covered) * view.aspect * view.half_height * view.right +
-      in.screen.y * view.half_height * view.up,
+      (in.screen.y - view.below) * view.half_height * view.up,
   );
 
   // Where the ray is inside the grid: the box's outline is drawn from these.

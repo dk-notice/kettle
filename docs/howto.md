@@ -74,7 +74,9 @@ minutes. The traps it guards against are in its header.
   brackets, step K3), and every test passes. The renderer has no CPU copy: its debug views
   (normals, depth) are looked at in the browser.
 - **By the owner, by hand:** Chrome on the Linux RTX 4090 machine (the benchmark page and the
-  app). Safari is not a target (`state.md`, decisions).
+  app); the app page in Safari on the owner's iPhone. Safari on the Mac, and the benchmark page in Safari, are not targets
+  (`state.md`, decisions). The iOS Simulator's Safari has no GPU adapter: it shows the page's
+  layout, not the scene.
 
 ## Reading by kind of step
 

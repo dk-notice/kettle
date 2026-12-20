@@ -260,7 +260,7 @@ Deno.test("panning moves the point looked at with the cursor, without turning or
   }
 });
 
-Deno.test("every scene's whole box shows in a wide, a square and a tall picture, beside a panel or without one, and panning keeps up with the cursor there", () => {
+Deno.test("every scene's whole box shows in a wide, a square and a tall picture, beside a panel, under one or without one, and panning keeps up with the cursor there", () => {
   const boxes = [
     loopBox(LOOP),
     POOL_BOX,
@@ -274,16 +274,29 @@ Deno.test("every scene's whole box shows in a wide, a square and a tall picture,
     const { nx, ny, nz } = dims;
     const camera = cameraFor(dims);
     const { eye, forward, right, up } = cameraFrame(camera);
-    for (const [aspect, covered] of [[2.4, 0], [1.7, 0.2], [1, 0], [1, 0.35], [0.45, 0]]) {
+    // A panel at the right (covered) or over the foot (below), as in a wide or a narrow window.
+    for (
+      const [aspect, covered, below] of [
+        [2.4, 0, 0],
+        [1.7, 0.2, 0],
+        [1, 0, 0],
+        [1, 0.35, 0],
+        [0.45, 0, 0],
+        [0.45, 0, 0.5],
+        [1.2, 0, 0.3],
+      ]
+    ) {
       // How far right and up a ray through a spot of the picture goes for each cell forward.
       const through = (/** @type {number} */ x, /** @type {number} */ y) => {
-        const { direction } = rayThrough(camera, x, y, aspect, covered);
+        const { direction } = rayThrough(camera, x, y, aspect, covered, below);
         return [dot(right, direction), dot(up, direction)].map((v) => v / dot(forward, direction));
       };
-      const left = through(-1, 0)[0], clear = through(1 - 2 * covered, 0)[0];
-      const top = through(0, 1)[1];
-      if (Math.abs(left + clear) > 1e-9) {
-        throw new Error(`the scene is not centred in the clear part: ${left} to ${clear}`);
+      const left = through(-1, below)[0], clear = through(1 - 2 * covered, below)[0];
+      const top = through(-covered, 1)[1], foot = through(-covered, 2 * below - 1)[1];
+      if (Math.abs(left + clear) > 1e-9 || Math.abs(top + foot) > 1e-9) {
+        throw new Error(
+          `the scene is not centred in the clear part: ${left} to ${clear}, ${foot} to ${top}`,
+        );
       }
       for (const corner of [0, 1, 2, 3, 4, 5, 6, 7]) {
         const at = [(corner & 1) * nx, (corner >> 1 & 1) * ny, (corner >> 2) * nz];
@@ -294,13 +307,20 @@ Deno.test("every scene's whole box shows in a wide, a square and a tall picture,
         if (Math.abs(across) > 1 || Math.abs(high) > 1.01) {
           throw new Error(
             `corner ${at} of ${nx} x ${ny} x ${nz} is outside a picture ${aspect} times as wide ` +
-              `as high with ${covered} covered: ${across} across, ${high} up`,
+              `as high with ${covered} covered and ${below} below: ${across} across, ${high} up`,
           );
         }
       }
-      // The old target was at the clear part's middle, x = -covered.
-      const moved = pan(camera, 0.1, 0.05, dims, aspect * (1 - covered));
-      const { origin, direction } = rayThrough(moved, 0.2 / aspect - covered, 0.1, aspect, covered);
+      // The old target was at the clear part's middle, x = -covered, y = below.
+      const moved = pan(camera, 0.1, 0.05, dims, aspect, covered, below);
+      const { origin, direction } = rayThrough(
+        moved,
+        0.2 / aspect - covered,
+        0.1 + below,
+        aspect,
+        covered,
+        below,
+      );
       const to = camera.target.map((t, k) => t - origin[k]);
       const reach = dot(to, direction);
       const miss = Math.hypot(...to.map((t, k) => t - reach * direction[k]));
@@ -349,15 +369,22 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   const size = 64;
   const depth = await picture(device, size, size, (t) => renderer.draw(t, camera, "depth", 1));
   const normals = await picture(device, size, size, (t) => renderer.draw(t, camera, "normals", 1));
-  // A tall picture with a quarter of it under the page's panel: the shader and `rayThrough` must
-  // widen and shift it alike.
-  const narrow = 48, covered = 0.25;
-  const beside = await picture(
-    device,
-    narrow,
-    size,
-    (t) => renderer.draw(t, camera, "depth", narrow / size, covered),
-  );
+  // A tall picture with a quarter of its width under the page's panel, and one with the panel
+  // over the foot of it: the shader and `rayThrough` must widen and shift them alike.
+  const narrow = 48;
+  const panels = [{ covered: 0.25, below: 0 }, { covered: 0, below: 0.3 }];
+  /** @type {Array<(col: number, row: number) => Float32Array>} */
+  const pictures = [];
+  for (const { covered, below } of panels) {
+    pictures.push(
+      await picture(
+        device,
+        narrow,
+        size,
+        (t) => renderer.draw(t, camera, "depth", narrow / size, covered, below),
+      ),
+    );
+  }
   end();
   device.destroy();
 
@@ -402,22 +429,25 @@ Deno.test("a sphere of density is drawn where geometry puts it: its outline, its
   if (onSphere < 150 || offSphere < 1000) {
     throw new Error(`the sphere fills the wrong share of the picture: ${onSphere} pixels on it`);
   }
-  let drawnBeside = 0;
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < narrow; col++) {
-      const x = (col + 0.5) / narrow * 2 - 1, y = 1 - (row + 0.5) / size * 2;
-      const { origin, direction: d } = rayThrough(camera, x, y, narrow / size, covered);
-      const o = origin.map((v) => v - centre);
-      const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
-      const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
-      const hit = beside(col, row)[3] === 1;
-      if (hit) drawnBeside++;
-      if (Math.abs(miss - R) > 1 && hit !== (miss < R)) {
-        throw new Error(`beside a panel, pixel ${col},${row}: the sphere is drawn out of place`);
+  panels.forEach(({ covered, below }, k) => {
+    const where = `with ${covered} covered and ${below} below`;
+    let drawn = 0;
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < narrow; col++) {
+        const x = (col + 0.5) / narrow * 2 - 1, y = 1 - (row + 0.5) / size * 2;
+        const { origin, direction: d } = rayThrough(camera, x, y, narrow / size, covered, below);
+        const o = origin.map((v) => v - centre);
+        const b = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+        const miss = Math.sqrt(Math.max(0, o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - b * b));
+        const hit = pictures[k](col, row)[3] === 1;
+        if (hit) drawn++;
+        if (Math.abs(miss - R) > 1 && hit !== (miss < R)) {
+          throw new Error(`${where}, pixel ${col},${row}: the sphere is drawn out of place`);
+        }
       }
     }
-  }
-  if (drawnBeside < 60) throw new Error(`only ${drawnBeside} pixels of sphere beside a panel`);
+    if (drawn < 60) throw new Error(`only ${drawn} pixels of sphere ${where}`);
+  });
   if (worstDepth > 0.1) throw new Error(`depth off by ${worstDepth} cells, expected under 0.1`);
   // 0.999: within 2.6 degrees of the radius.
   if (worstNormal < 0.999) {

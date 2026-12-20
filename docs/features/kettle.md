@@ -181,7 +181,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   other way: at 48 cells vapor bursts through the surface.
 - **The heat's pass mark is 15%, not the 5% first proposed** (step 8c1; recommended, owner OK'd,
   2026-12-19): the kettle misses 5%, and a fix would change the temperature kernel and the
-  approved numbers. What might close it: [ideas.md](../ideas.md), "Conserve energy".
+  approved numbers. What might close it: the energy trial after `v1.0` ([plan.md](../plan.md)).
 - **No glass that conducts heat, and no remedy for the mass** (step 8c1): the kettle settles with
   glass that insulates, and its mass moved by 2.6×10⁻⁴ at most in 1.5 million steps.
 - **A sloped roof, not a level lid to drip from** (step 8b; recommended, owner OK'd, 2026-12-19). A
