@@ -45,10 +45,8 @@ Keeping it short without losing anything:
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
-- The studio photograph is the dusk sky "Qwantani Dusk 2 (Pure Sky)" (owner, 2026-12-19;
-  `ASSETS.md`). The backdrop is open: the owner finds it awkward that the sky shows inside the
-  glass but not round it (owner, 2026-12-19); drawing the photograph as the backdrop was
-  offered, not yet agreed.
+- The studio photograph is a dusk sky (owner, 2026-12-19; `ASSETS.md`). Open: the owner finds
+  it awkward that the sky shows inside the glass but not round it.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
 - Step 8d2 has "Owner asked" lines and questions left unanswered at 8d1 (`docs/plan.md`).
