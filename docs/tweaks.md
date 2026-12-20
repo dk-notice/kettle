@@ -45,5 +45,5 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   an uneven load on the RTX 4090; advice given, not measured: about twice as fast is possible).
   Its nine kettles run one after another, and every 2,000 steps each copies its whole density
   and temperature fields back and sorts the vapor on one CPU core. To try if the suite grows in
-  step 8b or 8c: run the kettles side by side, look every 4,000 steps, read back less. It takes
+  step 8c (8b's full-loop suite runs a single kettle): run the kettles side by side, look every 4,000 steps, read back less. It takes
   four and a half minutes now.

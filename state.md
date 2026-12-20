@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (8a done)
+Updated: 2026-12-19 (8b done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,11 +32,11 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d and 8a are done. **The kettle boils by
-  itself** (step 8a; `docs/features/kettle.md`, `docs/validation/first-boil.md`): one large
-  bubble leaves the block about every 60,000 steps, only with the block at the critical
-  temperature; the pressure climbs and nothing drips from the lid. **Next:** 8b, the
-  owner's OK on its sub-steps first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a and 8b are done. **The kettle's loop
+  runs** (step 8b; `docs/features/kettle.md`, `docs/validation/full-loop.md`): vapor condenses on a
+  sloped roof, runs into a side pocket and spills back into the pool. It had not settled in
+  360,000 steps: the roof keeps more than it gives back and the pressure climbs. **Next:** 8c, the
+  measurements, the owner's OK on it first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for
   them; 7c4 optional.
 - **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
   droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
@@ -60,7 +60,8 @@ Keeping it short without losing anything:
 
 **Kettle Lab's Part 1 is done when** (recommended, owner OK'd, 2026-12-16):
 - in Chrome on the M4 Max, the kettle boils on the heated block, vapor condenses on
-  the cold lid and drips into the side pocket, all from the simulated fields;
+  the cold roof and runs into the side pocket (it ran, not dripped, from step 8b on), all from the
+  simulated fields;
 - the app shows how its speed compares with real speed;
 - every physics validation suite through step 8 passes with pass marks the engineer reviewing the
   physics has approved.
@@ -121,6 +122,8 @@ Only what a step in any area must respect, one line each, with who decided and w
 - Walls are a per-cell mask of solid neighbours (`src/sim/walls.js`); Esoteric Pull's
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
+- The kettle's loop runs only with the roof and pocket wetted and the column's glass neutral, and
+  with a pocket that starts heaped over its lip: `docs/features/kettle.md`, "Decisions".
 - With a hysteresis window, a solid cell keeps its density between steps in its own entry of
   the `wall_rho` buffer: the density pass must never write solid cells' entries, and `upload()`/`fillRest()` reset them to −1
   (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
@@ -190,11 +193,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - The cell size for real speed: at step 8d (`docs/features/real-speed.md`). The kettle's box
   and gravity are step 8a's (`docs/features/kettle.md`).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
-  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's and 8a's are *proposed*; 8a's
+  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's and 8b's are *proposed*; 8a's
   vapor-evenness result (5.0%) sits on its 5% mark.
-- Whether one large, slow bubble from a block at the critical temperature is the kettle the
-  owner wants, or what to change (`docs/plan.md`, step 8, "From step 8a").
-- How condensate returns to the pool, and the side pocket's and the lid's shape: at step 8b.
 
 ## Known limits
 

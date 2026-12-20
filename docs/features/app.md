@@ -21,9 +21,9 @@ one of eight scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
-- **Kettle (first try):** the sealed column with a pool over a hot steel block, where vapor
-  forms by itself and leaves the block as a bubble. It has a page of its own:
-  [kettle.md](kettle.md).
+- **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
+  leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
+  pocket. It has a page of its own: [kettle.md](kettle.md).
 - **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
@@ -138,7 +138,8 @@ The benchmark is linked at the end of the first note under the controls ([benchm
   normals and rays views, and the floor drawn, and (step 5e) the Gravity slider shown only in the
   column, the droplets clinging at 1, running down to the floor at 3, and Reset putting them
   back with gravity kept, and (step 8a) the kettle: vapor growing on the block, a bubble leaving
-  it, the Heater slider and Reset, and (2026-12-19) the three picture sizes, double-click, and
+  it, the Heater slider and Reset, (step 8b) its roof and pocket, the new readout and Reset, and
+  (2026-12-19) the three picture sizes, double-click, and
   right-drag and Shift-drag, these two with events sent by a script, not a mouse.
 - The page also ran in Safari on an iPhone 18 Pro (owner, by hand, 2026-12-17): 446 steps a
   second at 40 steps per frame, about 11 pictures a second. Safari is not a target and nothing
@@ -151,7 +152,7 @@ The benchmark is linked at the end of the first note under the controls ([benchm
 - A larger picture costs GPU time the simulation would otherwise have. Headless on the M4 Max
   (2026-12-19, 40 pictures queued at a time), one glass-view picture at 1920 × 1200 and at
   3840 × 2160 pixels took 1.5 and 2.9 ms for the floating droplet, 2.1 and 4.4 ms for the column,
-  2.7 and 5.2 ms for the kettle, and 3.6 and 7.3 ms for the pool. Not timed on the RTX 4090.
+  2.7 and 5.2 ms for step 8a's straight kettle (not timed again with its roof and pocket), and 3.6 and 7.3 ms for the pool. Not timed on the RTX 4090.
 - **The 135° floor is steeper than 135°:** the app's droplet holds the volume of a sphere of
   radius 20, smaller than the validation's small droplet (24), which settled at 140° on a 135°
   floor ([contact-angle report](../validation/contact-angle.md)); the app's settles about that

@@ -5,14 +5,16 @@ import { openGpu } from "../src/commands/gpu.js";
 import {
   endKettle,
   HEATER,
+  LOOP,
   measureKettle,
+  resetKettle,
   setHeater,
   startKettle,
   stepKettle,
 } from "../src/commands/kettle.js";
 
-/** A small kettle: the block with 8 cells of pool round it and 26 over it. */
-const SMALL = { box: { nx: 48, ny: 48, nz: 64 }, poolDepth: 38 };
+/** A small straight kettle: the block with 8 cells of pool round it and 26 over it. */
+const SMALL = { loop: null, box: { nx: 48, ny: 48, nz: 64 }, poolDepth: 38 };
 /** @param {number} x @param {number} y @param {number} z @returns {number} */
 const at = (x, y, z) => x + SMALL.box.nx * (y + SMALL.box.ny * z);
 const BLOCK_CELL = at(24, 24, GLASS_LAYERS + 2);
@@ -82,4 +84,43 @@ Deno.test("liquid on the kettle's block turns to vapor by itself at 14% of Tc ab
     }
   }
   gpu.device.destroy();
+});
+
+Deno.test("liquid on the kettle's sloped roof runs into the side pocket, which spills over its lip into the pool", async () => {
+  // Some seconds: the film needs thousands of steps to run down. Without heat, so that nothing
+  // boils or condenses and what moves is what the roof and the pocket started with. Lower and
+  // steeper than the app's, for a smaller box and a quicker run.
+  const gpu = await openGpu();
+  const loop = { ...LOOP, lip: 56, slope: 0.6 };
+  const scene = await startKettle(gpu, { loop, poolDepth: 40, superheat: 0 });
+  run(scene, 500);
+  const start = await measureKettle(scene);
+  for (let k = 0; k < 8; k++) {
+    run(scene, 2000);
+    await measureKettle(scene);
+  }
+  const m = await measureKettle(scene);
+  // A reset while a look is being read back, as the page's button can do: the count of what has
+  // spilled starts again all the same.
+  const interrupted = measureKettle(scene);
+  resetKettle(scene);
+  await interrupted;
+  const afterReset = await measureKettle(scene);
+  endKettle(scene);
+  gpu.device.destroy();
+  if (m.failed) throw new Error("the run failed");
+  if (!(Math.abs(afterReset.returned) < 0.1 * m.returned)) {
+    throw new Error(`expected the spill counted afresh, found ${afterReset.returned}`);
+  }
+  if (!(m.roofLiquid < 0.97 * start.roofLiquid)) {
+    throw new Error(`expected the roof to drain, found ${start.roofLiquid} → ${m.roofLiquid}`);
+  }
+  if (!(m.pocketLiquid > start.pocketLiquid)) {
+    throw new Error(
+      `expected the pocket to fill, found ${start.pocketLiquid} → ${m.pocketLiquid}`,
+    );
+  }
+  if (!(m.returned > 100)) {
+    throw new Error(`expected liquid to spill over the lip to the pool, found ${m.returned}`);
+  }
 });

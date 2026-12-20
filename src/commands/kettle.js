@@ -1,8 +1,10 @@
-// The kettle, a first try (step 8a): a sealed glass column with a pool of liquid over a metal
-// block held hotter than boiling, and a lid held at the boiling temperature, under gravity. The
-// fluid feels its temperature (sim/heated_fluid.js), so liquid next to the block turns to vapor
-// by itself: nothing here places a bubble. The glass insulates; only the block and the lid pass
-// heat. What each setting below was chosen from is in docs/validation/first-boil.md.
+// The kettle (steps 8a and 8b): a sealed glass column with a pool of liquid over a metal block held
+// hotter than boiling, under gravity, and a sloped roof held at the boiling temperature that leads
+// what condenses on it to a side pocket, which spills back into the pool (LOOP). Without the loop
+// it is step 8a's straight column with a level lid. The fluid feels its temperature
+// (sim/heated_fluid.js), so liquid next to the block turns to vapor by itself: nothing here places
+// a bubble or a drop. The glass insulates; only the block and the roof pass heat. What each setting
+// was chosen from is in docs/features/kettle.md, docs/validation/first-boil.md and full-loop.md.
 
 import { omegaFor } from "../physics/cascaded.js";
 import { Q, W } from "../physics/d3q19.js";
@@ -47,8 +49,53 @@ export const KETTLE_GRAVITY = 3e-5;
 export const START_SUPERHEAT = 0.14;
 export const MAX_SUPERHEAT = 0.14;
 
+/** The straight column's width, walls included: a loop's column is the same, its pocket beside it. */
+const COLUMN_WIDTH = KETTLE_BOX.nx;
+
+/**
+ * @typedef {object} Loop the condensate's way back (step 8b): a roof that slopes down to a side
+ *   pocket, whose lip stands over the pool. Lengths in cells; heights from the box's bottom.
+ * @property {number} slope the roof's fall for each cell towards the pocket
+ * @property {number} pocketWidth the pocket's width inside
+ * @property {number} pocketDepth from the pocket's floor to its lip
+ * @property {number} lip the height of the lip, the top of the wall between pocket and column
+ * @property {number} opening from the lip up to the roof's lowest end
+ * @property {number} glassAngle the angle liquid meets the roof and the pocket at, in degrees
+ * @property {number} fill how far under the lip the pocket's liquid starts (negative: heaped over it)
+ */
+
+/**
+ * The kettle's loop (step 8b): the shape that kept draining in trials. A film hanging under a level
+ * lid doesn't drip in a column this narrow; on a slope it runs down, if liquid wets the glass
+ * (at 90° it stays). docs/features/kettle.md, "Decisions", has what was tried.
+ * @type {Loop}
+ */
+export const LOOP = {
+  slope: 0.3,
+  pocketWidth: 10,
+  pocketDepth: 14,
+  lip: 116,
+  opening: 20,
+  glassAngle: 40,
+  fill: -8,
+};
+
+/** Where the roof starts over a column of cells: the lowest solid cell there.
+ * @param {Loop} loop @param {number} nx @param {number} x @returns {number} */
+const roofAt = (loop, nx, x) =>
+  loop.lip + loop.opening + Math.floor(loop.slope * Math.max(0, nx - GLASS_LAYERS - 1 - x));
+
+/** The box a loop needs, walls included. @param {Loop} loop
+ * @returns {import("../sim/collide_stream.js").Dims} */
+export function loopBox(loop) {
+  const nx = COLUMN_WIDTH + loop.pocketWidth + GLASS_LAYERS;
+  return { nx, ny: KETTLE_BOX.ny, nz: roofAt(loop, nx, GLASS_LAYERS) + GLASS_LAYERS };
+}
+
 /**
  * @typedef {object} KettleScene
+ * @property {Loop | null} loop the condensate's way back, or null for a straight column
+ * @property {number} columnWidth the column's width, walls included, at the box's low-x side
  * @property {GPUDevice} device
  * @property {import("../sim/heated_fluid.js").HeatedFluid} fluid
  * @property {import("../sim/collide_stream.js").CollideStream} lattice the fluid's flow lattice:
@@ -63,24 +110,30 @@ export const MAX_SUPERHEAT = 0.14;
  * @property {number} lidFilm the thickness of the film of liquid the lid starts with, in cells
  * @property {number} Tc the fluid's critical temperature, for reading temperatures as shares
  * @property {number} startMass the fluid's mass at the start (Σρ over fluid cells)
+ * @property {{ step: number, rate: number, total: number }} spill what has run over the lip to
+ *   the pool since the start, added up from look to look by measureKettle: the last look's step
+ *   and rate, and the total
  */
 
 /**
  * What each cell of a kettle is made of: glass on all six sides, the block in the middle of the
- * floor, fluid elsewhere.
- * @param {import("../sim/collide_stream.js").Dims} dims
+ * floor, fluid elsewhere. With a loop, the roof over the fluid and the pocket's walls are glass too.
+ * @param {import("../sim/collide_stream.js").Dims} dims @param {Loop | null} [loop]
  * @returns {Uint8Array} cell (x, y, z) at x + nx (y + ny z)
  */
-export function kettleMaterials(dims) {
+export function kettleMaterials(dims, loop = null) {
   const { nx, ny, nz } = dims;
   const g = GLASS_LAYERS;
-  const x0 = Math.floor((nx - HEATER.width) / 2), y0 = Math.floor((ny - HEATER.width) / 2);
+  const { x0, y0 } = blockCorner(loop ? COLUMN_WIDTH : nx, ny);
   const materials = new Uint8Array(nx * ny * nz);
   for (let z = 0; z < nz; z++) {
     for (let y = 0; y < ny; y++) {
       for (let x = 0; x < nx; x++) {
         const n = x + nx * (y + ny * z);
-        if (x < g || y < g || z < g || x >= nx - g || y >= ny - g || z >= nz - g) {
+        if (
+          x < g || y < g || z < g || x >= nx - g || y >= ny - g || z >= nz - g ||
+          (loop && inLoopGlass(loop, nx, x, z))
+        ) {
           materials[n] = MATERIAL.glass;
         } else if (
           x >= x0 && x < x0 + HEATER.width && y >= y0 && y < y0 + HEATER.width &&
@@ -94,15 +147,41 @@ export function kettleMaterials(dims) {
   return materials;
 }
 
-/** Is cell n of the box part of the lid, the glass above the fluid?
- * @param {import("../sim/collide_stream.js").Dims} dims @param {number} n */
-const inLid = (dims, n) => Math.floor(n / (dims.nx * dims.ny)) >= dims.nz - GLASS_LAYERS;
+/** The block's corner nearest the origin. @param {number} columnWidth @param {number} ny */
+const blockCorner = (columnWidth, ny) => ({
+  x0: Math.floor((columnWidth - HEATER.width) / 2),
+  y0: Math.floor((ny - HEATER.width) / 2),
+});
+
+/** Is a cell part of the loop's glass: the wall between column and pocket, the glass under the
+ * pocket, or the roof? @param {Loop} loop @param {number} nx @param {number} x @param {number} z */
+const inLoopGlass = (loop, nx, x, z) =>
+  (x >= COLUMN_WIDTH - GLASS_LAYERS && x < COLUMN_WIDTH && z < loop.lip) ||
+  (x >= COLUMN_WIDTH && z < loop.lip - loop.pocketDepth) || z >= roofAt(loop, nx, x);
+
+/**
+ * Is cell n glass that liquid wets: the roof, and the pocket with its wall to the column? The
+ * column's own glass is neutral, so the roof's film can't creep down it past the pocket.
+ * @param {Loop} loop @param {import("../sim/collide_stream.js").Dims} dims @param {number} n
+ */
+function wetted(loop, { nx, ny, nz }, n) {
+  const x = n % nx, y = Math.floor(n / nx) % ny, z = Math.floor(n / (nx * ny));
+  const side = x < GLASS_LAYERS || y < GLASS_LAYERS || y >= ny - GLASS_LAYERS;
+  if (z >= roofAt(loop, nx, x)) return !side || z >= nz - GLASS_LAYERS;
+  return x >= COLUMN_WIDTH - GLASS_LAYERS && z >= loop.lip - loop.pocketDepth - GLASS_LAYERS;
+}
+
+/** Is cell n of the box part of the lid or the roof, the glass above the fluid?
+ * @param {import("../sim/collide_stream.js").Dims} dims @param {Loop | null} loop
+ * @param {number} n */
+const inLid = ({ nx, ny, nz }, loop, n) =>
+  Math.floor(n / (nx * ny)) >= (loop ? roofAt(loop, nx, n % nx) : nz - GLASS_LAYERS);
 
 /**
  * Create the kettle with its pool at rest at the boiling temperature and its block hot.
  * @param {import("./gpu.js").Gpu} gpu
  * @param {{ box?: import("../sim/collide_stream.js").Dims, poolDepth?: number, gravity?: number,
- *   superheat?: number, heaterAngle?: number, lidFilm?: number }} [options] the box, walls
+ *   superheat?: number, heaterAngle?: number, lidFilm?: number, loop?: Loop | null }} [options] the box, walls
  *   included; the pool's depth over the floor; lattice gravity; the block's temperature above
  *   boiling, as a share of Tc; the angle liquid meets the block at, in degrees; the thickness of
  *   the film of liquid the lid starts with, in cells (0: dry)
@@ -110,18 +189,20 @@ const inLid = (dims, n) => Math.floor(n / (dims.nx * dims.ny)) >= dims.nz - GLAS
  */
 export async function startKettle(gpu, options = {}) {
   const {
-    box = KETTLE_BOX,
+    loop = LOOP,
+    box = loop ? loopBox(loop) : KETTLE_BOX,
     poolDepth = POOL_DEPTH,
     gravity = KETTLE_GRAVITY,
     superheat = START_SUPERHEAT,
     heaterAngle = HEATER_ANGLE,
     lidFilm = LID_FILM,
   } = options;
+  if (loop && options.box) throw new Error("a loop sets its own box: give loop: null with a box");
   const { rhoL, rhoV } = coexistence(BOILING, PAPERS_FLUID);
-  const materials = kettleMaterials(box);
+  const materials = kettleMaterials(box, loop);
   // The block and the lid are held at a temperature; the rest of the glass insulates.
   const kinds = materials.map((m, n) =>
-    m === MATERIAL.fluid ? 0 : m === MATERIAL.metal || inLid(box, n) ? HELD : INSULATING
+    m === MATERIAL.fluid ? 0 : m === MATERIAL.metal || inLid(box, loop, n) ? HELD : INSULATING
   );
   const fluid = await createHeatedFluid(gpu.device, box, "esoteric-pull", {
     flow: {
@@ -134,7 +215,11 @@ export async function startKettle(gpu, options = {}) {
         sigma: SIGMA,
       },
       // Liquid wets the metal; the glass is neutral.
-      contactAngle: Float32Array.from(materials, (m) => m === MATERIAL.metal ? heaterAngle : 90),
+      contactAngle: Float32Array.from(
+        materials,
+        (m, n) =>
+          m === MATERIAL.metal ? heaterAngle : loop && wetted(loop, box, n) ? loop.glassAngle : 90,
+      ),
       gravity,
       // Buoyancy from the density of vapor at the lid's temperature: the lid, held there, keeps
       // the vapor next to it at that density, so it feels no force, and hotter, lighter vapor
@@ -146,6 +231,8 @@ export async function startKettle(gpu, options = {}) {
   });
   /** @type {KettleScene} */
   const scene = {
+    loop,
+    columnWidth: loop ? COLUMN_WIDTH : box.nx,
     device: gpu.device,
     fluid,
     lattice: fluid.lattice,
@@ -159,6 +246,7 @@ export async function startKettle(gpu, options = {}) {
     lidFilm,
     Tc,
     startMass: 0,
+    spill: { step: 0, rate: 0, total: 0 },
   };
   resetKettle(scene);
   return scene;
@@ -171,12 +259,13 @@ export async function startKettle(gpu, options = {}) {
  */
 export function resetKettle(scene) {
   const { rhoL, rhoV } = coexistence(BOILING, PAPERS_FLUID);
-  const { fluid, materials, kinds, poolDepth } = scene;
+  const { fluid, materials, kinds, poolDepth, loop } = scene;
   const { nx, ny, nz } = fluid.dims;
   const cells = nx * ny * nz;
   // The surface lies halfway between two layers of cells.
   const surface = GLASS_LAYERS + poolDepth - 0.5;
-  const film = nz - GLASS_LAYERS - scene.lidFilm - 0.5;
+  // A sloped film's thickness is measured across it, not straight down.
+  const across = loop ? 1 / Math.hypot(1, loop.slope) : 1;
   const f = new Float32Array(cells * Q);
   const T = new Float32Array(cells).fill(BOILING);
   let mass = 0;
@@ -185,7 +274,13 @@ export function resetKettle(scene) {
     if (kinds[n]) continue;
     const z = Math.floor(n / (nx * ny));
     // Liquid below the pool's surface and, if the lid starts wet, above the film's.
-    const outside = Math.min(z - surface, scene.lidFilm > 0 ? film - z : Infinity);
+    const x = n % nx;
+    const level = loop && x >= COLUMN_WIDTH ? loop.lip - loop.fill - 0.5 : surface;
+    const roof = loop
+      ? loop.lip + loop.opening + loop.slope * (nx - GLASS_LAYERS - 1 - x)
+      : nz - GLASS_LAYERS;
+    const film = across * (roof - 0.5 - z) - scene.lidFilm;
+    const outside = Math.min(z - level, scene.lidFilm > 0 ? film : Infinity);
     const rho = 0.5 * (rhoL + rhoV) - 0.5 * (rhoL - rhoV) * Math.tanh(2 * outside / START_WIDTH);
     mass += rho;
     // At rest each population is its weight times the density.
@@ -193,6 +288,7 @@ export function resetKettle(scene) {
   }
   scene.startMass = mass;
   fluid.upload(f, T);
+  scene.spill = { step: 0, rate: 0, total: 0 };
   stepKettle(scene, 1);
 }
 
@@ -203,7 +299,7 @@ export function resetKettle(scene) {
 export function setHeater(scene, superheat) {
   scene.superheat = superheat;
   const { nx, ny } = scene.fluid.dims;
-  const x0 = Math.floor((nx - HEATER.width) / 2), y0 = Math.floor((ny - HEATER.width) / 2);
+  const { x0, y0 } = blockCorner(scene.columnWidth, ny);
   for (let z = GLASS_LAYERS; z < GLASS_LAYERS + HEATER.height; z++) {
     for (let y = y0; y < y0 + HEATER.width; y++) {
       scene.fluid.heat.setHeld(x0 + nx * (y + ny * z), HEATER.width, BOILING + superheat * Tc);
@@ -227,6 +323,11 @@ export function stepKettle(scene, count) {
  * wall in it. */
 const SURFACE_CLEAR = 8;
 
+/** The core of a loop's column starts this many cells in from its box's sides. */
+const CORE = 18;
+/** Liquid up to this many cells over the lip counts as the pocket's, not the roof's. */
+const SPILL = 8;
+
 /**
  * @typedef {object} KettleMeasure what the kettle is doing now
  * @property {number} mass the fluid's mass over its mass at the start
@@ -236,6 +337,19 @@ const SURFACE_CLEAR = 8;
  * @property {number} risenHeight how far the lowest of those is over the block's top, in cells
  *   (0 with none)
  * @property {number} dry cells of vapor in the layer on the block's top, of its 784
+ * @property {number} poolLiquid the liquid's mass (Σρ over liquid cells) in the column under the
+ *   level that parts pocket from roof, which takes in what runs down the wall to the pool,
+ * @property {number} pocketLiquid over the pocket and on its lip, and
+ * @property {number} roofLiquid above that: on the roof and the glass near it (all three count
+ *   the whole box as the pool in a straight column)
+ * @property {number} overLip liquid's mass flowing over the lip to the pool, a step (negative:
+ *   to the pocket; 0 in a straight column)
+ * @property {number} returned liquid's mass that has run over the lip to the pool since the
+ *   start, less what ran the other way: the flow at each look times the steps between looks,
+ *   so it is as good as the looks are close together; what crosses more than SPILL cells over
+ *   the lip is not counted
+ * @property {number} wetRoof the share of the roof with liquid on it (of the lid, in a straight
+ *   column)
  * @property {number} fastest the fastest flow, in cells a step
  * @property {number} vaporLow the lowest and
  * @property {number} vaporHigh the highest mean density among the layers of cells that hold
@@ -255,33 +369,62 @@ const SURFACE_CLEAR = 8;
  * @returns {Promise<KettleMeasure>}
  */
 export async function measureKettle(scene) {
-  const { fluid, kinds, materials, surfaceDensity } = scene;
+  const { fluid, kinds, materials, surfaceDensity, loop, columnWidth } = scene;
   const { nx, ny, nz } = fluid.dims;
   const layer = nx * ny, cells = layer * nz;
+  const measuredAt = fluid.steps, before = scene.spill;
   const flow = await readFloats(scene.device, scene.density);
   const T = await fluid.heat.read();
   const rho = new Float32Array(cells);
   const blockTop = GLASS_LAYERS + HEATER.height;
+  // Where the liquid is. The pocket is told from the roof by height, a little over the lip, where
+  // the liquid spilling over it still counts as the pocket's.
+  const parting = loop ? loop.lip + SPILL : nz, wall = columnWidth - GLASS_LAYERS;
+  let poolLiquid = 0, pocketLiquid = 0, roofLiquid = 0, overLip = 0, roofCells = 0, wetCells = 0;
   let mass = 0, fastest = 0, hottest = -Infinity, coldest = Infinity, failed = false;
   // Each layer's mean density, and whether it holds vapor alone.
-  const layerMean = new Float32Array(nz), vaporAlone = new Uint8Array(nz);
+  const layerMean = new Float32Array(nz),
+    coreMean = new Float32Array(nz),
+    vaporAlone = new Uint8Array(nz);
   for (let z = 0; z < nz; z++) {
-    let sum = 0, count = 0, allVapor = true;
+    let sum = 0, count = 0, coreSum = 0, coreCount = 0, allVapor = true;
     for (let n = z * layer; n < (z + 1) * layer; n++) {
       if (kinds[n]) continue;
       const r = flow[4 * n + 3];
       rho[n] = r;
       if (!Number.isFinite(r) || !Number.isFinite(T[n])) failed = true;
       mass += r;
-      sum += r;
-      count++;
+      const x = n % nx;
+      if (r >= surfaceDensity) {
+        if (z >= parting) roofLiquid += r;
+        else if (x >= wall) pocketLiquid += r;
+        else poolLiquid += r;
+        // Over the lip's first layer of cells, next to the column.
+        if (loop && x === wall && z < parting) overLip -= r * flow[4 * n];
+      }
+      if (inLid(fluid.dims, loop, n + layer)) {
+        roofCells++;
+        if (r >= surfaceDensity) wetCells++;
+      }
       fastest = Math.max(fastest, Math.hypot(flow[4 * n], flow[4 * n + 1], flow[4 * n + 2]));
       hottest = Math.max(hottest, T[n]);
       coldest = Math.min(coldest, T[n]);
+      // The pool and the vapor over it are the column's: the pocket beside it doesn't count.
+      if (x >= wall) continue;
+      sum += r;
+      count++;
+      // Round a loop's column liquid creeps along the wetted walls: only its core is looked at.
+      const y = Math.floor(n / nx) % ny;
+      if (loop && (x < CORE || x >= columnWidth - CORE || y < CORE || y >= ny - CORE)) continue;
+      coreSum += r;
+      coreCount++;
       if (r >= surfaceDensity) allVapor = false;
     }
     if (count > 0) {
       layerMean[z] = sum / count;
+    }
+    if (coreCount > 0) {
+      coreMean[z] = coreSum / coreCount;
       vaporAlone[z] = allVapor ? 1 : 0;
     }
   }
@@ -291,8 +434,8 @@ export async function measureKettle(scene) {
   let vaporLow = Infinity, vaporHigh = 0;
   for (let z = SURFACE_CLEAR; z < nz - SURFACE_CLEAR; z++) {
     if (vaporAlone.subarray(z - SURFACE_CLEAR, z + SURFACE_CLEAR + 1).includes(0)) continue;
-    vaporLow = Math.min(vaporLow, layerMean[z]);
-    vaporHigh = Math.max(vaporHigh, layerMean[z]);
+    vaporLow = Math.min(vaporLow, coreMean[z]);
+    vaporHigh = Math.max(vaporHigh, coreMean[z]);
   }
   // The pool's surface now, not where it started: liquid leaves the pool for the lid. It is the
   // first layer over the block that is mostly vapor; the pool ends 6 cells under it.
@@ -303,7 +446,7 @@ export async function measureKettle(scene) {
   const vapor = new Uint8Array(cells);
   let poolVapor = 0;
   for (let n = 0; n < poolTop * layer; n++) {
-    if (kinds[n] || rho[n] >= surfaceDensity) continue;
+    if (kinds[n] || rho[n] >= surfaceDensity || n % nx >= wall) continue;
     vapor[n] = 1;
     poolVapor++;
   }
@@ -329,12 +472,25 @@ export async function measureKettle(scene) {
     }
   }
   const lowest = vapor.indexOf(1);
+  const spill = {
+    step: measuredAt,
+    rate: overLip,
+    total: before.total + 0.5 * (before.rate + overLip) * (measuredAt - before.step),
+  };
+  // Not if the kettle was reset while this look was being read back: the count starts again.
+  if (scene.spill === before) scene.spill = spill;
   return {
     mass: mass / scene.startMass,
     attached,
     risen: poolVapor - attached,
     risenHeight: lowest < 0 ? 0 : Math.floor(lowest / layer) - blockTop,
     dry,
+    poolLiquid,
+    pocketLiquid,
+    roofLiquid,
+    overLip,
+    returned: spill.total,
+    wetRoof: wetCells / roofCells,
     fastest,
     vaporLow: vaporHigh > 0 ? vaporLow : 0,
     vaporHigh,
