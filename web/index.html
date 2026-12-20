@@ -393,12 +393,13 @@ sphere. The droplet overshoots, wobbles and settles as the liquid's thickness (v
 There is one fixed temperature and no gravity.</p>
           <p
             data-scene="floor">The number is the contact angle, measured through the liquid where its
-surface meets the floor. The droplet starts 15° away from it, on the side nearer 90°, and spreads or beads up until it
-gets there. There is no gravity.</p>
+surface meets the floor. The droplet starts 15° off and spreads or beads up towards it: 45° is
+like water on clean glass, 135° like water on wax. There is no gravity.</p>
           <p
             data-scene="pushed">This is contact-angle hysteresis. The droplet's edge stays put at any angle
 between 70° and 110°, and moves once the front passes 110° or the back drops below 70°. Push is a
-sideways pull, in multiples of Furmidge's estimate of the force the droplet can hold.</p>
+sideways pull, in multiples of Furmidge's estimate of the force the droplet can hold. Nothing pulls
+it down.</p>
           <p data-scene="column">The glass holds a droplet's edge at any angle between 70° and 110°
 (contact-angle hysteresis), and gravity does the pulling. Gravity is in multiples of the weight the
 upper droplet is estimated to hold. Left alone, one droplet slowly feeds the other through the
@@ -439,6 +440,15 @@ packets carries the flow.</p>
             <li
               data-scene="kettle">The bubble is about a third of the column wide, the condensate runs down the
               glass rather than dripping, and the block is set by its temperature, not its power.</li>
+            <li
+              data-scene="kettle">Only a very hot block boils: in our tests vapor formed with the heater at 13%, but
+              not at 12%.</li>
+            <li
+              data-scene="kettle floor pushed column">We choose the angles at which liquid meets a surface; they
+              don't come out of the simulation.</li>
+            <li
+              data-scene="floor">On the 135° floor the droplet beads up too much: a larger one settled at about
+              140° in our tests.</li>
             <li
               data-scene="floating floor pushed column">Small droplets evaporate, and feed larger ones, far
               faster than water's do.</li>
@@ -490,8 +500,9 @@ Over and over, every cube trades a little fluid and heat with its neighbors, fol
 from physics.</p>
             <p><b>What makes it interesting.</b> Nobody told it how to make a bubble. The rules only say how
 fluid pushes, pulls and carries heat. Heat the block enough and a bubble forms, grows and breaks
-away by itself. Droplets become round and cling to glass for the same reason: it follows from the
-rules.</p>
+away by itself. Droplets become round for the same reason. How strongly a surface
+attracts liquid, or holds a droplet's edge, is something we set; the droplet's shape, and when it
+slips, follow from that.</p>
             <p><b>How it differs from normal computer graphics.</b> In most games, boiling water is an effect:
 an artist decides what bubbles look like and when they appear. Films often do simulate water, but
 are free to adjust it until it looks right. Here the physics comes first and the picture shows
@@ -510,7 +521,7 @@ alive, so it makes one large bubble at a time. Fun can have dozens, rising, merg
 pool. No two moments are planned, and nothing is a recording or a loop.</p>
             <p><b>How it differs from normal computer graphics.</b> It sits between the two. Like an effect, it
 bends the rules to look good, and "Where this cheats" lists how. Unlike a scripted effect, nobody
-decides what happens next: heat and flow do.</p>
+decides what happens next: the simulated flow does, and in the boiling pool the heat.</p>
             <p><b>Why it's slow.</b> It has Lab's problem of tiny time steps, and it follows two sets of moving
 packets, one for the flow and one for where the liquid is. The boiling pool also has to track its
 bubbles, and drawing light bending through them is heavy work. Its motion is slower than a real

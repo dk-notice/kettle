@@ -240,6 +240,17 @@ function setUpWindow() {
     fullScreen.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen";
   };
 
+  // Opening a note closes the one open before (index.html). When that one lay above, everything
+  // below it moves up: the panel scrolls along, so the heading clicked stays under the mouse.
+  for (const heading of document.querySelectorAll("#notes summary")) {
+    heading.addEventListener("click", () => {
+      const before = heading.getBoundingClientRect().top;
+      requestAnimationFrame(() => {
+        panel.scrollTop += heading.getBoundingClientRect().top - before;
+      });
+    });
+  }
+
   addEventListener("keydown", (e) => {
     // With Ctrl or Cmd, a key is the browser's.
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
