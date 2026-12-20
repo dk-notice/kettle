@@ -7,10 +7,10 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
 <!-- template:end intro -->
 
 - **The studio photograph may shimmer on moving curved surfaces** (review, 2026-12-19, with the
-  change to "Boiler Room" at 2048 × 1024): the texture has one level and `src/render/studio.wgsl`
-  samples only it, so a bubble's rim, which squeezes a wide sweep of the room into a few pixels,
-  can flicker between a lamp and a dark wall as it moves. Not seen on a still picture; not
-  checked on a boiling scene. If it shows, build smaller levels for the photograph and pick
+  change to a photograph of 2048 × 1024): the texture has one level and `src/render/studio.wgsl`
+  samples only it, so a bubble's rim, which squeezes a wide sweep of the photograph into a few pixels,
+  can flicker as it moves. Less likely under the dusk sky, which has no lamps, than under the
+  rooms before it. Not seen on a still picture; not checked on a boiling scene. If it shows, build smaller levels for the photograph and pick
   the level from the ray's spread.
 - **Chart legends can cover data** (seen 2026-12-17, step 3a): on the flat-slab density profile
   (`docs/validation/flat-slab-profile.svg`) the legend sits on the top right of the plot, over
@@ -47,7 +47,6 @@ commit that makes it. Bugs are in [bugs.md](bugs.md); bigger ideas in [ideas.md]
   `docs/features/real-speed.md` says a lower surface tension doesn't ease the hydrostatic
   limit, which holds only for a pool of a fixed depth in cells. Check each against its paper
   and correct it.
-- **The old studio photograph is unused** (2026-12-19): `src/render/monochrome_studio_02.rgba16f`,
-  since Boiler Room took its place. Delete it if the owner agrees, and reword its row in `ASSETS.md`.
-- **Boiler Room is drawn with the old photographs' settings** (2026-12-19): `STUDIO_TURN` and
-  `EXPOSURE` in `src/render/studio.wgsl` were chosen for the studio photographs before it.
+- **Two old studio photographs are unused** (2026-12-19): `src/render/monochrome_studio_02.rgba16f`
+  (4.2 MB) and `src/render/boiler_room.rgba16f` (16.8 MB), since the dusk sky took their place.
+  Delete them if the owner agrees, and reword their rows in `ASSETS.md`.

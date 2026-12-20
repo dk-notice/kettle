@@ -1,6 +1,6 @@
 // Turns the studio photograph (a Radiance .hdr or an OpenEXR .exr) into the plain numbers the
 // page loads:
-//   swift scripts/convert-studio.swift <boiler_room_4k.exr> src/render/boiler_room.rgba16f
+//   swift scripts/convert-studio.swift <sky_4k.exr> src/render/sky.rgba16f
 // Run once, by hand, on a Mac; the result is committed (ASSETS.md). macOS's own ImageIO reads
 // the file, so the project holds no decoder of its own, and the page reads no outside format:
 // the output is nothing but 16-bit floats, red, green, blue and alpha for each pixel, rows from
@@ -17,9 +17,9 @@ guard arguments.count == 3 else {
 }
 guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: arguments[1]) as CFURL, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-      // Extended linear sRGB keeps values above 1: the lamps are tens to hundreds of times
-      // brighter than the walls (brightest 113 in Boiler Room, 52 in Monochrome Studio 02, 524
-      // in Studio Small 09).
+      // Extended linear sRGB keeps values above 1: a room's lamps are tens to hundreds of times
+      // brighter than its walls (brightest 113 in Boiler Room, 52 in Monochrome Studio 02, 524
+      // in Studio Small 09; 10 in the sky Qwantani Dusk 2, whose sun has set).
       let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB) else {
     print("could not read \(arguments[1])")
     exit(1)

@@ -74,7 +74,7 @@ what it describes.
   distance, the light's path inside the liquid, where the light came from) in place of the glass
   look.
 - **Studio:** the light arriving at the scene from every direction, taken from a photograph of
-  a real room ([renderer.md](features/renderer.md)).
+  a real sky at dusk ([renderer.md](features/renderer.md)).
 - **Material map:** what each cell is made of, for the renderer: fluid, glass or metal. The
   simulation sees glass and metal alike, as solid cells.
 - **Scene:** a simulation set up to be looked at: its lattice, its starting state, its material

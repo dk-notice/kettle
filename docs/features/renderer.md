@@ -8,9 +8,9 @@ Nothing is modelled or drawn by hand: where the picture shows a surface, the fie
 
 Six views:
 
-- **glass:** the scene as a physical object in a real room. The liquid is a clear, faintly
+- **glass:** the scene as a physical object under a real sky. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
-  the studio's lights, and the room shows through the liquid and the glass, bent as a lens bends
+  the studio's light, and the sky shows through the liquid and the glass, bent as a lens bends
   it. Around the object the backdrop is a flat dark gray, with the simulated box in outline.
 - **shaded:** the liquid and the steel lit from one side on a plain light backdrop.
 - **normals:** each point colored by the direction the surface faces (red, green, blue for x, y,
@@ -90,15 +90,16 @@ solid cells in it should be the simulation's.
   (Beer-Lambert: what is left after L cells is exp(−a L)). The liquid's a is 0.011, 0.003 and
   0.0018 a cell for red, green and blue; the glass's 0.03, 0.008 and 0.02, green as window glass
   is, which shows most along the walls' edges.
-- **The studio is a photograph** of a real room in every direction at once: "Boiler Room" by
-  Oliksiy Yakovlyev (Poly Haven, CC0; [ASSETS.md](../../ASSETS.md)). A ray that
+- **The studio is a photograph** of a real sky at dusk in every direction at once: "Qwantani
+  Dusk 2 (Pure Sky)" by Greg Zaal and Jarod Guest (Poly Haven, CC0;
+  [ASSETS.md](../../ASSETS.md)). A ray that
   leaves the box, or a share split off it, takes the photograph's light in its direction. The
-  studio is not drawn round the object, but it shows through the glass walls: the room is what
+  studio is not drawn round the object, but it shows through the glass walls: the sky is what
   lies behind them.
 - **The photograph is stored as plain numbers:** 2048 × 1024 pixels of 16-bit floats (16.8 MB),
   written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
-  macOS's own image reader and averages each four pixels into one. Its brightest value is 113.
-- **From light to picture:** the light is multiplied by an exposure of 1.15, passed through the
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 10: the sun has set, and the sky is evenly bright.
+- **From light to picture:** the light is multiplied by an exposure of 0.5, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
 
@@ -107,7 +108,7 @@ solid cells in it should be the simulation's.
 - `src/render/surface.wgsl`, `src/render/surface.js`: the raymarch and the code that runs it
 - `src/render/field.wgsl`: the pass that writes the sampled field
 - `src/render/studio.wgsl`: the studio's light and the tone mapping
-- `src/render/boiler_room.rgba16f`, `scripts/convert-studio.swift`: the photograph and
+- `src/render/qwantani_dusk_2_puresky.rgba16f`, `scripts/convert-studio.swift`: the photograph and
   the script that converted it
 - `src/render/camera.js`: the orbit camera, and the ray through a pixel as the shader casts it
 - `src/commands/view.js`: the commands
@@ -142,14 +143,20 @@ solid cells in it should be the simulation's.
 
 ## Decisions
 
-- **The studio is "Boiler Room"** (owner, 2026-12-19): a photograph of a boiler room, not of a
-  photo studio, in place of "Monochrome Studio 02" (owner, 2026-12-17, step 5d), which had
-  replaced "Studio Small 09", the photograph of the owner's Lepine and Antikythera projects.
-  The flat dark gray backdrop (sRGB 30, 30, 32), exposure (1.15) and tone mapper are Lepine's
-  and Antikythera's.
+- **The studio is "Qwantani Dusk 2 (Pure Sky)"** (owner, 2026-12-19, after seeing it beside
+  "Boiler Room"): a sky at dusk with nothing on the ground, not a room. The glass shows smooth
+  color, pink towards the horizon's glow and blue-gray away from it, where a room gave it
+  things to reflect. Before it: "Boiler Room" (owner, earlier on 2026-12-19), "Monochrome
+  Studio 02" (owner, 2026-12-17, step 5d) and "Studio Small 09", the photograph of the owner's
+  Lepine and Antikythera projects. The flat dark gray backdrop (sRGB 30, 30, 32) and tone
+  mapper are Lepine's and Antikythera's.
+- **The exposure is 0.5** (by eye, 2026-12-19, for the dusk sky): at 1.15, Lepine's value and
+  the rooms', the glass washed out to pale pastel, since the sky is bright in every direction
+  where a room is mostly dark walls.
 - **The studio is turned 0.59 radians** (by eye, step 4b, for "Studio Small 09"): turned to face
   its white backdrop squarely, the droplet looked like porcelain. Kept for "Monochrome Studio 02"
-  (step 5d) and, without retuning, for "Boiler Room".
+  (step 5d) and "Boiler Room" without retuning, and for the dusk sky after comparing: half a
+  turn on (3.73), a droplet lost the horizon's peach glow and was plain blue-gray.
 - **The photograph is 2048 × 1024** (owner, 2026-12-19): at 1024 × 512 the reflections in flat
   glass were visibly soft once the picture on the page grew. It is stored converted, at half
   the size of the 4096 × 2048 file it came from: the page reads plain floats and decodes no

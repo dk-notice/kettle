@@ -1,16 +1,18 @@
 // The studio: the light that reaches the scene from every direction, and how that light becomes
-// a picture. The light is a photograph of a real room, taken in every direction at once ("Boiler
-// Room", ASSETS.md; before it "Monochrome Studio 02" and "Studio Small 09", the photo studio the
-// owner's Lepine and Antikythera projects use). As in those projects the studio
-// lights the scene but is not drawn behind it: the picture's own backdrop is a flat dark gray.
-// Seen through the glass walls, though, it shows: the room is what lies behind them.
+// a picture. The light is a photograph of a real sky at dusk, taken in every direction at once
+// ("Qwantani Dusk 2 (Pure Sky)", ASSETS.md; before it the rooms "Boiler Room", "Monochrome
+// Studio 02" and "Studio Small 09", the photo studio the owner's Lepine and Antikythera projects
+// use). As in those projects the studio lights the scene but is not drawn behind it: the
+// picture's own backdrop is a flat dark gray. Seen through the glass walls, though, it shows:
+// the sky is what lies behind them.
 
 const PI: f32 = 3.14159265358979;
 
 // The picture's backdrop, as those projects have it: sRGB (30, 30, 32), already display values.
 const BACKDROP: vec3f = vec3f(30.0 / 255.0, 30.0 / 255.0, 32.0 / 255.0);
-// Chosen by eye in Lepine and kept here.
-const EXPOSURE: f32 = 1.15;
+// Chosen by eye for the dusk sky, which is bright all over: at 1.15, Lepine's value and the
+// rooms', the glass washed out to pale pastel.
+const EXPOSURE: f32 = 0.5;
 
 // The photograph: linear light, a full turn across its width (the horizon along its middle row)
 // and straight up along its top row.
@@ -21,7 +23,9 @@ const EXPOSURE: f32 = 1.15;
 // 09": from the default camera the rays bent through the liquid looked at the edge of its white
 // backdrop, so the droplet showed the room's bright half and its dark half side by side. Facing
 // that backdrop squarely (-0.73) the droplet was one pale patch, like porcelain. Kept for
-// "Monochrome Studio 02", which looked right at it without retuning, and for "Boiler Room".
+// "Monochrome Studio 02" and "Boiler Room" without retuning. Looked at again for the dusk sky
+// and kept: it puts the horizon's peach glow in a droplet, where half a turn on (3.73) the
+// droplet was plain blue-gray.
 const STUDIO_TURN: f32 = 0.59;
 
 // The light arriving from direction d (unit length, in the grid's axes, z up), linear.
