@@ -80,10 +80,6 @@ const DROPLET_STEPS = 3;
  * (docs/features/app.md, "Decisions"). */
 const POOL_STEPS = 12;
 
-/** The boiling pool's starting place in SHARPNESS: its bubbles make it slow to draw
- * (docs/features/renderer.md, "Known limits"). */
-const PLUME_SHARPNESS = 1;
-
 /** The GPU's frames still unfinished when the page stops handing it more. With one, the page
  * would wait for each frame before starting the next, and the GPU would idle until the display's
  * next refresh; with two, one is always waiting its turn (docs/features/app.md, "Decisions"). */
@@ -350,11 +346,9 @@ async function main() {
     if (canvas.height !== height) canvas.height = height;
   };
 
-  // Each scene starts at its own sharpness until the visitor picks one, which then stays.
+  // Every scene starts at Full; a choice made stays when the scene changes.
   const sharpness = /** @type {HTMLSelectElement} */ (byId("sharpness"));
   for (const { name, share } of SHARPNESS) sharpness.append(new Option(name, String(share)));
-  let sharpnessPicked = false;
-  sharpness.oninput = () => sharpnessPicked = true;
 
   const mode = /** @type {HTMLSelectElement} */ (byId("mode"));
   for (const name of VIEW_MODES) mode.append(new Option(name, name));
@@ -421,9 +415,6 @@ async function main() {
   speed.oninput = speedText;
   const showScene = () => {
     showNotes(SCENES[Number(shown)]);
-    if (!sharpnessPicked) {
-      sharpness.selectedIndex = isPool(scene) && scene.plume ? PLUME_SHARPNESS : 0;
-    }
     showPush();
     showGravity();
     showPool();
