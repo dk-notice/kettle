@@ -92,9 +92,10 @@ Only what a step in any area must respect, one line each, with who decided and w
   (`docs/features/walls-and-gravity.md`, which has why).
 - Tests are the owner's check on the physics; an engineer reviews the validation reports and
   approves the pass marks (owner, 2026-12-16).
-- Browsers: Chrome only, on macOS and on Linux (RTX 4090). Safari is not a target: its WebGPU
-  has had several bugs in the owner's earlier projects (owner, 2026-12-16). Linux replaces
-  Windows as the 4090's platform (owner, 2026-12-17).
+- Browsers: Chrome on macOS and on Linux (RTX 4090; Linux replaces Windows, owner, 2026-12-17).
+  The app page should also work in Safari on an iPhone, checked by hand (recommended, owner OK'd,
+  2026-12-20); Safari on the Mac and the benchmark page there are not targets: its WebGPU has had
+  several bugs in the owner's earlier projects (owner, 2026-12-16).
 - MIT licence, public repository (owner, 2026-12-16).
 
 ### Rules a step in any area can break

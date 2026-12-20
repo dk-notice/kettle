@@ -200,18 +200,29 @@ function duration(seconds) {
   return `${Math.floor(seconds / 60)} min ${Math.floor(seconds % 60)} s`;
 }
 
-/** Wide enough for the panel to stand beside the scene; the style sheet (index.html) asks the same. */
-const PANEL_BESIDE = matchMedia("(min-width: 60rem)");
+/**
+ * Room for the panel to stand beside the scene: a wide window, or a phone held sideways. The style
+ * sheet (index.html) asks the same, the other way round.
+ */
+const PANEL_BESIDE = matchMedia("(min-width: 60rem), (orientation: landscape) and (min-width: 40rem)");
 
 /**
- * The share of the picture's width the panel hides at its right: none when folded, or when it
- * lies over the foot of a narrow window.
+ * The shares of the picture the panel hides: of its width at the right, where the panel stands
+ * beside the scene, or of its height at the foot, where it lies over a narrow window's foot. None
+ * when folded.
+ * @returns {{ covered: number, below: number }}
  */
 function panelCovers() {
   const panel = byId("panel");
-  if (panel.hidden || !PANEL_BESIDE.matches) return 0;
-  return 1 - panel.getBoundingClientRect().left / innerWidth;
+  if (panel.hidden) return { covered: 0, below: 0 };
+  const { left, top } = panel.getBoundingClientRect();
+  return PANEL_BESIDE.matches
+    ? { covered: 1 - left / innerWidth, below: 0 }
+    : { covered: 0, below: Math.max(0, 1 - top / innerHeight) };
 }
+
+/** Two taps closer than this in time (milliseconds) and in distance (CSS pixels) are a double tap. */
+const DOUBLE_TAP_MS = 350, DOUBLE_TAP_PX = 30;
 
 /** The panel's fold, full screen and their keys: they work whether or not the simulation does. */
 function setUpWindow() {
@@ -601,32 +612,78 @@ async function main() {
   };
   pause.disabled = reset.disabled = choice.disabled = false;
 
-  /** @type {{ x: number, y: number, pans: boolean } | null} */
-  let dragFrom = null;
+  // A mouse, or one finger, turns the view; the right button or Shift slides it. Two fingers
+  // pinch to zoom and slide the view as they move together. Each pointer down on the picture is
+  // kept here, with where it was at the last move.
+  /** @type {Map<number, { x: number, y: number }>} */
+  const pointers = new Map();
+  let pans = false;
+  // Where a lone finger touched down; null once a second finger has joined it, until both lift.
+  /** @type {{ x: number, y: number } | null} */
+  let touchedAt = null;
+  /** @type {{ x: number, y: number, at: number } | null} */
+  let lastTap = null;
+  const slide = (/** @type {number} */ dx, /** @type {number} */ dy) => {
+    const { clientWidth, clientHeight } = canvas;
+    const { covered, below } = panelCovers();
+    panView(view, dx / clientHeight, -dy / clientHeight, clientWidth / clientHeight, covered, below);
+  };
+  // The two fingers' middle and how far apart they are.
+  const pinch = () => {
+    const [a, b] = [...pointers.values()];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, apart: Math.hypot(a.x - b.x, a.y - b.y) };
+  };
   canvas.onpointerdown = (e) => {
     if (e.button !== 0 && e.button !== 2) return;
+    if (pointers.size >= 2) return;
     // Ctrl-click is a Mac's right-click.
-    const pans = e.button === 2 || e.shiftKey || e.ctrlKey;
-    dragFrom = { x: e.clientX, y: e.clientY, pans };
+    pans = e.button === 2 || e.shiftKey || e.ctrlKey;
+    touchedAt = pointers.size === 0 ? { x: e.clientX, y: e.clientY } : null;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("dragging");
   };
   canvas.onpointermove = (e) => {
-    if (!dragFrom || switching) return;
-    const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
-    const { clientWidth, clientHeight } = canvas;
-    if (dragFrom.pans) {
-      const clear = clientWidth * (1 - panelCovers()) / clientHeight;
-      panView(view, dx / clientHeight, -dy / clientHeight, clear);
-    } else {
-      // Dragging right turns the scene to the right: the camera goes the other way round.
-      orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
+    const from = pointers.get(e.pointerId);
+    if (!from) return;
+    if (switching) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return;
     }
-    dragFrom = { ...dragFrom, x: e.clientX, y: e.clientY };
+    if (pointers.size === 1) {
+      const dx = e.clientX - from.x, dy = e.clientY - from.y;
+      // Dragging right turns the scene to the right: the camera goes the other way round.
+      if (pans) slide(dx, dy);
+      else orbitView(view, -dx * TURN_PER_PIXEL, dy * TURN_PER_PIXEL);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      return;
+    }
+    const before = pinch();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const after = pinch();
+    // Fingers spreading apart bring the camera nearer.
+    if (before.apart > 0 && after.apart > 0) zoomView(view, before.apart / after.apart);
+    slide(after.x - before.x, after.y - before.y);
   };
-  canvas.onpointerup = canvas.onpointercancel = () => {
-    dragFrom = null;
+  canvas.onpointerup = canvas.onpointercancel = (e) => {
+    if (!pointers.delete(e.pointerId)) return;
+    // Lifting one of two fingers leaves the other turning the view from where it is now.
+    if (pointers.size > 0) return;
     canvas.classList.remove("dragging");
+    // A double-click is the browser's for a mouse; a double tap is counted here, since a touch
+    // screen sends no double-click to a picture that takes its own gestures. A tap is a lone
+    // finger lifted near where it touched down.
+    const tapped = touchedAt && Math.hypot(e.clientX - touchedAt.x, e.clientY - touchedAt.y) <
+      DOUBLE_TAP_PX;
+    if (e.type !== "pointerup" || e.pointerType !== "touch" || !tapped) return;
+    const now = performance.now();
+    if (
+      lastTap && now - lastTap.at < DOUBLE_TAP_MS &&
+      Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX
+    ) {
+      lastTap = null;
+      if (!switching) recenterView(view);
+    } else lastTap = { x: e.clientX, y: e.clientY, at: now };
   };
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.ondblclick = () => {
@@ -661,7 +718,8 @@ async function main() {
     }
     frameAt = now;
     const target = context.getCurrentTexture().createView();
-    drawView(view, target, canvas.width, canvas.height, panelCovers());
+    const { covered, below } = panelCovers();
+    drawView(view, target, canvas.width, canvas.height, covered, below);
     // Steps count once the GPU has finished them, so the rate shown is what it really manages.
     inFlight++;
     const counted = scene;
