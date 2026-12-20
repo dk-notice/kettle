@@ -11,8 +11,8 @@ at the start of each session. The order below was agreed on 2026-12-20 (recommen
 second opinion from Gemini and ChatGPT Astra; owner OK'd), with steps 6b and 6c dropped and 7d2
 folded into the energy trial.
 
-- **On the iPhone:** the app is usable there (a light session, 2026-12-20, done). Each step is
-  also tried on the owner's iPhone 18 Pro, in Safari.
+- **On the iPhone:** the app was made usable on an iPhone in a light session (2026-12-20). Each
+  step is also tried on the owner's iPhone 18 Pro, in Safari.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
