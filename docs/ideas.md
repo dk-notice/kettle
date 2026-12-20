@@ -95,9 +95,9 @@ worth keeping goes in the feature page's "Decisions".
   of its own. Carry the fluid's internal energy ρe(ρ, T) from cell to cell, so that what leaves
   one enters the next, and work T back out of it each step. e is `internalEnergy` in
   `src/physics/peng_robinson.js`; at a fixed density it rises with T, so T has one answer and a
-  few Newton steps should find it. It might close the kettle's heat account: in a trial of 1.5
-  million steps 8 to 11% more heat left through the roof than the block gave once it had
-  settled, the largest surplus where vapor condenses near the roof (step 8c1).
+  few Newton steps should find it. It might close the kettle's heat account: in trials of 1.5 million
+  steps the heat leaving through the roof and the heat stored came to 10 to 12% more than the
+  block gave from step 1,000,000, the largest surplus where vapor condenses near the roof (step 8c1).
   - Not cured by it, probably: the false heat of a droplet at rest (spurious currents still carry
     heat through its surface), nor, perhaps, the droplets' fast evaporation.
   - To settle: the work done by pressure (inside a surface the pseudopotential's forces are not the

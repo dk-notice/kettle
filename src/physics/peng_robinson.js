@@ -130,7 +130,7 @@ export function heatOfExpansion(rho, T, fluid) {
 /**
  * Internal energy per unit mass, for a fluid whose specific heat as a thin gas is `cv`: the gas's
  * cv T plus what the attraction between molecules takes off, the integral of T dp/dT - p over the
- * volume from infinity (Peng & Robinson 1976, Eq. 20, less p v - R T):
+ * volume from infinity, worked out here from the pressure above:
  *
  *   e = cv T + a (T alpha' - alpha) / (2 sqrt(2) b) ln[(v + (1 + sqrt 2) b) / (v + (1 - sqrt 2) b)]
  *

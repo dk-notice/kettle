@@ -1,6 +1,6 @@
 // A kettle run and looked at every so many steps, for the suites that follow one
-// (first_boil_test.js, full_loop_test.js, heat_and_mass_test.js): the looks, the bubbles that left the block, and
-// pictures of the middle of the box.
+// (first_boil_test.js, full_loop_test.js, heat_and_mass_test.js): the looks, the bubbles that left
+// the block, and pictures of the middle of the box.
 
 import { endKettle, measureKettle, startKettle, stepKettle } from "../../src/commands/kettle.js";
 

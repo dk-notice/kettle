@@ -112,17 +112,18 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   the critical temperature, where the fluid's liquid and vapor are no longer distinct. Li et al.
   2015's kettle boils at 12.5%. The surface tension is tuned at 0.86 Tc
   ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
-- **More heat leaves than goes in.** From step 1,000,000 on the roof took out, and the fluid stored,
+- **The kettle makes heat.** From step 1,000,000 on the roof took out, and the fluid stored,
   about HEATGAP more heat than the block gave; the goal was 5%. So the kettle's heat is known
   only to about that ([heat-and-mass report](../validation/heat-and-mass.md), which has where the
   surplus appears and how much of it is explained).
 - **It takes about a million steps to warm through**, some nine minutes on the M4 Max at step 8b's
   speed. Until then the vapor over the pool goes on getting denser.
 - **A puddle hangs in the roof's high corner**, against the neutral glass, and the middle of the roof
-  is dry. It grows until it falls into the pool in one piece: once in a trial of 1.5 million
-  steps, near step 1,310,000.
+  is dry. It grows until it comes down into the pool: in a trial of 1.5 million steps over half of
+  it did within 50,000 steps, from step 1,300,000. How it came down (a drop, or along the glass) was
+  not seen.
 - **The condensate runs, it doesn't drip.** By estimate a drop would have to grow about 30 cells
-  across, half the column's width, to fall off the glass; the puddle above is what does.
+  across, half the column's width, to fall off the glass.
 - **What spills is an estimate:** the flow over the lip at each look, taken to change evenly between
   looks, and only up to 8 cells over the lip. On the page the looks are about a second apart, some
   two thousand steps at most.
@@ -158,14 +159,14 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
   Step 8b's stood 14 over it. On a longer run the pool, warming and full of vapor, had risen to
   that lip by step 400,000 and joined the pocket and the roof in one body of liquid. With 34, its
-  surface stayed 5 cells or more under the lip through 1.5 million steps. A shallower pool was the
+  surface, averaged over the column, stayed 5 cells or more under the lip through 1.5 million steps.
+  Condensate running from the lip down to the pool still joins the two. A shallower pool was the
   other way: at 48 cells vapor bursts through the surface.
 - **The heat's pass mark is 15%, not the 5% first proposed** (step 8c1; recommended, owner OK'd,
   2026-12-19): the kettle misses 5%, and a fix would change the temperature kernel and the
   approved numbers. What might close it: [ideas.md](../ideas.md), "Conserve energy".
 - **No glass that conducts heat, and no remedy for the mass** (step 8c1): the kettle settles with
   glass that insulates, and its mass moved by MASSOFF at most in 1.5 million steps.
-
 - **A sloped roof, not a level lid to drip from** (step 8b; recommended, owner OK'd, 2026-12-19). A
   film 16 cells thick under a level lid stayed flat for 60,000 steps in this column and only rippled
   in one twice as wide.

@@ -335,7 +335,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   - **Heat and mass** (`tests/validation/heat_and_mass_test.js`): the same kettle followed for
     1,500,000 steps, looked at every 5,000. *Proposed:* from step 1,000,000, the heat out
     through the roof and the heat stored are within 15% of the heat in (the goal was 5%, and it is
-    missed); the pool's surface stays under the pocket's lip; the mass within 10⁻³ of its start;
+    missed); the pool's surface, averaged over the column, stays
+    under the pocket's lip; the mass within 10⁻³ of its start;
     the run ends in numbers. Not checked: why the heat is off, other heater settings.
 
 

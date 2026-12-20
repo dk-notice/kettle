@@ -70,20 +70,23 @@ Deno.test("Heat and mass: what the kettle's block gives is what its roof takes a
   gpu.device.destroy();
   const { looks } = run;
   const last = looks.length - 1, end = looks[last];
-  const late = account(looks, Math.max(0, looks.findIndex((l) => l.step >= SETTLED)), last);
+  // From the first look if the run broke before then.
+  const from = Math.max(0, looks.findIndex((l) => l.step >= SETTLED));
+  const late = account(looks, from, last);
+  const settled = late.heatOut >= 0.9 * late.heatIn;
   const highest = Math.max(...looks.map((l) => l.m.poolLevel));
   const massOff = Math.max(...looks.map((l) => Math.abs(l.m.mass - 1)));
   const bubbles = bubblesOf(run);
 
   const marks = [
     {
-      name: `Heat out and stored against heat in, from step ${count(SETTLED)}`,
+      name: `Heat out and stored against heat in, from step ${count(looks[from].step)}`,
       found: `${percent(Math.abs(late.gap))} ${late.gap > 0 ? "more" : "less"} than the heat in`,
       mark: `within ${percent(HEAT_MARK, 0)}`,
       ok: Math.abs(late.gap) <= HEAT_MARK,
     },
     {
-      name: "The pool's surface, at its highest, under the pocket's lip",
+      name: "The pool's surface (the column's mean), at its highest, under the pocket's lip",
       found: `${LOOP.lip - highest} cells`,
       mark: "under it",
       ok: highest < LOOP.lip,
@@ -129,8 +132,8 @@ followed for ${count(STEPS)} steps. Written by \`tests/validation/heat_and_mass_
   that holds the latent heat included. The temperature update has one specific heat for liquid and
   vapor, where the equation of state's differs (about 8 in the liquid against 6), so the part held
   by the molecules' attraction is taken at the boiling temperature: with the full energy a warming
-  pool would seem to store more than the update ever puts in. Once the kettle has settled little
-  heat is being stored, and the choice hardly matters.
+  pool would seem to store more than the update ever puts in. The choice matters less the longer the kettle has run: from step
+  ${count(looks[from].step)} on, ${percent(late.stored / late.heatIn)} of the heat in was stored.
 
 ## Summary
 
@@ -174,9 +177,12 @@ rest is not traced.
 
 ## Does it settle?
 
-In outline, yes: the heat out catches up with the heat in, and the table's pool and mass level off.
-The liquid on the roof does not: a puddle grows in its high corner, and may fall into the pool in
-one piece, so the kettle turns in a slow cycle rather than standing still.
+${
+    settled
+      ? "In outline, yes: the heat out has caught up with the heat in"
+      : "**No**: the heat out has not caught up with the heat in"
+  } (${percent(late.heatOut / late.heatIn, 0)} of it from step ${count(looks[from].step)}).
+The liquid on the roof need not stand still: a puddle grows in its high corner and may come down into the pool, a slow cycle of its own.
 
 ${
     table(

@@ -340,11 +340,11 @@ const SPILL = 8;
  * @property {number} dry cells of vapor in the layer on the block's top, of its 784
  * @property {number} poolLiquid the liquid's mass (Σρ over liquid cells) in the column under the
  *   level that parts pocket from roof, which takes in what runs down the wall to the pool,
- * @property {number} poolLevel the height of the pool's surface over the box's bottom, in cells:
- *   the lowest layer over the block that is mostly vapor
  * @property {number} pocketLiquid over the pocket and on its lip, and
  * @property {number} roofLiquid above that: on the roof and the glass near it (all three count
  *   the whole box as the pool in a straight column)
+ * @property {number} poolLevel the height of the pool's surface over the box's bottom, in cells:
+ *   the lowest layer over the block that is mostly vapor
  * @property {number} overLip liquid's mass flowing over the lip to the pool, a step (negative:
  *   to the pocket; 0 in a straight column)
  * @property {number} returned liquid's mass that has run over the lip to the pool since the
