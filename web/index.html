@@ -4,12 +4,19 @@
     <meta charset="utf-8">
     <title>Kettle</title>
     <style>
+    /* The browser draws its own buttons, menus, sliders and scroll bar dark too. */
+    html {
+      color-scheme: dark;
+    }
     body {
       font: 15px/1.45 -apple-system, system-ui, sans-serif;
       margin: 1rem auto;
       padding: 0 1rem;
-      color: #1d1d1f;
-      background: #fbfbfd;
+      color: #e8e8ed;
+      background: #000;
+    }
+    a {
+      color: #6cb4ff;
     }
     h1 {
       font-size: 1.5rem;
@@ -17,7 +24,7 @@
       max-width: 62rem;
     }
     p.note {
-      color: #6e6e73;
+      color: #a1a1a6;
       margin: 0 auto 1rem;
       max-width: 62rem;
     }
@@ -69,11 +76,11 @@
       width: 9rem;
     }
     #readout {
-      color: #6e6e73;
+      color: #a1a1a6;
       font-variant-numeric: tabular-nums;
     }
     #readout.error {
-      color: #c00;
+      color: #ff7a70;
     }
     </style>
   </head>

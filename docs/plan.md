@@ -63,7 +63,7 @@ high enough (Li, Yu & Wen 2020). The owner sees: the kettle. Tag `v1.0`.
 8a, does it boil, is done: vapor forms on the block by itself and leaves it as a bubble
 ([kettle.md](features/kettle.md), [first-boil report](validation/first-boil.md)). 8b, the full
 loop, is done: vapor condenses on a sloped roof, runs into a side pocket and spills back to the
-pool ([full-loop report](validation/full-loop.md)). **Sub-steps 8c and 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
+pool ([full-loop report](validation/full-loop.md)). **Sub-steps 8c2 and 8d are proposed, not yet agreed** (Claude, 2026-12-19): the owner confirms or changes
 them when each starts. What earlier steps found is sorted under the sub-step it bears on.
 
 From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
@@ -89,9 +89,11 @@ From step 8a, for all of them ([kettle.md](features/kettle.md), "Known limits"):
   vapor even while the lid is held at one temperature. A lid whose temperature changes needs
   the question asked again.
 
-#### 8c — The measurements
+#### 8c1 — Heat and mass over a long run
 
-The kettle against the papers and against its own books.
+8c was split in two (recommended, owner OK'd, 2026-12-19). This step follows the heat into the
+kettle, out of it and stored in it, and its mass, over about a million steps; the page shows the
+heat in and out.
 
 - From step 8b: the kettle had not settled in 360,000 steps: the roof was still gaining liquid, the
   pool losing it and the vapor getting denser. Whether it settles is this step's to find out.
@@ -100,10 +102,34 @@ The kettle against the papers and against its own books.
   if the pool loses too much to it.
 - From step 7a: glass that conducts heat is not built; the loop runs without it. Whether the energy
   balance or the pressure's climb needs it is settled here.
-- Boiling's onset compared with Li et al. 2015. From step 8a: here vapor formed only with the
-  block 14% of Tc above boiling, against their 12.5%, under a pool 100 cells deep; why is not
-  looked into (the pool's weight at the block, the surface tension tuned at 0.86 Tc, or the
-  false heat below are the first things to check).
+- From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
+  energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
+  below closes only as far as that allows: measure it against the heat along the fluid's
+  path, as the latent-heat suite's sealed box does, before blaming the kettle.
+- Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
+  Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation
+  (where the latent heat is), not only ρ·cv·T.
+- **Mass over a long run** (recommended, owner OK'd, 2026-12-18): measure the total mass
+  through a long boiling run. Round a still droplet it grows by 5.8×10⁻¹⁰ of itself a step in
+  float32 ([static droplet report](validation/static-droplet.md)), which would be about 4% in an
+  hour at real speed with 1 mm cells if it holds (an extrapolation). Whether it needs a remedy
+  is settled here from the measurement; storing each population as its difference from its
+  resting value is the usual one (not checked against the code).
+
+#### 8c2 — How boiling starts
+
+**Proposed, not yet agreed** in detail: the owner confirms it when it starts.
+
+- Boiling's onset compared with Li et al. 2015 (the onset only, not the whole curve: theirs is in
+  2D, heats the whole floor and goes to about 32% of Tc above boiling). From step 8a: here vapor
+  formed only with the block 14% of Tc above boiling, against their 12.5%; why is not looked into.
+  Their pool is 90 cells deep to this one's 100, so depth is an unlikely reason; they add small
+  fluctuations to help bubbles form (their Sec. 3.2), which this kettle does not: try that first,
+  then the surface tension tuned at 0.86 Tc and the false heat below.
+- A bubble's size as it leaves the block against Fritz's correlation, one number: about 20 cells
+  at 40° (estimated with σ = 0.111), against the 17 to 20 of steps 8a and 8b; at 110° about 56
+  against 26. Its g^-0.5 scaling is not measured (recommended, owner OK'd, 2026-12-19): at gravity
+  1×10⁻⁴, in a shallower pool, no bubble left the block, and none did in a column twice as wide.
 - From step 7b1: next to a wall the temperature changes towards, the fluid's density is up to
   0.58% off ([heated-fluid.md](features/heated-fluid.md), "Known limits"). If that disturbs
   boiling at the heater, the wall's ψ needs the temperature's gradient into the wall.
@@ -125,20 +151,6 @@ The kettle against the papers and against its own books.
   its weight in place of 1/2 ([temperature.md](features/temperature.md), "Known limits").
   Check latent heat at the heater against a known heat before trusting the boiling curve; an
   exact mirror needs to know which way each wall faces.
-- From step 7b2: with one c_v for liquid and vapor the temperature equation keeps no exact
-  energy ([temperature.md](features/temperature.md), "Known limits"), so the energy balance
-  below closes only as far as that allows: measure it against the heat along the fluid's
-  path, as the latent-heat suite's sealed box does, before blaming the kettle.
-- Energy balance (*proposed:* heater input = lid removal + change in stored energy, within 5%).
-  Stored energy includes the real-gas part of the internal energy from the Peng-Robinson equation
-  (where the latent heat is), not only ρ·cv·T. Bubble departure diameter against its g^-0.5
-  scaling and the Fritz correlation.
-- **Mass over a long run** (recommended, owner OK'd, 2026-12-18): measure the total mass
-  through a long boiling run. Round a still droplet it grows by 5.8×10⁻¹⁰ of itself a step in
-  float32 ([static droplet report](validation/static-droplet.md)), which would be about 4% in an
-  hour at real speed with 1 mm cells if it holds (an extrapolation). Whether it needs a remedy
-  is settled here from the measurement; storing each population as its difference from its
-  resting value is the usual one (not checked against the code).
 
 #### 8d — The app
 
