@@ -61,10 +61,10 @@ A full run takes many minutes, most of it in suites a change cannot have affecte
   the shaders those modules name, its approved numbers, and Deno's version. The next run skips
   a suite whose fingerprint is unchanged and prints the names of those it skipped.
 - **What that saves:** ten of the eleven suites load the collide-and-stream kernel, so a change
-  to the physics still runs them all. A change to one suite, to Kettle's phase-field kernel,
+  to the physics still runs them all. A change to one suite, to Kettle Fun's phase-field kernel,
   to the temperature kernel or to the renderer runs only the suites that load the changed file,
   often none.
-- **By file, not by folder:** Kettle's kernel sits beside Kettle Lab's in `src/sim/`.
+- **By file, not by folder:** Kettle Fun's kernel sits beside Kettle Lab's in `src/sim/`.
 - **Shaders** are fetched at run time, not imported, so they are found as `"name.wgsl"` text in
   the module that loads them. `tests/fingerprint_test.js` fails if a shader exists that no
   module beside it names in full.
@@ -206,8 +206,8 @@ and still pass. So each suite also compares its numbers with those of its last a
   joined them when the 4090 became the reference: 5.59×10⁻⁵ on the M4 Max against 2.65×10⁻⁵,
   2.1 times, a quarter of its pass mark. An instability grows by hundreds of times, so ten
   still catches it. Everything that measures physics keeps twice.
-- **Skipping follows files, not folders** (recommended, owner OK'd, 2026-12-18): Kettle's
-  kernel is in `src/sim/` beside Kettle Lab's, so by folder a change to Kettle would rerun
+- **Skipping follows files, not folders** (recommended, owner OK'd, 2026-12-18): Kettle Fun's
+  kernel is in `src/sim/` beside Kettle Lab's, so by folder a change to Kettle Fun would rerun
   every suite.
 - **A skipped suite's page is left untouched** (recommended, owner OK'd, 2026-12-18): it still
   says truthfully which commit and GPU produced it; the run's own output names what it skipped.

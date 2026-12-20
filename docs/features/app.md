@@ -3,9 +3,10 @@
 ## What it does
 
 The page a visitor opens first. It runs the simulation live and shows it in
-one of nine scenes:
+one of nine scenes, listed in the Scene menu under the engine each runs on: seven of **Kettle Lab**,
+the scientific engine, then two of **Kettle Fun**, the visual one:
 
-- **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
+- **Boiling kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
   leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
   pocket. The page opens on it, running as fast as the GPU allows. It has a page of its own:
   [kettle.md](kettle.md).
@@ -25,14 +26,14 @@ one of nine scenes:
   any angle from 70° to 110°. A **Gravity** slider pulls the droplets down: they sag but cling,
   as raindrops do on a window, until gravity is strong enough, then run down the glass and pool
   on the floor. Left alone, one droplet slowly evaporates and its liquid condenses on the other.
-- **Pool with bubbles (experiment):** a different model, Kettle's ([phase-field.md](phase-field.md)):
+- **Pool with bubbles** (Kettle Fun): a different model ([phase-field.md](phase-field.md)):
   a sealed glass box with a pool of liquid under a gas it does not mix with, and five bubbles, 8
   to 20 cells across, that rise from near the floor and burst at the surface. **Gravity**,
   **Surface tension** and **Viscosity** sliders change the simulation as it runs, in its own
   units. The numbers in the panel add three checks: the liquid's volume since the start, the
   range of the field that tells liquid from gas, and the fastest flow. Settings too fast for the
   method make the run fail; the page says so, and Reset starts it again.
-- **Boiling pool (experiment):** the same pool with, in place of the five bubbles, a hot metal
+- **Boiling pool** (Kettle Fun): the same pool with, in place of the five bubbles, a hot metal
   plate set into the floor ([liquid-heat.md](liquid-heat.md)). Bubbles form on it where the
   liquid is hot enough, and grow and shrink by the heat round them, simulated as particles
   ([particle-bubbles.md](particle-bubbles.md)). Two more sliders: **Heater**, how many degrees
@@ -51,8 +52,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   middle of the picture (of the part beside the panel) reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
-  droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the note
-  under the numbers changes to the one about it.
+  droplet, the glass column, the pool or the boiling pool; the new scene starts from the beginning, and the
+  texts change to the ones about it.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
   size in the suite's wider box, pushed the same way, held at 1.1 and slid at 1.3
@@ -78,7 +79,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   real speed, or **Full**, where each scene starts: all the GPU manages. It does not stop at real
   speed; a share the GPU can't reach runs as Full does.
 - **Steps per frame** (1 to 40) sets the most simulation steps run between two pictures. The
-  kettle starts at 40, Kettle's two pools at 12, the other scenes at 3.
+  kettle starts at 40, Kettle Fun's two pools at 12, the other scenes at 3.
 - **View** switches between the glass look and the debug views ([renderer.md](renderer.md)).
 - **Sharpness:** how many of the screen's pixels are drawn: Full, Medium (half of them) or Low (a
   quarter), stretched over the window. Lower is less work for a slow GPU. Scenes start at Full, the
@@ -87,14 +88,16 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
 - **The window:** the picture fills it, and the controls, numbers and notes are in a panel at its
   right. **Hide controls**, or the H key, folds the panel away; **Full screen**, or F, gives the
   page the whole screen. The scene is centered in what the panel leaves clear. In a window under
-  960 CSS pixels wide the panel lies over the bottom half instead, and starts folded. The title,
-  with the line that says the fluid is a model fluid, is always shown.
+  960 CSS pixels wide the panel lies over the bottom half instead, and starts folded. The
+  engine's name, what it is for and that the fluid is a model fluid are always shown, at the top left.
 - The numbers in the panel show the step count, the steps the GPU finished each second and
   the box's size in cells; in the kettle also the share of real speed and the simulated time
   ([real-speed.md](real-speed.md)), and the scene's own measurements.
-- Under the numbers: the note about the scene shown (for the kettle and the droplets, also how the
-  model fluid differs from water),
-  and two notes that open when clicked, on looking around and on the picture's views.
+- Under the Scene menu, always shown: the scene in a sentence or two of plain words.
+- Under the numbers, five notes that open when clicked, one at a time: **How this scene works**;
+  **Where this falls short** (Kettle Lab: measured errors and limits) or **Where this cheats**
+  (Kettle Fun: the shortcuts chosen for looks); **About** the engine, for someone who has never met
+  a fluid simulation; **What the numbers mean**; and **Using the view**.
 
 The benchmark and the source are linked at the foot of the panel ([benchmark.md](benchmark.md)).
 
@@ -144,9 +147,12 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   that the scene's sides aren't cut off ([renderer.md](renderer.md)).
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
-- **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle's kernel
+- **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle Fun's kernel
   ([phase-field.md](phase-field.md)); the page draws it as it draws the others. The boiling
   pool is that scene started with a plume (a hot plate and its sites) in place of its five bubbles.
+
+- **The texts** are all in `web/index.html`. Each names the scene kinds or the engine it is for
+  (`data-scene`), and the page hides the rest.
 
 ## Files
 
@@ -176,7 +182,9 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   at 0.5%, 5%, 100% and Full, Pause, Reset, and each kind of scene with its own controls, numbers
   and note; the sliders were set by a script, and (step 8d2) the panel's fold, the scene beside it at
   1,728 and 980 pixels wide and without it at 390, Sharpness, Reset and Pause, and every scene
-  but the 135° floor; sliding, zooming and double-click with events sent by a script.
+  but the 135° floor; sliding, zooming and double-click with events sent by a script, and
+  (2026-12-20) the two-engine menu, every scene with its own texts, set by a script, and the notes opening one at
+  a time, at 1,440 and 390 pixels wide.
 - **Full screen is not checked.** The page asks for it on a click or F; the built-in browser never
   answered.
 - In a narrow window the open panel covers the scene's lower half; the scene does not move up.
@@ -279,13 +287,17 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
 - **The page opens on the kettle, at Full speed and 40 steps per frame** (step 8d1; recommended,
   owner OK'd, 2026-12-19): at the droplets' 3 steps per frame its first vapor would take 45
   seconds on a 120 Hz display and its first bubble over four minutes.
-- **Kettle's pools start at 12 steps per frame** (step K1b; recommended, owner OK'd, 2026-12-20). At
+- **Kettle Fun's pools start at 12 steps per frame** (step K1b; recommended, owner OK'd, 2026-12-20). At
   the droplets' 3, where they started before, the boiling pool ran 146 steps a second in the built-in
   Chromium on the M4 Max, with a picture of 1,080 × 1,515, and the owner found it too slow. At 12, in the shorter box and with a picture of
   2,444 × 1,414 pixels, it ran 367, about 31 pictures a second. More steps per frame run faster but
   less smoothly: with a picture of 1,528 × 2,142, 12 gave 376 at 31 pictures a second and 16 gave 426 at 27.
 - **The Speed control is a share of real speed, in fixed stops past real speed** (step 8d1; no
   stop at real speed: owner, 2026-12-17). It is shown only where a step has a length in seconds.
+- **The scenes are split by engine, and each engine says where it cheats or falls short** (owner,
+  2026-12-20; the layout and the wording recommended, owner OK'd, the same day). One menu with two headings, not a
+  switch beside it: a switch would add a click and say nothing the headings don't. The engine's
+  name stays on screen with the panel folded, so what kind of simulation it is never hides.
 - **The look: quiet controls, the numbers as labelled figures, one scene's notes at a time**
   (step 8d1; the owner asked for an elegant page, not a fancy one, 2026-12-19). Before, the
   numbers were one long line of text and all four notes showed at once.

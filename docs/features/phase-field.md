@@ -1,11 +1,11 @@
-# Phase field: Kettle's fluid
+# Phase field: Kettle Fun's fluid
 
 ## What it does
 
 Simulates a liquid and a gas that do not mix, the liquid 100 times denser, with a boundary about
 4 cells wide between them. A bubble of gas cannot evaporate away, as small bubbles do in Kettle
 Lab's model, and surface tension, viscosity and gravity are set independently. It is the core of
-Kettle, the visual engine, built as experiment K1a to find out whether the model holds small
+Kettle Fun, the visual engine, built as experiment K1a to find out whether the model holds small
 bubbles and runs fast enough, and kept (owner, 2026-12-18).
 
 Its first scene is a sealed glass box, 96 × 96 × 128 cells, holding a pool 60 cells deep with five
@@ -28,7 +28,7 @@ At gravity 3×10⁻⁴ and viscosity 0.01 the three small bubbles keep their vol
 
 ## How to use it
 
-On the app page ([app.md](app.md)), choose the scene "Pool with bubbles (experiment)". Gravity,
+On the app page ([app.md](app.md)), choose the scene "Pool with bubbles". Gravity,
 Surface tension and Viscosity change the simulation while it runs; Reset starts the bubbles
 again. In the panel are three checks: the liquid's volume since the start, how far the
 phase field strays outside 0 to 1, and the fastest flow.
@@ -100,7 +100,7 @@ the literature says of their limits are in [research/phase-field.md](../../resea
 
 ## Decisions
 
-- **Kept as Kettle's first piece** (K1a; owner, 2026-12-18).
+- **Kept as Kettle Fun's first piece** (K1a; owner, 2026-12-18).
 - **Weighted collision, not the cascaded one Kettle Lab uses** (K1a; recommended, owner OK'd,
   2026-12-18): Mitchell et al. 2021 found a cascaded collision unstable on both lattices and
   inaccurate on the phase lattice alone, and the weighted one stable.

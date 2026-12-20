@@ -25,12 +25,12 @@ For the terms and how the code is laid out, see [how-it-works.md](../how-it-work
 | [temperature.md](temperature.md) | The temperature update, as a finite-difference field or a D3Q7 lattice, and its CPU copy |
 | [heated-fluid.md](heated-fluid.md) | The fluid feeling its temperature: the pressure of each cell from its own temperature, with the flow and the temperature stepped in turn |
 | [renderer.md](renderer.md) | The renderer: raymarching the simulated density and walls, the glass look with glass and steel walls, the studio, the orbit camera, the debug views |
-| [app.md](app.md) | The app page and its scenes: the kettle it opens on, a stretched blob that pulls itself round, droplets on a floor at three contact angles, one pushed along a floor with hysteresis, the glass column with a steel block, and Kettle's two pools, live |
+| [app.md](app.md) | The app page and its scenes: the kettle it opens on, a stretched blob that pulls itself round, droplets on a floor at three contact angles, one pushed along a floor with hysteresis, the glass column with a steel block, and Kettle Fun's two pools, live |
 | [kettle.md](kettle.md) | The kettle: a pool over a hot block in a sealed column, where vapor forms by itself, leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side pocket |
 | [benchmark.md](benchmark.md) | The benchmark page, the headless benchmark and the local server |
 | [real-speed.md](real-speed.md) | The real-speed table: how close a full step comes to real speed, per grid and cell size |
 | [equation-of-state.md](equation-of-state.md) | The Peng-Robinson equation of state and the Maxwell construction: coexisting liquid and vapor densities, on the CPU |
-| [phase-field.md](phase-field.md) | Kettle's fluid, an experiment: a liquid and a gas that do not mix (a phase-field model), and the pool scene with rising bubbles |
-| [particle-bubbles.md](particle-bubbles.md) | Kettle's small bubbles, an experiment: bubbles too small for the grid, simulated as points with a radius that form on a hot plate, grow and shrink by heat, rise, push the liquid, merge and burst, and the boiling pool scene |
-| [liquid-heat.md](liquid-heat.md) | The temperature of Kettle's liquid: carried by the flow, conducted, taken in from the hot plate and given up to the bubbles |
+| [phase-field.md](phase-field.md) | Kettle Fun's fluid, an experiment: a liquid and a gas that do not mix (a phase-field model), and the pool scene with rising bubbles |
+| [particle-bubbles.md](particle-bubbles.md) | Kettle Fun's small bubbles, an experiment: bubbles too small for the grid, simulated as points with a radius that form on a hot plate, grow and shrink by heat, rise, push the liquid, merge and burst, and the boiling pool scene |
+| [liquid-heat.md](liquid-heat.md) | The temperature of Kettle Fun's liquid: carried by the flow, conducted, taken in from the hot plate and given up to the bubbles |
 | [validation-report.md](validation-report.md) | The physics validation suites and the report they write for the reviewing engineer |

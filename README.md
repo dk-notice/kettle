@@ -15,7 +15,7 @@ itself: vapor grows on the block, pinches off as one
 large bubble and rises, while vapor condensing on a sloped roof runs into a side pocket and spills
 back into the pool ([docs/features/kettle.md](docs/features/kettle.md)). It runs in slow motion,
 and the page says how slow: about 8% of real speed on an Apple M4 Max. The fluid is drawn as
-clear glass lit by a photograph of a sky at dusk, in a picture that fills the window. Its other scenes: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
+clear glass lit by a photograph of a sky at dusk, in a picture that fills the window. Its other Kettle Lab scenes: a stretched droplet in its vapor that surface tension pulls round, a droplet on a
 glass floor that spreads or beads up to the contact angle chosen, or that clings to the floor until
 pushed hard enough, and a sealed glass column with a steel block, whose droplets cling to the
 glass until a gravity slider makes them run down it.
@@ -42,11 +42,13 @@ shows the latest `main`.
 - **WebGPU:** the simulation runs in WGSL compute shaders and the picture in a WGSL fragment
   shader, with no libraries.
 
-A second engine, Kettle, is being tried beside this one: a liquid and a gas that do not mix,
-which can hold small bubbles ([docs/features/phase-field.md](docs/features/phase-field.md)). Its
-pool of rising bubbles and its pool that boils on a hot plate, whose small bubbles are simulated as particles
-([docs/features/particle-bubbles.md](docs/features/particle-bubbles.md)), are the app's last two
-scenes.
+That engine is called **Kettle Lab**. A second one, **Kettle Fun**, is made to be watched rather than
+measured: a liquid and a gas that do not mix, which can hold small bubbles
+([docs/features/phase-field.md](docs/features/phase-field.md)), and small bubbles simulated as
+particles ([docs/features/particle-bubbles.md](docs/features/particle-bubbles.md)). It takes
+shortcuts for looks, such as bubbles with three times the lift they should have. The app's menu lists its two
+scenes, a pool of rising bubbles and a pool that boils on a hot plate, under its own heading, and
+each scene has a note on where it cheats.
 
 The research behind it (similar projects, methods, benchmarks) is in [research/](research/).
 

@@ -12,7 +12,7 @@ at the start of each session.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. What is left of Part 1 is its end
   (below). Steps 6b, 6c and 7d2 were put off, and step 8 was finished
   without them; 7c4 is optional.
-- **Kettle:** experiments K1 and K2a and step K3 are done; K2b is next (below, "Kettle"), if the
+- **Kettle Fun:** experiments K1 and K2a and step K3 are done; K2b is next (below, "Kettle Fun"), if the
   owner, who found the motion too slow or dull before K1b (2026-12-20), wants to go on with it.
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -194,7 +194,7 @@ chosen gravity without the thermal coupling.
   a real fluid's.
 - The owner sees: a droplet evaporating in hot vapor.
 
-# Kettle — the visual engine
+# Kettle Fun — the visual engine
 
 K1, K2a and K3 are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
@@ -248,7 +248,7 @@ Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is sh
 - A deeper pool: at 90 cells, the flow and the surface's ripples grew by about a seventh and a
   third, at viscosity 0.01, for more box to simulate.
 
-From K1a, for the rest of Kettle's design:
+From K1a, for the rest of Kettle Fun's design:
 
 - The gas compresses, far more than a real gas at these pressures: gravity can only be applied
   as buoyancy from a reference that leaves a resting pool without pressure, and bubbles swell

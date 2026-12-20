@@ -90,28 +90,41 @@ const PLUME_SHARPNESS = 1;
 const FRAMES_IN_FLIGHT = 2;
 
 /**
- * The scenes the page offers: the kettle, a pool over a hot block (`kettle`), which the page
- * opens on; the floating droplet, one on a floor at each angle, one held on a floor by hysteresis
- * and pushed along it, droplets clinging to the glass column under gravity; and Kettle's pool, an
- * experiment with the phase-field model (`pool`), and the same pool with a hot plate and the
- * particle bubbles it makes in place of its five (`plume`). The rest are droplet scenes with these options.
- * @type {Array<{ name: string, options?: Parameters<typeof startDroplet>[1], pool?: boolean,
- *   plume?: boolean, kettle?: boolean }>}
+ * The two engines (CLAUDE.md, "Two engines"): each is a heading in the Scene menu, and its name
+ * and line stay on screen with the controls hidden, so a visitor always knows which kind of
+ * simulation this is.
+ */
+const ENGINES = {
+  lab: { name: "Kettle Lab", line: "Physics first, checked against theory." },
+  fun: { name: "Kettle Fun", line: "Made to be watched: some physics is bent." },
+};
+
+/**
+ * The scenes the page offers, in the menu's order; the page opens on the first. A scene's `kind`
+ * and its engine's key are what a note's `data-scene` names (index.html). `options` are a droplet
+ * scene's.
+ * @type {Array<{ name: string, engine: keyof typeof ENGINES,
+ *   kind: "kettle" | "floating" | "floor" | "pushed" | "column" | "pool" | "plume",
+ *   options?: Parameters<typeof startDroplet>[1] }>}
  */
 const SCENES = [
-  { name: "Kettle", kettle: true },
-  { name: "Floating droplet", options: {} },
+  { name: "Boiling kettle", engine: "lab", kind: "kettle" },
+  { name: "Floating droplet", engine: "lab", kind: "floating" },
   ...FLOOR_ANGLES.map((angle) => ({
     name: `On a floor at ${angle}°`,
+    engine: /** @type {const} */ ("lab"),
+    kind: /** @type {const} */ ("floor"),
     options: { contactAngle: angle },
   })),
   {
     name: `Pushed along a floor, ${PUSH_WINDOW.receding}°–${PUSH_WINDOW.advancing}°`,
+    engine: "lab",
+    kind: "pushed",
     options: { pushed: true },
   },
-  { name: "Glass column", options: { column: true } },
-  { name: "Pool with bubbles (experiment)", pool: true },
-  { name: "Boiling pool (experiment)", pool: true, plume: true },
+  { name: "Glass column", engine: "lab", kind: "column", options: { column: true } },
+  { name: "Pool with bubbles", engine: "fun", kind: "pool" },
+  { name: "Boiling pool", engine: "fun", kind: "plume" },
 ];
 
 /** How often the pool or the kettle is measured for the numbers shown, in milliseconds. */
@@ -227,6 +240,17 @@ function setUpWindow() {
     fullScreen.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen";
   };
 
+  // Opening a note closes the one open before (index.html). When that one lay above, everything
+  // below it moves up: the panel scrolls along, so the heading clicked stays under the mouse.
+  for (const heading of document.querySelectorAll("#notes summary")) {
+    heading.addEventListener("click", () => {
+      const before = heading.getBoundingClientRect().top;
+      requestAnimationFrame(() => {
+        panel.scrollTop += heading.getBoundingClientRect().top - before;
+      });
+    });
+  }
+
   addEventListener("keydown", (e) => {
     // With Ctrl or Cmd, a key is the browser's.
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -240,8 +264,25 @@ function setUpWindow() {
   });
 }
 
+/**
+ * Show the engine's name and line, and the notes for a scene. A note names the kinds of scene or
+ * the engine it is about, with spaces between; one without names is always shown.
+ * @param {typeof SCENES[number]} scene
+ */
+function showNotes({ engine, kind }) {
+  byId("engine").textContent = ENGINES[engine].name;
+  byId("engine-line").textContent = ENGINES[engine].line;
+  for (const note of document.querySelectorAll("[data-scene]")) {
+    const el = /** @type {HTMLElement} */ (note);
+    const about = (el.dataset.scene ?? "").split(" ");
+    el.hidden = !about.includes(kind) && !about.includes(engine);
+  }
+}
+
 /** @returns {Promise<void>} */
 async function main() {
+  // At once: the notes are there to read while the GPU opens, or if it cannot.
+  showNotes(SCENES[0]);
   const canvas = /** @type {HTMLCanvasElement} */ (byId("view"));
   const gpu = await openGpu();
   // The first GPU failure stops the loop below and stays on screen.
@@ -266,9 +307,11 @@ async function main() {
   status("Starting the simulation…");
   /** @param {typeof SCENES[number]} chosen @returns {Promise<Scene>} */
   const start = (chosen) =>
-    chosen.pool
-      ? startPool(gpu, chosen.plume ? { bubbles: [], plume: POOL_PLUME } : {})
-      : chosen.kettle
+    chosen.kind === "pool"
+      ? startPool(gpu)
+      : chosen.kind === "plume"
+      ? startPool(gpu, { bubbles: [], plume: POOL_PLUME })
+      : chosen.kind === "kettle"
       ? startKettle(gpu)
       : startDroplet(gpu, chosen.options);
   /** @type {Scene} */
@@ -293,21 +336,6 @@ async function main() {
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
   };
-  // The note in the panel is the one for the scene shown.
-  const showNotes = () => {
-    // A note names the kinds of scene it is about, with spaces between.
-    const kind = isKettle(scene)
-      ? "kettle"
-      : !isPool(scene)
-      ? "droplet"
-      : scene.plume
-      ? "plume"
-      : "pool";
-    for (const note of document.querySelectorAll("#about [data-scene]")) {
-      const el = /** @type {HTMLElement} */ (note);
-      el.hidden = !(el.dataset.scene ?? "").split(" ").includes(kind);
-    }
-  };
 
   // Each scene starts at its own sharpness until the visitor picks one, which then stays.
   const sharpness = /** @type {HTMLSelectElement} */ (byId("sharpness"));
@@ -326,7 +354,14 @@ async function main() {
 
   // A new scene is started between frames, by the loop below, never while one is being drawn.
   const choice = /** @type {HTMLSelectElement} */ (byId("scene"));
-  SCENES.forEach((s, k) => choice.append(new Option(s.name, String(k))));
+  for (const [key, { name }] of Object.entries(ENGINES)) {
+    const group = document.createElement("optgroup");
+    group.label = name;
+    SCENES.forEach((s, k) => {
+      if (s.engine === key) group.append(new Option(s.name, String(k)));
+    });
+    choice.append(group);
+  }
   let shown = "0";
   const switchScene = async () => {
     shown = choice.value;
@@ -372,7 +407,7 @@ async function main() {
   };
   speed.oninput = speedText;
   const showScene = () => {
-    showNotes();
+    showNotes(SCENES[Number(shown)]);
     if (!sharpnessPicked) {
       sharpness.selectedIndex = isPool(scene) && scene.plume ? PLUME_SHARPNESS : 0;
     }

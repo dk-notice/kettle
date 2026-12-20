@@ -26,7 +26,7 @@ what it describes.
   density pass, then collide-and-stream. With walls there is a third between them, the wall pass
   (`src/sim/wetting.wgsl`), which gives each solid cell next to fluid the ψ its contact angle asks
   for.
-- **Particle bubble:** in Kettle, a bubble too small for the grid, simulated as a point with
+- **Particle bubble:** in Kettle Fun, a bubble too small for the grid, simulated as a point with
   a radius that the liquid's flow carries ([particle-bubbles.md](features/particle-bubbles.md)).
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
@@ -36,7 +36,7 @@ what it describes.
   ([heated-fluid.md](features/heated-fluid.md)).
 - **Latent heat:** the heat liquid takes up to become vapor, and gives back on condensing.
   Here it comes from one term of the temperature update: fluid that expands cools
-  ([temperature.md](features/temperature.md)). In Kettle it is a set number: the degrees a cell of
+  ([temperature.md](features/temperature.md)). In Kettle Fun it is a set number: the degrees a cell of
   liquid cools to make a cell of vapor ([liquid-heat.md](features/liquid-heat.md)).
 - **Finite difference:** updating a field from its neighbours' values by difference formulas (here
   the temperature), rather than as a lattice.
@@ -63,7 +63,7 @@ what it describes.
 - **Buoyancy (gravity):** gravity applied as −(ρ − ρ̄)g, relative to the mean density ρ̄, as the
   boiling papers do; in the sealed glass column, relative to the vapor's density
   ([walls-and-gravity.md](features/walls-and-gravity.md)).
-- **Phase field:** Kettle's way of telling a liquid from a gas that does not mix with it: a
+- **Phase field:** Kettle Fun's way of telling a liquid from a gas that does not mix with it: a
   number per cell, 1 in the liquid and 0 in the gas, carried by a lattice of its own, with a
   boundary a few cells wide ([phase-field.md](features/phase-field.md)). Kettle Lab has one
   fluid whose density says which it is.
@@ -91,7 +91,7 @@ what it describes.
 |---|---|
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
-| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field, its liquid's heat and particle bubbles), the code that runs them, and buffer read-back |
+| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle Fun's phase field, its liquid's heat and particle bubbles), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, the kettle and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |

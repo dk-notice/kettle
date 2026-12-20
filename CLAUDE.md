@@ -164,14 +164,17 @@ renderer, the controls and the test harness:
 - **Kettle Lab**, the scientific engine: everything built through step 5 (pseudopotential,
   Peng-Robinson), wanted for its own sake. Its validation suites are gates, with pass marks an
   engineer approves, and each of its GPU kernels has a CPU copy.
-- **Kettle**, the visual engine (`docs/plan.md`, "Kettle"; begun with experiment K1a): a photorealistic
+- **Kettle Fun**, the visual engine (`docs/plan.md`, "Kettle Fun"; named so by the owner,
+  2026-12-20, before that just "Kettle", as older notes and code comments still say; begun with experiment K1a): a photorealistic
   apparatus to leave running like a lava lamp. Its priorities, in order (owner, 2026-12-18):
   visual appeal, emergent physically motivated behavior, real-time performance, scientific
   accuracy. Nonphysical parameters, artificial forces and hybrid methods are fine; scripted or
   predetermined effects are not.
-- **Kettle has no CPU reference copies, validation reports or engineer's approval** (owner,
+- **Kettle Fun has no CPU reference copies, validation reports or engineer's approval** (owner,
   2026-12-18). It is tested on the GPU: conservation, stability over a long run, speed, and
   marks on what is seen (bubble count, size, lifetime). The owner judges the look.
+- **The app says which engine a scene runs on, and where it cheats or falls short**
+  (`web/index.html`; owner, 2026-12-20): a change that adds or removes a shortcut updates that list.
 - Neither engine is changed to suit the other. Code is shared once both use it; no folder is
   reorganized ahead of that.
 - The owner picks the engine at the start of each session. The rules in this file hold for both
@@ -201,7 +204,7 @@ renderer, the controls and the test harness:
   are the tools. Other outside material (an image, a data file) needs the owner's OK and an
   entry in `ASSETS.md`.
 - **Everything on screen comes from the simulation's fields** (owner, 2026-12-16): no drawn or
-  scripted liquid surface, bubble or drip. For Kettle, from the simulation's state: its
+  scripted liquid surface, bubble or drip. For Kettle Fun, from the simulation's state: its
   particle bubbles are simulated but are not grid fields (recommended, owner OK'd, 2026-12-20).
 
 The table's rules are enforced by a test: `tests/architecture_test.js`, which fails when a folder
