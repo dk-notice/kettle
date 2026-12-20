@@ -289,6 +289,19 @@ fn bubble_exit(origin: vec3f, dir: vec3f, slot: i32) -> f32 {
   return -along + sqrt(max(along * along - dot(o, o) + b.radius * b.radius, 0.0));
 }
 
+// The slot of the particle bubble a point lies inside; none: -1. A point on a bubble's own
+// surface, where a ray has just left it, is not inside it.
+fn bubble_holding(p: vec3f) -> i32 {
+  let count = arrayLength(&bubbles);
+  for (var k = 0u; k < count; k++) {
+    let b = bubbles[k];
+    if (b.radius > 0.0 && distance(p, b.position + vec3f(0.5)) < b.radius - 1e-3) {
+      return i32(k);
+    }
+  }
+  return -1;
+}
+
 struct Meeting {
   t: f32,
   crossed: bool,
@@ -296,12 +309,16 @@ struct Meeting {
   next: u32,
   // The slot of the particle bubble whose surface it is; -1: a surface of the fields.
   bubble: i32,
+  // The slot of the particle bubble the ray is in past the surface; -1: none.
+  into: i32,
 }
 
 // Where a ray next meets a surface, of the fields or of a particle bubble: `crossing`, with the
 // bubbles a ray through liquid may enter first. `within` is the bubble the ray is in, when
 // `inside` is BUBBLE. A bubble's far side gives onto whatever the fields hold there: liquid, or
-// vapor where the bubble has reached the pool's surface.
+// vapor where the bubble has reached the pool's surface. Where the fields hold liquid but the
+// point lies inside a particle bubble, what lies past is that bubble: the liquid's surface seen
+// from above a bubble that has reached it, or the far side of a bubble that overlaps another.
 fn meet(
   origin: vec3f,
   dir: vec3f,
@@ -311,18 +328,27 @@ fn meet(
   within: i32,
   see_glass: bool,
 ) -> Meeting {
+  var m = Meeting(0.0, true, VAPOR, within, -1);
   if (inside == BUBBLE) {
-    let t = bubble_exit(origin, dir, within);
-    return Meeting(t, true, medium(origin + t * dir, see_glass), within);
+    m.t = bubble_exit(origin, dir, within);
+    m.next = medium(origin + m.t * dir, see_glass);
+  } else {
+    let c = crossing(origin, dir, t_from, t_to, inside, see_glass);
+    if (inside == LIQUID) {
+      let entry = bubble_entry(origin, dir);
+      if (entry.y >= 0.0 && entry.x < c.t) {
+        return Meeting(entry.x, true, BUBBLE, i32(entry.y), i32(entry.y));
+      }
+    }
+    m = Meeting(c.t, c.crossed, c.next, -1, -1);
   }
-  let c = crossing(origin, dir, t_from, t_to, inside, see_glass);
-  if (inside == LIQUID) {
-    let entry = bubble_entry(origin, dir);
-    if (entry.y >= 0.0 && entry.x < c.t) {
-      return Meeting(entry.x, true, BUBBLE, i32(entry.y));
+  if (m.crossed && m.next == LIQUID) {
+    m.into = bubble_holding(origin + m.t * dir);
+    if (m.into >= 0) {
+      m.next = BUBBLE;
     }
   }
-  return Meeting(c.t, c.crossed, c.next, -1);
+  return m;
 }
 
 // The direction the surface a ray met faces: a particle bubble's is a sphere's.
@@ -400,8 +426,10 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
     let n = facing_ray(meeting_normal(p, here, c, true), d);
     let cosine = dot(n, -d);
     if (index_of(here) == index_of(c.next) && c.next != METAL) {
-      // Gas on both sides, where a particle bubble has reached the pool's surface: no surface.
+      // Gas on both sides, where a particle bubble has reached the pool's surface or overlaps
+      // another: no surface.
       here = c.next;
+      within = c.into;
     } else if (c.next == METAL) {
       carried *= METAL_F0 + (vec3f(1.0) - METAL_F0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
       d = reflect(d, n);
@@ -424,7 +452,7 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
         carried *= 1.0 - share;
         d = through;
         here = c.next;
-        within = c.bubble;
+        within = c.into;
       }
     }
     t_from = NUDGE;
@@ -474,7 +502,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
   var hit = false;
   var t_hit = 0.0;
   var met = VAPOR;
-  var first = Meeting(0.0, false, VAPOR, -1);
+  var first = Meeting(0.0, false, VAPOR, -1, -1);
   let span = box_span(view.eye, dir, 2.0);
   if (span.x < span.y && span.y > 0.0) {
     let start = medium(view.eye, false);

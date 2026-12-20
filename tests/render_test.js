@@ -80,8 +80,9 @@ async function picture(device, width, height, draw) {
  * @param {number} n the box's edge in cells @param {number} R the sphere's radius in cells
  * @param {"droplet" | "bubble" | "particle"} [kind] "bubble": the other way round, a sphere of
  *   vapor in a box of liquid; "particle": that bubble as a particle bubble, the field all liquid
+ * @param {number} [raised] how far above the box's middle a particle bubble's centre is, in cells
  */
-async function sphereRenderer(device, n, R, kind = "droplet") {
+async function sphereRenderer(device, n, R, kind = "droplet", raised = 0) {
   const centre = n / 2, inside = kind === "droplet" ? 6.5 : 0.38;
   const outside = kind === "droplet" ? 0.38 : 6.5;
   const dims = { nx: n, ny: n, nz: n };
@@ -109,7 +110,7 @@ async function sphereRenderer(device, n, R, kind = "droplet") {
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
   const at = centre - 0.5;
-  device.queue.writeBuffer(bubbles, 32, new Float32Array([at, at, at, R]));
+  device.queue.writeBuffer(bubbles, 32, new Float32Array([at, at, at + raised, R]));
   const renderer = await createSurfaceRenderer(device, {
     dims,
     density,
@@ -551,6 +552,51 @@ Deno.test("a vapor bubble inside liquid is drawn where geometry puts it, seen th
 
 Deno.test("a particle bubble inside liquid is drawn where geometry puts it, as a bubble of the field is", async () => {
   await bubbleInLiquid("particle");
+});
+
+Deno.test("a particle bubble that reaches the liquid's face is gas from the face on, not liquid over a hidden bubble", async () => {
+  // Liquid fills the box and is cut flat at its top face; the bubble's centre is 4 cells under
+  // that face, so the face cuts the sphere in a circle of radius sqrt(R² - 4²). A ray from above
+  // that enters inside the circle is in the bubble at once and runs through no liquid: the
+  // thickness view draws 0 there. One that enters outside it runs through liquid first.
+  const { device } = await openGpu();
+  const n = 48, R = 12, under = 4;
+  const { dims, renderer, end } = await sphereRenderer(device, n, R, "particle", n / 2 - under);
+  const camera = orbit(cameraFor(dims), 0.7, 1);
+  const size = 64;
+  const thickness = await picture(
+    device,
+    size,
+    size,
+    (t) => renderer.draw(t, camera, "thickness", 1),
+  );
+  end();
+  device.destroy();
+  const circle = Math.sqrt(R * R - under * under);
+  let inBubble = 0, inLiquid = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin, direction: d } = pixelRay(camera, size, col, row);
+      // Rays that come in by the top face, away from its edges.
+      const t = (n - origin[2]) / d[2];
+      const [x, y] = [origin[0] + t * d[0], origin[1] + t * d[1]];
+      if (!(d[2] < 0 && Math.min(x, y) > 2 && Math.max(x, y) < n - 2)) continue;
+      const fromAxis = Math.hypot(x - n / 2, y - n / 2);
+      const [path, , , alpha] = thickness(col, row);
+      if (fromAxis < circle - 1) {
+        inBubble++;
+        if (path !== 0 || alpha !== 1) {
+          throw new Error(`pixel ${col},${row} enters the bubble but shows ${path} of liquid`);
+        }
+      } else if (fromAxis > circle + 1) {
+        inLiquid++;
+        if (!(path > 0)) throw new Error(`pixel ${col},${row} enters liquid but shows none`);
+      }
+    }
+  }
+  if (inBubble < 50 || inLiquid < 50) {
+    throw new Error(`too few rays to judge by: ${inBubble} into the bubble, ${inLiquid} beside it`);
+  }
 });
 
 Deno.test("the droplet scene starts stretched, pulls itself round, and is drawn where the simulated field has its surface", async () => {

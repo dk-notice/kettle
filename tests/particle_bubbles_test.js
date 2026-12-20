@@ -4,7 +4,14 @@
 // would break.
 
 import { openGpu } from "../src/commands/gpu.js";
-import { endPool, measurePool, POOL_PLUME, startPool, stepPool } from "../src/commands/pool.js";
+import {
+  endPool,
+  measurePool,
+  POOL_PLUME,
+  setPoolBubbling,
+  startPool,
+  stepPool,
+} from "../src/commands/pool.js";
 import { createPhaseField } from "../src/sim/phase_field.js";
 
 /** A small pool: its box, and settings that go with it. */
@@ -159,23 +166,28 @@ Deno.test("the liquid gains exactly the momentum the bubbles' buoyancy gives it"
 
 Deno.test("a plume's bubbles are born on the floor, lift the liquid over them and stay under the surface, and the liquid keeps its volume", async () => {
   const gpu = await openGpu();
-  const plume = { ...POOL_PLUME, sites: 4, patch: 0.3, slotsPerSite: 8, rate: 0.01 };
+  // At a rate of 1 every site releases a bubble in the first step.
+  const plume = { ...POOL_PLUME, sites: 4, patch: 0.3, slotsPerSite: 8, rate: 1 };
   const pool = await startPool(gpu, { box: BOX, depth: DEPTH, bubbles: [], plume });
   const start = await measurePool(pool);
-  stepPool(pool, 300);
-  const early = await measurePool(pool);
-  stepPool(pool, 2700);
+  stepPool(pool, 1);
+  const born = (await measurePool(pool)).particles;
+  setPoolBubbling(pool, 0.01);
+  stepPool(pool, 2999);
   const end = await measurePool(pool);
   const flow = await pool.lattice.readFlow();
   endPool(pool);
   gpu.device.destroy();
 
   if (start.particles.length !== 0) throw new Error("the plume starts with bubbles");
-  if (early.particles.length === 0) throw new Error("no bubble was born in 300 steps");
-  // Born sitting on the floor, at a diameter between the smallest and the largest.
-  for (const b of early.particles.filter((b) => b.vz === 0)) {
-    if (Math.abs(b.z - 1.5 - b.radius) > 1e-4 || b.radius < 0.5 || b.radius > 1.5) {
-      throw new Error(`a bubble was born at height ${b.z} with radius ${b.radius}`);
+  if (born.length !== plume.sites) {
+    throw new Error(`${born.length} bubbles after one step at a rate of 1, not one a site`);
+  }
+  // Born at rest, sitting on the floor, at a diameter between the smallest and the largest.
+  for (const b of born) {
+    const resting = b.vz === 0 && Math.abs(b.z - 1.5 - b.radius) < 1e-4;
+    if (!resting || b.radius < 0.5 || b.radius > 1.5) {
+      throw new Error(`a bubble was born at height ${b.z}, radius ${b.radius}, speed ${b.vz}`);
     }
   }
   if (!(end.particles.length >= 4 && end.particles.length <= 32)) {
