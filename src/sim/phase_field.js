@@ -45,6 +45,7 @@ import { SELF_SOLID, wallMask } from "./walls.js";
 const TAU_OFFSET = 16;
 const SIGMA_OFFSET = 24;
 const GRAVITY_OFFSET = 48;
+const EXPANSION_OFFSET = 60;
 
 /**
  * Two immiscible fluids on the GPU.
@@ -79,6 +80,8 @@ export async function createPhaseField(device, dims, options) {
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
   const lift = storage(particleOptions ? cells * 4 : 4);
+  // Bound in place of the temperature in a fluid without one: the flow pass never reads it.
+  const noTemperature = storage(4);
   const heat = heatOptions
     ? await createLiquidHeat(device, dims, { ...heatOptions, flow, solid })
     : null;
@@ -118,6 +121,7 @@ export async function createPhaseField(device, dims, options) {
     surfaceZ,
   ]);
   new Float32Array(data, GRAVITY_OFFSET, 3).set(gravityVector(gravity));
+  new Float32Array(data, EXPANSION_OFFSET, 1).set([heatOptions?.expansion ?? 0]);
   device.queue.writeBuffer(params, 0, data);
 
   /** @param {string} file @returns {Promise<string>} */
@@ -146,7 +150,9 @@ export async function createPhaseField(device, dims, options) {
         constants: {
           WALLS: mask ? 1 : 0,
           EVEN: 1 - parity,
-          ...(entryPoint === "flow_step" ? { PARTICLES: particles ? 1 : 0 } : {}),
+          ...(entryPoint === "flow_step"
+            ? { PARTICLES: particles ? 1 : 0, HEAT: heat ? 1 : 0 }
+            : {}),
         },
       },
     });
@@ -169,10 +175,15 @@ export async function createPhaseField(device, dims, options) {
       [phiPipe, bindGroup(phiPipe, [[2, phaseLattice], [4, phi], [6, walls]])],
       [
         flowPipe,
-        bindGroup(flowPipe, [[1, flowLattice], [3, phi], [5, flow], [6, walls], [
-          7,
-          lift,
-        ]]),
+        bindGroup(flowPipe, [
+          [1, flowLattice],
+          [3, phi],
+          [5, flow],
+          [6, walls],
+          [7, lift],
+          // The temperature the heat pass of this parity's step reads.
+          [8, heat ? heat.states[parity] : noTemperature],
+        ]),
       ],
       [phasePipe, bindGroup(phasePipe, [[2, phaseLattice], [3, phi], [5, flow], [6, walls]])],
     ];
@@ -227,6 +238,14 @@ export async function createPhaseField(device, dims, options) {
     setGravity(value) {
       device.queue.writeBuffer(params, GRAVITY_OFFSET, new Float32Array(gravityVector(value)));
       particles?.setGravity(value);
+    },
+
+    /**
+     * How much lighter warm liquid is, for the steps submitted after.
+     * @param {number} value a share of the two fluids' difference in density, a degree
+     */
+    setExpansion(value) {
+      device.queue.writeBuffer(params, EXPANSION_OFFSET, new Float32Array([value]));
     },
 
     /** @param {number} value for the steps submitted after */
@@ -325,7 +344,18 @@ export async function createPhaseField(device, dims, options) {
     destroy() {
       particles?.destroy();
       heat?.destroy();
-      for (const buffer of [flowLattice, phaseLattice, phi, flow, walls, lift, params]) {
+      for (
+        const buffer of [
+          flowLattice,
+          phaseLattice,
+          phi,
+          flow,
+          walls,
+          lift,
+          noTemperature,
+          params,
+        ]
+      ) {
         buffer.destroy();
       }
     },

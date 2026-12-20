@@ -29,6 +29,19 @@ const NO_WALLS = {
   smallest: 1,
   largest: 1,
 };
+/**
+ * Encode and submit `steps` steps.
+ * @param {GPUDevice} device @param {import("../src/sim/phase_field.js").PhaseField} lattice
+ * @param {number} steps
+ */
+function run(device, lattice, steps) {
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  lattice.encode(pass, steps);
+  pass.end();
+  device.queue.submit([encoder.finish()]);
+}
+
 /** A plume at boiling, plate and liquid: no bubble forms, grows or shrinks. */
 const QUIET = { ...POOL_PLUME, sites: 2, slotsPerSite: 4, plate: 0, start: 0 };
 
@@ -292,7 +305,7 @@ Deno.test("a bubble grows in liquid above boiling and vanishes in liquid below i
   /** @param {number} radius @returns {number} */
   const volume = (radius) => 4 / 3 * Math.PI * radius ** 3;
   /** @param {number} temperature the liquid's at the start */
-  const run = async (temperature) => {
+  const grown = async (temperature) => {
     const start = [{ slot: 1, x: 9.7, y: 10.2, z: 9.9, radius: RADIUS }];
     lattice.upload(new Float32Array(N ** 3).fill(1), undefined, start, temperature);
     const encoder = gpu.device.createCommandEncoder();
@@ -304,8 +317,8 @@ Deno.test("a bubble grows in liquid above boiling and vanishes in liquid below i
     const field = /** @type {Float32Array} */ (await lattice.readTemperature());
     return { bubbles, lost: field.reduce((sum, t) => sum + (temperature - t), 0) };
   };
-  const hot = await run(3);
-  const cold = await run(-3);
+  const hot = await grown(3);
+  const cold = await grown(-3);
   lattice.destroy();
   gpu.device.destroy();
 
@@ -323,5 +336,67 @@ Deno.test("a bubble grows in liquid above boiling and vanishes in liquid below i
   const given = LATENT * volume(RADIUS);
   if (Math.abs(-cold.lost / given - 1) > 1e-3) {
     throw new Error(`the liquid gained ${-cold.lost}; the bubble held ${given}`);
+  }
+});
+
+Deno.test("a bubble that bursts at the surface pushes the liquid under it down, and the surface dips there", async () => {
+  const gpu = await openGpu();
+  // Liquid 19 cells deep between a floor and a lid, wrapping round sideways, at boiling. A bubble
+  // whose centre is already above the surface bursts in the first step.
+  const N = 24, NZ = 40, cells = N * N * NZ, SURFACE_Z = 20.5, RADIUS = 2, BOOST = 3;
+  const GRAVITY = 1e-4, RIPPLE = 400;
+  /** @param {number} n @returns {number} */
+  const zOf = (n) => Math.floor(n / (N * N));
+  const solid = Uint8Array.from(
+    { length: cells },
+    (_, n) => zOf(n) < 2 || zOf(n) >= NZ - 2 ? 1 : 0,
+  );
+  const phi = Float32Array.from(
+    { length: cells },
+    (_, n) => 0.5 - 0.5 * Math.tanh((zOf(n) - SURFACE_Z) / 2),
+  );
+  /** @param {number} ripple @returns {Promise<{ momentum: number, depth: number }>} */
+  const burst = async (ripple) => {
+    const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: NZ }, {
+      viscosity: 0.01,
+      gasViscosity: 0.05,
+      surfaceTension: 0.005,
+      gravity: GRAVITY,
+      surfaceZ: SURFACE_Z,
+      solid,
+      particles: { ...NO_WALLS, low: [-1e9, -1e9, 1.5], boost: BOOST, ripple },
+      heat: { diffusivity: 0.01, latentHeat: 5 },
+    });
+    const bubble = { slot: 0, x: 12, y: 12, z: SURFACE_Z + 0.3, radius: RADIUS };
+    lattice.upload(phi, undefined, [bubble]);
+    // The push is given in the first step; the velocity read after the second holds all of it.
+    run(gpu.device, lattice, 2);
+    const early = await lattice.readFlow();
+    const left = await lattice.readParticles();
+    run(gpu.device, lattice, 58);
+    const late = await lattice.readFlow();
+    lattice.destroy();
+    if (left.length !== 0) throw new Error("the bubble did not burst");
+    let momentum = 0;
+    for (let n = 0; n < cells; n++) {
+      momentum += (0.01 + 0.99 * early[4 * n + 3]) * early[4 * n + 2];
+    }
+    // How deep the liquid is over the burst: the phase field added up the column.
+    let depth = 0;
+    for (let z = 2; z < NZ - 2; z++) depth += late[4 * (12 + N * (12 + N * z)) + 3];
+    return { momentum, depth };
+  };
+  const pushed = await burst(RIPPLE);
+  const quiet = await burst(0);
+  gpu.device.destroy();
+  // All of the push, had it all fallen in liquid; the share that falls in the gas above is lost.
+  const whole = RIPPLE * 4 / 3 * Math.PI * RADIUS ** 3 * BOOST * 0.99 * GRAVITY;
+  const given = quiet.momentum - pushed.momentum;
+  if (!(given > 0.3 * whole && given < whole)) {
+    throw new Error(`the burst pushed the liquid down by ${given}; all of the push is ${whole}`);
+  }
+  // 60 steps on, the surface has dipped over the burst by more than a quarter of a cell.
+  if (!(quiet.depth - pushed.depth > 0.25)) {
+    throw new Error(`the surface over the burst dipped by ${quiet.depth - pushed.depth} cells`);
   }
 });
