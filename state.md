@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (8d1 done)
+Updated: 2026-12-20 (K2a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -29,9 +29,11 @@ Keeping it short without losing anything:
   is its plan), and Kettle, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle's
   design: `docs/plan.md`, "Kettle".
 - **Kettle's K1a is done and kept** (owner, 2026-12-18): a phase-field fluid and the app's
-  pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
-  the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
-  next, the owner's choice (`docs/plan.md`, "Kettle").
+  pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled.
+- **Kettle's K2a is done:** small bubbles as particles, and the app's plume scene
+  (`docs/features/particle-bubbles.md`). The owner has not yet said what they make of its look
+  or of K1a's motion. **Next:** K2b, K1b or a Kettle Lab step, the owner's choice
+  (`docs/plan.md`, "Kettle").
 - Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a to 8c and 8d1 are done. **The kettle's loop
   runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
   it settles in about a million steps, makes 12% more heat than its block gives, and boils later than
@@ -168,7 +170,7 @@ Only what a step in any area must respect, one line each, with who decided and w
 - No libraries (owner, 2026-12-16): `CLAUDE.md`, "Architecture". Other outside material, such
   as an image, is allowed with the owner's OK (owner, 2026-12-17).
 - Everything on screen comes from the simulation's fields; the app says the fluid is a model fluid
-  (owner, 2026-12-16).
+  (owner, 2026-12-16); for Kettle, from the simulation's state (`CLAUDE.md`, "Architecture").
 
 ## Owner's direction
 
@@ -184,8 +186,6 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 
 ## Open questions
 
-- Kettle will draw particles and wall films, simulated but not grid fields: does "everything
-  on screen comes from the simulation's fields" become "the simulation's state" for Kettle?
 - What box step 6b uses, if it is built (`docs/plan.md`, 6b).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
   `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's, 8c1's and 8c2's are *proposed*; the
