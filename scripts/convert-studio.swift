@@ -1,6 +1,6 @@
 // Turns the studio photograph (a Radiance .hdr or an OpenEXR .exr) into the plain numbers the
 // page loads:
-//   swift scripts/convert-studio.swift <sky_4k.exr> src/render/sky.rgba16f
+//   swift scripts/convert-studio.swift <name_4k.exr> src/render/<name>.rgba16f
 // Run once, by hand, on a Mac; the result is committed (ASSETS.md). macOS's own ImageIO reads
 // the file, so the project holds no decoder of its own, and the page reads no outside format:
 // the output is nothing but 16-bit floats, red, green, blue and alpha for each pixel, rows from

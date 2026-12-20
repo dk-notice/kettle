@@ -98,7 +98,8 @@ solid cells in it should be the simulation's.
   lies behind them.
 - **The photograph is stored as plain numbers:** 2048 × 1024 pixels of 16-bit floats (16.8 MB),
   written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
-  macOS's own image reader and averages each four pixels into one. Its brightest value is 10: the sun has set, and the sky is evenly bright.
+  macOS's own image reader and averages each four pixels into one. Its brightest value is 10:
+  the sun has set, and there is no lamp in it.
 - **From light to picture:** the light is multiplied by an exposure of 0.5, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
@@ -145,12 +146,12 @@ solid cells in it should be the simulation's.
 
 - **The studio is "Qwantani Dusk 2 (Pure Sky)"** (owner, 2026-12-19, after seeing it beside
   "Boiler Room"): a sky at dusk with nothing on the ground, not a room. The glass shows smooth
-  color, pink towards the horizon's glow and blue-gray away from it, where a room gave it
+  color, peach towards the horizon's glow and blue-gray away from it, where a room gave it
   things to reflect. Before it: "Boiler Room" (owner, earlier on 2026-12-19), "Monochrome
   Studio 02" (owner, 2026-12-17, step 5d) and "Studio Small 09", the photograph of the owner's
   Lepine and Antikythera projects. The flat dark gray backdrop (sRGB 30, 30, 32) and tone
   mapper are Lepine's and Antikythera's.
-- **The exposure is 0.5** (by eye, 2026-12-19, for the dusk sky): at 1.15, Lepine's value and
+- **The exposure is 0.5** (by eye, 2026-12-19, for the dusk sky; the owner chose the sky from pictures drawn at it): at 1.15, Lepine's value and
   the rooms', the glass washed out to pale pastel, since the sky is bright in every direction
   where a room is mostly dark walls.
 - **The studio is turned 0.59 radians** (by eye, step 4b, for "Studio Small 09"): turned to face
