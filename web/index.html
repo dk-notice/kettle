@@ -4,12 +4,19 @@
     <meta charset="utf-8">
     <title>Kettle</title>
     <style>
+    /* The browser draws its own buttons, menus, sliders and scroll bar dark too. */
+    html {
+      color-scheme: dark;
+    }
     body {
       font: 15px/1.45 -apple-system, system-ui, sans-serif;
       margin: 1rem auto;
       padding: 0 1rem;
-      color: #1d1d1f;
-      background: #fbfbfd;
+      color: #e8e8ed;
+      background: #000;
+    }
+    a {
+      color: #6cb4ff;
     }
     h1 {
       font-size: 1.5rem;
@@ -17,7 +24,7 @@
       max-width: 62rem;
     }
     p.note {
-      color: #6e6e73;
+      color: #a1a1a6;
       margin: 0 auto 1rem;
       max-width: 62rem;
     }
@@ -69,11 +76,11 @@
       width: 9rem;
     }
     #readout {
-      color: #6e6e73;
+      color: #a1a1a6;
       font-variant-numeric: tabular-nums;
     }
     #readout.error {
-      color: #c00;
+      color: #ff7a70;
     }
     </style>
   </head>
@@ -150,7 +157,10 @@ for; from about step 180,000 what spills is new condensate. Turn the heater down
 slow: raise Steps per frame. It is not yet a kettle to compare with a real one: the bubble is about a third of the column wide,
 the condensate runs down the glass rather than dripping, and the block is set by its temperature, not its power. The numbers
 under the picture are the vapor touching the block, the vapor that has left it, the liquid on the
-roof and in the pocket, an estimate of what has run back over the lip, the fluid's mass, which should not change, and the fastest flow.</p>
+roof and in the pocket, an estimate of what has run back over the lip, the heat the block gives and the roof takes at each step (in
+the simulation's own units; until the roof's catches up, the kettle is still warming; with the heater at 14% the model makes about a
+tenth more heat than the block gives), the fluid's mass,
+which should not change, and the fastest flow.</p>
     <p
       class="note">The last scene, the pool, is an experiment with a different model: a liquid and a gas that do
 not mix, the liquid 100 times denser, so a bubble cannot evaporate away. Five bubbles of gas, 8

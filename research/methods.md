@@ -15,6 +15,8 @@ contact angle, 3D, GPU). Fei's own 3D boiling code (OpenACC, multi-GPU) is not p
 | [JAX-LaB](https://github.com/piyush-ppradhan/JAX-LaB) | Python/JAX, Apache-2.0, GPU, D3Q19/D3Q27 | CS, PR and other EOS; Li & Luo surface-tension tuning; BGK, MRT, cascaded; virtual-density contact angle; multicomponent (paper arXiv 2506.17713) | heat, phase change, hysteresis |
 | [ThermalMultiphaseOpenLB](https://github.com/JuliusWeinmiller/ThermalMultiphaseOpenLB) | C++ on OpenLB 1.3, no licence stated | pseudopotential, PR, explicit thermal solver, pool boiling and evaporating droplet examples | (README only) |
 | OpenLB | C++, GPL | Shan-Chen potentials, phase separation examples | Li forcing not confirmed |
+| [waLBerla](https://walberla.net) | C++ with lbmpy, GPLv3, GPU | a general framework; of interest for the visual engine more than Kettle Lab | (site only) |
+| [CooLBM](https://gitlab.coria-cfd.fr/lbm/coolbm) | multi-CPU/GPU, a licence of its own (not read) | multi-component and multi-phase flow, heat shared between fluid and solid | (project description only) |
 | lbmpy, TCLB | Python / C++ | 2D Shan-Chen tutorials | 3D, real-gas EOS |
 
 ## Flow: lattice, collision, forcing

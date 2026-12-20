@@ -295,8 +295,10 @@ ${table(head, [row(kettle), ...others.map(row)])}
 
 - Condensate running off the roof and its way back to the pool: the
   [full-loop report](full-loop.md). Here the film on the lid only thickens.
-- The boiling curve, the heat the block gives against the heat the lid takes, and the size of a
-  bubble as it leaves against Fritz's: step 8c.
+- The heat the block gives against the heat the roof takes: the
+  [heat-and-mass report](heat-and-mass.md), on the app's kettle.
+- When boiling starts against Li et al. 2015's, and the size of a bubble as it leaves against
+  Fritz's: step 8c2.
 - A block held at a power, not a temperature; glass that conducts heat.
 - Superheats between those tried, and above ${
     percent(START_SUPERHEAT, 0)

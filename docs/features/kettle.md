@@ -13,7 +13,7 @@ The condensate comes back to the pool:
 - Vapor condenses on the roof's film, which runs down the slope into a side pocket.
 - The pocket spills over its lip and down into the pool.
 - The roof starts with a film and the pocket starts heaped full, so that this need not be waited
-  for. From step 180,000 to 360,000, long after that had settled, liquid worth about 4%
+  for. From step 180,000 to 360,000, long after that had settled, liquid worth about 2%
   of the pool's ran back over the lip while the roof went on gaining it: new condensate
   ([full-loop report](../validation/full-loop.md)).
 
@@ -29,7 +29,11 @@ Tc above boiling:
   19 cells across when first seen clear of it.
 - The fluid's mass stayed within 3×10⁻⁵ of its start.
 
-It is the app's "Kettle" scene, steps 8a and 8b of the plan. It is not yet a kettle to compare with
+Over a long run ([heat-and-mass report](../validation/heat-and-mass.md)): the pool warms for about a
+million steps, swelling as it does, until the roof takes out as much heat as the block gives. The
+heat does not balance exactly ("Known limits").
+
+It is the app's "Kettle" scene, steps 8a to 8c1 of the plan. It is not yet a kettle to compare with
 a real one or with the papers': "Known limits" says what is missing.
 
 ## How to use it
@@ -40,7 +44,8 @@ Tc above boiling; turned down to 2%, the vapor on the block condensed away withi
 once, by hand). **Reset** starts the pool again and keeps the heater. The line under the picture
 shows the vapor touching the block, the vapor that has left it, the liquid on the roof and in the
 pocket and an estimate of what has run back over the lip (each as a share of all the fluid), the
-fluid's mass against its start, and the fastest flow.
+heat the block gives and the roof takes a step, the fluid's mass against its start, and the fastest
+flow.
 
 From code, the scene's commands:
 
@@ -51,17 +56,17 @@ const scene = await startKettle(gpu); // or { loop, poolDepth, gravity, superhea
 // startKettle(gpu, { loop: null }) is step 8a's straight column, which also takes a box
 stepKettle(scene, 500);
 setHeater(scene, 0.1); // the block at 10% of Tc above boiling
-const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.returned, ...
+const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.heatIn, ...
 ```
 
 ## How it works
 
-- **The box** is 76 × 64 × 159 cells, walls included: a column 60 × 60 cells inside, with a block
+- **The box** is 76 × 64 × 179 cells, walls included: a column 60 × 60 cells inside, with a block
   28 × 28 × 12 cells in the middle of the floor and a pool 100 cells deep, and beside it the pocket.
   Step 8a's straight column, which the first-boil suite still runs, is 64 × 64 × 160.
 - **The roof** falls 0.3 cells for each cell towards the pocket. On the grid it is a staircase of
   solid cells, and the glass above it is solid.
-- **The pocket** is 10 cells wide and 14 deep, beyond a wall two cells thick whose top is the lip, 14
+- **The pocket** is 10 cells wide and 14 deep, beyond a wall two cells thick whose top is the lip, 34
   cells over the pool's surface at the start. The roof's low end is 20 cells over the lip.
 - **What liquid wets** steers it: it meets the roof and the pocket at 40°, the pocket's wall on the
   pool's side too, and the rest of the column's glass at 90° ([contact-angle.md](contact-angle.md)).
@@ -75,6 +80,9 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   lip.
 - **Liquid meets the block at 40°** ([contact-angle.md](contact-angle.md)).
 - **The start** is the pool at rest at 0.86 Tc under its vapor, with the block already hot.
+- **Heat in and out** is what conducts across the faces between the fluid and the block, and the
+  fluid and the roof, as the temperature update moves it (`heatFromWalls`,
+  [temperature.md](temperature.md)).
 - **Measuring** reads the density and the temperature back and sorts the vapor in the pool into what
   touches the block, directly or through other vapor, and what does not. "The pool" is the fluid
   under its surface as it lies at that moment, less the surface's own 6 cells. Liquid is sorted into
@@ -89,13 +97,14 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
 - `web/app-page.js`, `web/index.html`: the scene on the page, with its Heater slider
 - Tests: `tests/kettle_test.js`; `tests/validation/first_boil_test.js`, which writes the
   [first-boil report](../validation/first-boil.md), and `tests/validation/full_loop_test.js`, which
-  writes the [full-loop report](../validation/full-loop.md)
+  writes the [full-loop report](../validation/full-loop.md);
+  `tests/validation/heat_and_mass_test.js`, the [heat-and-mass report](../validation/heat-and-mass.md)
 
 ## Known limits
 
 - **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: at the
-  1,870 steps a second the kettle ran at without its picture in the desktop app's built-in Chromium
-  on the M4 Max (step 8b, by hand; step 8a's straight column ran at 2,430), one every half minute.
+  1,870 steps a second step 8b's kettle, 20 cells lower than today's, ran at without its picture in
+  the desktop app's built-in Chromium on the M4 Max (by hand), one every half minute.
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
   and shrinks on the way. Whether one reaches the surface is not measured.
 - **Only the hottest heater boils here.** With the block 8, 10 or 12% of Tc above boiling no vapor
@@ -103,11 +112,16 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   the critical temperature, where the fluid's liquid and vapor are no longer distinct. Li et al.
   2015's kettle boils at 12.5%. The surface tension is tuned at 0.86 Tc
   ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
-- **It does not settle in the time measured.** In 360,000 steps the pool lost about 2% of its liquid, most
-  of it to the roof, and the vapor over it went on getting denser
-  ([full-loop report](../validation/full-loop.md)). The roof does not yet give back all it takes: liquid hangs as a
-  puddle in its high corner, against the neutral glass, and grows there, and between it and the
-  pocket the middle of the roof is dry.
+- **The kettle makes heat.** From step 1,000,000 on the roof took out, and the fluid stored,
+  about 12% more heat than the block gave; the goal was 5%. So the kettle's heat is known
+  only to about that ([heat-and-mass report](../validation/heat-and-mass.md), which has where the
+  surplus appears and how much of it is explained).
+- **It takes about a million steps to warm through**, some nine minutes on the M4 Max at step 8b's
+  speed. Until then the vapor over the pool goes on getting denser.
+- **A puddle hangs in the roof's high corner**, against the neutral glass, and the middle of the roof
+  is dry. It grows until it comes down into the pool: in a trial of 1.5 million steps over half of
+  it did within 50,000 steps, from step 1,300,000. How it came down (a drop, or along the glass) was
+  not seen.
 - **The condensate runs, it doesn't drip.** By estimate a drop would have to grow about 30 cells
   across, half the column's width, to fall off the glass.
 - **What spills is an estimate:** the flow over the lip at each look, taken to change evenly between
@@ -116,10 +130,10 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
 - **The slope is a staircase.** The contact angle is checked only on flat walls
   ([contact-angle.md](contact-angle.md), "Known limits"); here it is only seen to drain.
 - **The glass over the roof and under the pocket is solid**, so it is drawn as thick green glass.
-- **The column's pressure climbs.** The roof takes heat out more slowly than the block puts it
-  in. Under step 8a's level lid the vapor over the pool went from a density of 0.406 to 0.447 in the kettle's 240,000 steps, and
-  faster where vapor bursts through the surface (to 0.554 in 120,000 steps over a pool 48 cells
-  deep). Where it settles, if it does, is not measured.
+- **The column's pressure climbs** until the pool has warmed through: the roof takes heat out more
+  slowly than the block puts it in. Under step 8a's level lid the vapor over the pool went from a
+  density of 0.406 to 0.447 in 240,000 steps, and faster where vapor bursts through the surface
+  (to 0.554 in 120,000 steps over a pool 48 cells deep).
 - **A dry lid is worse.** Vapor next to a dry wall at the lid's temperature stays vapor, well above
   its saturation density (0.609 against 0.554 with a wet lid, over the same pool and steps). The
   wetting condition acts only where liquid already meets a wall, so a contact angle on a dry lid
@@ -133,15 +147,26 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   gravity (1×10⁻⁴) left only a small patch of vapor on the block; a guess at why, not measured: the
   pool's weight raises the pressure there. All in the report.
 - **The heater is a temperature, not a power**, and the glass does not conduct heat.
-- **Not compared with anything yet:** the boiling curve, the heat in against the heat out and the
-  size of a bubble as it leaves are step 8c's.
+- **Not compared with the papers yet:** when boiling starts, and the size of a bubble as it leaves
+  (step 8c2).
 - **The page's readout counts any vapor in the pool that does not touch the block** as having left
   it, wherever it formed.
 - The page's controls for this scene were checked by hand in the desktop app's built-in Chromium on
-  the M4 Max, not by a test: the Heater slider in step 8a; the scene, its readout and Reset in 8b.
+  the M4 Max, not by a test: the Heater slider in step 8a; the scene, its readout and Reset in 8b; the heat in and out in 8c1.
 
 ## Decisions
 
+- **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
+  Step 8b's stood 14 over it. On a longer run the pool, warming and full of vapor, had risen to
+  that lip by step 400,000 and joined the pocket and the roof in one body of liquid. With 34, its
+  surface, averaged over the column, stayed 5 cells or more under the lip through 1.5 million steps.
+  Condensate running from the lip down to the pool still joins the two. A shallower pool was the
+  other way: at 48 cells vapor bursts through the surface.
+- **The heat's pass mark is 15%, not the 5% first proposed** (step 8c1; recommended, owner OK'd,
+  2026-12-19): the kettle misses 5%, and a fix would change the temperature kernel and the
+  approved numbers. What might close it: [ideas.md](../ideas.md), "Conserve energy".
+- **No glass that conducts heat, and no remedy for the mass** (step 8c1): the kettle settles with
+  glass that insulates, and its mass moved by 2.6×10⁻⁴ at most in 1.5 million steps.
 - **A sloped roof, not a level lid to drip from** (step 8b; recommended, owner OK'd, 2026-12-19). A
   film 16 cells thick under a level lid stayed flat for 60,000 steps in this column and only rippled
   in one twice as wide.

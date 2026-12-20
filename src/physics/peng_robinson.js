@@ -126,3 +126,27 @@ export function heatOfExpansion(rho, T, fluid) {
   return rho * R * T / (1 - b * rho) +
     a * k * s * root * rho * rho / (1 + 2 * b * rho - b * b * rho * rho);
 }
+
+/**
+ * Internal energy per unit mass, for a fluid whose specific heat as a thin gas is `cv`: the gas's
+ * cv T plus what the attraction between molecules takes off, the integral of T dp/dT - p over the
+ * volume from infinity, worked out here from the pressure above:
+ *
+ *   e = cv T + a (T alpha' - alpha) / (2 sqrt(2) b) ln[(v + (1 + sqrt 2) b) / (v + (1 - sqrt 2) b)]
+ *
+ * where alpha - T alpha' = (1 + kappa) s, with s = 1 + kappa (1 - sqrt(T / Tc)). Most of the latent
+ * heat is in the second term.
+ * @param {number} rho density, below 1/b
+ * @param {number} T
+ * @param {Fluid} fluid
+ * @param {number} cv
+ * @returns {number}
+ */
+export function internalEnergy(rho, T, fluid, cv) {
+  const { a, b } = fluid;
+  const k = kappa(fluid);
+  const s = 1 + k * (1 - Math.sqrt(T / criticalPoint(fluid).Tc));
+  const s2 = Math.SQRT2;
+  return cv * T - a * (1 + k) * s / (2 * s2 * b) *
+      Math.log((1 + (1 + s2) * b * rho) / (1 + (1 - s2) * b * rho));
+}

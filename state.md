@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-19 (8b done)
+Updated: 2026-12-19 (8c1 done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -32,29 +32,26 @@ Keeping it short without losing anything:
   pool of rising bubbles (`docs/features/phase-field.md`). Its speed mark is not settled and
   the owner has not yet said what they make of the motion: K1b, K2 or a Kettle Lab step is
   next, the owner's choice (`docs/plan.md`, "Kettle").
-- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a and 8b are done. **The kettle's loop
-  runs** (step 8b; `docs/features/kettle.md`, `docs/validation/full-loop.md`): vapor condenses on a
-  sloped roof, runs into a side pocket and spills back into the pool. It had not settled in
-  360,000 steps: the roof keeps more than it gives back and the pressure climbs. **Next:** 8c, the
-  measurements, the owner's OK on it first (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for
-  them; 7c4 optional.
+- Part 1 (a boiling kettle). Steps 1a to 6a, 7a to 7d, 8a, 8b and 8c1 are done. **The kettle's loop
+  runs and its long run is measured** (`docs/features/kettle.md`, `docs/validation/heat-and-mass.md`):
+  it settles in about a million steps, but makes 12% more heat than its block gives. **Next:** 8c2, how boiling starts, the owner's OK on it first
+  (`docs/plan.md`); 6b, 6c, 7d2 only if step 8 calls for them; 7c4 optional. What might close the
+  heat's gap is an idea, not planned (`docs/ideas.md`, "Conserve energy").
 - **What heat brings** (`docs/plan.md`, step 8): a droplet's false heat is about 1.1% of Tc;
   droplets evaporate 25 to 65% faster than theory; no fix tried (a kernel change is the
   owner's call).
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
-  numbers and the committed report pages are its, brought to the Mac by
-  `scripts/validate-remote.sh`; a full run takes ten to twelve minutes there
-  (`docs/features/validation-report.md`).
+  numbers and report pages are its, brought here by `scripts/validate-remote.sh`
+  (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
 - Step 5e's glass column (`docs/features/app.md`) and step 5d's walls are not yet checked by
   the owner in Chrome on the RTX 4090; 5e's findings are carried to step 8 in `docs/plan.md`.
 - The studio photograph is "Monochrome Studio 02" (owner, 2026-12-17; `ASSETS.md`). Whether
   boiling liquid needs a lighter backdrop than the flat dark gray is judged at step 8.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects
   (owner, 2026-12-17); what is taken is credited in `ASSETS.md`.
-- Step 8 has an "Owner asked, not yet agreed" line: a record mode that renders a real-speed
-  video (`docs/plan.md`).
-- A one-slide status deck exists as a private artifact of the owner's. Its
-  droplet is a diagram: swap in a real screenshot when the owner next wants slides.
+- Step 8d has "Owner asked, not yet agreed" lines (`docs/plan.md`).
+- A one-slide status deck is a private artifact of the owner's; swap its droplet diagram for a
+  screenshot when used.
 - The app is online at <https://dk-notice.github.io/kettle/>: GitHub Pages republishes `main`
   minutes after every push, so `main` is what visitors see.
 
@@ -123,7 +120,7 @@ Only what a step in any area must respect, one line each, with who decided and w
   bounce-back depends on which slot a load reads, which `memoryIndex` in
   `src/sim/collide_stream.js` mirrors: `tests/collide_stream_test.js`.
 - The kettle's loop runs only with the roof and pocket wetted and the column's glass neutral, and
-  with a pocket that starts heaped over its lip: `docs/features/kettle.md`, "Decisions".
+  with a pocket that starts heaped over its lip, its lip well over a pool that swells as it warms: `docs/features/kettle.md`, "Decisions".
 - With a hysteresis window, a solid cell keeps its density between steps in its own entry of
   the `wall_rho` buffer: the density pass must never write solid cells' entries, and `upload()`/`fillRest()` reset them to −1
   (`src/sim/wetting.wgsl`; `tests/collide_stream_test.js` catches a lost hold).
@@ -193,8 +190,8 @@ Since 2026-12-18 that is Kettle Lab's direction; Kettle's, with its priorities, 
 - The cell size for real speed: at step 8d (`docs/features/real-speed.md`). The kettle's box
   and gravity are step 8a's (`docs/features/kettle.md`).
 - Every pass mark through step 7b1 is approved (engineer, 2026-12-18 and 19; listed in
-  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's and 8b's are *proposed*; 8a's
-  vapor-evenness result (5.0%) sits on its 5% mark.
+  `docs/testing.md`). Steps 7b2's, 7c1's, 7c2's, 7c3's, 7d's, 8a's, 8b's and 8c1's are *proposed*; the
+  vapor-evenness results of 8a (5.0%) and 8b (4.7% with the taller kettle) sit on their 5% mark.
 
 ## Known limits
 

@@ -7,6 +7,7 @@ import {
   chemicalPotential,
   criticalPoint,
   heatOfExpansion,
+  internalEnergy,
   PAPERS_FLUID,
   pressure,
 } from "../src/physics/peng_robinson.js";
@@ -91,11 +92,12 @@ Deno.test("the latent heat the temperature equation's term gives from liquid to 
   // T (dp/dT) over the volume from saturated liquid to saturated vapor, which is the heat the
   // term takes from fluid crossing over at a fixed temperature; and L = T (v_v - v_l) dp_sat/dT,
   // from the slope of the Maxwell construction's saturation pressure. A slip in alpha'(T), or
-  // the term's sign or factor of T, breaks the match.
+  // the term's sign or factor of T, breaks the match. A third route, for the kettle's account of
+  // its heat: what the fluid's internal energy and p v gain from liquid to vapor.
   const { Tc } = criticalPoint(PAPERS_FLUID);
   for (const fraction of [0.65, 0.8, 0.86, 0.95]) {
     const T = fraction * Tc;
-    const { rhoL, rhoV } = coexistence(T, PAPERS_FLUID);
+    const { rhoL, rhoV, pSat } = coexistence(T, PAPERS_FLUID);
     // Simpson's rule in ln v: the integrand is smooth there from liquid to vapor.
     const from = Math.log(1 / rhoL), to = Math.log(1 / rhoV);
     const steps = 2000, h = (to - from) / steps;
@@ -112,5 +114,8 @@ Deno.test("the latent heat the temperature equation's term gives from liquid to 
       (2 * dT);
     const clausius = T * (1 / rhoV - 1 / rhoL) * slope;
     near(`latent heat at ${fraction} Tc`, term / clausius, 1, 1e-5);
+    const stored = internalEnergy(rhoV, T, PAPERS_FLUID, 6) -
+      internalEnergy(rhoL, T, PAPERS_FLUID, 6) + pSat * (1 / rhoV - 1 / rhoL);
+    near(`latent heat from the internal energy at ${fraction} Tc`, stored / clausius, 1, 1e-5);
   }
 });

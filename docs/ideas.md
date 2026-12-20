@@ -90,6 +90,24 @@ worth keeping goes in the feature page's "Decisions".
   Li et al. 2015) would settle it, then one experiment others would care about: whether another
   latent-heat term closes the shortfall. Since then: none of the seven phase-change papers read
   in full compares a droplet's slope with theory (`research/phase-change-papers.md`).
+- **Conserve energy in place of the temperature equation** (owner asked to note it, 2026-12-19;
+  advice from a side session and Google's AI, nothing decided, nothing run): a small trial step
+  of its own. Carry the fluid's internal energy ρe(ρ, T) from cell to cell, so that what leaves
+  one enters the next, and work T back out of it each step. e is `internalEnergy` in
+  `src/physics/peng_robinson.js`; at a fixed density it rises with T, so T has one answer and a
+  few Newton steps should find it. It might close the kettle's heat account: in trials of 1.5 million
+  steps the heat leaving through the roof and the heat stored came to 10 to 12% more than the
+  block gave from step 1,000,000, the largest surplus where vapor condenses near the roof (step 8c1).
+  - Not cured by it, probably: the false heat of a droplet at rest (spurious currents still carry
+    heat through its surface), nor, perhaps, the droplets' fast evaporation.
+  - To settle: the work done by pressure (inside a surface the pseudopotential's forces are not the
+    equation of state's pressure, and gravity does work too); stability. Liquid's true specific heat
+    near 0.86 Tc is about 8.2 against the 6 used now (worked out by hand), so the pool would warm
+    more slowly and many approved numbers would move.
+  - The trial: one droplet and one closed box, comparing today's update, ∇·u taken from the
+    density's own change (`docs/plan.md`, 7d2) and this. Read first Zhang et al. 2021, then Márkus &
+    Házi 2011 (`research/phase-change-papers.md`, papers to fetch). Not He et al. 2026's scheme,
+    whose latent heat is typed in.
 
 ## Not taken
 

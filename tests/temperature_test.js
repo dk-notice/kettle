@@ -6,7 +6,13 @@
 import { Q7, temperatureEquilibrium } from "../src/physics/d3q7.js";
 import { d3q7Step, finiteDifferenceStep } from "../src/reference/temperature.js";
 import { readFloats } from "../src/sim/readback.js";
-import { createTemperature, HELD, INSULATING, METHODS } from "../src/sim/temperature.js";
+import {
+  createTemperature,
+  heatFromWalls,
+  HELD,
+  INSULATING,
+  METHODS,
+} from "../src/sim/temperature.js";
 
 // An uneven grid, so a mix-up between x, y and z shows; small enough for the CPU copy.
 const DIMS = { nx: 7, ny: 5, nz: 4 };
@@ -146,3 +152,36 @@ for (const { method, latent } of CASES) {
     device.destroy();
   });
 }
+
+Deno.test("the heat counted out of held walls is what conduction carries between two walls, and what one step leaves in the fluid", () => {
+  // Between two held walls 8 cells of fluid apart, a straight line of temperature carries
+  // lambda (T_hot - T_cold) / 8 through each cell of wall.
+  const slab = { nx: 10, ny: 3, nz: 2 };
+  const size = slab.nx * slab.ny * slab.nz, rho = new Float64Array(size).fill(2);
+  const walls = new Uint8Array(size), line = new Float64Array(size);
+  for (let n = 0; n < size; n++) {
+    const x = n % slab.nx;
+    if (x === 0 || x === 9) walls[n] = HELD;
+    line[n] = x === 0 ? 1.2 : x === 9 ? 0.8 : 1.2 - 0.4 * (x - 0.5) / 8;
+  }
+  const exact = (CONDUCTION.lambda + 2 * CONDUCTION.lambdaPerRho) * 0.4 / 8 * slab.ny * slab.nz;
+  const hot = heatFromWalls(slab, CONDUCTION, walls, rho, line, (n) => n % slab.nx === 0);
+  const cold = heatFromWalls(slab, CONDUCTION, walls, rho, line, (n) => n % slab.nx === 9);
+  if (Math.abs(hot / exact - 1) > 1e-9 || Math.abs(cold / exact + 1) > 1e-9) {
+    throw new Error(`expected ${exact} from the hot wall and into the cold, found ${hot}, ${cold}`);
+  }
+  // Lumpy fluid at rest among scattered walls of both kinds: one step of the update changes the
+  // heat in the fluid by what the held walls gave.
+  const { flow, t, solid } = start(true);
+  for (let n = 0; n < CELLS; n++) flow.fill(0, 4 * n, 4 * n + 3);
+  const density = Float32Array.from(t, (_, n) => flow[4 * n + 3]);
+  const after = finiteDifferenceStep(t, flow, DIMS, CONDUCTION, solid);
+  let gained = 0;
+  for (let n = 0; n < CELLS; n++) {
+    if (!solid[n]) gained += density[n] * CONDUCTION.cv * (after[n] - t[n]);
+  }
+  const given = heatFromWalls(DIMS, CONDUCTION, solid, density, t, () => true);
+  if (!(Math.abs(given) > 1e-2 && Math.abs(gained - given) < 1e-3 * Math.abs(given))) {
+    throw new Error(`the walls gave ${given}, the fluid gained ${gained}`);
+  }
+});

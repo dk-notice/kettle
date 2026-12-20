@@ -14,7 +14,7 @@ import { SIGMA } from "../physics/pseudopotential.js";
 import { MATERIAL } from "../render/surface.js";
 import { createHeatedFluid } from "../sim/heated_fluid.js";
 import { readFloats } from "../sim/readback.js";
-import { HELD, INSULATING } from "../sim/temperature.js";
+import { heatFromWalls, HELD, INSULATING } from "../sim/temperature.js";
 import { GLASS_LAYERS } from "./column.js";
 
 const Tc = criticalPoint(PAPERS_FLUID).Tc;
@@ -24,7 +24,7 @@ const BOILING = 0.86 * Tc;
 const VISCOSITY = 0.1;
 const RATES = { bulk: 0.8, third: 1.2, fourth: 1.2 };
 /** Li et al. 2015's conduction (docs/features/temperature.md, "Decisions"). */
-const CONDUCTION = { cv: 6, lambdaPerRho: 0.028 };
+export const CONDUCTION = { cv: 6, lambdaPerRho: 0.028 };
 /** Width of the starting tanh profile at the pool's surface, in cells, as the suites'. */
 const START_WIDTH = 5;
 
@@ -67,14 +67,15 @@ const COLUMN_WIDTH = KETTLE_BOX.nx;
 /**
  * The kettle's loop (step 8b): the shape that kept draining in trials. A film hanging under a level
  * lid doesn't drip in a column this narrow; on a slope it runs down, if liquid wets the glass
- * (at 90° it stays). docs/features/kettle.md, "Decisions", has what was tried.
+ * (at 90° it stays). The lip stands well over the pool's start, because the pool swells as it
+ * warms and fills with vapor (step 8c1). docs/features/kettle.md, "Decisions", has what was tried.
  * @type {Loop}
  */
 export const LOOP = {
   slope: 0.3,
   pocketWidth: 10,
   pocketDepth: 14,
-  lip: 116,
+  lip: 136,
   opening: 20,
   glassAngle: 40,
   fill: -8,
@@ -342,6 +343,8 @@ const SPILL = 8;
  * @property {number} pocketLiquid over the pocket and on its lip, and
  * @property {number} roofLiquid above that: on the roof and the glass near it (all three count
  *   the whole box as the pool in a straight column)
+ * @property {number} poolLevel the height of the pool's surface over the box's bottom, in cells:
+ *   the lowest layer over the block that is mostly vapor
  * @property {number} overLip liquid's mass flowing over the lip to the pool, a step (negative:
  *   to the pocket; 0 in a straight column)
  * @property {number} returned liquid's mass that has run over the lip to the pool since the
@@ -350,6 +353,9 @@ const SPILL = 8;
  *   the lip is not counted
  * @property {number} wetRoof the share of the roof with liquid on it (of the lid, in a straight
  *   column)
+ * @property {number} heatIn heat the block gives the fluid, a step, and
+ * @property {number} heatOut heat the roof or lid takes from it, a step, both in lattice units as
+ *   the fluid lies now
  * @property {number} fastest the fastest flow, in cells a step
  * @property {number} vaporLow the lowest and
  * @property {number} vaporHigh the highest mean density among the layers of cells that hold
@@ -472,6 +478,9 @@ export async function measureKettle(scene) {
     }
   }
   const lowest = vapor.indexOf(1);
+  const isBlock = (/** @type {number} */ n) => materials[n] === MATERIAL.metal;
+  const heatIn = heatFromWalls(fluid.dims, CONDUCTION, kinds, rho, T, isBlock);
+  const heatOut = -heatFromWalls(fluid.dims, CONDUCTION, kinds, rho, T, (n) => !isBlock(n));
   const spill = {
     step: measuredAt,
     rate: overLip,
@@ -486,11 +495,14 @@ export async function measureKettle(scene) {
     risenHeight: lowest < 0 ? 0 : Math.floor(lowest / layer) - blockTop,
     dry,
     poolLiquid,
+    poolLevel: surfaceNow,
     pocketLiquid,
     roofLiquid,
     overLip,
     returned: spill.total,
     wetRoof: wetCells / roofCells,
+    heatIn,
+    heatOut,
     fastest,
     vaporLow: vaporHigh > 0 ? vaporLow : 0,
     vaporHigh,

@@ -176,11 +176,11 @@ Bubbles that left the block: ${
 
 ## Not covered here
 
-- Where the kettle settles, if it does: the pool, the roof's liquid and the vapor's density may
-  still be moving when the run ends (the table).
+- Where the kettle settles, and the heat in against the heat out: the
+  [heat-and-mass report](heat-and-mass.md), from a longer run.
 - Other slopes, pockets and contact angles: what was tried by hand is in
   [kettle.md](../features/kettle.md), "Decisions".
-- How fast condensate should form, and the heat in against the heat out: step 8c.
+- How fast condensate should form.
 `;
   await writePicture("full-loop-kettle", crossSections(run, [2000, 40000, 180000, STEPS], 2));
   /** @param {(m: typeof end.m) => number} of @returns {Array<[number, number]>} */

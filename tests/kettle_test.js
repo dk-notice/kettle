@@ -49,6 +49,9 @@ Deno.test("the kettle's block heats the liquid on it and follows the heater, its
   if (Math.abs(share(FAR) - 0.86) > 2e-3) {
     throw new Error(`expected the pool far from the block still near 0.86 Tc, found ${share(FAR)}`);
   }
+  if (!(m.heatIn > 0 && Math.abs(m.heatOut) < m.heatIn)) {
+    throw new Error(`the block gives ${m.heatIn} of heat a step, the lid takes ${m.heatOut}`);
+  }
   if (Math.abs(m.mass - 1) > 1e-5) throw new Error(`the mass moved by ${m.mass - 1}`);
 
   // The heater turned down: the block's own cells follow at once, the liquid on it in time.
@@ -60,6 +63,9 @@ Deno.test("the kettle's block heats the liquid on it and follows the heater, its
   }
   if (!(cooler.T[ON_BLOCK] < m.T[ON_BLOCK])) {
     throw new Error("the liquid on the block did not cool when the heater was turned down");
+  }
+  if (!(cooler.heatIn < 0)) {
+    throw new Error(`expected hotter liquid to heat the block, found ${cooler.heatIn}`);
   }
   endKettle(scene);
   gpu.device.destroy();
