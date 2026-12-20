@@ -82,7 +82,9 @@ minutes. The traps it guards against are in its header.
   reach the phone). It shows the real phone running the online page. Taps arrive late, so look
   before the next one. Open the scene by its address (`?scene=boiling`: `docs/features/app.md`,
   "How to use it") rather than the menu; the steps a second are under the title, with the panel
-  folded. The panel's text isn't selectable, so a drag scrolls it; the scroll wheel does nothing.
+  folded. A drag on the panel through Mirroring neither selects its text nor scrolls it (seen
+  2026-12-20), and the scroll wheel does nothing: Safari's Find on Page (in the ≡ menu) scrolls
+  the panel to a word. Text can't be typed into the phone either: the owner types an address.
   The phone can't reach this Mac's local server (it listens on 127.0.0.1 only): it checks the
   online page, so a change is checked there after its merge. Judge speed by the page's numbers,
   not by how smooth the mirrored picture looks.
