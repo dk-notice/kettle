@@ -13,7 +13,9 @@ The condensate comes back to the pool:
 - Vapor condenses on the roof's film, which runs down the slope into a side pocket.
 - The pocket spills over its lip and down into the pool.
 - The roof starts with a film and the pocket starts heaped full, so that this need not be waited
-  for. @LOOPNUM@
+  for. From step 180,000 to 360,000, long after that had settled, liquid worth about 4%
+  of the pool's ran back over the lip while the roof went on gaining it: new condensate
+  ([full-loop report](../validation/full-loop.md)).
 
 Boiling, measured in the straight column with a level lid that step 8a built
 ([first-boil report](../validation/first-boil.md)), with the block 14% of the critical temperature
@@ -101,7 +103,9 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
   the critical temperature, where the fluid's liquid and vapor are no longer distinct. Li et al.
   2015's kettle boils at 12.5%. The surface tension is tuned at 0.86 Tc
   ([heated-fluid.md](heated-fluid.md), "Known limits"), far from the block's temperature.
-- **It does not settle in the time measured.** @SETTLE@
+- **It does not settle in the time measured.** In 360,000 steps the pool lost about 2% of its liquid, most
+  of it to the roof, and the vapor over it went on getting denser
+  ([full-loop report](../validation/full-loop.md)). The roof does not yet give back all it takes.
 - **The condensate runs, it doesn't drip.** By estimate a drop would have to grow about 30 cells
   across, half the column's width, to fall off the glass.
 - **What spills is an estimate:** the flow over the lip at each look, taken to hold between looks.
@@ -109,9 +113,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.re
 - **The slope is a staircase.** The contact angle is checked only on flat walls
   ([contact-angle.md](contact-angle.md), "Known limits"); here it is only seen to drain.
 - **The glass over the roof and under the pocket is solid**, so it is drawn as thick green glass.
-- **The column's pressure climbs.** Under a level lid, which takes heat out more
-  slowly than the block puts it in:
-  the vapor over the pool went from a density of 0.406 to 0.447 in the kettle's 240,000 steps, and
+- **The column's pressure climbs.** The roof takes heat out more slowly than the block puts it
+  in. Under step 8a's level lid the vapor over the pool went from a density of 0.406 to 0.447 in the kettle's 240,000 steps, and
   faster where vapor bursts through the surface (to 0.554 in 120,000 steps over a pool 48 cells
   deep). Where it settles, if it does, is not measured.
 - **A dry lid is worse.** Vapor next to a dry wall at the lid's temperature stays vapor, well above
