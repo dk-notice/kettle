@@ -290,7 +290,9 @@ async function main() {
           cells(m.risen)
         } cells · liquid on the roof ${share(m.roofLiquid)}, in the pocket ${
           share(m.pocketLiquid)
-        }, run back over the lip ${share(m.returned)} of all the fluid · mass ${
+        }, run back over the lip ${share(m.returned)} of all the fluid · heat in from the block ${
+          m.heatIn.toFixed(3)
+        }, out through the roof ${m.heatOut.toFixed(3)} a step · mass ${
           (100 * (m.mass - 1)).toFixed(4)
         }% · fastest flow ${m.fastest.toFixed(3)} cells a step`;
       return;

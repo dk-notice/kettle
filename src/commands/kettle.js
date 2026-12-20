@@ -14,7 +14,7 @@ import { SIGMA } from "../physics/pseudopotential.js";
 import { MATERIAL } from "../render/surface.js";
 import { createHeatedFluid } from "../sim/heated_fluid.js";
 import { readFloats } from "../sim/readback.js";
-import { HELD, INSULATING } from "../sim/temperature.js";
+import { heatFromWalls, HELD, INSULATING } from "../sim/temperature.js";
 import { GLASS_LAYERS } from "./column.js";
 
 const Tc = criticalPoint(PAPERS_FLUID).Tc;
@@ -24,7 +24,7 @@ const BOILING = 0.86 * Tc;
 const VISCOSITY = 0.1;
 const RATES = { bulk: 0.8, third: 1.2, fourth: 1.2 };
 /** Li et al. 2015's conduction (docs/features/temperature.md, "Decisions"). */
-const CONDUCTION = { cv: 6, lambdaPerRho: 0.028 };
+export const CONDUCTION = { cv: 6, lambdaPerRho: 0.028 };
 /** Width of the starting tanh profile at the pool's surface, in cells, as the suites'. */
 const START_WIDTH = 5;
 
@@ -350,6 +350,9 @@ const SPILL = 8;
  *   the lip is not counted
  * @property {number} wetRoof the share of the roof with liquid on it (of the lid, in a straight
  *   column)
+ * @property {number} heatIn heat the block gives the fluid, a step, and
+ * @property {number} heatOut heat the roof or lid takes from it, a step, both in lattice units as
+ *   the fluid lies now
  * @property {number} fastest the fastest flow, in cells a step
  * @property {number} vaporLow the lowest and
  * @property {number} vaporHigh the highest mean density among the layers of cells that hold
@@ -472,6 +475,9 @@ export async function measureKettle(scene) {
     }
   }
   const lowest = vapor.indexOf(1);
+  const isBlock = (/** @type {number} */ n) => materials[n] === MATERIAL.metal;
+  const heatIn = heatFromWalls(fluid.dims, CONDUCTION, kinds, rho, T, isBlock);
+  const heatOut = -heatFromWalls(fluid.dims, CONDUCTION, kinds, rho, T, (n) => !isBlock(n));
   const spill = {
     step: measuredAt,
     rate: overLip,
@@ -491,6 +497,8 @@ export async function measureKettle(scene) {
     overLip,
     returned: spill.total,
     wetRoof: wetCells / roofCells,
+    heatIn,
+    heatOut,
     fastest,
     vaporLow: vaporHigh > 0 ? vaporLow : 0,
     vaporHigh,

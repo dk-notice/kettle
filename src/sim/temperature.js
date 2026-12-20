@@ -94,6 +94,35 @@ function heatWalls({ nx, ny, nz }, solid) {
   return mask;
 }
 
+/**
+ * The heat a step of the finite-difference update carries out of held walls into the fluid, from
+ * the state the step starts from: over each face between a fluid cell and a counted wall cell,
+ * the conductivity of the fluid there times twice the difference in temperature, as the wall
+ * stands halfway between the cells (`neighbour` in temperature.wgsl). Negative: the walls take
+ * heat.
+ * @param {Dims} dims
+ * @param {Conduction} conduction
+ * @param {ArrayLike<number>} solid the map the temperature was made with
+ * @param {ArrayLike<number>} rho density per cell
+ * @param {ArrayLike<number>} T temperature per cell
+ * @param {(n: number) => boolean} counted which of the HELD cells to count, by cell
+ * @returns {number} heat a step, summed over the faces
+ */
+export function heatFromWalls(dims, conduction, solid, rho, T, counted) {
+  const { lambda = 0, lambdaPerRho = 0 } = conduction;
+  let heat = 0;
+  for (let n = 0; n < solid.length; n++) {
+    if (solid[n] !== HELD || !counted(n)) continue;
+    for (let i = 1; i < Q7; i++) {
+      const fluid = neighbour(dims, n, i);
+      if (solid[fluid] === 0) {
+        heat += (lambda + lambdaPerRho * rho[fluid]) * 2 * (T[n] - T[fluid]);
+      }
+    }
+  }
+  return heat;
+}
+
 /** @param {string} file a WGSL file next to this one @returns {Promise<string>} */
 async function wgsl(file) {
   return await (await fetchOwnFile(new URL(file, import.meta.url))).text();
