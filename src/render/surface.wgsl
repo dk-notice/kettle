@@ -1,6 +1,7 @@
 // Draws the simulation by raymarching its own fields: the liquid where the density passes the
 // threshold (halfway between vapor and liquid), and the walls where the solid map has solid cells,
-// each solid cell glass or metal. Nothing is drawn that is not in the fields.
+// each solid cell glass or metal. A scene's particle bubbles, too small for the fields, are drawn
+// as the spheres the simulation holds them as. Nothing is drawn that the simulation does not hold.
 // The glass view follows light as it would pass through the scene: at each surface it meets
 // (vapor, liquid, glass, metal) part is mirrored and part bends through, it is tinted by the
 // distance it travels inside liquid or glass, and once it leaves the box it takes the studio's
@@ -30,6 +31,18 @@ struct View {
 @group(0) @binding(1) var field: texture_3d<f32>;
 @group(0) @binding(4) var field_sampler: sampler;
 
+// The simulation's particle bubbles (src/sim/particle_bubbles.wgsl): spheres of gas in the
+// liquid, their positions in cells with a cell's centre at whole numbers, half a cell from the
+// field's coordinates here. A radius of zero is an empty slot. A scene without them binds one
+// empty slot.
+struct Bubble {
+  position: vec3f,
+  radius: f32,
+  velocity: vec3f,
+  seed: u32,
+}
+@group(0) @binding(5) var<storage, read> bubbles: array<Bubble>;
+
 const MODE_GLASS: u32 = 0u;
 const MODE_SHADED: u32 = 1u;
 const MODE_NORMALS: u32 = 2u;
@@ -42,6 +55,8 @@ const GLASS: u32 = 1u;
 const METAL: u32 = 2u;
 const VAPOR: u32 = 10u;
 const LIQUID: u32 = 11u;
+// Inside a particle bubble: gas, as vapor is.
+const BUBBLE: u32 = 12u;
 
 // Ray step in cells. The interface is about 4 cells wide and the thinnest wall 2, so a step under
 // one cell can't jump either.
@@ -51,8 +66,10 @@ const REFINEMENTS: i32 = 8;
 // starting point lies on the surface itself, where which side it is on has no clear answer.
 const NUDGE: f32 = 0.1;
 // How many surfaces a ray in the glass view is followed through. A droplet takes two; looking
-// through a glass wall at a droplet on the far wall takes eight.
-const SURFACES: i32 = 10;
+// through a glass wall at a droplet on the far wall takes eight. Each particle bubble on the way
+// takes two more, so surface.js sets 16 for a scene that has them; every surface more costs
+// drawing time in every scene (the kettle's picture took 29% longer at 16 than at 10).
+override SURFACES: i32 = 10;
 // How strongly the liquid and the glass take red, green and blue out of light passing through
 // them, per cell (Beer-Lambert: what is left after a distance L is exp(-a L)). Looks, chosen by
 // eye: the model fluid has no color of its own, and the glass is tinted green as window glass is.
@@ -242,6 +259,107 @@ fn crossing(
   return Crossing(t_to, false, inside);
 }
 
+// Where a ray running through liquid first enters a particle bubble: x the distance (none: a
+// huge one), y the bubble's slot (none: -1).
+fn bubble_entry(origin: vec3f, dir: vec3f) -> vec2f {
+  var first = vec2f(1e30, -1.0);
+  let count = arrayLength(&bubbles);
+  for (var k = 0u; k < count; k++) {
+    let b = bubbles[k];
+    let o = origin - (b.position + vec3f(0.5));
+    let along = dot(o, dir);
+    let reach = along * along - dot(o, o) + b.radius * b.radius;
+    // An empty slot, a miss, or a bubble behind: a ray that has just left a bubble starts on its
+    // surface heading away.
+    if (b.radius <= 0.0 || reach <= 0.0 || along >= 0.0) {
+      continue;
+    }
+    let t = -along - sqrt(reach);
+    if (t > 0.0 && t < first.x) {
+      first = vec2f(t, f32(k));
+    }
+  }
+  return first;
+}
+
+// How far a ray inside a particle bubble runs before it leaves it.
+fn bubble_exit(origin: vec3f, dir: vec3f, slot: i32) -> f32 {
+  let b = bubbles[slot];
+  let o = origin - (b.position + vec3f(0.5));
+  let along = dot(o, dir);
+  return -along + sqrt(max(along * along - dot(o, o) + b.radius * b.radius, 0.0));
+}
+
+// The slot of the particle bubble a point lies inside; none: -1. A point on a bubble's own
+// surface, where a ray has just left it, is not inside it.
+fn bubble_holding(p: vec3f) -> i32 {
+  let count = arrayLength(&bubbles);
+  for (var k = 0u; k < count; k++) {
+    let b = bubbles[k];
+    if (b.radius > 0.0 && distance(p, b.position + vec3f(0.5)) < b.radius - 1e-3) {
+      return i32(k);
+    }
+  }
+  return -1;
+}
+
+struct Meeting {
+  t: f32,
+  crossed: bool,
+  // What lies past the surface.
+  next: u32,
+  // The slot of the particle bubble whose surface it is; -1: a surface of the fields.
+  bubble: i32,
+  // The slot of the particle bubble the ray is in past the surface; -1: none.
+  into: i32,
+}
+
+// Where a ray next meets a surface, of the fields or of a particle bubble: `crossing`, with the
+// bubbles a ray through liquid may enter first. `within` is the bubble the ray is in, when
+// `inside` is BUBBLE. A bubble's far side gives onto whatever the fields hold there: liquid, or
+// vapor where the bubble has reached the pool's surface. Where the fields hold liquid but the
+// point lies inside a particle bubble, what lies past is that bubble: the liquid's surface seen
+// from above a bubble that has reached it, or the far side of a bubble that overlaps another.
+fn meet(
+  origin: vec3f,
+  dir: vec3f,
+  t_from: f32,
+  t_to: f32,
+  inside: u32,
+  within: i32,
+  see_glass: bool,
+) -> Meeting {
+  var m = Meeting(0.0, true, VAPOR, within, -1);
+  if (inside == BUBBLE) {
+    m.t = bubble_exit(origin, dir, within);
+    m.next = medium(origin + m.t * dir, see_glass);
+  } else {
+    let c = crossing(origin, dir, t_from, t_to, inside, see_glass);
+    if (inside == LIQUID) {
+      let entry = bubble_entry(origin, dir);
+      if (entry.y >= 0.0 && entry.x < c.t) {
+        return Meeting(entry.x, true, BUBBLE, i32(entry.y), i32(entry.y));
+      }
+    }
+    m = Meeting(c.t, c.crossed, c.next, -1, -1);
+  }
+  if (m.crossed && m.next == LIQUID) {
+    m.into = bubble_holding(origin + m.t * dir);
+    if (m.into >= 0) {
+      m.next = BUBBLE;
+    }
+  }
+  return m;
+}
+
+// The direction the surface a ray met faces: a particle bubble's is a sphere's.
+fn meeting_normal(p: vec3f, a: u32, m: Meeting, see_glass: bool) -> vec3f {
+  if (m.bubble >= 0) {
+    return normalize(p - (bubbles[m.bubble].position + vec3f(0.5)));
+  }
+  return surface_normal(p, a, m.next, see_glass);
+}
+
 fn index_of(m: u32) -> f32 {
   if (m == LIQUID) {
     return view.liquid_ior;
@@ -295,9 +413,10 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
     return Path(vec3f(0.0), d, false);
   }
   var here = medium(p, true);
+  var within = -1;
   var t_from = max(span.x, 0.0);
   for (var s = 0; s < SURFACES; s++) {
-    let c = crossing(p, d, t_from, span.y, here, true);
+    let c = meet(p, d, t_from, span.y, here, within, true);
     carried *= exp(-absorption_of(here) * (c.t - t_from));
     if (!c.crossed) {
       // Out of the box, into the studio.
@@ -305,9 +424,14 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
     }
     hit = true;
     p += c.t * d;
-    let n = facing_ray(surface_normal(p, here, c.next, true), d);
+    let n = facing_ray(meeting_normal(p, here, c, true), d);
     let cosine = dot(n, -d);
-    if (c.next == METAL) {
+    if (index_of(here) == index_of(c.next) && c.next != METAL) {
+      // Gas on both sides, where a particle bubble has reached the pool's surface or overlaps
+      // another: no surface.
+      here = c.next;
+      within = c.into;
+    } else if (c.next == METAL) {
       carried *= METAL_F0 + (vec3f(1.0) - METAL_F0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
       d = reflect(d, n);
     } else {
@@ -329,6 +453,7 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
         carried *= 1.0 - share;
         d = through;
         here = c.next;
+        within = c.into;
       }
     }
     t_from = NUDGE;
@@ -378,17 +503,19 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
   var hit = false;
   var t_hit = 0.0;
   var met = VAPOR;
+  var first = Meeting(0.0, false, VAPOR, -1, -1);
   let span = box_span(view.eye, dir, 2.0);
   if (span.x < span.y && span.y > 0.0) {
     let start = medium(view.eye, false);
-    let c = crossing(view.eye, dir, max(span.x, 0.0), span.y, start, false);
+    first = meet(view.eye, dir, max(span.x, 0.0), span.y, start, -1, false);
     // From inside liquid or metal, the first surface is the one in front of the camera.
-    hit = c.crossed || start != VAPOR;
-    t_hit = select(max(span.x, 0.0), c.t, c.crossed);
-    met = select(start, c.next, c.crossed);
+    hit = first.crossed || start != VAPOR;
+    t_hit = select(max(span.x, 0.0), first.t, first.crossed);
+    met = select(start, first.next, first.crossed);
+    first.next = met;
   }
   let at = view.eye + t_hit * dir;
-  let n = surface_normal(at, VAPOR, met, false);
+  let n = meeting_normal(at, VAPOR, first, false);
 
   // The debug views carry numbers a test can read back: alpha is 1 on a surface, 0 off it.
   if (view.mode == MODE_NORMALS) {
@@ -415,7 +542,7 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
     // How far the ray, bent on its way in, runs through the liquid before it first meets another
     // surface: white is the box's diagonal.
     let d = refract(dir, facing_ray(n, dir), 1.0 / view.liquid_ior);
-    let out = crossing(at, d, NUDGE, box_span(at, d, 2.0).y, LIQUID, false);
+    let out = meet(at, d, NUDGE, box_span(at, d, 2.0).y, LIQUID, -1, false);
     return vec4f(vec3f(out.t / length(view.dims)), 1.0);
   }
 

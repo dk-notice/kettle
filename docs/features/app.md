@@ -3,7 +3,7 @@
 ## What it does
 
 The page a visitor opens first. It runs the simulation live and shows it in
-one of eight scenes:
+one of nine scenes:
 
 - **Kettle:** a sealed column with a pool over a hot steel block, where vapor forms by itself,
   leaves the block as a bubble, condenses on a sloped roof and runs back to the pool through a side
@@ -32,6 +32,11 @@ one of eight scenes:
   units. The numbers under the controls add three checks: the liquid's volume since the start, the
   range of the field that tells liquid from gas, and the fastest flow. Settings too fast for the
   method make the run fail; the page says so, and Reset starts it again.
+- **Plume of small bubbles (experiment):** the same pool with, in place of the five bubbles,
+  bubbles 1 to 3 cells across that the grid cannot hold, simulated as particles and released
+  from 24 spots on the floor ([particle-bubbles.md](particle-bubbles.md)). Two more sliders:
+  **Bubbling**, how readily the spots release bubbles, and **Buoyancy**, how many times the
+  pool's gravity lifts them. The checks add how many small bubbles are alive.
 
 ## How to use it
 
@@ -45,7 +50,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   middle of the picture reaches the edge of the box's outline, so the scene can't be lost.
   **Double-click** goes back to the starting view.
 - **Scene** chooses the kettle, the floating droplet, a floor at one of three angles, the pushed
-  droplet, the glass column or the pool; the new scene starts from the beginning, and the note
+  droplet, the glass column, the pool or the plume; the new scene starts from the beginning, and the note
   under the numbers changes to the one about it.
 - **Push** (the pushed scene only) sets the sideways pull from 0 to 3 times Furmidge's force, the
   textbook estimate of what a droplet holds against (with his factor of 1). A droplet of the same
@@ -59,8 +64,8 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome. Locally: start the serv
   ([clinging-droplet report](../validation/clinging-droplet.md)). A new scene starts without
   gravity; Reset keeps it.
 - **Heater** (the kettle only) sets the block's temperature: [kettle.md](kettle.md).
-- **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the three
-  sliders' settings); the step count starts again (in the pushed
+- **Reset** puts the droplet back to its start (in the pool, the bubbles, keeping the
+  sliders' settings; in the plume, an empty pool); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
   until a reset's steps are done, and while a scene is changing; dragging, double-click, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.
@@ -130,7 +135,8 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 - **One step runs before a droplet scene's first picture:** the renderer reads the density from
   the flow field, which the simulation fills as it steps. The pool writes its field at the start.
 - **The pool** is a scene of its own (`src/commands/pool.js`), on Kettle's kernel
-  ([phase-field.md](phase-field.md)); the page draws it as it draws the others.
+  ([phase-field.md](phase-field.md)); the page draws it as it draws the others. The plume is
+  that scene started with a plume in place of its five bubbles.
 
 ## Files
 
@@ -138,7 +144,7 @@ The benchmark and the source are linked at the top of the page ([benchmark.md](b
 - `src/commands/droplet.js`: starting, stepping and resetting the scenes
 - `src/commands/column.js`: the column's walls, block and starting droplets
 - `src/commands/kettle.js`: the kettle ([kettle.md](kettle.md))
-- `src/commands/pool.js`: the pool, its settings and its checks
+- `src/commands/pool.js`: the pool and the plume, their settings and checks
 - `src/commands/view.js`: the camera and view commands
 - `tests/render_test.js` (the scene through its commands), `tests/serve_test.js`
 

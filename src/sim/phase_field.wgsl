@@ -48,7 +48,15 @@ struct Params {
 // Wall mask per cell (walls.js).
 @group(0) @binding(6) var<storage, read> wall_mask: array<u32>;
 
+// The particle bubbles' volume in each cell (particle_bubbles.wgsl), in units of 1 / LIFT_SCALE:
+// the flow pass reads it as a force and clears it.
+@group(0) @binding(7) var<storage, read_write> lift: array<i32>;
+
+const LIFT_SCALE: f32 = 65536.0;
+
 override WALLS: bool = false;
+// Whether the fluid has particle bubbles.
+override PARTICLES: bool = false;
 override EVEN: bool = true;
 
 const SELF_SOLID: u32 = 0x80000000u;
@@ -108,7 +116,19 @@ fn flow_step(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups)
   // pressure anywhere, and a bubble keeps its pressure as it rises.
   let rho_ref = select(params.rho_gas, params.rho_liquid, f32(c.z) < params.surface_z);
   // The pressure term (Eq. 19) makes up for carrying p / rho in place of p.
-  var force = mu * grad + (rho - rho_ref) * params.gravity - p / 3.0 * drho * grad;
+  // Particle bubbles make the liquid they sit in lighter by the liquid they displace: the mixture
+  // model's buoyancy, in place of the drag each bubble feels, which it equals once a bubble has
+  // reached its speed. Only the liquid takes it: the same force on a cell of gas, a hundredth
+  // as heavy, would throw it.
+  var weighed = rho;
+  if (PARTICLES) {
+    let volume = lift[c.n];
+    if (volume != 0) {
+      lift[c.n] = 0;
+      weighed -= f32(volume) / LIFT_SCALE * phi_here * drho;
+    }
+  }
+  var force = mu * grad + (weighed - rho_ref) * params.gravity - p / 3.0 * drho * grad;
 
   // The viscous term (Eq. 20), from the cell's own non-equilibrium second moment in place of
   // velocity differences (Eq. 31): the shear part was relaxed at the shear rate, the trace at 1.

@@ -78,10 +78,13 @@ async function picture(device, width, height, draw) {
  * a small fraction of a cell of the radius.
  * @param {GPUDevice} device
  * @param {number} n the box's edge in cells @param {number} R the sphere's radius in cells
- * @param {boolean} [bubble] the other way round: a sphere of vapor in a box of liquid
+ * @param {"droplet" | "bubble" | "particle"} [kind] "bubble": the other way round, a sphere of
+ *   vapor in a box of liquid; "particle": that bubble as a particle bubble, the field all liquid
+ * @param {number} [raised] how far above the box's middle a particle bubble's centre is, in cells
  */
-async function sphereRenderer(device, n, R, bubble = false) {
-  const centre = n / 2, inside = bubble ? 0.38 : 6.5, outside = bubble ? 6.5 : 0.38;
+async function sphereRenderer(device, n, R, kind = "droplet", raised = 0) {
+  const centre = n / 2, inside = kind === "droplet" ? 6.5 : 0.38;
+  const outside = kind === "droplet" ? 0.38 : 6.5;
   const dims = { nx: n, ny: n, nz: n };
   const field = new Float32Array(4 * n ** 3);
   for (let z = 0; z < n; z++) {
@@ -89,8 +92,9 @@ async function sphereRenderer(device, n, R, bubble = false) {
       for (let x = 0; x < n; x++) {
         // Cell x's value sits at x + 0.5.
         const r = Math.hypot(x + 0.5 - centre, y + 0.5 - centre, z + 0.5 - centre);
-        field[4 * (x + n * (y + n * z)) + 3] = 0.5 * (inside + outside) -
-          0.5 * (inside - outside) * Math.tanh(2 * (r - R) / 5);
+        field[4 * (x + n * (y + n * z)) + 3] = kind === "particle"
+          ? outside
+          : 0.5 * (inside + outside) - 0.5 * (inside - outside) * Math.tanh(2 * (r - R) / 5);
       }
     }
   }
@@ -99,11 +103,20 @@ async function sphereRenderer(device, n, R, bubble = false) {
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
   device.queue.writeBuffer(density, 0, field);
+  // Two slots as the simulation holds them, the first empty: the simulation's positions put a
+  // cell's centre at whole numbers, half a cell from the field's.
+  const bubbles = device.createBuffer({
+    size: 64,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  const at = centre - 0.5;
+  device.queue.writeBuffer(bubbles, 32, new Float32Array([at, at, at + raised, R]));
   const renderer = await createSurfaceRenderer(device, {
     dims,
     density,
     threshold: 0.5 * (inside + outside),
     format: "rgba32float",
+    bubbles: kind === "particle" ? () => bubbles : undefined,
   });
   return {
     dims,
@@ -111,6 +124,7 @@ async function sphereRenderer(device, n, R, bubble = false) {
     end() {
       renderer.destroy();
       density.destroy();
+      bubbles.destroy();
     },
   };
 }
@@ -458,14 +472,18 @@ Deno.test("light bends into a sphere of liquid as Snell's law says, and the glas
   }
 });
 
-Deno.test("a vapor bubble inside liquid is drawn where geometry puts it, seen through the liquid's flat face as Snell's law bends the light", async () => {
-  // The reference is exact: liquid filling the box is cut flat at its faces, so a ray bends at
-  // the face it enters by (sin i = n sin r) and then runs straight to a sphere of radius R, which
-  // it meets after -b - sqrt(b² - |o - c|² + R²), with b = (o - c)·d; missing the bubble, it runs
-  // on to the face it leaves by. The thickness view carries that distance.
+/**
+ * A bubble inside liquid that fills the box, against a reference that is exact: liquid filling the box is
+ * cut flat at its faces, so a ray bends at the face it enters by (sin i = n sin r) and then runs
+ * straight to a sphere of radius R, which it meets after -b - sqrt(b² - |o - c|² + R²), with
+ * b = (o - c)·d; missing the bubble, it runs on to the face it leaves by. The thickness view
+ * carries that distance.
+ * @param {"bubble" | "particle"} kind a bubble of the field, or a particle bubble
+ */
+async function bubbleInLiquid(kind) {
   const { device } = await openGpu();
   const n = 48, R = 12, centre = n / 2;
-  const { dims, renderer, end } = await sphereRenderer(device, n, R, true);
+  const { dims, renderer, end } = await sphereRenderer(device, n, R, kind);
   const camera = orbit(cameraFor(dims), 0.7, 0.3);
   const size = 64;
   const thickness = await picture(
@@ -525,6 +543,59 @@ Deno.test("a vapor bubble inside liquid is drawn where geometry puts it, seen th
   }
   if (worst > 0.2) {
     throw new Error(`a path to the bubble is off by ${worst} cells, expected under 0.2`);
+  }
+}
+
+Deno.test("a vapor bubble inside liquid is drawn where geometry puts it, seen through the liquid's flat face as Snell's law bends the light", async () => {
+  await bubbleInLiquid("bubble");
+});
+
+Deno.test("a particle bubble inside liquid is drawn where geometry puts it, as a bubble of the field is", async () => {
+  await bubbleInLiquid("particle");
+});
+
+Deno.test("a particle bubble that reaches the liquid's face is gas from the face on, not liquid over a hidden bubble", async () => {
+  // Liquid fills the box and is cut flat at its top face; the bubble's centre is 4 cells under
+  // that face, so the face cuts the sphere in a circle of radius sqrt(R² - 4²). A ray from above
+  // that enters inside the circle is in the bubble at once and runs through no liquid: the
+  // thickness view draws 0 there. One that enters outside it runs through liquid first.
+  const { device } = await openGpu();
+  const n = 48, R = 12, under = 4;
+  const { dims, renderer, end } = await sphereRenderer(device, n, R, "particle", n / 2 - under);
+  const camera = orbit(cameraFor(dims), 0.7, 1);
+  const size = 64;
+  const thickness = await picture(
+    device,
+    size,
+    size,
+    (t) => renderer.draw(t, camera, "thickness", 1),
+  );
+  end();
+  device.destroy();
+  const circle = Math.sqrt(R * R - under * under);
+  let inBubble = 0, inLiquid = 0;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin, direction: d } = pixelRay(camera, size, col, row);
+      // Rays that come in by the top face, away from its edges.
+      const t = (n - origin[2]) / d[2];
+      const [x, y] = [origin[0] + t * d[0], origin[1] + t * d[1]];
+      if (!(d[2] < 0 && Math.min(x, y) > 2 && Math.max(x, y) < n - 2)) continue;
+      const fromAxis = Math.hypot(x - n / 2, y - n / 2);
+      const [path, , , alpha] = thickness(col, row);
+      if (fromAxis < circle - 1) {
+        inBubble++;
+        if (path !== 0 || alpha !== 1) {
+          throw new Error(`pixel ${col},${row} enters the bubble but shows ${path} of liquid`);
+        }
+      } else if (fromAxis > circle + 1) {
+        inLiquid++;
+        if (!(path > 0)) throw new Error(`pixel ${col},${row} enters liquid but shows none`);
+      }
+    }
+  }
+  if (inBubble < 50 || inLiquid < 50) {
+    throw new Error(`too few rays to judge by: ${inBubble} into the bubble, ${inLiquid} beside it`);
   }
 });
 

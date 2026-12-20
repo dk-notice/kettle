@@ -2,6 +2,9 @@
 // pool of liquid under gas, two fluids that do not mix (src/sim/phase_field.js), with bubbles of
 // gas started near its floor. Gravity lifts them through the pool and they burst at its surface.
 // There is no heat: no bubble forms on its own, and a reset starts them again.
+//
+// The plume (docs/plan.md, K2a) is the same pool with, in place of those bubbles, sites on its
+// floor that release bubbles too small for the grid, as particles (src/sim/particle_bubbles.js).
 
 import { MATERIAL } from "../render/surface.js";
 import { createPhaseField } from "../sim/phase_field.js";
@@ -41,6 +44,33 @@ export const POOL_VISCOSITY = { start: 0.01, min: 0.002, max: 0.05 };
 const GAS_VISCOSITY = 0.05;
 
 /**
+ * The plume's sites and bubbles. Without heat nothing can say when a site fires: `rate`, the
+ * chance a step that a site with room releases a bubble, stands in for it.
+ * @typedef {object} Plume
+ * @property {number} sites how many, spread over a round patch in the middle of the floor
+ * @property {number} patch the patch's diameter, as a fraction of the box's inside width
+ * @property {number} slotsPerSite the most bubbles of one site's making alive at once
+ * @property {number} rate
+ * @property {number} smallest @property {number} largest the diameters bubbles are born with,
+ *   in cells
+ * @property {number} boost how many times the grid's gravity the bubbles' buoyancy is
+ */
+
+/** The plume scene's settings, and what the page's Bubbling slider may reach. */
+/** @type {Plume} */
+export const POOL_PLUME = {
+  sites: 24,
+  patch: 0.5,
+  slotsPerSite: 16,
+  rate: 0.006,
+  smallest: 1,
+  largest: 3,
+  boost: 8,
+};
+export const POOL_BUBBLING = { start: POOL_PLUME.rate, min: 0, max: 0.02 };
+export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 16 };
+
+/**
  * @typedef {object} PoolScene
  * @property {GPUDevice} device
  * @property {import("../sim/phase_field.js").PhaseField} lattice
@@ -52,6 +82,11 @@ const GAS_VISCOSITY = 0.05;
  * @property {number} gravity @property {number} surfaceTension @property {number} viscosity
  *   as last set
  * @property {number} gasViscosity
+ * @property {(() => GPUBuffer | null) | undefined} bubbleBuffer the buffer holding the particle
+ *   bubbles now, for the renderer to read; undefined in a pool without a plume
+ * @property {Plume | null} plume the plume's settings as last set; null in a pool without one
+ * @property {ReadonlyArray<{ slot: number, x: number, y: number, z: number, radius: number }>} particles
+ *   particle bubbles a reset starts with
  */
 
 /**
@@ -59,8 +94,10 @@ const GAS_VISCOSITY = 0.05;
  * @param {import("./gpu.js").Gpu} gpu
  * @param {{ box?: import("../sim/collide_stream.js").Dims, depth?: number,
  *   bubbles?: ReadonlyArray<{ diameter: number, x: number, y: number }>, gravity?: number,
- *   surfaceTension?: number, viscosity?: number, gasViscosity?: number }} [options] K1's box, pool and bubbles and the
- *   sliders' starting values unless given
+ *   surfaceTension?: number, viscosity?: number, gasViscosity?: number, plume?: Plume,
+ *   particles?: PoolScene["particles"] }} [options] K1's box, pool and bubbles and the
+ *   sliders' starting values unless given; no plume unless given, and no particle bubbles at
+ *   the start
  * @returns {Promise<PoolScene>}
  */
 export async function startPool(gpu, options = {}) {
@@ -72,6 +109,8 @@ export async function startPool(gpu, options = {}) {
     surfaceTension = POOL_SURFACE_TENSION.start,
     viscosity = POOL_VISCOSITY.start,
     gasViscosity = GAS_VISCOSITY,
+    plume = null,
+    particles = [],
   } = options;
   const { nx, ny, nz } = box;
   const materials = new Uint8Array(nx * ny * nz);
@@ -94,6 +133,18 @@ export async function startPool(gpu, options = {}) {
     gravity,
     surfaceZ: surfaceHeight(depth),
     solid: materials.map((m) => m === MATERIAL.fluid ? 0 : 1),
+    particles: plume
+      ? {
+        sites: plumeSites(box, plume),
+        slotsPerSite: plume.slotsPerSite,
+        low: [g - 0.5, g - 0.5, g - 0.5],
+        high: [nx - g - 0.5, ny - g - 0.5, nz - g - 0.5],
+        rate: plume.rate,
+        smallest: plume.smallest,
+        largest: plume.largest,
+        boost: plume.boost,
+      }
+      : undefined,
   });
   /** @type {PoolScene} */
   const scene = {
@@ -108,9 +159,31 @@ export async function startPool(gpu, options = {}) {
     surfaceTension,
     viscosity,
     gasViscosity,
+    bubbleBuffer: plume ? () => lattice.particleBuffer : undefined,
+    plume: plume && { ...plume },
+    particles,
   };
   resetPool(scene);
   return scene;
+}
+
+/**
+ * Where a plume's sites are, on the floor's surface: spread evenly over a round patch in the
+ * middle, as a sunflower's seeds are (each a golden angle round from the last, Vogel 1979).
+ * @param {import("../sim/collide_stream.js").Dims} box @param {Plume} plume
+ * @returns {number[][]} [x, y, z] in cells
+ */
+function plumeSites({ nx, ny }, plume) {
+  const reach = 0.5 * plume.patch * (Math.min(nx, ny) - 2 * GLASS_LAYERS);
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  return Array.from({ length: plume.sites }, (_, k) => {
+    const r = reach * Math.sqrt((k + 0.5) / plume.sites);
+    return [
+      (nx - 1) / 2 + r * Math.cos(k * goldenAngle),
+      (ny - 1) / 2 + r * Math.sin(k * goldenAngle),
+      GLASS_LAYERS - 0.5,
+    ];
+  });
 }
 
 /**
@@ -172,7 +245,7 @@ export function resetPool(scene) {
       }
     }
   }
-  lattice.upload(phi, pressure);
+  lattice.upload(phi, pressure, scene.particles);
 }
 
 /**
@@ -206,6 +279,26 @@ export function setPoolViscosity(scene, viscosity) {
 }
 
 /**
+ * How readily the plume's sites release bubbles.
+ * @param {PoolScene} scene @param {number} rate the chance a step, for a site with room
+ */
+export function setPoolBubbling(scene, rate) {
+  if (!scene.plume || !scene.lattice.particles) throw new Error("this pool has no plume");
+  scene.plume.rate = rate;
+  scene.lattice.particles.setRate(rate);
+}
+
+/**
+ * How strong the plume's bubbles' buoyancy is.
+ * @param {PoolScene} scene @param {number} boost times the grid's gravity
+ */
+export function setPoolBoost(scene, boost) {
+  if (!scene.plume || !scene.lattice.particles) throw new Error("this pool has no plume");
+  scene.plume.boost = boost;
+  scene.lattice.particles.setBoost(boost);
+}
+
+/**
  * @typedef {object} PoolMeasurement
  * @property {number} liquid the liquid's volume in cells, the sum of the phase field
  * @property {number} lowest @property {number} highest the phase field's extremes: outside 0 to
@@ -215,6 +308,8 @@ export function setPoolViscosity(scene, viscosity) {
  *   column: a square about its starting place, twice its diameter wide
  * @property {number[]} heights the height of that gas's centre above the floor, in cells; NaN
  *   with no gas there
+ * @property {import("../sim/particle_bubbles.js").ParticleBubble[]} particles the particle
+ *   bubbles alive; none in a pool without a plume
  */
 
 /**
@@ -224,6 +319,7 @@ export function setPoolViscosity(scene, viscosity) {
  */
 export async function measurePool(scene) {
   const flow = await scene.lattice.readFlow();
+  const particles = await scene.lattice.readParticles();
   const { nx, ny, nz } = scene.lattice.dims;
   // Below the surface by more than its own width, so the surface's gas side isn't counted.
   const top = Math.floor(surfaceHeight(scene.depth) - WIDTH);
@@ -257,6 +353,7 @@ export async function measurePool(scene) {
     speed,
     bubbles,
     heights: moments.map((m, k) => bubbles[k] > 1e-6 ? m / bubbles[k] : NaN),
+    particles,
   };
 }
 

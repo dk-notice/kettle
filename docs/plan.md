@@ -12,7 +12,8 @@ at the start of each session.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d, 8a to 8c and 8d1 are done. The rest of step 8, the
   boiling kettle, is what is left of Part 1. Steps 6b, 6c and 7d2 were put off and are built only if step 8 calls for
   them; 7c4 is optional.
-- **Kettle:** experiment K1a is done; K1b or K2 is next, the owner's choice (below, "Kettle").
+- **Kettle:** experiments K1a and K2a are done; K2b or K1b is next, the owner's choice (below,
+  "Kettle").
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
 longer run in order here (reordered 2026-12-19, owner's request).
@@ -262,7 +263,11 @@ are estimates, except where an experiment below has replaced them.
   in which droplets form, merge and run (Zitz et al. 2019's thin-film lattice Boltzmann method
   is one candidate).
 - **Renderer:** particles and wall films drawn beside the field, and more surfaces followed a
-  ray (10 today).
+  ray (10 today; 16 in a scene with particle bubbles, since K2a).
+- From K2a: a picture of the plume takes three times as long as one of the pool, since every
+  ray through liquid tests every bubble slot
+  ([renderer.md](features/renderer.md), "Known limits"). A first thing to try: a box round the
+  live bubbles, worked out once a picture, that a ray must cross before it tests any.
 - **Expected ceilings:** flow stays under about 0.1 cells a step, so a bubble crosses a 60-cell
   pool in about a second or more, slower than a real kettle; the smallest grid bubble is about
   8–12 cells; mass must be held over days (Kettle Lab's drift would be about 5% a day at 1,000
@@ -296,15 +301,33 @@ From K1a, for the rest of Kettle's design:
 - Kettle Lab's cascaded collision is not used: Mitchell et al. 2021 found it unstable for this
   model.
 
-### K2 — A plume of particle bubbles
+### K2b — Particle bubbles become grid bubbles
 
-About 100 particle bubbles rising from heater sites into K1's pool, drawn in the glass view;
-promoting at 10 cells compared with promoting only on merging.
+K2 was split in two (recommended, owner OK'd, 2026-12-20). K2a, the plume of particle bubbles,
+is done: [particle-bubbles.md](features/particle-bubbles.md). The owner has not yet said what
+they make of its look.
+
+K2b: a particle bubble that has grown large is taken out and put into the grid as a bubble of
+the phase field ("promoting"); promoting at 10 cells compared with promoting only on merging.
+
+From K2a:
+
+- Putting a bubble into the grid removes the liquid that was there, about 0.1% of the pool for
+  a 10-cell bubble: it must be given back, at the pool's surface, or the pool drains.
+- The plume's merged bubbles reached only 3.9 cells across at its starting settings: for
+  bubbles to reach 10, K2b needs larger bubbles at birth, more merging, or growth (which needs
+  heat).
+- Buoyancy is 8 times the grid's gravity for particles. A promoted bubble feels the grid's
+  gravity alone and would slow down: to settle in K2b's proposal.
+- With the plume running the liquid's volume fell 0.012% in 50,000 steps, steadily; the cause
+  is not known, and it matters for the long soak below.
+- A bubble does not know of solid cells inside the box: a heater block needs that.
 
 ### Later (outline)
 
 Heat and boiling at the sites; the wall film; the renderer's changes; trays; a long soak (10
-million steps, mass within 1%). Settled with the owner after K1 and K2.
+million steps, mass within 1%). Settled with the owner after K1 and K2. The plume's sites fire by chance at a set rate (K2a):
+heat at the sites replaces that.
 
 # Part 2 — improving a working version
 

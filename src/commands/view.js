@@ -17,9 +17,11 @@ export { VIEW_MODES };
 /**
  * A view of a scene, with the camera showing the whole grid.
  * @param {{ device: GPUDevice, lattice: { dims: import("../sim/collide_stream.js").Dims },
- *   density: GPUBuffer, surfaceDensity: number, materials: Uint8Array | null }} scene a droplet
+ *   density: GPUBuffer, surfaceDensity: number, materials: Uint8Array | null,
+ *   bubbleBuffer?: () => GPUBuffer | null }} scene a droplet
  *   scene or the pool: its field, vec4f a cell with the density (or phase field) in w, the value
- *   drawn as the surface, and its material map
+ *   drawn as the surface, its material map, and, if it has particle bubbles, the buffer that
+ *   holds them now
  * @param {GPUTextureFormat} format the format of the pictures it will draw into
  * @returns {Promise<View>}
  */
@@ -31,6 +33,7 @@ export async function createView(scene, format) {
     threshold: scene.surfaceDensity,
     format,
     materials: scene.materials ?? undefined,
+    bubbles: scene.bubbleBuffer,
   });
   return {
     camera: cameraFor(dims),

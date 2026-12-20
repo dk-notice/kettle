@@ -26,6 +26,8 @@ what it describes.
   density pass, then collide-and-stream. With walls there is a third between them, the wall pass
   (`src/sim/wetting.wgsl`), which gives each solid cell next to fluid the ψ its contact angle asks
   for.
+- **Particle bubble:** in Kettle, a bubble too small for the grid, simulated as a point with
+  a radius that the liquid's flow carries ([particle-bubbles.md](features/particle-bubbles.md)).
 - **Guo forcing:** the standard way to add a force to the collision (Guo, Zheng & Shi 2002).
 - **Flow field:** velocity and density per cell, vec4f(u, ρ), written by the collide-and-stream
   pass for the temperature update and the renderer to read.
@@ -88,7 +90,7 @@ what it describes.
 |---|---|
 | `src/physics/` | The D3Q19 and D3Q7 velocity sets, the cascaded collision's moments and terms, the pseudopotential and forcing term, lattice-unit conversion, the Peng-Robinson equation of state and the Maxwell construction |
 | `src/reference/` | Slow CPU versions of the GPU kernels, for tests |
-| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field), the code that runs them, and buffer read-back |
+| `src/sim/` | WGSL kernels (Kettle Lab's flow and temperature, Kettle's phase field and particle bubbles), the code that runs them, and buffer read-back |
 | `src/render/` | The renderer (the field it samples, the raymarch, the glass look), the studio's light and photograph, and the orbit camera |
 | `src/commands/` | The actions a user can take (open the GPU, start and step the droplet scene, the kettle and the pool, turn and draw the view, run the benchmark, build the real-speed table), called by the page and the tests |
 | `web/` | The app page, the benchmark page, their local server (`serve.js`) and the headless benchmark runner; the pages and the runner call commands only |

@@ -62,7 +62,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   update reading the flow field a kernel wrote is the heated fluid's test, under "Collide and
   stream".
 - **Uniform layout** (`tests/uniform_layout_test.js`): the member lists the JavaScript fills
-  the flow's and the temperature's `Params` from match the structs their `.wgsl` files declare,
+  the flow's, the temperature's and the particle bubbles' `Params` from match the structs their `.wgsl` files declare,
   name for name and in order; and members sit where WGSL's alignment rules put them. Not
   checked: the phase field's `Params`, and that each value written is the right one (the
   kernel tests against the CPU copies catch that).
@@ -99,7 +99,7 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   it is within 0.2 cells of the exact one, and the glass view draws colors, with the studio
   photograph behind the sphere, within 0.01 of the file's own values. A vapor bubble inside liquid that fills the box (step 8d1) is drawn where geometry
   puts it: light bent at the liquid's flat face reaches the bubble, or passes it to the far
-  face, within 0.2 cells of the exact path. The droplet scene, through its commands, is drawn stretched at the start and round
+  face, within 0.2 cells of the exact path; the same for a particle bubble of that size in a box of plain liquid (K2a), and a particle bubble cut by the liquid's top face is gas from the face on: rays entering inside the cut run through no liquid. The droplet scene, through its commands, is drawn stretched at the start and round
   after 4,000 steps, with its surface where the simulated field has it (within 0.05 cells). On a
   floor at the app's three angles, the droplet covers more floor and stands lower the smaller
   the angle, after 3,000 steps. The pushed scene's droplet holds still unpushed and slides when
@@ -123,6 +123,16 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   with the liquid's volume kept. Not tested: K1's pass marks on the full-size pool and the
   speed (measured by hand, on [phase-field.md](features/phase-field.md)), the sliders, a
   failed run's message, and how the pool is drawn.
+- **Particle bubbles and plume** (`tests/particle_bubbles_test.js`): on the GPU, in small
+  boxes. A bubble rises against the liquid round it within 10% of the speed its drag law gives,
+  and is gone at the surface; three touching bubbles in a row become one holding the volume of
+  all (within 10⁻⁵) at their centre of volume; a box of liquid without walls gains the momentum
+  the bubbles' buoyancy gives it within 1%; a small plume's bubbles are born on the floor at
+  the set sizes (every site's first bubble, at a rate of 1), stay inside the walls and under the surface, and lift the liquid over them,
+  with the liquid's volume kept within 10⁻⁴ over 3,000 steps. Not tested: the full-size
+  plume's numbers (measured by hand, on [particle-bubbles.md](features/particle-bubbles.md)),
+  the rule that a site waits for its last bubble to clear, the rate, the sliders, and how the
+  plume looks.
 - **Kettle** (`tests/kettle_test.js`): the kettle scene through its commands, in a small box. The
   block and the lid hold their temperatures, the block gives heat and takes it back once turned
   down, the liquid on the block warms, the pool far from

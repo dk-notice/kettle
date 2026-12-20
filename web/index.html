@@ -108,10 +108,12 @@
     .group:not(:has(> :not([hidden]))) {
       display: none;
     }
-    #pool-controls {
+    #pool-controls,
+    #plume-controls {
       display: contents;
     }
-    #pool-controls[hidden] {
+    #pool-controls[hidden],
+    #plume-controls[hidden] {
       display: none;
     }
     label {
@@ -276,6 +278,13 @@
             <input id="pool-tension" type="range" step="0.5"></label>
           <label><span><b>Viscosity</b><span class="value" id="pool-viscosity-value"></span></span>
             <input id="pool-viscosity" type="range" step="0.001"></label>
+          <span id="plume-controls" hidden>
+            <label><span><b>Bubbling</b><span class="value" id="pool-bubbling-value"></span> a site
+                per 1,000 steps</span>
+              <input id="pool-bubbling" type="range" step="1"></label>
+            <label><span><b>Buoyancy</b><span class="value" id="pool-boost-value"></span> × gravity</span>
+              <input id="pool-boost" type="range" step="1"></label>
+          </span>
         </span>
       </div>
       <div class="group">
@@ -352,6 +361,18 @@ with a thin liquid move faster than the method can follow and the run fails: the
 Reset starts it again. The numbers are checks: the liquid's volume against its start, which should
 not change, how far the field that tells liquid from gas strays outside 0 to 1, and the fastest
 flow in cells a step.</p>
+
+      <p
+        data-scene="plume">An experiment: the pool of the scene before it, with bubbles too small for its grid to
+hold. Each is simulated as a point with a size, 1 to 3 cells across, and drawn as the sphere it
+is. A bubble is pushed up by its buoyancy and held back by the liquid's drag; it makes the liquid
+round it lighter, so many together carry the liquid up with them; bubbles that touch merge; and
+one that reaches the surface is gone. Nothing here is hot, so nothing can decide when a bubble
+forms: each of 24 spots on the floor releases one by chance, at the rate Bubbling sets, once its
+last has cleared. That rule is a stand-in until the model has heat. Buoyancy is how many times
+stronger than the pool's gravity the bubbles' lift is, which is not physical: at 1 a bubble takes
+several thousand steps to cross the pool. The numbers are the pool's checks, and how many small
+bubbles are alive.</p>
 
       <details>
         <summary>Looking around</summary>
