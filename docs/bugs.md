@@ -35,3 +35,9 @@ bugs: they are under "Known limits" on the feature's page in
   page formats these as US English whatever the browser's region (`count` in `web/app-page.js`),
   and showed "47,561" and "1,528" in the desktop app's built-in Chromium, locally and published.
   No cause found. If it is seen again: a screenshot and the browser's name.
+
+- **The app page once stuck at "Opening the GPU…" on the iPhone** (2026-12-20, iPhone 18 Pro,
+  Safari, the published page about two minutes after a push; not reproduced). The page's script
+  had not run (every scene's text showed, the title read "Kettle"); a reload opened it normally.
+  A guess: GitHub Pages still serving a mix of old and new files just after it republished. If it
+  is seen again away from a push, look for a script that fails to load.
