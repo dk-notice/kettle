@@ -43,13 +43,21 @@ bandwidths (about 1 TB/s against 546 GB/s). At 64³ it is 3.4 times: the whole g
 Either way, a grid big enough to boil in (several bubbles across) runs at about a tenth of real
 speed or less.
 
+In the app, the kettle shows its own share of real speed as it runs
+([kettle.md](kettle.md)): the steps a second the page really ran, flow, temperature, walls,
+gravity and picture together, over the 18,083 that real speed needs at its gravity with 1 mm
+cells. In the desktop app's built-in Chromium on the M4 Max it read 8% with a picture of 2,786 ×
+1,440 pixels (about 1,530 steps a second) and 9% with a picture a few hundred pixels across (about
+1,650), in a box of 76 × 64 × 179 cells (step 8d1). Not measured on the RTX 4090.
+
 ## How to use it
 
 On the benchmark page ([benchmark.md](benchmark.md)), run the benchmark with a flow kernel and a
 temperature kernel ticked; the "Real speed" table fills in as rows arrive. The two selectors choose
 which kernels make a full step, and the lattice gravity box recomputes the table.
 
-From code: `realSpeedTable(rows, { flow, temperature, gravity })` in `src/commands/real_speed.js`.
+From code: `realSpeedTable(rows, { flow, temperature, gravity })` in `src/commands/real_speed.js`,
+and `stepsPerRealSecond(gravity, cellMetres)` for a running scene.
 
 ## How it works
 
@@ -78,7 +86,8 @@ The conversions are in `src/physics/lattice_units.js`.
 
 ## Known limits
 
-- The table assumes cubes; the kettle's column will be taller than it is wide (step 8).
+- The table assumes cubes; the kettle's column is taller than it is wide, and its speed is
+  measured on the page, not in the table.
 - The tables were measured with step 1b's temperature kernel. Step 7a's conduction made it
   28% slower at 128³ (Deno, M4 Max), which adds under 2% to a full step, and step 7b2's latent
   heat, which reads 18 neighbours' velocities, costs a full step 2% more

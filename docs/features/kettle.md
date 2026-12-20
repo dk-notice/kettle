@@ -38,11 +38,12 @@ a real one or with the papers': "Known limits" says what is missing.
 
 ## How to use it
 
-In the app ([app.md](app.md)), choose **Kettle**. Raise **Steps per frame**: a bubble
-takes tens of thousands of steps to grow. **Heater** sets the block's temperature, from 0 to 14% of
+The app ([app.md](app.md)) opens on it, running as fast as the GPU allows: a bubble takes tens
+of thousands of steps to grow. **Speed** holds it to a share of real speed. **Heater** sets the block's temperature, from 0 to 14% of
 Tc above boiling; turned down to 2%, the vapor on the block condensed away within 40,000 steps (seen
-once, by hand). **Reset** starts the pool again and keeps the heater. The line under the picture
-shows the vapor touching the block, the vapor that has left it, the liquid on the roof and in the
+once, by hand). **Reset** starts the pool again and keeps the heater. The numbers under the
+controls show the share of real speed and the simulated time, with a cell taken as 1 mm
+([real-speed.md](real-speed.md)), then the vapor touching the block, the vapor that has left it, the liquid on the roof and in the
 pocket and an estimate of what has run back over the lip (each as a share of all the fluid), the
 heat the block gives and the roof takes a step, the fluid's mass against its start, and the fastest
 flow.
@@ -104,9 +105,10 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 
 ## Known limits
 
-- **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: at the
-  1,870 steps a second step 8b's kettle, 20 cells lower than today's, ran at without its picture in
-  the desktop app's built-in Chromium on the M4 Max (by hand), one every half minute.
+- **One large bubble at a time, slowly.** A bubble leaves the block about every 60,000 steps: 3.3
+  seconds of the kettle's own time with 1 mm cells, and about 40 seconds on screen at the 1,530
+  steps a second it ran at in the desktop app's built-in Chromium on the M4 Max, with a picture of
+  2,786 × 1,440 pixels (step 8d1; 8% of real speed).
 - **The bubble does not reach the surface as a bubble should.** It rises into liquid near 0.86 Tc
   and shrinks on the way. Whether one reaches the surface is not measured.
 - **Only a very hot block boils, and the pool's weight is why.** In 80,000 steps vapor forms with the
@@ -121,7 +123,7 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
   about 12% more heat than the block gave; the goal was 5%. So the kettle's heat is known
   only to about that ([heat-and-mass report](../validation/heat-and-mass.md), which has where the
   surplus appears and how much of it is explained).
-- **It takes about a million steps to warm through**, some nine minutes on the M4 Max at step 8b's
+- **It takes about a million steps to warm through**, some eleven minutes on the M4 Max at that
   speed. Until then the vapor over the pool goes on getting denser.
 - **A puddle hangs in the roof's high corner**, against the neutral glass, and the middle of the roof
   is dry. It grows until it comes down into the pool: in a trial of 1.5 million steps over half of
@@ -166,7 +168,8 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - **The app keeps its weight and its onset** (step 8c2). Buoyancy from the mean density would let the
   block boil from 11%, but it makes the vapor in a sealed column denser under the lid than over the
   pool ([walls-and-gravity.md](walls-and-gravity.md)). Measured from the vapor, the liquid weighs what
-  it does in a real kettle. Whether to trade the one for the other is left to step 8d.
+  it does in a real kettle. Whether to trade the one for the other is the owner's choice, not yet
+  made ([plan.md](../plan.md), step 8d).
 - **Fritz's correlation is reported, not marked** (step 8c2): it is meant for a wall little hotter than
   boiling.
 - **The lip stands 34 cells over the pool's start** (step 8c1; recommended, owner OK'd, 2026-12-19).
@@ -206,8 +209,13 @@ const m = await measureKettle(scene); // m.attached, m.risen, m.roofLiquid, m.he
 - **The column stays 60 cells wide inside** (step 8a): the "how wide must the kettle be" question
   from ChatGPT's review. Twice as wide, nothing left the block.
 - **The heater is set by temperature** (step 8a; recommended, owner OK'd, 2026-12-19): walls can be
-  held at a temperature today, and a wall given a power would be new physics code. Open again at
-  step 8d.
+  held at a temperature today, and a wall given a power would be new physics code. Step 8d1 kept
+  it; a heater set by power is still open ([plan.md](../plan.md), step 8d).
+- **A cell is taken as 1 mm** for the page's real size and real speed (step 8d1; recommended, and
+  built with the owner's OK of the step, 2026-12-19; the owner did not pick between 1 and 2 mm):
+  a column 6 cm wide inside and 18 cm tall, with bubbles of 1.8 cm, and a liquid of 1,800 mm²/s.
+  With 2 mm the share of real speed would read 1.4 times higher and the liquid be 2.8 times
+  thicker. The simulation never uses the number (`KETTLE_CELL_METRES`).
 - **Pass marks, proposed** (step 8a): vapor forms on the block at 14% of Tc above boiling; at least
   one bubble leaves it; the fluid's mass stays within 10⁻³ of its start; the vapor over the pool is
   even within 5%; no run ends in numbers that are not numbers.
