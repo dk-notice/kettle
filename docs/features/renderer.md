@@ -13,7 +13,9 @@ Seven views:
 - **glass:** the scene as a physical object under a real sky. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
   the studio's light, and the sky shows through the liquid and the glass, bent as a lens bends
-  it. Around the object is the same sky, with the simulated box in outline.
+  it. Around the object is the same sky, with the simulated box in outline. In the boiling pool,
+  warm liquid bends light more weakly than cool, so the view through the plume shimmers, and the
+  hot plate glows by its Heater setting (both K5b, both boosted cheats).
 - **shaded:** the liquid and the steel lit from one side on a plain light backdrop.
 - **normals:** each point colored by the direction the surface faces (red, green, blue for x, y,
   z).
@@ -46,8 +48,9 @@ solid cells in it should be the simulation's.
 
 - **The field the renderer samples.** Once a picture, a compute pass (`src/render/field.wgsl`)
   writes a 3D texture with a texel a cell: the density, 1 where a cell is solid, 1 where it
-  is metal, and the liquid's temperature in a scene that has one (0 in solid cells), as half
-  floats. The raymarch then reads all four at a point with one hardware trilinear sample. The
+  is metal, and the liquid's temperature in a scene that has one, as half floats. A solid cell
+  takes its fluid neighbours' temperature as it takes their density (below), so the temperature
+  runs on into a wall with no step that the shimmer would read as a cold layer. The raymarch then reads all four at a point with one hardware trilinear sample. The
   temperature, like the particle bubbles, is in one of two buffers the simulation swaps between,
   so the scene says which holds it now at each picture. Cell n's value sits at n + 0.5; past the box's faces the nearest cell's value
   is used.
@@ -126,6 +129,23 @@ solid cells in it should be the simulation's.
   written once by `scripts/convert-studio.swift`, which reads the original OpenEXR `.exr` with
   macOS's own image reader and averages each four pixels into one. Its brightest value is 10:
   the sun has set, and there is no lamp in it.
+- **Warm liquid shimmers** (K5b). In a scene with a temperature, the liquid's refractive index
+  is 1.33 plus `INDEX_PER_DEGREE` times its temperature above boiling (`src/render/surface.js`):
+  water's change near boiling, −2.7×10⁻⁴ a degree at 589 nm, worked out from the IAPWS 1997
+  formulation (Harvey et al. 1998) between 99 and 101 °C, times `SHIMMER_BOOST`, 25. Inside the
+  liquid the ray runs in straight legs 5 cells long and turns at the end of each by the ray
+  equation of geometrical optics, d(n d)/ds = ∇n (Born & Wolf, section 3.2), one leg at a time
+  as in Ihrke et al. 2007's rendering of gradient-index media: towards the cooler liquid, by the
+  temperature's gradient across its path (central differences one cell either way). Its
+  surfaces use the same index where they are. So the view through a moving plume wavers: the
+  plate, the bubbles over it and the pool's walls ripple. The legs don't count among the
+  surfaces a ray is followed through; past 64 legs it runs straight.
+- **The hot plate glows** (K5b). Steel gives off `plateGlow` of the plate's temperature
+  (`src/render/surface.js`) on top of what it mirrors: a black body's color (Planck's law at
+  610, 550 and 465 nm), taken from 750 K at a plate at boiling to 1,250 K at 16 degrees above,
+  so dull red near 8 and orange at 16, with its brightness rising as the square of the setting.
+  The scene's metal is only its plate, and only the pool with a plume gives the renderer a
+  plate (`plateTemperature` in `src/commands/pool.js`); the kettle's block does not glow.
 - **From light to picture:** the light is multiplied by an exposure of 0.5, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
@@ -148,6 +168,12 @@ solid cells in it should be the simulation's.
   droplet that drifted across a face would appear in two pieces.
 - With the camera inside the liquid, the debug views show where its line of sight leaves the
   liquid, as if it were the surface in front.
+- **The shimmer costs drawing time** in liquid with a temperature: headless on the M4 Max, the
+  boiling pool's glass view at 1,920 × 1,200 after 8,000 steps took 9.1 to 11.4 ms with it,
+  against 7.2 to 8.7 without (K5b, four runs). It is followed only in the glass and rays views.
+  The legs follow the bend only to first order, and the temperature is read from half floats.
+- **The glow lights nothing round it:** the liquid, the bubbles and the glass show it only where a
+  ray meets the plate, or its mirror image, not as light cast on them.
 - **The temperature view shows faint stripes** where a line of sight grazes the box's far faces:
   it samples every 0.7 cells along the line, at the same distances for neighbouring pixels.
 - The glass and shaded views' looks are checked by eye only; the tests read the debug views, and
@@ -217,6 +243,18 @@ solid cells in it should be the simulation's.
   it, was not built: worth it only if far more bubbles are alive at once. The list's order
   follows the GPU's threads, so where two bubbles overlap, which one a point counts as inside can
   change from picture to picture (both are gas; they merge at the next step).
+- **The shimmer at 25 times water's** (K5b, by eye; owner to judge): at 50 the bubbles over the
+  plate smeared into blobs; at water's own strength the plume would bend light by about a
+  hundredth of a degree, nothing to see.
+- **Legs of 5 cells** (K5b): with 3 the boiling pool's picture took about half as long again as
+  without the shimmer, with 5 about a quarter longer, and the two looked the same.
+- **The liquid's surfaces take the warm index too** (K5b): with the plain 1.33 there, light would
+  bend at every surface of warm liquid by the difference between the two, which no real surface
+  does.
+- **The glow: a black body's color, brightness 3 at full, in the studio's units** (K5b; the stove
+  ring the owner chose, 2026-12-20; the brightness by eye): a black body's own brightness would
+  leave the plate dark below about 12 degrees; at brightness 1.2 the glow at 8 was hard to see
+  over the steel's mirror. Brighter, the tone mapper turns it from orange to peach.
 - **Ten surfaces, 16 only with particle bubbles** (K2a): following 16 everywhere made a
   picture of the kettle take 4.4 ms in place of 3.4 (1,920 × 1,200, headless, M4 Max), and
   the pool 4.6 in place of 3.7.
