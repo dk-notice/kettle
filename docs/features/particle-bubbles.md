@@ -57,7 +57,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 ## How it works
 
 - **Slots.** The bubbles live in a GPU buffer of slots, 32 bytes each: position, radius,
-  velocity and a random number. A radius of zero is an empty slot. Each site owns 16 slots in a
+  velocity and a random number. A radius of zero is an empty slot; a negative one, a slot whose bubble burst last step (below). Each site owns 16 slots in a
   row, so no two sites ever want the same slot. There are two such buffers: a step reads one
   and writes the other, so every slot sees the same bubbles whatever order the GPU works in.
 - **Two passes a step,** before the fluid's. The first has a thread a slot and does all but the
@@ -95,10 +95,11 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   applies it only to the liquid's share of each cell, and clears it. The shares are whole numbers
   of 1/65,536 of a cell, added atomically, so bubbles sharing a cell lose nothing.
 - **A burst pushes the surface down** (K5a): in the step a bubble bursts, the lift's pass spreads
-  `ripple` steps' worth of its lift over the same cells, the other way, so the liquid round it is
-  made heavier for that one step. The boiling pool's `ripple` is 400: a 2-cell bubble bursting
-  under a flat surface dips it by about 0.6 cells, and the fastest flow it makes is about
-  0.017 cells a step. What follows, the dip filling and the rings spreading, is the fluid's own
+  `ripple` steps' worth of its lift at the grid's gravity over the same cells, the other way, so
+  the liquid round it is made heavier for that one step. The push is not boosted, so the Buoyancy
+  slider leaves it as it was tried. The boiling pool's `ripple` is 1,200, 400 steps of the lift at
+  the starting boost of 3: a 2-cell bubble bursting under a flat surface dips it by about 0.6
+  cells, and the fastest flow it makes is about 0.017 cells a step. What follows, the dip filling and the rings spreading, is the fluid's own
   gravity and surface tension. Without it the plume's upwelling raises a dome over the plate;
   with it the dome breaks into a dimpled ring.
 - **The push on the liquid is the bubble's buoyancy, not its drag.** The two are equal once a
@@ -137,7 +138,7 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   give. Not measured apart from the plume's own upwelling.
 - **A burst is a push, not a burst.** A real one sets off the collapse of a cavity and a jet;
   here the liquid round it is pushed down at once (a cheat, listed in the app), and its gas is not
-  added to the gas above. At 800 in place of 400 the surface rippled more, but the flow passed
+  added to the gas above. At twice the push the surface rippled more, but the flow passed
   0.1 cells a step in 20,000 steps.
 - **The liquid's volume falls steadily,** by 0.014 to 0.017% in 50,000 steps and 0.39% in a million at boiling, where the pool without
   particles moved 0.008% in 50,000 ([phase-field.md](phase-field.md)). The cause is not
@@ -154,7 +155,9 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
   1.03. At viscosity 0.01 a pool started at boiling peaked at 0.12 in 30,000 steps: raise
   Viscosity for a calmer, safer pool.
 - **The limits of the sliders together** were tried for 15,000 steps from boiling (plate 16,
-  buoyancy 5, the pool's other sliders at their start): the flow peaked at 0.13 and the run held. Not
+  buoyancy 5, the pool's other sliders at their start), looking every 1,500 steps. Before K5a the
+  flow peaked at 0.13 and the run held. With K5a's warm rise and burst push it peaked at 0.20,
+  against 0.104 in the same run without them; both held, each over 0.1 at one look in ten. Not
   tried for longer, with more gravity or with a thinner liquid, which can make the run fail.
 - In Chrome on the RTX 4090 the scene looks as in the built-in browser (owner, 2026-12-20), where
   it ran 744 steps a second at 12 steps per frame ([app.md](app.md)).
@@ -165,7 +168,8 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 ## Decisions
 
 - **The burst's push in the lift's pass, from the slot it leaves** (K5a): no buffer more, and the
-  push lands in the same cells and the same units as the lift it reverses.
+  push lands in the same cells and the same units as the lift it reverses. It is not boosted
+  (review, K5a): boosted, Buoyancy at 5 would have pushed 5/3 as hard as was tried.
 - **Particles on the GPU, in a pass of their own** (K2a; recommended, owner OK'd, 2026-12-20):
   on the CPU each step would need the flow read back.
 - **Birth where the liquid is hot enough** (K3; recommended, owner OK'd, 2026-12-20), in place of

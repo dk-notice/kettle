@@ -9,7 +9,7 @@
 
 // The simulation's particle bubbles (src/sim/particle_bubbles.wgsl): positions in cells with a
 // cell's centre at whole numbers, half a cell from the field's coordinates the raymarch uses. A
-// radius of zero is an empty slot.
+// radius of zero is an empty slot; a negative one, a slot whose bubble burst last step.
 struct Bubble {
   position: vec3f,
   radius: f32,

@@ -117,8 +117,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   than 5 cells in 3,000 steps, and the normals view, through the glass, draws its surface next
   to the wall at an angle inside the glass's window (within 5°); at the page's largest gravity it
   falls more than 20 cells in 4,000 steps. The temperature view, of a small boiling pool from the
-  side, shows the liquid warmer than boiling over the plate, colder by the walls, and no liquid
-  above the pool. Not checked: the glass and
+  side, shows the liquid warmer than boiling over the plate, no warmer than boiling by the walls,
+  and no liquid above the pool. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the glass and steel, the studio's light and
   the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
   parallel at any index), the page's controls and frame loop (both by hand in the browser, step
@@ -149,8 +149,10 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   spreads into still liquid as conduction's formula has it and settles to a straight line down
   to boiling at the surface, both within 2% of the plate's temperature; a patch of hot liquid is
   carried along and across the grid's axes to the right place within 0.3 cells, its heat kept
-  within 0.1%, nothing hotter or colder than it started. Liquid over a hot plate in a closed box
-  rises and sinks by the walls once warm liquid is lighter, and does not move when it is not.
+  within 0.1%, nothing hotter or colder than it started. Liquid over a hot plate, in a box with a floor and a
+  lid that wraps round sideways, rises over the plate (faster than 5×10⁻⁵ cells a step after
+  4,000 steps) and sinks farthest from it once warm liquid is lighter; with no expansion it moves
+  less than 10⁻⁶.
   Not tested: the warm rise's speed against a formula, and the heat's account in a
   moving pool with a surface, which is not exact ([liquid-heat.md](features/liquid-heat.md),
   "Known limits").

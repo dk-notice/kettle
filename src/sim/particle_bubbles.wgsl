@@ -43,8 +43,9 @@ struct Params {
   boost: f32,
   // How far a cell of liquid cools, in degrees, to give one cell of vapor.
   latent_heat: f32,
-  // How many steps of its own lift a bursting bubble gives the liquid round it, downward, in one
-  // step. Not physical: see docs/features/particle-bubbles.md.
+  // How many steps of its unboosted lift (its buoyancy at the grid's gravity) a bursting bubble
+  // gives the liquid round it, downward, in one step, whatever boost is. Not physical: see
+  // docs/features/particle-bubbles.md.
   ripple: f32,
 }
 
@@ -387,13 +388,14 @@ fn lift_liquid(@builtin(global_invocation_id) gid: vec3u) {
     return;
   }
   // A bubble that has just burst at the surface pushes the liquid it was lifting down, `ripple`
-  // steps of its lift at once: the surface dips there, and gravity and surface tension make the
+  // steps of its unboosted lift at once (not scaled by boost, so the Buoyancy slider leaves the
+  // burst as it was tried): the surface dips there, and gravity and surface tension make the
   // rings that spread from it. Real bursts set off a collapse of the cavity and a jet; this
   // stands in for them.
   var push = params.boost;
   if (b.radius < 0.0) {
     b.radius = -b.radius;
-    push = -params.ripple * params.boost;
+    push = -params.ripple;
   }
   var s = spread_of(b, clamp(2.0 * b.radius, 1.0, LIFT_REACH));
   if (layer > 2 * s.span) {

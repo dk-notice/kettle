@@ -83,8 +83,8 @@ const WATER_EXPANSION = 7.5e-4;
  * @property {number} boost how many times the grid's gravity the bubbles' buoyancy is
  * @property {number} expansion how much lighter the liquid is for each degree above boiling, as
  *   a share of the difference between the liquid's and the gas's densities
- * @property {number} ripple how many steps of its own lift a bubble bursting at the surface gives
- *   the liquid round it, downward, at once
+ * @property {number} ripple how many steps of its lift at the grid's gravity (not boosted) a bubble
+ *   bursting at the surface gives the liquid round it, downward, at once
  */
 
 /** The plume scene's settings, and what the page's Heater slider may reach. */
@@ -101,7 +101,8 @@ export const POOL_PLUME = {
   largest: 1.5,
   boost: 3,
   expansion: 67 * WATER_EXPANSION,
-  ripple: 400,
+  // 400 steps of its lift at the starting boost of 3, which it was tried at.
+  ripple: 1200,
 };
 export const POOL_HEATER = { start: POOL_PLUME.plate, min: 0, max: 16 };
 export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 5 };

@@ -40,9 +40,9 @@ for the warm rise, and `readTemperature`. For the scene, `startPool` with a `plu
 - **Bubbles** add what they take from each cell to a buffer of whole numbers (1/16,777,216 of a
   degree), which the update subtracts and clears.
 - A cell the surface moves into starts at the temperature of the liquid beside it.
-- **Warm liquid rises** (K5a): the fluid's flow pass (`src/sim/phase_field.wgsl`) makes each
-  cell's liquid lighter by `expansion` × its temperature × the difference between the two fluids'
-  densities, the Boussinesq approximation: the change is in the weight only. It is measured from
+- **Warm liquid rises** (K5a): the fluid's flow pass (`src/sim/phase_field.wgsl`) makes the
+  liquid's share of each cell lighter by `expansion` × its temperature × the difference between
+  the two fluids' densities, the Boussinesq approximation: the change is in the weight only. It is measured from
   boiling, so liquid below boiling is heavier. The flow pass of a step reads the temperature the
   heat pass of that step starts from.
 - **The boiling pool's warm rise is 67 times water's** (water expands by 7.5×10⁻⁴ per degree

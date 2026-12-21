@@ -245,7 +245,7 @@ K5b, the picture, is next. Bubbles that cling to the plate until their lift beat
 - The field's spare channel carries the temperature since K5a, and the Temperature view reads it.
 - **On the iPhone the boiling pool is held back by the simulation:** after K4 it ran 145 steps a
   second at Full sharpness and 159 at Low, about 13 pictures a second
-  ([app.md](features/app.md), "Known limits"); K5a was timed there after its merge. If K5b's
+  ([app.md](features/app.md), "Known limits"); K5a is timed there after its merge. If K5b's
   shimmer makes it slower, K1b's D3Q7 phase field (under "What K1 left for later") is the first
   thing to try, with the owner's OK.
 - The owner sees: warm liquid shimmering over the plate, and the plate glowing.
@@ -260,7 +260,7 @@ K5b, the picture, is next. Bubbles that cling to the plate until their lift beat
 ### K7 — A lava lamp
 
 - A new scene: two liquids of nearly the same density, the lower warmed at the base, blobs that
-  rise, cool and sink. Its rising force is K5's, from temperature. It also needs heat in both
+  rise, cool and sink. Its rising force is K5a's, from temperature. It also needs heat in both
   liquids and a cooled top (today only the liquid carries heat and the gas is held at boiling:
   `src/sim/liquid_heat.wgsl`), and a colored second liquid in the renderer, which draws the
   phase field's second fluid as air.

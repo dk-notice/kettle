@@ -344,7 +344,7 @@ Deno.test("a bubble that bursts at the surface pushes the liquid under it down, 
   // Liquid 19 cells deep between a floor and a lid, wrapping round sideways, at boiling. A bubble
   // whose centre is already above the surface bursts in the first step.
   const N = 24, NZ = 40, cells = N * N * NZ, SURFACE_Z = 20.5, RADIUS = 2, BOOST = 3;
-  const GRAVITY = 1e-4, RIPPLE = 400;
+  const GRAVITY = 1e-4, RIPPLE = 1200;
   /** @param {number} n @returns {number} */
   const zOf = (n) => Math.floor(n / (N * N));
   const solid = Uint8Array.from(
@@ -390,7 +390,7 @@ Deno.test("a bubble that bursts at the surface pushes the liquid under it down, 
   const quiet = await burst(0);
   gpu.device.destroy();
   // All of the push, had it all fallen in liquid; the share that falls in the gas above is lost.
-  const whole = RIPPLE * 4 / 3 * Math.PI * RADIUS ** 3 * BOOST * 0.99 * GRAVITY;
+  const whole = RIPPLE * 4 / 3 * Math.PI * RADIUS ** 3 * 0.99 * GRAVITY;
   const given = quiet.momentum - pushed.momentum;
   if (!(given > 0.3 * whole && given < whole)) {
     throw new Error(`the burst pushed the liquid down by ${given}; all of the push is ${whole}`);
