@@ -17,6 +17,9 @@ struct Params {
   diffusivity: f32,
   // The hot plate's temperature.
   plate: f32,
+  // How much lighter liquid is for each degree it is warmer than boiling, as a share of the
+  // difference between the two fluids' densities.
+  expansion: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -31,6 +34,15 @@ struct Params {
 // +z, -z: bits 0 to 5, the neighbour is solid; 6 to 11, it is the hot plate; 12 to 17, the
 // cell beyond it is solid; bit 31, the cell itself is solid.
 @group(0) @binding(5) var<storage, read> round_it: array<u32>;
+// The lift the fluid's flow pass reads as liquid made lighter (phase_field.wgsl), in units of
+// 1 / LIFT_SCALE of a cell. Warm liquid is lighter (the Boussinesq approximation: only in the
+// weight; Boussinesq 1903, as in Gray & Giorgini 1976): this pass writes each cell's share for the
+// next step, after the flow pass has cleared it and before the particle bubbles add theirs. It goes
+// through the bubbles' lift, not a binding of its own in the flow pass, because the flow pass
+// with one more binding failed to compile in Safari on the iPhone (docs/bugs.md, K5a).
+@group(0) @binding(6) var<storage, read_write> lift: array<i32>;
+
+const LIFT_SCALE: f32 = 65536.0;
 
 const HEAT_SCALE: f32 = 16777216.0;
 const SELF_SOLID: u32 = 0x80000000u;
@@ -89,6 +101,14 @@ fn face(
   return params.diffusivity * (t_there - t) - speed * (carried - t);
 }
 
+// Leave a cell's warm liquid's lightness in the lift, measured from boiling: liquid below boiling
+// is heavier. The flow pass weighs it by the cell's liquid share.
+fn warm_lift(n: u32, t: f32) {
+  if (params.expansion != 0.0) {
+    lift[n] = i32(round(params.expansion * t * LIFT_SCALE));
+  }
+}
+
 @compute @workgroup_size(WORKGROUP)
 fn heat_step(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups) groups: vec3u) {
   let c = cell_at(gid, groups);
@@ -123,6 +143,7 @@ fn heat_step(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups)
       }
     }
     t_out[c.n] = sum / max(count, 1.0);
+    warm_lift(c.n, t_out[c.n]);
     return;
   }
 
@@ -144,4 +165,5 @@ fn heat_step(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups)
     + face(t, u, z, zp, zpp, zm, walls >> 4u, (walls & 32u) != 0u)
     + face(t, u, -z, zm, zmm, zp, walls >> 5u, (walls & 16u) != 0u);
   t_out[c.n] = t + change - bubbles;
+  warm_lift(c.n, t_out[c.n]);
 }

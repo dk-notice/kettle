@@ -35,9 +35,6 @@ struct Params {
   // which from the gas's (flow_step).
   surface_z: f32,
   gravity: vec3f,
-  // How much lighter liquid is for each degree it is warmer than boiling, as a share of the
-  // difference between the two fluids' densities (flow_step).
-  expansion: f32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -55,16 +52,11 @@ struct Params {
 // the flow pass reads it as a force and clears it.
 @group(0) @binding(7) var<storage, read_write> lift: array<i32>;
 
-// The liquid's temperature as of this step's start, in degrees above boiling (liquid_heat.wgsl).
-@group(0) @binding(8) var<storage, read> temperature: array<f32>;
-
 const LIFT_SCALE: f32 = 65536.0;
 
 override WALLS: bool = false;
 // Whether the fluid has particle bubbles.
 override PARTICLES: bool = false;
-// Whether its liquid has a temperature.
-override HEAT: bool = false;
 override EVEN: bool = true;
 
 const SELF_SOLID: u32 = 0x80000000u;
@@ -135,12 +127,6 @@ fn flow_step(@builtin(global_invocation_id) gid: vec3u, @builtin(num_workgroups)
       lift[c.n] = 0;
       weighed -= f32(volume) / LIFT_SCALE * phi_here * drho;
     }
-  }
-  // Warm liquid is lighter, by the Boussinesq approximation: only in the weight, and only in the
-  // liquid's share of a cell. Measured from boiling, so a pool at boiling weighs what it would
-  // without heat.
-  if (HEAT) {
-    weighed -= params.expansion * temperature[c.n] * phi_here * drho;
   }
   var force = mu * grad + (weighed - rho_ref) * params.gravity - p / 3.0 * drho * grad;
 
