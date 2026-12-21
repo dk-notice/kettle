@@ -18,10 +18,11 @@ export { VIEW_MODES };
  * A view of a scene, with the camera showing the whole grid.
  * @param {{ device: GPUDevice, lattice: { dims: import("../sim/collide_stream.js").Dims },
  *   density: GPUBuffer, surfaceDensity: number, materials: Uint8Array | null,
- *   bubbleBuffer?: () => GPUBuffer | null, temperatureBuffer?: () => GPUBuffer | null }} scene
+ *   bubbleBuffer?: () => GPUBuffer | null, temperatureBuffer?: () => GPUBuffer | null,
+ *   plateTemperature?: () => number }} scene
  *   a droplet scene or the pool: its field, vec4f a cell with the density (or phase field) in w,
  *   the value drawn as the surface, its material map, and, if it has particle bubbles or a
- *   temperature, the buffer that holds them now
+ *   temperature, the buffer that holds them now; if it has a hot plate, its temperature now
  * @param {GPUTextureFormat} format the format of the pictures it will draw into
  * @returns {Promise<View>}
  */
@@ -35,6 +36,7 @@ export async function createView(scene, format) {
     materials: scene.materials ?? undefined,
     bubbles: scene.bubbleBuffer,
     temperature: scene.temperatureBuffer,
+    plate: scene.plateTemperature,
   });
   return {
     camera: cameraFor(dims),

@@ -7,8 +7,10 @@
 //      without a gap of vapor.
 //   g: 1 in a solid cell (glass or metal), 0 in fluid.
 //   b: 1 in a metal cell, 0 elsewhere.
-//   a: the liquid's temperature, in degrees above boiling, in a scene that has one; 0 in solid
-//      cells and in a scene without.
+//   a: the liquid's temperature, in degrees above boiling, in a scene that has one (0 in a scene
+//      without). A solid cell takes the mean of the same neighbours' as for density, so the
+//      temperature runs on into a wall with no step: the shimmer bends light by its gradient, and
+//      a wall held at 0 would look like a cold layer along every wall and over the hot plate.
 // Interpolated, g's and b's half levels are the walls' surfaces: on a flat wall exactly halfway
 // between the last fluid cell and the first solid one, where the simulation's bounce-back puts it.
 
@@ -41,9 +43,11 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
   let m = material_at(c, dims);
   let n = index_of_cell(c, dims);
   var rho = flow[n].w;
-  let warmth = select(0.0, temperature[n], m == 0u && arrayLength(&temperature) > 1u);
+  let heated = arrayLength(&temperature) > 1u;
+  var warmth = select(0.0, temperature[n], m == 0u && heated);
   if (m != 0u) {
     var sum = 0.0;
+    var warm_sum = 0.0;
     var count = 0.0;
     for (var k = 0; k < 6; k++) {
       var off = vec3i(0);
@@ -51,6 +55,7 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
       let q = c + off;
       if (all(q >= vec3i(0)) && all(q < dims) && material_at(q, dims) == 0u) {
         sum += flow[index_of_cell(q, dims)].w;
+        warm_sum += select(0.0, temperature[index_of_cell(q, dims)], heated);
         count += 1.0;
       }
     }
@@ -64,11 +69,13 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
           along == 2 && all(q >= vec3i(0)) && all(q < dims) && material_at(q, dims) == 0u
         ) {
           sum += flow[index_of_cell(q, dims)].w;
+          warm_sum += select(0.0, temperature[index_of_cell(q, dims)], heated);
           count += 1.0;
         }
       }
     }
     rho = select(0.0, sum / max(count, 1.0), count > 0.0);
+    warmth = warm_sum / max(count, 1.0);
   }
   textureStore(
     field,

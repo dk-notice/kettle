@@ -45,8 +45,52 @@ export const TEMPERATURE_SCALE = { coldest: -5, hottest: 16 };
  */
 export const REFRACTIVE_INDEX = 1.33;
 
+/**
+ * How many times water's own change of refractive index with temperature the shimmer uses: a
+ * cheat, listed in the app. At water's own, the boiling pool's plume would bend light by a few
+ * hundredths of a degree, too little to see at this scale.
+ */
+export const SHIMMER_BOOST = 25;
+
+/**
+ * How much the liquid's refractive index changes a degree, in a scene with a temperature: water's
+ * near boiling, -2.7e-4 a degree at 589 nm (from the IAPWS 1997 formulation, Harvey et al. 1998,
+ * between 99 and 101 C), times SHIMMER_BOOST. Warm liquid bends light less, so a ray running
+ * through a warm plume turns towards the cooler liquid round it, and what is seen through the
+ * plume wavers as it moves: the shimmer over a hot plate.
+ */
+export const INDEX_PER_DEGREE = -2.7e-4 * SHIMMER_BOOST;
+
 /** The glass walls' refractive index: ordinary window glass's. */
 export const GLASS_INDEX = 1.5;
+
+/**
+ * The light a hot plate gives off, linear red, green and blue, for its temperature in degrees
+ * above boiling: none when off, dull red at half the Heater's range, orange at its top, like a
+ * stove ring. A cheat, listed in the app: a plate 16 degrees above boiling gives off no light
+ * anyone could see. Its color is a black body's (Planck's law at 610, 550 and 465 nm), taken from
+ * 750 K, just under where hot metal starts to glow, to 1,250 K at the Heater's top; its
+ * brightness rises with the square of the setting, since a black body's own would make it
+ * invisible over most of the range.
+ * @param {number} plate degrees above boiling
+ * @returns {[number, number, number]}
+ */
+export function plateGlow(plate) {
+  const share = Math.min(Math.max(plate / GLOW_FULL_AT, 0), 1);
+  if (share === 0) return [0, 0, 0];
+  const kelvin = 750 + 500 * share;
+  // Planck's law up to a constant; 0.0143878 m K is h c / k.
+  const radiance = (/** @type {number} */ nm) =>
+    nm ** -5 / Math.expm1(0.0143878 / (nm * 1e-9 * kelvin));
+  const red = radiance(610);
+  const brightness = GLOW_BRIGHTNESS * share * share;
+  return [brightness, brightness * radiance(550) / red, brightness * radiance(465) / red];
+}
+
+/** The plate's temperature at which the glow is at its full: the Heater's top. */
+const GLOW_FULL_AT = 16;
+/** The glow's red at full, in the studio's units (its sky peaks at 10): by eye. */
+const GLOW_BRIGHTNESS = 3;
 
 /**
  * What a cell is made of, as the renderer's material map holds it: fluid (liquid or vapor, as
@@ -64,6 +108,9 @@ const SURFACES = 10, SURFACES_WITH_BUBBLES = 16;
 /** A particle bubble's slot in the simulation's buffer (src/sim/particle_bubbles.wgsl), and the
  * head of the live bubbles' list before its entries (bubble_list.wgsl): the count and the box. */
 const BUBBLE_BYTES = 32, LIST_HEAD_BYTES = 32;
+
+/** The size of `View` in surface.wgsl, in bytes. */
+const VIEW_BYTES = 128;
 
 /**
  * The distances the depth view shows as white and as black: the nearest and farthest the grid
@@ -125,10 +172,12 @@ async function loadStudio(device) {
  * @param {() => GPUBuffer | null} [scene.temperature] the buffer that holds the liquid's
  *   temperature now, a float a cell (src/sim/liquid_heat.js), asked for at each picture; leave
  *   out for none
+ * @param {() => number} [scene.plate] the hot plate's temperature now, in degrees above boiling,
+ *   asked for at each picture: the scene's metal glows by it (plateGlow); leave out for no glow
  */
 export async function createSurfaceRenderer(
   device,
-  { dims, density, threshold, format, materials, bubbles, temperature },
+  { dims, density, threshold, format, materials, bubbles, temperature, plate },
 ) {
   const wgsl = async (/** @type {string} */ file) =>
     await (await fetchOwnFile(new URL(file, import.meta.url))).text();
@@ -155,7 +204,7 @@ export async function createSurfaceRenderer(
     compute: { module: fillModule, entryPoint: "fill" },
   });
   const uniforms = device.createBuffer({
-    size: 112,
+    size: VIEW_BYTES,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const studio = await loadStudio(device);
@@ -291,7 +340,7 @@ export async function createSurfaceRenderer(
       const { eye, forward, right, up } = cameraFrame(camera);
       const { near, far } = depthRange(camera, dims);
       // The layout of `View` in surface.wgsl.
-      const data = new ArrayBuffer(112);
+      const data = new ArrayBuffer(VIEW_BYTES);
       const floats = new Float32Array(data);
       floats.set([...eye, pictureHalfHeight(camera, aspect, covered, below)], 0);
       floats.set([...right, aspect], 4);
@@ -304,6 +353,9 @@ export async function createSurfaceRenderer(
       floats[24] = below;
       floats[25] = TEMPERATURE_SCALE.coldest;
       floats[26] = TEMPERATURE_SCALE.hottest;
+      // The shimmer only where the liquid has a temperature.
+      floats[27] = temperature ? INDEX_PER_DEGREE : 0;
+      floats.set(plateGlow(plate?.() ?? 0), 28);
       device.queue.writeBuffer(uniforms, 0, data);
 
       const groups = bindGroupsFor(bubbles?.() ?? noBubbles);
