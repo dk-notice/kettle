@@ -77,7 +77,7 @@ Online: <https://dk-notice.github.io/kettle/> in Chrome, or in Safari on an iPho
   plate's in the boiling pool ([liquid-heat.md](liquid-heat.md)).
 - **Reset** puts the droplet back to its start (in both pools the sliders keep
   their settings; the pool gets its five bubbles back, and the boiling pool starts without
-  bubbles, 5 degrees below boiling); the step count starts again (in the pushed
+  bubbles, a degree below boiling); the step count starts again (in the pushed
   scene, from 8,001, and in the column from 4,001: the settling steps count). It is greyed out
   until a reset's steps are done, and while a scene is changing; dragging, double-click, zoom and Push do nothing until the new scene is in
   place, and a View chosen meanwhile is applied to it.

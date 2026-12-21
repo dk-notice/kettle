@@ -101,3 +101,60 @@ Deno.test("flow carries a patch of hot liquid along whole, without making any of
     );
   }
 });
+
+Deno.test("liquid warmed by the plate rises over it and sinks round it, and stays still when warm liquid is no lighter", async () => {
+  const gpu = await openGpu();
+  // A box full of liquid, its floor and lid two solid layers each, wrapping round sideways, with
+  // a square hot plate in the middle of the floor. Gravity is measured from the liquid's density
+  // everywhere, so only warmth can move it.
+  const N = 24, NZ = 32, cells = N * N * NZ, STEPS = 4000;
+  /** @param {number} n @returns {number[]} */
+  const at = (n) => [n % N, Math.floor(n / N) % N, Math.floor(n / (N * N))];
+  const solid = Uint8Array.from({ length: cells }, (_, n) => {
+    const z = at(n)[2];
+    return z < 2 || z >= NZ - 2 ? 1 : 0;
+  });
+  const plateCells = Uint8Array.from({ length: cells }, (_, n) => {
+    const [x, y, z] = at(n);
+    return z < 2 && Math.abs(x - 11.5) < 4 && Math.abs(y - 11.5) < 4 ? 1 : 0;
+  });
+  /** @param {number} expansion @returns {Promise<{ over: number, round: number }>} */
+  const rise = async (expansion) => {
+    const lattice = await createPhaseField(gpu.device, { nx: N, ny: N, nz: NZ }, {
+      viscosity: 0.01,
+      surfaceTension: 0.005,
+      gravity: 1e-4,
+      surfaceZ: 1e9,
+      solid,
+      heat: { diffusivity: 0.01 / 7, latentHeat: 5, plate: 10, plateCells, expansion },
+    });
+    lattice.upload(new Float32Array(cells).fill(1));
+    run(gpu.device, lattice, STEPS);
+    const flow = await lattice.readFlow();
+    lattice.destroy();
+    // The mean upward speed a third of the way up, over the plate's middle and along the box's
+    // edges, farthest from it.
+    let over = 0, round = 0, overCells = 0, roundCells = 0;
+    for (let n = 0; n < cells; n++) {
+      const [x, y, z] = at(n);
+      if (z !== 10) continue;
+      if (Math.abs(x - 11.5) < 2 && Math.abs(y - 11.5) < 2) {
+        over += flow[4 * n + 2];
+        overCells++;
+      } else if (x < 2 || y < 2) {
+        round += flow[4 * n + 2];
+        roundCells++;
+      }
+    }
+    return { over: over / overCells, round: round / roundCells };
+  };
+  const warm = await rise(0.01);
+  const still = await rise(0);
+  gpu.device.destroy();
+  if (!(warm.over > 5e-5 && warm.round < 0)) {
+    throw new Error(`warm liquid rises at ${warm.over} over the plate and ${warm.round} round it`);
+  }
+  if (Math.abs(still.over) > 1e-6 || Math.abs(still.round) > 1e-6) {
+    throw new Error(`liquid no lighter when warm moves at ${still.over} and ${still.round}`);
+  }
+});

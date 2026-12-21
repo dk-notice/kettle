@@ -368,8 +368,9 @@ down.</p>
             data-scene="pool">Five bubbles float up through a pool and pop at the top. Press Reset to see
 them again.</p>
           <p
-            data-scene="plume">A hot plate warms the pool. Tiny bubbles appear on it, grow in hot liquid,
-shrink in cold liquid, join up and float to the top.</p>
+            data-scene="plume">A hot plate warms the pool, and the warm liquid rises. Tiny bubbles appear on
+the plate, grow in hot liquid, shrink in cold liquid, join up and float to the top, where they
+burst. The Temperature view shows where the liquid is warm.</p>
         </div>
       </div>
       <div class="group">
@@ -451,8 +452,9 @@ and the run fails: the page says so, and Reset starts it again.</p>
           <p
             data-scene="plume">The small bubbles are too small for the grid, so each is a particle: a point
 with a size. Each takes heat from the liquid near it, is pushed up by its buoyancy and held back by
-drag, and lifts the liquid round it. The pool starts 5 degrees below boiling and takes well over
-100,000 steps to reach it: many minutes, fewer with Steps per frame turned up.</p>
+drag, and lifts the liquid round it. Warm liquid is lighter, so it rises from the plate and sinks
+again by the walls. The pool starts a degree below boiling: bubbles form at once, and the pool as a
+whole nears boiling after about 50,000 steps.</p>
           <p
             data-scene="lab">Underneath, one fluid moves on a 3D grid by the lattice Boltzmann method: packets
 of fluid move between cells and collide. A force based on the Peng-Robinson equation of state makes
@@ -504,8 +506,7 @@ grows</span>. But:</p>
             <li data-scene="pool">We place the five bubbles at the start.</li>
             <li
               data-scene="plume"><b>The small bubbles get 3 times the lift they should,</b> or they would rise
-              too slowly. This is the one plainly false force; Buoyancy changes it, and at 1 it is
-              honest.</li>
+              too slowly. Buoyancy changes it, and at 1 it is honest.</li>
             <li
               data-scene="plume"><b>They aren't made of simulated gas.</b> Each is drawn as a perfect sphere,
               even when it is large enough that a real one would flatten and wobble.</li>
@@ -515,12 +516,17 @@ grows</span>. But:</p>
               range.</li>
             <li
               data-scene="plume"><b>They skip the hard moments.</b> They leave the plate at once, merge the
-              instant they touch, and vanish at the surface without a ripple.</li>
+              instant they touch, and vanish at the surface.</li>
+            <li
+              data-scene="plume"><b>A bubble bursting gives the surface a push.</b> A real burst sets off
+              a collapse and a jet; here the liquid round it is pushed down at once, and the dip and
+              rings that follow are the simulation's own.</li>
             <li
               data-scene="plume"><b>Boiling never uses up liquid,</b> and steam never condenses above the
               pool.</li>
             <li
-              data-scene="plume"><b>Hot liquid doesn't rise by itself.</b> Only bubbles stir the pool.</li>
+              data-scene="plume"><b>Warm liquid rises 67 times as strongly as warm water would.</b> At
+              water's strength it barely moves in the time you would watch.</li>
             <li
               data-scene="plume"><b>Heat spreads at a rate we tuned,</b> because a more realistic one made runs
               fail.</li>
@@ -601,8 +607,10 @@ not the model fluid's own: it bends light as water does and has a faint tint cho
 are drawn where the simulation has them, as glass or steel.</p>
           <p>The other views are for checking. These look through the glass: the surface plainly lit (shaded),
 its direction (normals), its distance from the camera (depth) and how far light travels inside the
-liquid (thickness). The last follows the light through it, as the glass look does: the direction the
-light finally came from (rays).</p>
+liquid (thickness). Rays follows the light through it, as the glass look does: the direction the
+light finally came from. Temperature looks through everything to the hottest liquid along each line
+of sight: blue below boiling, white at it, yellow then red hotter (red at 16 degrees above); in a
+scene without heat the liquid shows white.</p>
         </details>
       </div>
       <nav>

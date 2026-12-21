@@ -8,7 +8,7 @@ Kettle Fun's particle bubbles, too small for the fields, are drawn as the sphere
 holds them as. Nothing is modelled or drawn by hand: where the picture shows a surface, the
 simulation has one.
 
-Six views:
+Seven views:
 
 - **glass:** the scene as a physical object under a real sky. The liquid is a clear, faintly
   tinted glass; the walls are clear, green-edged window glass or polished steel. Surfaces mirror
@@ -22,8 +22,13 @@ Six views:
   being the box's diagonal.
 - **rays:** each pixel colored by the direction the glass view's light finally came from (red,
   green, blue for x, y, z): where the ray headed after its last surface.
+- **temperature:** each pixel colored by the hottest liquid along its line of sight, looking
+  through glass, steel and gas alike: blue 5 degrees below boiling, white at boiling, yellow at
+  8 above and red at 16 (`TEMPERATURE_SCALE` in `src/render/surface.js`). In a scene without a
+  temperature the liquid shows white. Built in K5a, to see the boiling pool's warm plumes
+  ([liquid-heat.md](liquid-heat.md)).
 
-The last five are debug views. Shaded, normals, depth and thickness look through glass: they show
+The last six are debug views. Shaded, normals, depth and thickness look through glass: they show
 the liquid and the steel, so a droplet behind a glass wall is seen. Glass and rays follow the
 light through everything. The looks are looks only: the model fluid has no refractive index or
 color of its own, so the page borrows water's index and a faint tint, and the walls are glass or
@@ -40,9 +45,11 @@ solid cells in it should be the simulation's.
 ## How it works
 
 - **The field the renderer samples.** Once a picture, a compute pass (`src/render/field.wgsl`)
-  writes a 3D texture with a texel a cell: the density, 1 where a cell is solid, and 1 where it
-  is metal, as half floats. The raymarch then reads all three at a point with one hardware
-  trilinear sample. Cell n's value sits at n + 0.5; past the box's faces the nearest cell's value
+  writes a 3D texture with a texel a cell: the density, 1 where a cell is solid, 1 where it
+  is metal, and the liquid's temperature in a scene that has one (0 in solid cells), as half
+  floats. The raymarch then reads all four at a point with one hardware trilinear sample. The
+  temperature, like the particle bubbles, is in one of two buffers the simulation swaps between,
+  so the scene says which holds it now at each picture. Cell n's value sits at n + 0.5; past the box's faces the nearest cell's value
   is used.
 - **Solid cells hold no density** (the simulation skips them), so the pass gives each the mean
   density of its fluid face neighbours (with none, of its fluid edge neighbours, as at the edge
@@ -78,7 +85,8 @@ solid cells in it should be the simulation's.
 - **The debug views carry numbers.** Alpha is 1 on a surface and 0 off it; normals and rays are
   stored as 0.5 + 0.5 n; depth runs linearly from white at the nearest the box can be to black at
   the farthest (`depthRange`); thickness is the path's length over the box's diagonal. Drawn
-  into a float picture, a test reads them back.
+  into a float picture, a test reads them back. The temperature view's alpha is 1 where the
+  line of sight met liquid; its colors are a scale to read by eye, not numbers.
 
 - **Particle bubbles** ([particle-bubbles.md](particle-bubbles.md)) are spheres of gas, read
   from the simulation's own buffer at each picture. A compute pass (`src/render/bubble_list.wgsl`)
@@ -140,6 +148,8 @@ solid cells in it should be the simulation's.
   droplet that drifted across a face would appear in two pieces.
 - With the camera inside the liquid, the debug views show where its line of sight leaves the
   liquid, as if it were the surface in front.
+- **The temperature view shows faint stripes** where a line of sight grazes the box's far faces:
+  it samples every 0.7 cells along the line, at the same distances for neighbouring pixels.
 - The glass and shaded views' looks are checked by eye only; the tests read the debug views, and
   of the glass view only that it draws colors, and the photograph behind the object.
 - Each surface splits the light, but only the larger share is followed: a faint second image (the

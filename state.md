@@ -1,6 +1,6 @@
 # State
 
-Updated: 2026-12-20 (step K4 done)
+Updated: 2026-12-20 (step K5a done)
 
 <!-- template:start state-rules -->
 A current snapshot, rewritten at the end of every step, never appended to. How a feature behaves
@@ -28,11 +28,12 @@ Keeping it short without losing anything:
 - **Two engines** (owner, 2026-12-18): Kettle Lab, the scientific engine built so far (Part 1
   is its plan), and Kettle Fun, a visual engine. Rules: `CLAUDE.md`, "Two engines"; Kettle Fun's
   design: `docs/plan.md`, "Kettle Fun".
-- **Kettle Fun's K1, K1b, K2a, K3 and K4 are done:** the phase-field pool (kept, owner, 2026-12-18)
-  and the boiling pool's particle bubbles that grow by heat (`docs/features/phase-field.md`,
-  `particle-bubbles.md`, `liquid-heat.md`, `renderer.md`). Open: whether the owner
-  likes the motion now; touch on the owner's iPhone, by hand (K4 was timed there,
-  `docs/features/app.md`). **Next for Kettle Fun:** K5, a livelier boil
+- **Kettle Fun's K1, K1b, K2a, K3, K4 and K5a are done:** the phase-field pool (kept, owner,
+  2026-12-18) and the boiling pool's particle bubbles that grow by heat, warm liquid that rises
+  (boosted) and a push where a bubble bursts, both listed cheats, and a Temperature view (`docs/features/phase-field.md`, `particle-bubbles.md`,
+  `liquid-heat.md`, `renderer.md`). Open: whether the owner likes the motion and the ripples; K5a's
+  speed on the owner's iPhone, timed after its merge; touch on the iPhone, by hand
+  (`docs/features/app.md`). **Next for Kettle Fun:** K5b, a shimmer and a glowing plate
   (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,
   "Status".
@@ -47,7 +48,6 @@ Keeping it short without losing anything:
 - **The RTX 4090 is the reference machine for validation** (owner, 2026-12-18): the approved
   numbers and report pages are its, brought here by `scripts/validate-remote.sh`
   (`docs/features/validation-report.md`; how long it takes: `docs/testing.md`).
-- Steps 5d and 5e: checked on the 4090 in the built-in browser, not in Chrome itself (`docs/features/app.md`).
 - The studio photograph is a dusk sky (owner, 2026-12-19; `ASSETS.md`), drawn
   behind the scene too.
 - Claude may read and use the code of the owner's Foldscape, Lepine and Antikythera projects

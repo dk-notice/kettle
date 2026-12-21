@@ -9,9 +9,11 @@
 // - a bubble grows in liquid hotter than boiling and shrinks in colder (grow), taking its
 //   latent heat from the cells round it: the heat pass (liquid_heat.wgsl) reads that and clears it;
 // - a bubble is pushed up by its buoyancy and held back by the liquid's drag, and moves;
-// - a bubble whose centre is no longer in liquid has burst, and is gone;
+// - a bubble whose centre is no longer in liquid has burst, and is gone, leaving its slot marked
+//   for one step (a negative radius);
 // - it leaves its volume in the cells round it (lift_liquid), which makes the liquid there lighter:
-//   the flow pass reads that as a force and clears it.
+//   the flow pass reads that as a force and clears it. A bubble that has just burst pushes the
+//   liquid round it down instead, once, which sets the surface rippling.
 //
 // Positions are in cells, a cell's centre at its whole-number coordinates.
 
@@ -41,11 +43,15 @@ struct Params {
   boost: f32,
   // How far a cell of liquid cools, in degrees, to give one cell of vapor.
   latent_heat: f32,
+  // How many steps of its unboosted lift (its buoyancy at the grid's gravity) a bursting bubble
+  // gives the liquid round it, downward, in one step, whatever boost is. Not physical: see
+  // docs/features/particle-bubbles.md.
+  ripple: f32,
 }
 
 struct Bubble {
   position: vec3f,
-  // Zero: the slot is empty.
+  // Zero: the slot is empty. Negative: empty, its bubble burst last step at this radius.
   radius: f32,
   velocity: vec3f,
   // The slot's own random number, new each step.
@@ -153,7 +159,7 @@ fn velocity_at(p: vec3f) -> vec3f {
 fn born(i: u32, slot: Bubble) -> Bubble {
   let site = i / params.slots_per_site;
   for (var k = site * params.slots_per_site; k < i; k++) {
-    if (bubbles_in[k].radius == 0.0) {
+    if (bubbles_in[k].radius <= 0.0) {
       return slot;
     }
   }
@@ -290,7 +296,9 @@ fn move_bubbles(@builtin(global_invocation_id) gid: vec3u) {
   }
   var me = bubbles_in[i];
   me.seed = pcg(me.seed);
-  if (me.radius == 0.0) {
+  if (me.radius <= 0.0) {
+    // A burst's mark lasts one step.
+    me.radius = 0.0;
     let made = born(i, me);
     if (made.radius > 0.0) {
       var s = heat_spread(made);
@@ -356,9 +364,10 @@ fn move_bubbles(@builtin(global_invocation_id) gid: vec3u) {
   me.velocity = select(vec3f(0.0), me.velocity, held == me.position);
   me.position = held;
 
-  // Out of the liquid, at the pool's surface or into a bubble the grid holds: it has burst.
+  // Out of the liquid, at the pool's surface or into a bubble the grid holds: it has burst, and
+  // its slot holds where and how large for the lift's pass.
   if (flow[cell_index(vec3i(round(me.position)))].w < 0.5) {
-    bubbles_out[i] = Bubble(vec3f(0.0), 0.0, vec3f(0.0), me.seed);
+    bubbles_out[i] = Bubble(me.position, -me.radius, vec3f(0.0), me.seed);
     return;
   }
   bubbles_out[i] = me;
@@ -374,17 +383,26 @@ fn lift_liquid(@builtin(global_invocation_id) gid: vec3u) {
   if (i >= params.slots) {
     return;
   }
-  let b = bubbles_out[i];
+  var b = bubbles_out[i];
   if (b.radius == 0.0) {
     return;
+  }
+  // A bubble that has just burst at the surface pushes the liquid it was lifting down, `ripple`
+  // steps of its unboosted lift at once (not scaled by boost, so the Buoyancy slider leaves the
+  // burst as it was tried): the surface dips there, and gravity and surface tension make the
+  // rings that spread from it. Real bursts set off a collapse of the cavity and a jet; this
+  // stands in for them.
+  var push = params.boost;
+  if (b.radius < 0.0) {
+    b.radius = -b.radius;
+    push = -params.ripple;
   }
   var s = spread_of(b, clamp(2.0 * b.radius, 1.0, LIFT_REACH));
   if (layer > 2 * s.span) {
     return;
   }
   let volume = SPHERE * b.radius * b.radius * b.radius;
-  let amount = volume * params.boost * LIFT_SCALE / (s.sum.x * s.sum.y * s.sum.z)
-    * s.weights[layer].z;
+  let amount = volume * push * LIFT_SCALE / (s.sum.x * s.sum.y * s.sum.z) * s.weights[layer].z;
   for (var ky = 0; ky <= 2 * s.span; ky++) {
     for (var kx = 0; kx <= 2 * s.span; kx++) {
       let c = s.centre + vec3i(kx, ky, layer) - vec3i(s.span);

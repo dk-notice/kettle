@@ -16,8 +16,8 @@ folded into the energy trial.
 - **Kettle Lab:** steps 0 to 6a, 7a to 7d and 8 are done. Next: the end of Part 1 and `v1.0`;
   then one small energy trial; then Lab rests. Lab's end needs the RTX 4090 and the owner's review
   of the reports, Fun's steps don't: the two engines can take turns.
-- **Kettle Fun:** K1, K1b, K2a, K3 and K4 are done, and the aids for checking on the phone (2026-12-20).
-  Next, in order: K5, a livelier boil; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
+- **Kettle Fun:** K1, K1b, K2a, K3, K4 and K5a are done, and the aids for checking on the phone
+  (2026-12-20). Next, in order: K5b, the heat made visible; K6, touching the liquid; K7, a lava lamp; K8, bubble sounds. K2b waits under
   "Later".
 
 Step numbers are kept as they were (`docs/finished.md` and the commits use them), so they no
@@ -164,7 +164,7 @@ fluid and the trays (Part 2) wait until the surplus is understood.
 
 # Kettle Fun — the visual engine
 
-K1, K2a, K3 and K4 are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
+K1, K2a, K3, K4 and K5a are done; K1a was kept (owner, 2026-12-18). The owner's direction for it, and the rules that differ from Kettle Lab's, are in
 `CLAUDE.md` ("Two engines"). Why a second engine: Kettle Lab's model cannot hold small bubbles or
 droplets (droplets of radius 13 are gone in 6,000 steps), its gravity is capped near 3×10⁻⁵,
 which makes bubbles about 46 cells across, and its spurious currents reach 4×10⁻² at viscosity
@@ -208,7 +208,7 @@ K1, the phase-field core, was split in two (recommended, owner OK'd, 2026-12-18)
 [research/phase-field.md](../research/phase-field.md) what the literature says.
 
 Left out of K1b (recommended, owner OK'd, 2026-12-20), to take up if speed is short again (it is
-short on the iPhone: K5 says when):
+short on the iPhone: K5b says when):
 
 - A D3Q7 lattice for the phase field, compared bubble for bubble with D3Q19. It would move about a
   third less memory, but has not been tried on small bubbles. With the shorter box the five-bubble
@@ -230,23 +230,25 @@ From K1a, for the rest of Kettle Fun's design:
 
 ### K5 — A livelier boil
 
-- **Warm liquid rises by itself:** a buoyancy from the liquid's temperature, added to the
-  phase field's force (`src/sim/phase_field.wgsl`), so the hot plate drives a circulation of its
-  own and not only the bubbles do (`docs/features/liquid-heat.md`, "Known limits"). A cheat in
-  strength, if it needs one: listed in the app.
-- **The heat made visible:** the field's spare channel (`src/render/field.wgsl` writes 0 there)
-  carries the temperature to the renderer, which bends light in warm liquid (a shimmer) and
-  draws the plate glowing.
-- **Ripples when a bubble bursts:** a push on the surface where a particle bubble leaves, in
-  place of vanishing without a ripple.
-- To weigh in the proposal (Astra's review): bubbles that cling to the plate until their lift
-  beats a sticking force, and a warm start a degree below boiling.
+Split in two (recommended, owner OK'd, 2026-12-20): K5a, the simulation, is done
+([liquid-heat.md](features/liquid-heat.md), [particle-bubbles.md](features/particle-bubbles.md));
+K5b, the picture, is next. Bubbles that cling to the plate until their lift beats a sticking force
+(Astra's review) are left out: `docs/ideas.md`.
+
+#### K5b — The heat made visible
+
+- **A shimmer:** the renderer bends light in warm liquid, from the temperature K5a carries to it.
+  Water's change of refractive index with temperature is far too small to see at this scale, so
+  it is boosted: a cheat, listed in the app.
+- **The plate glowing:** a plate 16 degrees above boiling would not glow in life; a glow is a
+  cheat, to be agreed in the proposal.
+- The field's spare channel carries the temperature since K5a, and the Temperature view reads it.
 - **On the iPhone the boiling pool is held back by the simulation:** after K4 it ran 145 steps a
-  second at Full sharpness and only 159 at Low, about 13 pictures a second
-  ([app.md](features/app.md), "Known limits"). K5 adds work to every step, so it is measured on the
-  phone before and after; if it gets slower there, K1b's D3Q7 phase field (under "What K1 left for
-  later") is the first thing to try, with the owner's OK.
-- The owner sees: the pool stirring by itself, plumes of warm liquid, ripples at the surface.
+  second at Full sharpness and 159 at Low, about 13 pictures a second
+  ([app.md](features/app.md), "Known limits"); K5a is timed there after its merge. If K5b's
+  shimmer makes it slower, K1b's D3Q7 phase field (under "What K1 left for later") is the first
+  thing to try, with the owner's OK.
+- The owner sees: warm liquid shimmering over the plate, and the plate glowing.
 
 ### K6 — Touching the liquid
 
@@ -258,7 +260,7 @@ From K1a, for the rest of Kettle Fun's design:
 ### K7 — A lava lamp
 
 - A new scene: two liquids of nearly the same density, the lower warmed at the base, blobs that
-  rise, cool and sink. Its rising force is K5's, from temperature. It also needs heat in both
+  rise, cool and sink. Its rising force is K5a's, from temperature. It also needs heat in both
   liquids and a cooled top (today only the liquid carries heat and the gas is held at boiling:
   `src/sim/liquid_heat.wgsl`), and a colored second liquid in the renderer, which draws the
   phase field's second fluid as air.

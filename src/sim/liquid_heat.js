@@ -35,6 +35,9 @@ const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
  * @property {number} [plate] the hot plate's temperature, in degrees above boiling; 0 unless given
  * @property {ArrayLike<number>} [plateCells] 1 in each solid cell that is the hot plate; none
  *   unless given. Every other wall lets no heat through.
+ * @property {number} [expansion] how much lighter liquid is for each degree above boiling, as a
+ *   share of the difference between the liquid's and the gas's densities; 0 unless given. The
+ *   fluid's flow pass applies it (phase_field.wgsl).
  */
 
 /**

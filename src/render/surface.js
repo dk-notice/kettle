@@ -13,14 +13,31 @@ import { cameraFrame, pictureHalfHeight } from "./camera.js";
  * (red, green, blue for x, y, z, as 0.5 + 0.5 n); "depth" by its distance from the camera (white
  * nearest; depthRange gives the scale); "thickness" by how far the ray runs inside the liquid, as
  * a share of the grid's diagonal; "rays" by the direction the glass view's light finally came
- * from (as 0.5 + 0.5 d). The debug views and "shaded" see the liquid and metal and look through
- * glass; "glass" and "rays" follow light through all of them.
- * @typedef {"glass" | "shaded" | "normals" | "depth" | "thickness" | "rays"} ViewMode
+ * from (as 0.5 + 0.5 d); "temperature" by the hottest liquid along each line of sight, looking
+ * through everything else (TEMPERATURE_SCALE). The debug views and "shaded" see the liquid and
+ * metal and look through glass; "glass" and "rays" follow light through all of them.
+ * @typedef {"glass" | "shaded" | "normals" | "depth" | "thickness" | "rays" | "temperature"} ViewMode
  */
 
 /** The order is the shader's: a mode's place here is its MODE_ number in surface.wgsl. */
 /** @type {ReadonlyArray<ViewMode>} */
-export const VIEW_MODES = ["glass", "shaded", "normals", "depth", "thickness", "rays"];
+export const VIEW_MODES = [
+  "glass",
+  "shaded",
+  "normals",
+  "depth",
+  "thickness",
+  "rays",
+  "temperature",
+];
+
+/**
+ * The temperature view's colors, in degrees above boiling: blue at COLDEST and below, white at
+ * boiling, yellow halfway to HOTTEST and red at it and above (temperature_color in surface.wgsl).
+ * HOTTEST is the boiling pool's hottest plate. A scene without a temperature shows its liquid
+ * white.
+ */
+export const TEMPERATURE_SCALE = { coldest: -5, hottest: 16 };
 
 /**
  * The liquid's refractive index: water's. A look, not a property of the model fluid, which has
@@ -105,10 +122,13 @@ async function loadStudio(device) {
  *   x + nx (y + ny z); leave out for no walls. Solid cells here should be the simulation's.
  * @param {() => GPUBuffer | null} [scene.bubbles] the buffer that holds the scene's particle
  *   bubbles now (src/sim/particle_bubbles.js), asked for at each picture; leave out for none
+ * @param {() => GPUBuffer | null} [scene.temperature] the buffer that holds the liquid's
+ *   temperature now, a float a cell (src/sim/liquid_heat.js), asked for at each picture; leave
+ *   out for none
  */
 export async function createSurfaceRenderer(
   device,
-  { dims, density, threshold, format, materials, bubbles },
+  { dims, density, threshold, format, materials, bubbles, temperature },
 ) {
   const wgsl = async (/** @type {string} */ file) =>
     await (await fetchOwnFile(new URL(file, import.meta.url))).text();
@@ -159,14 +179,29 @@ export async function createSurfaceRenderer(
     format: "rgba16float",
     usage: GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_BINDING,
   });
-  const fillBindGroup = device.createBindGroup({
-    layout: fillPipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: density } },
-      { binding: 1, resource: { buffer: materialBuffer } },
-      { binding: 2, resource: field.createView() },
-    ],
-  });
+  // A scene without a temperature fills from one value, which field.wgsl does not read.
+  const noTemperature = device.createBuffer({ size: 4, usage: GPUBufferUsage.STORAGE });
+  /** The fill's bind groups for each buffer the temperature has been in: the simulation swaps
+   * between two. */
+  /** @type {Map<GPUBuffer, GPUBindGroup>} */
+  const fillBindGroups = new Map();
+  /** @param {GPUBuffer} warmth @returns {GPUBindGroup} */
+  const fillBindGroupFor = (warmth) => {
+    let group = fillBindGroups.get(warmth);
+    if (!group) {
+      group = device.createBindGroup({
+        layout: fillPipeline.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: density } },
+          { binding: 1, resource: { buffer: materialBuffer } },
+          { binding: 2, resource: field.createView() },
+          { binding: 3, resource: { buffer: warmth } },
+        ],
+      });
+      fillBindGroups.set(warmth, group);
+    }
+    return group;
+  };
   const fieldSampler = device.createSampler({
     magFilter: "linear",
     minFilter: "linear",
@@ -267,6 +302,8 @@ export async function createSurfaceRenderer(
       floats[22] = covered;
       floats[23] = GLASS_INDEX;
       floats[24] = below;
+      floats[25] = TEMPERATURE_SCALE.coldest;
+      floats[26] = TEMPERATURE_SCALE.hottest;
       device.queue.writeBuffer(uniforms, 0, data);
 
       const groups = bindGroupsFor(bubbles?.() ?? noBubbles);
@@ -280,7 +317,7 @@ export async function createSurfaceRenderer(
       gather.end();
       const fill = encoder.beginComputePass();
       fill.setPipeline(fillPipeline);
-      fill.setBindGroup(0, fillBindGroup);
+      fill.setBindGroup(0, fillBindGroupFor(temperature?.() ?? noTemperature));
       fill.dispatchWorkgroups(
         Math.ceil(dims.nx / 4),
         Math.ceil(dims.ny / 4),
@@ -303,6 +340,7 @@ export async function createSurfaceRenderer(
       materialBuffer.destroy();
       field.destroy();
       noBubbles.destroy();
+      noTemperature.destroy();
       list?.destroy();
     },
   };

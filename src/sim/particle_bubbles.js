@@ -28,6 +28,7 @@ export const PARAMS = [
   ["gravity", "vec3f"],
   ["boost", "f32"],
   ["latent_heat", "f32"],
+  ["ripple", "f32"],
 ];
 const PARAMS_AT = uniformLayout(PARAMS);
 
@@ -51,6 +52,8 @@ export const LIFT_SCALE = 65536;
  * @property {number} smallest @property {number} largest the diameters bubbles are born with
  * @property {number} [boost] how many times the grid's gravity the bubbles' buoyancy is; 1
  *   unless given
+ * @property {number} [ripple] how many steps of its lift at the grid's gravity (not boosted) a
+ *   bubble that bursts gives the liquid round it, downward, at once; 0, no push, unless given
  */
 
 /**
@@ -99,6 +102,7 @@ export async function createParticleBubbles(device, dims, options) {
       gravity: gravityVector(options.gravity),
       boost: options.boost ?? 1,
       latent_heat: options.latentHeat,
+      ripple: options.ripple ?? 0,
     }),
   );
   /** @param {string} name @param {ReadonlyArray<number>} values */
