@@ -62,6 +62,12 @@ const DIFFUSIVITY = 0.01 / 7;
 const LATENT_HEAT = 2257 / 4.2 / DENSITY_RATIO;
 
 /**
+ * How much lighter water is for each degree it warms, near boiling: its volume's expansion
+ * coefficient at 100 °C, 7.5e-4 per kelvin (Kell, J. Chem. Eng. Data 20, 97 (1975)).
+ */
+const WATER_EXPANSION = 7.5e-4;
+
+/**
  * The plume: its hot plate, its sites and its bubbles. Temperatures are in degrees above boiling.
  * @typedef {object} Plume
  * @property {number} sites how many, spread over a round patch in the middle of the plate
@@ -75,6 +81,10 @@ const LATENT_HEAT = 2257 / 4.2 / DENSITY_RATIO;
  * @property {number} smallest @property {number} largest the diameters bubbles are born with,
  *   in cells
  * @property {number} boost how many times the grid's gravity the bubbles' buoyancy is
+ * @property {number} expansion how much lighter the liquid is for each degree above boiling, as
+ *   a share of the difference between the liquid's and the gas's densities
+ * @property {number} ripple how many steps of its own lift a bubble bursting at the surface gives
+ *   the liquid round it, downward, at once
  */
 
 /** The plume scene's settings, and what the page's Heater slider may reach. */
@@ -84,12 +94,14 @@ export const POOL_PLUME = {
   patch: 0.5,
   slotsPerSite: 16,
   plate: 12,
-  start: -5,
+  start: -1,
   readiest: 4,
   slowest: 10,
   smallest: 1,
   largest: 1.5,
   boost: 3,
+  expansion: 67 * WATER_EXPANSION,
+  ripple: 400,
 };
 export const POOL_HEATER = { start: POOL_PLUME.plate, min: 0, max: 16 };
 export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 5 };
@@ -108,6 +120,8 @@ export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 5 };
  * @property {number} gasViscosity
  * @property {(() => GPUBuffer | null) | undefined} bubbleBuffer the buffer holding the particle
  *   bubbles now, for the renderer to read; undefined in a pool without a plume
+ * @property {(() => GPUBuffer | null) | undefined} temperatureBuffer the buffer holding the
+ *   liquid's temperature now, for the renderer to read; undefined in a pool without a plume
  * @property {Plume | null} plume the plume's settings as last set; null in a pool without one
  * @property {ReadonlyArray<{ slot: number, x: number, y: number, z: number, radius: number }>} particles
  *   particle bubbles a reset starts with
@@ -167,6 +181,7 @@ export async function startPool(gpu, options = {}) {
         smallest: plume.smallest,
         largest: plume.largest,
         boost: plume.boost,
+        ripple: plume.ripple,
       }
       : undefined,
     heat: plume
@@ -174,6 +189,7 @@ export async function startPool(gpu, options = {}) {
         diffusivity: DIFFUSIVITY,
         latentHeat: LATENT_HEAT,
         plate: plume.plate,
+        expansion: plume.expansion,
         plateCells: materials.map((m) => m === MATERIAL.metal ? 1 : 0),
       }
       : undefined,
@@ -192,6 +208,7 @@ export async function startPool(gpu, options = {}) {
     viscosity,
     gasViscosity,
     bubbleBuffer: plume ? () => lattice.particleBuffer : undefined,
+    temperatureBuffer: plume ? () => lattice.temperatureBuffer : undefined,
     plume: plume && { ...plume },
     particles,
   };

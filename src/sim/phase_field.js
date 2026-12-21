@@ -209,6 +209,10 @@ export async function createPhaseField(device, dims, options) {
     get particleBuffer() {
       return particles ? particles.buffers[steps % 2] : null;
     },
+    /** The buffer holding the liquid's temperature as of the last step; null without one. */
+    get temperatureBuffer() {
+      return heat ? heat.states[steps % 2] : null;
+    },
     /** Steps encoded so far. */
     get steps() {
       return steps;

@@ -27,6 +27,10 @@ struct View {
   covered: f32,
   glass_ior: f32,
   below: f32,
+  // The temperature view's coldest and hottest colors, in degrees above boiling
+  // (TEMPERATURE_SCALE in surface.js).
+  coldest: f32,
+  hottest: f32,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -53,6 +57,7 @@ const MODE_NORMALS: u32 = 2u;
 const MODE_DEPTH: u32 = 3u;
 const MODE_THICKNESS: u32 = 4u;
 const MODE_RAYS: u32 = 5u;
+const MODE_TEMPERATURE: u32 = 6u;
 
 // What a point lies in: a solid's material, or the fluid's phase.
 const GLASS: u32 = 1u;
@@ -500,6 +505,40 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
   return Path(light + carried * studio(d), d, hit);
 }
 
+// The temperature view's color for a temperature: blue at the coldest and below, white at boiling,
+// yellow halfway to the hottest and red at it and above.
+fn temperature_color(t: f32) -> vec3f {
+  let white = vec3f(0.92, 0.93, 0.95);
+  if (t < 0.0) {
+    return mix(white, vec3f(0.15, 0.35, 0.85), clamp(t / view.coldest, 0.0, 1.0));
+  }
+  let f = clamp(t / view.hottest, 0.0, 1.0);
+  if (f < 0.5) {
+    return mix(white, vec3f(1.0, 0.82, 0.25), 2.0 * f);
+  }
+  return mix(vec3f(1.0, 0.82, 0.25), vec3f(0.85, 0.12, 0.08), 2.0 * f - 1.0);
+}
+
+// The hottest liquid along a straight line through the box, looking through glass, metal and gas
+// alike: a maximum intensity projection. x, the temperature; y, 1 if the line met liquid at all.
+fn hottest_along(origin: vec3f, dir: vec3f, span: vec2f) -> vec2f {
+  var hottest = -1e9;
+  var met = 0.0;
+  let most = i32(ceil((length(view.dims) + 4.0) / STEP)) + 1;
+  for (var k = 0; k < most; k++) {
+    let t = max(span.x, 0.0) + f32(k) * STEP;
+    if (t > span.y) {
+      break;
+    }
+    let f = field_at(origin + t * dir);
+    if (f.g < 0.5 && f.r >= view.threshold) {
+      hottest = max(hottest, f.a);
+      met = 1.0;
+    }
+  }
+  return vec2f(hottest, met);
+}
+
 @fragment
 fn fragment(in: VertexOut) -> @location(0) vec4f {
   let dir = normalize(
@@ -533,6 +572,23 @@ fn fragment(in: VertexOut) -> @location(0) vec4f {
       }
     }
     return vec4f(color, 1.0);
+  }
+
+  if (view.mode == MODE_TEMPERATURE) {
+    // On the shaded view's backdrop, with the box's outline; alpha 1 where the line met liquid.
+    var color = mix(vec3f(0.80, 0.82, 0.85), vec3f(0.93, 0.94, 0.95), 0.5 * in.screen.y + 0.5);
+    var met = 0.0;
+    if (t_in < t_out) {
+      let hottest = hottest_along(view.eye, dir, grid);
+      met = hottest.y;
+      if (met > 0.0) {
+        color = temperature_color(hottest.x);
+      }
+      if (on_box_edge(view.eye + t_out * dir) || (on_box_edge(view.eye + t_in * dir) && grid.x > 0.0)) {
+        color = mix(color, vec3f(0.25, 0.28, 0.32), 0.7);
+      }
+    }
+    return vec4f(color, met);
   }
 
   // The debug views and the shaded one see the first surface straight ahead, looking through

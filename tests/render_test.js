@@ -15,7 +15,13 @@ import {
 } from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
 import { LOOP, loopBox } from "../src/commands/kettle.js";
-import { POOL_BOX } from "../src/commands/pool.js";
+import {
+  endPool,
+  POOL_BOX,
+  POOL_PLUME,
+  startPool,
+  stepPool,
+} from "../src/commands/pool.js";
 import {
   createView,
   drawView,
@@ -1142,4 +1148,50 @@ Deno.test("the droplets in the glass column cling to the glass under gravity, ar
         `expected below ${limit}: inside the glass's window`,
     );
   }
+});
+
+Deno.test("the temperature view shows the liquid warmest over the hot plate and colder towards the walls, and nothing above the pool", async () => {
+  const gpu = await openGpu();
+  // A small boiling pool whose plate is too cool for bubbles, so only conduction and the warm
+  // rise move the heat; its liquid starts a degree below boiling.
+  const plume = { ...POOL_PLUME, sites: 4, slotsPerSite: 4, plate: POOL_PLUME.readiest - 1 };
+  const scene = await startPool(gpu, {
+    box: { nx: 36, ny: 36, nz: 64 },
+    depth: 36,
+    bubbles: [],
+    plume,
+  });
+  stepPool(scene, 3000);
+  // From the side: x across the picture, z up, looking along y.
+  const view = await createView(scene, "rgba32float");
+  orbitView(view, -Math.PI / 2 - view.camera.azimuth, -view.camera.elevation);
+  setViewMode(view, "temperature");
+  const size = 129;
+  const pixel = await picture(gpu.device, size, size, (t) => drawView(view, t, size, size));
+  endView(view);
+  endPool(scene);
+  gpu.device.destroy();
+
+  // The lowest row of liquid in the picture's middle column, and a few rows above it.
+  let floor = -1;
+  for (let row = size - 1; row >= 0 && floor < 0; row--) {
+    if (pixel((size - 1) / 2, row)[3] === 1) floor = row;
+  }
+  if (floor < 0) throw new Error("no liquid in the picture's middle column");
+  const row = floor - 3;
+  let left = -1, right = -1;
+  for (let col = 0; col < size; col++) {
+    if (pixel(col, row)[3] !== 1) continue;
+    if (left < 0) left = col;
+    right = col;
+  }
+  // Warm is redder than blue; liquid below boiling bluer than red.
+  const warmth = (/** @type {number} */ col) => pixel(col, row)[0] - pixel(col, row)[2];
+  const middle = warmth((size - 1) / 2);
+  const sides = [warmth(left + 2), warmth(right - 2)];
+  if (!(middle > 0.05 && sides.every((w) => w < 0))) {
+    throw new Error(`red less blue over the plate: ${middle}; by the walls: ${sides}`);
+  }
+  // The top of the picture's middle column, above the pool, shows no liquid.
+  if (pixel((size - 1) / 2, 2)[3] !== 0) throw new Error("liquid shown above the pool");
 });

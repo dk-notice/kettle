@@ -7,6 +7,8 @@
 //      without a gap of vapor.
 //   g: 1 in a solid cell (glass or metal), 0 in fluid.
 //   b: 1 in a metal cell, 0 elsewhere.
+//   a: the liquid's temperature, in degrees above boiling, in a scene that has one; 0 in solid
+//      cells and in a scene without.
 // Interpolated, g's and b's half levels are the walls' surfaces: on a flat wall exactly halfway
 // between the last fluid cell and the first solid one, where the simulation's bounce-back puts it.
 
@@ -16,6 +18,9 @@
 // four to a word.
 @group(0) @binding(1) var<storage, read> materials: array<u32>;
 @group(0) @binding(2) var field: texture_storage_3d<rgba16float, write>;
+// The liquid's temperature a cell (src/sim/liquid_heat.wgsl); a scene without one binds a single
+// value, which is not read.
+@group(0) @binding(3) var<storage, read> temperature: array<f32>;
 
 fn index_of_cell(c: vec3i, dims: vec3i) -> u32 {
   return u32(c.x + dims.x * (c.y + dims.y * c.z));
@@ -34,7 +39,9 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
   let m = material_at(c, dims);
-  var rho = flow[index_of_cell(c, dims)].w;
+  let n = index_of_cell(c, dims);
+  var rho = flow[n].w;
+  let warmth = select(0.0, temperature[n], m == 0u && arrayLength(&temperature) > 1u);
   if (m != 0u) {
     var sum = 0.0;
     var count = 0.0;
@@ -66,6 +73,6 @@ fn fill(@builtin(global_invocation_id) id: vec3u) {
   textureStore(
     field,
     c,
-    vec4f(rho, select(0.0, 1.0, m != 0u), select(0.0, 1.0, m == 2u), 0.0),
+    vec4f(rho, select(0.0, 1.0, m != 0u), select(0.0, 1.0, m == 2u), warmth),
   );
 }
