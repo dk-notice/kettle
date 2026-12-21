@@ -17,7 +17,9 @@ from 0 to 16 degrees above boiling; below 4, what the readiest site
 needs, no new bubble forms. "Liquid, on average" in the panel is
 the pool's mean temperature.
 
-The app's Temperature view shows where the liquid is warm ([renderer.md](renderer.md)).
+The app's Temperature view shows where the liquid is warm. In the glass view the warm liquid
+shimmers and the plate glows by the Heater, red at 8 and orange at 16, both boosted cheats
+([renderer.md](renderer.md), K5b).
 
 From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), its `expansion`
 for the warm rise, and `readTemperature`. For the scene, `startPool` with a `plume`, `setPoolHeater` and

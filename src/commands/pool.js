@@ -121,6 +121,8 @@ export const POOL_BOOST = { start: POOL_PLUME.boost, min: 1, max: 5 };
  * @property {number} gasViscosity
  * @property {(() => GPUBuffer | null) | undefined} bubbleBuffer the buffer holding the particle
  *   bubbles now, for the renderer to read; undefined in a pool without a plume
+ * @property {(() => number) | undefined} plateTemperature the hot plate's temperature now, in
+ *   degrees above boiling, for the renderer's glow; undefined in a pool without a plume
  * @property {(() => GPUBuffer | null) | undefined} temperatureBuffer the buffer holding the
  *   liquid's temperature now, for the renderer to read; undefined in a pool without a plume
  * @property {Plume | null} plume the plume's settings as last set; null in a pool without one
@@ -210,6 +212,7 @@ export async function startPool(gpu, options = {}) {
     gasViscosity,
     bubbleBuffer: plume ? () => lattice.particleBuffer : undefined,
     temperatureBuffer: plume ? () => lattice.temperatureBuffer : undefined,
+    plateTemperature: plume ? () => scene.plume?.plate ?? 0 : undefined,
     plume: plume && { ...plume },
     particles,
   };

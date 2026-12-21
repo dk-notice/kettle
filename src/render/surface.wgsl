@@ -31,6 +31,11 @@ struct View {
   // (TEMPERATURE_SCALE in surface.js).
   coldest: f32,
   hottest: f32,
+  // How much the liquid's refractive index changes a degree (INDEX_PER_DEGREE in surface.js); 0 in
+  // a scene without a temperature, where rays through liquid run straight.
+  index_per_degree: f32,
+  // The light the scene's metal gives off, linear (plateGlow in surface.js): the hot plate's glow.
+  glow: vec3f,
 }
 
 @group(0) @binding(0) var<uniform> view: View;
@@ -87,6 +92,14 @@ const GLASS_ABSORPTION: vec3f = vec3f(0.03, 0.008, 0.02);
 // The share of light polished steel mirrors head on, red, green and blue (linear): stainless
 // steel's from measured optical constants, as listed in real-time rendering's tables of F0.
 const METAL_F0: vec3f = vec3f(0.56, 0.57, 0.58);
+// In warm liquid, the glass view's ray runs in straight legs this many cells long, turning at the
+// end of each by the gradient of the refractive index there. Shorter legs follow the bend more
+// closely and cost more: with legs of 3 cells the boiling pool's picture took about half as long
+// again as without the shimmer, with 5 about a quarter (K5b), and looked the same.
+const LEG: f32 = 5.0;
+// The most legs a ray is bent at: past them it runs straight. 64 legs are 320 cells, longer than
+// any scene's diagonal.
+const MOST_LEGS: i32 = 64;
 
 struct VertexOut {
   @builtin(position) position: vec4f,
@@ -402,9 +415,11 @@ fn meeting_normal(p: vec3f, a: u32, m: Meeting, see_glass: bool) -> vec3f {
   return surface_normal(p, a, m.next, see_glass);
 }
 
-fn index_of(m: u32) -> f32 {
+// The refractive index of medium m at p. The liquid's falls as it warms, the same index the ray
+// bends by inside it (`bent`), so a surface of warm liquid bends light as that liquid would.
+fn index_of(m: u32, p: vec3f) -> f32 {
   if (m == LIQUID) {
-    return view.liquid_ior;
+    return view.liquid_ior + view.index_per_degree * field_at(p).a;
   }
   if (m == GLASS) {
     return view.glass_ior;
@@ -420,6 +435,24 @@ fn absorption_of(m: u32) -> vec3f {
     return GLASS_ABSORPTION;
   }
   return vec3f(0.0);
+}
+
+// A ray's direction after a leg through liquid whose refractive index changes with temperature:
+// the ray equation of geometrical optics, d(n d)/ds = grad n (Born & Wolf, section 3.2), taken
+// one leg at a time, as in Ihrke et al. 2007's rendering of gradient-index media. The ray turns
+// towards where the index is higher, the cooler liquid, by the gradient across its path. The
+// temperature's gradient is by central differences one cell either way; walls carry on the
+// liquid's temperature (field.wgsl), so they make no false step.
+fn bent(p: vec3f, d: vec3f) -> vec3f {
+  var g = vec3f(0.0);
+  for (var k = 0; k < 3; k++) {
+    var e = vec3f(0.0);
+    e[k] = 1.0;
+    g[k] = field_at(p + e).a - field_at(p - e).a;
+  }
+  let grad_n = 0.5 * view.index_per_degree * g;
+  let across = grad_n - dot(grad_n, d) * d;
+  return normalize(d + LEG * across / index_of(LIQUID, p));
 }
 
 // The share of light a clear surface mirrors, by Schlick's approximation to Fresnel's equations
@@ -441,7 +474,8 @@ struct Path {
 // The light a ray from `eye` gathers in the glass view. At each surface it splits: the larger
 // share is followed, the smaller takes the studio's light in its direction (Whitted-style
 // raytracing, one branch deep). Metal only mirrors, tinted by Schlick's approximation with
-// steel's F0.
+// steel's F0, and gives off the hot plate's glow. In liquid with a temperature the ray runs in
+// legs and bends between them (`bent`); the legs don't count as surfaces.
 fn follow(eye: vec3f, start_dir: vec3f) -> Path {
   var p = eye;
   var d = start_dir;
@@ -457,28 +491,46 @@ fn follow(eye: vec3f, start_dir: vec3f) -> Path {
   var here = medium(p, true);
   var within = -1;
   var t_from = max(span.x, 0.0);
-  for (var s = 0; s < SURFACES; s++) {
-    let c = meet(p, d, t_from, span.y, here, within, true);
+  var legs = 0;
+  var s = 0;
+  loop {
+    if (s >= SURFACES) {
+      break;
+    }
+    let bending = here == LIQUID && view.index_per_degree != 0.0 && legs < MOST_LEGS;
+    let t_to = select(span.y, min(span.y, t_from + LEG), bending);
+    let c = meet(p, d, t_from, t_to, here, within, true);
     carried *= exp(-absorption_of(here) * (c.t - t_from));
     if (!c.crossed) {
+      if (t_to < span.y) {
+        // The end of a leg, still in liquid: turn, and go on from here.
+        p += t_to * d;
+        d = bent(p, d);
+        legs++;
+        t_from = 0.0;
+        span = box_span(p, d, 2.0);
+        continue;
+      }
       // Out of the box, into the studio.
       return Path(light + carried * studio(d), d, hit);
     }
+    s++;
     hit = true;
     p += c.t * d;
     let n = facing_ray(meeting_normal(p, here, c, true), d);
     let cosine = dot(n, -d);
-    if (index_of(here) == index_of(c.next) && c.next != METAL) {
+    if (index_of(here, p) == index_of(c.next, p) && c.next != METAL) {
       // Gas on both sides, where a particle bubble has reached the pool's surface or overlaps
       // another: no surface.
       here = c.next;
       within = c.into;
     } else if (c.next == METAL) {
+      light += carried * view.glow;
       carried *= METAL_F0 + (vec3f(1.0) - METAL_F0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
       d = reflect(d, n);
     } else {
-      let n1 = index_of(here);
-      let n2 = index_of(c.next);
+      let n1 = index_of(here, p);
+      let n2 = index_of(c.next, p);
       let through = refract(d, n, n1 / n2);
       // refract gives no direction when the surface mirrors everything back (total internal
       // reflection: past 49 degrees from liquid into vapor, 42 from glass).

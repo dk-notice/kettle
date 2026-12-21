@@ -40,6 +40,7 @@ import {
   createSurfaceRenderer,
   depthRange,
   GLASS_INDEX,
+  INDEX_PER_DEGREE,
   MATERIAL,
   REFRACTIVE_INDEX,
 } from "../src/render/surface.js";
@@ -1141,6 +1142,149 @@ Deno.test("the droplets in the glass column cling to the glass under gravity, ar
       `next to the glass the surface's direction has cosine ${worst} with the wall's, ` +
         `expected below ${limit}: inside the glass's window`,
     );
+  }
+});
+
+Deno.test("light through warm liquid bends towards the cooler side, by the change in refractive index the temperature makes", async () => {
+  // A box full of liquid, hot (HOT degrees) where x < 10, cooling evenly to boiling by x = 22,
+  // and at boiling beyond. Only x changes the index, so inside the liquid n d_y and n d_z keep
+  // their values along the ray (the ray equation, d(n d)/ds = grad n), and at the box's faces the
+  // components along the face of n d carry across (Snell's law). A ray from above that enters on
+  // the hot side and leaves through the floor on the cool side then leaves with d_y as it came,
+  // and d_x^2 = d0_x^2 + n_cool^2 - n_hot^2, whatever its path between: larger, since warm liquid
+  // has the lower index. Without the shimmer d_x would be d0_x.
+  const { device } = await openGpu();
+  const n = 32, HOT = 12, rampFrom = 10, rampTo = 22;
+  const dims = { nx: n, ny: n, nz: n };
+  const field = new Float32Array(4 * n ** 3).fill(6.5);
+  const warmth = new Float32Array(n ** 3);
+  for (let k = 0; k < n ** 3; k++) {
+    const x = k % n + 0.5;
+    warmth[k] = HOT * Math.min(1, Math.max(0, (rampTo - x) / (rampTo - rampFrom)));
+  }
+  /** @param {Float32Array} data */
+  const buffer = (data) => {
+    const b = device.createBuffer({
+      size: data.byteLength,
+      usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+    });
+    device.queue.writeBuffer(b, 0, data);
+    return b;
+  };
+  const density = buffer(field), temperature = buffer(warmth);
+  const renderer = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 3.44,
+    format: "rgba32float",
+    temperature: () => temperature,
+  });
+  // Looking along +x and down at 45 degrees.
+  const start = cameraFor(dims);
+  const camera = orbit(start, Math.PI - start.azimuth, 0.8 - start.elevation);
+  const size = 96;
+  const rays = await picture(device, size, size, (t) => renderer.draw(t, camera, "rays", 1));
+  renderer.destroy();
+  density.destroy();
+  temperature.destroy();
+  device.destroy();
+
+  const nHot = REFRACTIVE_INDEX + INDEX_PER_DEGREE * HOT;
+  let checked = 0, worst = 0, smallestTurn = 1;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const { origin: o, direction: d } = pixelRay(camera, size, col, row);
+      if (d[2] >= 0) continue;
+      // Where it enters the top face, and, straight on at the hot side's index, the floor: only
+      // rays well inside the hot side going in and the cool side coming out, clear of the sides.
+      const t = (n - o[2]) / d[2];
+      const top = [o[0] + t * d[0], o[1] + t * d[1]];
+      const dzInside = Math.sqrt(nHot ** 2 - d[0] ** 2 - d[1] ** 2) / nHot;
+      const floor = [top[0] + n * d[0] / nHot / dzInside, top[1] + n * d[1] / nHot / dzInside];
+      if (!(top[0] > 2 && top[0] < rampFrom - 2 && floor[0] > rampTo + 3 && floor[0] < n - 2)) {
+        continue;
+      }
+      if (![top[1], floor[1]].every((v) => v > 2 && v < n - 2)) continue;
+      const pixel = rays(col, row);
+      if (pixel[3] !== 1) throw new Error(`pixel ${col},${row}: the ray met nothing`);
+      const left = [0, 1, 2].map((k) => 2 * pixel[k] - 1);
+      const dx = Math.sqrt(d[0] ** 2 + REFRACTIVE_INDEX ** 2 - nHot ** 2);
+      worst = Math.max(worst, Math.abs(left[0] - dx) / (dx - d[0]), Math.abs(left[1] - d[1]));
+      smallestTurn = Math.min(smallestTurn, dx - d[0]);
+      checked++;
+    }
+  }
+  if (checked < 100) throw new Error(`only ${checked} rays cross from the hot side to the cool`);
+  if (smallestTurn < 0.02) {
+    throw new Error(`the expected bend, ${smallestTurn}, is too small to test`);
+  }
+  // The ray is bent a leg at a time, and the half floats hold the temperature to about 0.01
+  // degree: a tenth of the turn, and 0.01 across it, is allowed.
+  if (worst > 0.1) {
+    throw new Error(`a ray left ${worst} of its turn (or of d_y) away from the exact direction`);
+  }
+});
+
+Deno.test("the hot plate glows red, brighter and more orange the hotter it is, and not at all when off", async () => {
+  // A metal floor seen from above, drawn in the glass view with the plate at each temperature.
+  const { device } = await openGpu();
+  const n = 24;
+  let plate = 0;
+  const dims = { nx: n, ny: n, nz: n };
+  const materials = new Uint8Array(n ** 3);
+  for (let k = 0; k < n * n * 4; k++) materials[k] = MATERIAL.metal;
+  const field = new Float32Array(4 * n ** 3);
+  for (let k = n * n * 4; k < n ** 3; k++) field[4 * k + 3] = 0.38;
+  const density = device.createBuffer({
+    size: field.byteLength,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(density, 0, field);
+  const glowing = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 3.44,
+    format: "rgba32float",
+    materials,
+    plate: () => plate,
+  });
+  const plain = await createSurfaceRenderer(device, {
+    dims,
+    density,
+    threshold: 3.44,
+    format: "rgba32float",
+    materials,
+  });
+  const start = cameraFor(dims);
+  const camera = orbit(start, 0, 1.2 - start.elevation);
+  const size = 33;
+  /** @param {import("../src/render/surface.js").SurfaceRenderer} r */
+  const middle = async (r) =>
+    (await picture(device, size, size, (t) => r.draw(t, camera, "glass", 1)))(16, 16).slice(0, 3);
+  const unlit = await middle(plain);
+  /** @type {Float32Array[]} */
+  const lit = [];
+  for (const heat of [0, 8, 16]) {
+    plate = heat;
+    lit.push(await middle(glowing));
+  }
+  glowing.destroy();
+  plain.destroy();
+  density.destroy();
+  device.destroy();
+
+  if (lit[0].some((v, k) => v !== unlit[k])) {
+    throw new Error(`the plate off drew ${lit[0]}, not the plain steel's ${unlit}`);
+  }
+  // What the glow adds, red, green, blue.
+  const added = lit.map((c) => [0, 1, 2].map((k) => c[k] - unlit[k]));
+  if (!(added[1][0] > 0.02 && added[2][0] > added[1][0])) {
+    throw new Error(`the glow's red at 8 and 16 degrees: ${added[1][0]}, ${added[2][0]}`);
+  }
+  // Red over green: at 8 nearly pure red, at 16 orange, with more green beside its red.
+  const greenShare = (/** @type {number[]} */ a) => a[1] / a[0];
+  if (!(added[1][0] > added[1][2] && greenShare(added[2]) > greenShare(added[1]))) {
+    throw new Error(`the glow at 8: ${added[1]}, at 16: ${added[2]}`);
   }
 });
 
