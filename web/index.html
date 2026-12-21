@@ -368,8 +368,9 @@ down.</p>
             data-scene="pool">Five bubbles float up through a pool and pop at the top. Press Reset to see
 them again.</p>
           <p
-            data-scene="plume">A hot plate warms the pool. Tiny bubbles appear on it, grow in hot liquid,
-shrink in cold liquid, join up and float to the top.</p>
+            data-scene="plume">A hot plate warms the pool, and the warm liquid rises. Tiny bubbles appear on
+the plate, grow in hot liquid, shrink in cold liquid, join up and float to the top, where they
+burst. The Temperature view shows where the liquid is warm.</p>
         </div>
       </div>
       <div class="group">
@@ -451,8 +452,9 @@ and the run fails: the page says so, and Reset starts it again.</p>
           <p
             data-scene="plume">The small bubbles are too small for the grid, so each is a particle: a point
 with a size. Each takes heat from the liquid near it, is pushed up by its buoyancy and held back by
-drag, and lifts the liquid round it. The pool starts 5 degrees below boiling and takes well over
-100,000 steps to reach it: many minutes, fewer with Steps per frame turned up.</p>
+drag, and lifts the liquid round it. Warm liquid is lighter, so it rises from the plate and sinks
+again by the walls. The pool starts a degree below boiling: bubbles form at once, and the pool as a
+whole nears boiling after about 50,000 steps.</p>
           <p
             data-scene="lab">Underneath, one fluid moves on a 3D grid by the lattice Boltzmann method: packets
 of fluid move between cells and collide. A force based on the Peng-Robinson equation of state makes
@@ -504,8 +506,7 @@ grows</span>. But:</p>
             <li data-scene="pool">We place the five bubbles at the start.</li>
             <li
               data-scene="plume"><b>The small bubbles get 3 times the lift they should,</b> or they would rise
-              too slowly. This is the one plainly false force; Buoyancy changes it, and at 1 it is
-              honest.</li>
+              too slowly. Buoyancy changes it, and at 1 it is honest.</li>
             <li
               data-scene="plume"><b>They aren't made of simulated gas.</b> Each is drawn as a perfect sphere,
               even when it is large enough that a real one would flatten and wobble.</li>
