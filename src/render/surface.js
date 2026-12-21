@@ -47,8 +47,8 @@ export const REFRACTIVE_INDEX = 1.33;
 
 /**
  * How many times water's own change of refractive index with temperature the shimmer uses: a
- * cheat, listed in the app. At water's own, the boiling pool's plume would bend light by a few
- * hundredths of a degree, too little to see at this scale.
+ * cheat, listed in the app. At water's own, the boiling pool's plume would bend light by a
+ * fraction of a degree, too little to see at this scale (an estimate, not measured).
  */
 export const SHIMMER_BOOST = 25;
 

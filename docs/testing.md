@@ -118,8 +118,8 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   to the wall at an angle inside the glass's window (within 5°); at the page's largest gravity it
   falls more than 20 cells in 4,000 steps. The temperature view, of a small boiling pool from the
   side, shows the liquid warmer than boiling over the plate, no warmer than boiling by the walls,
-  and no liquid above the pool. Light through liquid that cools evenly from one side to the
-  other (K5b) leaves the floor bent towards the cool side as the ray equation's invariants say
+  and no liquid above the pool. Light through liquid hot on one side and at boiling on the
+  other, with an even fall between (K5b), leaves the floor bent towards the cool side as the ray equation's invariants say
   (within a tenth of the turn), and a steel floor glows red by the plate's temperature, more and
   more orange as it rises, and not at all when off. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the glass and steel, the studio's light and

@@ -23,7 +23,8 @@ Seven views:
 - **thickness:** each point of liquid shaded by how far its ray runs inside the liquid, white
   being the box's diagonal.
 - **rays:** each pixel colored by the direction the glass view's light finally came from (red,
-  green, blue for x, y, z): where the ray headed after its last surface.
+  green, blue for x, y, z): where the ray headed when it left the box (after its
+  last surface, or its last bend in warm liquid).
 - **temperature:** each pixel colored by the hottest liquid along its line of sight, looking
   through glass, steel and gas alike: blue 5 degrees below boiling, white at boiling, yellow at
   8 above and red at 16 (`TEMPERATURE_SCALE` in `src/render/surface.js`). In a scene without a
@@ -113,7 +114,7 @@ solid cells in it should be the simulation's.
 - **The larger share is followed,** the smaller takes the studio's light in its direction
   (Whitted-style ray tracing, one branch deep). Up to ten surfaces are followed, 16 in a scene with particle bubbles (each on the way takes two); what is still
   carried after the last takes the studio's light where it heads.
-- **Steel only mirrors,** tinted by Schlick's approximation with stainless steel's reflectance
+- **Steel mirrors,** tinted by Schlick's approximation with stainless steel's reflectance
   head on (0.56, 0.57, 0.58), the value real-time rendering's tables of F0 give.
 - **Inside the liquid and the glass the light is tinted** by the distance travelled
   (Beer-Lambert: what is left after L cells is exp(−a L)). The liquid's a is 0.011, 0.003 and
@@ -145,7 +146,8 @@ solid cells in it should be the simulation's.
   610, 550 and 465 nm), taken from 750 K at a plate at boiling to 1,250 K at 16 degrees above,
   so dull red near 8 and orange at 16, with its brightness rising as the square of the setting.
   The scene's metal is only its plate, and only the pool with a plume gives the renderer a
-  plate (`plateTemperature` in `src/commands/pool.js`); the kettle's block does not glow.
+  plate (`plateTemperature` in `src/commands/pool.js`); the kettle's and the glass column's steel
+  blocks do not glow.
 - **From light to picture:** the light is multiplied by an exposure of 0.5, passed through the
   Khronos PBR Neutral tone mapper (colors below about 0.76 nearly unchanged, brighter ones rolled
   off towards white) and encoded as sRGB.
@@ -245,7 +247,7 @@ solid cells in it should be the simulation's.
   change from picture to picture (both are gas; they merge at the next step).
 - **The shimmer at 25 times water's** (K5b, by eye; owner to judge): at 50 the bubbles over the
   plate smeared into blobs; at water's own strength the plume would bend light by about a
-  hundredth of a degree, nothing to see.
+  fraction of a degree, too little to see (an estimate, not measured).
 - **Legs of 5 cells** (K5b): with 3 the boiling pool's picture took about half as long again as
   without the shimmer, with 5 about a quarter longer, and the two looked the same.
 - **The liquid's surfaces take the warm index too** (K5b): with the plain 1.33 there, light would
