@@ -45,7 +45,6 @@ import { SELF_SOLID, wallMask } from "./walls.js";
 const TAU_OFFSET = 16;
 const SIGMA_OFFSET = 24;
 const GRAVITY_OFFSET = 48;
-const EXPANSION_OFFSET = 60;
 
 /**
  * Two immiscible fluids on the GPU.
@@ -79,11 +78,11 @@ export async function createPhaseField(device, dims, options) {
   const mask = solid ? wallMask(dims, solid) : null;
   const walls = storage(mask ? cells * 4 : 4);
   if (mask) device.queue.writeBuffer(walls, 0, mask);
-  const lift = storage(particleOptions ? cells * 4 : 4);
-  // Bound in place of the temperature in a fluid without one: the flow pass never reads it.
-  const noTemperature = storage(4);
+  // The lift the flow pass reads as liquid made lighter: the particle bubbles' and warm liquid's.
+  const lifted = Boolean(particleOptions || heatOptions);
+  const lift = storage(lifted ? cells * 4 : 4);
   const heat = heatOptions
-    ? await createLiquidHeat(device, dims, { ...heatOptions, flow, solid })
+    ? await createLiquidHeat(device, dims, { ...heatOptions, flow, solid, lift })
     : null;
   if (particleOptions && !(heat && heatOptions)) {
     throw new Error("particle bubbles need the liquid's heat");
@@ -121,7 +120,6 @@ export async function createPhaseField(device, dims, options) {
     surfaceZ,
   ]);
   new Float32Array(data, GRAVITY_OFFSET, 3).set(gravityVector(gravity));
-  new Float32Array(data, EXPANSION_OFFSET, 1).set([heatOptions?.expansion ?? 0]);
   device.queue.writeBuffer(params, 0, data);
 
   /** @param {string} file @returns {Promise<string>} */
@@ -150,9 +148,8 @@ export async function createPhaseField(device, dims, options) {
         constants: {
           WALLS: mask ? 1 : 0,
           EVEN: 1 - parity,
-          ...(entryPoint === "flow_step"
-            ? { PARTICLES: particles ? 1 : 0, HEAT: heat ? 1 : 0 }
-            : {}),
+          // The flow pass reads the lift when bubbles or warm liquid leave one.
+          ...(entryPoint === "flow_step" ? { PARTICLES: lifted ? 1 : 0 } : {}),
         },
       },
     });
@@ -181,8 +178,6 @@ export async function createPhaseField(device, dims, options) {
           [5, flow],
           [6, walls],
           [7, lift],
-          // The temperature the heat pass of this parity's step reads.
-          [8, heat ? heat.states[parity] : noTemperature],
         ]),
       ],
       [phasePipe, bindGroup(phasePipe, [[2, phaseLattice], [3, phi], [5, flow], [6, walls]])],
@@ -197,7 +192,8 @@ export async function createPhaseField(device, dims, options) {
     cells,
     /** Bytes of GPU memory the two lattices and their fields take. */
     bytes: flowLattice.size + phaseLattice.size + phi.size + flow.size + (mask ? walls.size : 0) +
-      (particles ? lift.size + 2 * particles.buffers[0].size : 0) + (heat?.bytes ?? 0),
+      (lifted ? lift.size : 0) + (particles ? 2 * particles.buffers[0].size : 0) +
+      (heat?.bytes ?? 0),
     /** Velocity and phase field, vec4f(u, phi) a cell, for the renderer to read. Solid cells
      * hold zeros. */
     flow,
@@ -244,14 +240,6 @@ export async function createPhaseField(device, dims, options) {
       particles?.setGravity(value);
     },
 
-    /**
-     * How much lighter warm liquid is, for the steps submitted after.
-     * @param {number} value a share of the two fluids' difference in density, a degree
-     */
-    setExpansion(value) {
-      device.queue.writeBuffer(params, EXPANSION_OFFSET, new Float32Array([value]));
-    },
-
     /** @param {number} value for the steps submitted after */
     setSurfaceTension(value) {
       device.queue.writeBuffer(params, SIGMA_OFFSET, new Float32Array([value]));
@@ -277,10 +265,8 @@ export async function createPhaseField(device, dims, options) {
     upload(phiStart, pressure, bubbles = [], temperature = 0) {
       steps = 0;
       heat?.start(temperature);
-      if (particles) {
-        particles.place(bubbles);
-        device.queue.writeBuffer(lift, 0, new Int32Array(cells));
-      }
+      particles?.place(bubbles);
+      if (lifted) device.queue.writeBuffer(lift, 0, new Int32Array(cells));
       const flowMemory = new Float32Array(cells * Q);
       const phaseMemory = new Float32Array(cells * Q);
       const flowStart = new Float32Array(cells * 4);
@@ -356,7 +342,6 @@ export async function createPhaseField(device, dims, options) {
           flow,
           walls,
           lift,
-          noTemperature,
           params,
         ]
       ) {

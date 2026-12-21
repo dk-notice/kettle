@@ -20,6 +20,7 @@ export const PARAMS = [
   ["cells", "u32"],
   ["diffusivity", "f32"],
   ["plate", "f32"],
+  ["expansion", "f32"],
 ];
 const PARAMS_AT = uniformLayout(PARAMS);
 
@@ -36,8 +37,8 @@ const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
  * @property {ArrayLike<number>} [plateCells] 1 in each solid cell that is the hot plate; none
  *   unless given. Every other wall lets no heat through.
  * @property {number} [expansion] how much lighter liquid is for each degree above boiling, as a
- *   share of the difference between the liquid's and the gas's densities; 0 unless given. The
- *   fluid's flow pass applies it (phase_field.wgsl).
+ *   share of the difference between the liquid's and the gas's densities; 0 unless given. This
+ *   pass leaves it in the fluid's lift, which the flow pass applies (phase_field.wgsl).
  */
 
 /**
@@ -69,11 +70,11 @@ function heatMask({ nx, ny, nz }, solid, plate) {
 /**
  * @param {GPUDevice} device
  * @param {Dims} dims
- * @param {LiquidHeatOptions & { flow: GPUBuffer, solid?: ArrayLike<number> }} options the fluid's
- *   flow field and walls
+ * @param {LiquidHeatOptions & { flow: GPUBuffer, lift: GPUBuffer, solid?: ArrayLike<number> }}
+ *   options the fluid's flow field, lift (a whole number a cell) and walls
  */
 export async function createLiquidHeat(device, dims, options) {
-  const { flow, solid, plateCells, diffusivity, plate = 0 } = options;
+  const { flow, lift, solid, plateCells, diffusivity, plate = 0, expansion = 0 } = options;
   const cells = dims.nx * dims.ny * dims.nz;
   // Six faces take heat from a cell at once, and the plate's and the surface's twice as fast as
   // another: past this an explicit step overshoots.
@@ -94,7 +95,7 @@ export async function createLiquidHeat(device, dims, options) {
   device.queue.writeBuffer(
     params,
     0,
-    uniformBytes(PARAMS, { nx, ny, nz, cells, diffusivity, plate }),
+    uniformBytes(PARAMS, { nx, ny, nz, cells, diffusivity, plate, expansion }),
   );
   /** @param {string} file @returns {Promise<string>} */
   const wgsl = async (file) => await (await fetchOwnFile(new URL(file, import.meta.url))).text();
@@ -110,7 +111,7 @@ export async function createLiquidHeat(device, dims, options) {
   const groups = [0, 1].map((from) =>
     device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
-      entries: [params, states[from], states[1 - from], flow, taken, roundIt].map((
+      entries: [params, states[from], states[1 - from], flow, taken, roundIt, lift].map((
         buffer,
         binding,
       ) => ({ binding, resource: { buffer } })),

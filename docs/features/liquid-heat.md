@@ -40,11 +40,12 @@ for the warm rise, and `readTemperature`. For the scene, `startPool` with a `plu
 - **Bubbles** add what they take from each cell to a buffer of whole numbers (1/16,777,216 of a
   degree), which the update subtracts and clears.
 - A cell the surface moves into starts at the temperature of the liquid beside it.
-- **Warm liquid rises** (K5a): the fluid's flow pass (`src/sim/phase_field.wgsl`) makes the
-  liquid's share of each cell lighter by `expansion` × its temperature × the difference between
-  the two fluids' densities, the Boussinesq approximation: the change is in the weight only. It is measured from
-  boiling, so liquid below boiling is heavier. The flow pass of a step reads the temperature the
-  heat pass of that step starts from.
+- **Warm liquid rises** (K5a): the liquid's share of each cell is made lighter by `expansion` ×
+  its temperature × the difference between the two fluids' densities, the Boussinesq
+  approximation: the change is in the weight only. It is measured from boiling, so liquid below
+  boiling is heavier. The heat pass writes it into the lift the particle bubbles use (in its
+  units, 1/65,536 of a cell), which the next step's flow pass (`src/sim/phase_field.wgsl`) reads
+  and clears; the bubbles add theirs on top.
 - **The boiling pool's warm rise is 67 times water's** (water expands by 7.5×10⁻⁴ per degree
   near boiling: Kell 1975). In the full-size pool with the plate at 3, too cool for bubbles,
   water's own expansion moved the liquid over the plate by about 1×10⁻⁵ cells a step after
@@ -95,5 +96,9 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
   burst push), against 0.114 with neither; no run passed 0.1 more often.
 - **Boussinesq, measured from boiling** (K5a): only the weight changes, so the model's mass is
   untouched; a pool at boiling weighs what it would without heat.
+- **Through the bubbles' lift, not a binding of its own** (K5a): with the temperature bound into
+  the flow pass, Safari on the iPhone failed to compile it ("Compute library failed creation"),
+  while Chrome and Safari on the Mac ran it. Through the lift the flow pass is unchanged from
+  before K5a, and the full-size plume rose the same, to 0.011 cells a step after 20,000 steps.
 - **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1 in K3's trials. Longer runs
   pass it in bursts at 12 too ([particle-bubbles.md](particle-bubbles.md), "Known limits").
