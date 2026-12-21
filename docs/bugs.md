@@ -46,3 +46,17 @@ bugs: they are under "Known limits" on the feature's page in
   test; RTX 4090, Deno 2.9.9, NVIDIA driver 620.85, 2026-12-20; not seen again in some ten runs).
   The test had passed and `scripts/test.sh` printed its result. A guess: the GPU device torn down
   while Deno exits. If it comes back: the run's `build/test.log` and how often.
+
+- **Since K5a the boiling pool fails on the iPhone: "Compute library failed creation"** (2026-12-20,
+  iPhone 18 Pro, Safari, the online page at `ce26936`, seen through iPhone Mirroring after two
+  reloads; the page showed K5a's new text, so not a mix of old and new files). The scene menu is
+  greyed out after it, so other scenes were not tried there. Before the merge the same page ran
+  the boiling pool at 121 to 127 steps a second. Chrome on the Mac runs it, and all tests pass in
+  Deno. Safari could not compile one of the compute shaders that K5a changed:
+  `src/sim/phase_field.wgsl` (a temperature binding and the `HEAT` switch),
+  `src/sim/particle_bubbles.wgsl` (the burst's negative radius) or `src/render/field.wgsl` (a
+  temperature binding read with `arrayLength`). A guess, not tested: something in WebKit's
+  translation to Metal; both `arrayLength` and override switches were already used in shaders that
+  ran on the phone. Next: the scene `?scene=floating` on the phone (field.wgsl without the phase
+  field) and `?scene=pool` (the phase field without heat) say which; Safari's Web Inspector may
+  show the compiler's message.
