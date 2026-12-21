@@ -7,7 +7,8 @@ pool's floor warms the liquid, the flow carries the heat, it spreads from cell t
 small bubbles take it up as they form and grow ([particle-bubbles.md](particle-bubbles.md)).
 Liquid hotter than boiling gives its heat up at the pool's surface.
 
-It is what decides, in the boiling pool, where and when bubbles form. Built as step K3.
+It is what decides, in the boiling pool, where and when bubbles form, and warm liquid is lighter,
+so it rises from the plate and stirs the pool by itself. Built as step K3; the warm rise in K5a.
 
 ## How to use it
 
@@ -16,8 +17,10 @@ from 0 to 16 degrees above boiling; below 4, what the readiest site
 needs, no new bubble forms. "Liquid, on average" in the panel is
 the pool's mean temperature.
 
-From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), and
-`readTemperature`. For the scene, `startPool` with a `plume`, `setPoolHeater` and
+The app's Temperature view shows where the liquid is warm ([renderer.md](renderer.md)).
+
+From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), its `expansion`
+for the warm rise, and `readTemperature`. For the scene, `startPool` with a `plume`, `setPoolHeater` and
 `measurePool`'s `temperature` (`src/commands/pool.js`).
 
 ## How it works
@@ -37,6 +40,15 @@ From code: the `heat` option of `createPhaseField` (`src/sim/phase_field.js`), a
 - **Bubbles** add what they take from each cell to a buffer of whole numbers (1/16,777,216 of a
   degree), which the update subtracts and clears.
 - A cell the surface moves into starts at the temperature of the liquid beside it.
+- **Warm liquid rises** (K5a): the fluid's flow pass (`src/sim/phase_field.wgsl`) makes each
+  cell's liquid lighter by `expansion` × its temperature × the difference between the two fluids'
+  densities, the Boussinesq approximation: the change is in the weight only. It is measured from
+  boiling, so liquid below boiling is heavier. The flow pass of a step reads the temperature the
+  heat pass of that step starts from.
+- **The boiling pool's warm rise is 67 times water's** (water expands by 7.5×10⁻⁴ per degree
+  near boiling: Kell 1975). In the full-size pool with the plate at 3, too cool for bubbles,
+  water's own expansion moved the liquid over the plate by about 1×10⁻⁵ cells a step after
+  20,000 steps; 67 times it, by about 0.01 after 16,000, a plume that spreads under the surface.
 
 **The numbers in degrees** are water's where they can be: making one cell of vapor cools one cell of
 liquid by 5.4 degrees, from water's latent heat and specific heat and this gas's density, a hundredth
@@ -51,8 +63,8 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
 
 ## Known limits
 
-- **Warm liquid does not rise by itself.** Its density does not depend on its temperature, so
-  only bubbles stir the pool.
+- **The warm rise is boosted,** 67 times water's (a cheat, listed in the app). With bubbles
+  boiling, their own lift still drives most of the flow over the plate.
 - **The heat's account is not exact in a moving pool.** The model's flow squeezes a little, and
   the update keeps an even temperature even rather than the total exact; cells the surface
   crosses gain or lose their heat. How large the error is has not been measured.
@@ -76,5 +88,12 @@ of the liquid's. Real steam is 1,600 times lighter than water, which makes it 0.
   ratio is now 3.5; the Viscosity slider does not change it): with 1.75,
   water's at boiling, the plate made so much steam that bubbles merged into slugs 15 to 25 cells
   across, the flow passed 0.2 cells a step and runs failed.
+- **Warm rise 67 times water's** (K5a, by trial; recommended, owner OK'd, 2026-12-20, to boost
+  it if water's could not be seen): at water's own strength the plume over a plate at 3 degrees
+  rose about 1×10⁻⁵ cells a step, too slow to watch. With the plate at 12 and bubbles boiling,
+  30,000 steps from a degree below boiling, the fastest flow peaked at 0.087 with it (and the
+  burst push), against 0.114 with neither; no run passed 0.1 more often.
+- **Boussinesq, measured from boiling** (K5a): only the weight changes, so the model's mass is
+  untouched; a pool at boiling weighs what it would without heat.
 - **The Heater stops at 16 degrees** (K3, by trial): at 20 the flow passed 0.1 in K3's trials. Longer runs
   pass it in bursts at 12 too ([particle-bubbles.md](particle-bubbles.md), "Known limits").

@@ -7,7 +7,8 @@ tells liquid from gas across a boundary 4 cells wide, so it cannot hold a bubble
 across. Each small bubble is instead a point with a radius, moved through the liquid's flow: the
 point-bubble (Euler-Lagrange) method. A bubble is pushed up by its buoyancy and held back by the
 liquid's drag, makes the liquid round it lighter, merges with a bubble it touches, and is gone
-when it reaches the pool's surface. The renderer draws each as the sphere of gas it is
+when it reaches the pool's surface, where it pushes the surface down as it goes. The renderer
+draws each as the sphere of gas it is
 ([renderer.md](renderer.md)).
 
 Its scene is the boiling pool: Kettle Fun's pool, 96 × 96 × 128 cells with liquid 60 deep, over a hot
@@ -17,9 +18,10 @@ in colder liquid. Built as experiment K2a, with bubbles released by chance; heat
 K3. Bubbles that outgrow the particle picture are not yet turned into bubbles of the grid: that is
 K2b (`docs/plan.md`).
 
-Measured on the Apple M4 Max in Deno at the scene's starting settings (gravity 1×10⁻⁴, viscosity
-0.005, buoyancy 3 times gravity, the plate 12 degrees above boiling), over 50,000 steps from the
-scene's cold start, 5 degrees below boiling, and from 1 degree below:
+Measured on the Apple M4 Max in Deno at the scene's starting settings before K5a (gravity
+1×10⁻⁴, viscosity 0.005, buoyancy 3 times gravity, the plate 12 degrees above boiling, no warm
+rise or burst push), over 50,000 steps from the scene's start then, 5 degrees below boiling, and
+from 1 degree below, where it starts since K5a:
 
 | What | From 5 below | From 1 below |
 |---|---|---|
@@ -85,12 +87,20 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
      very small bubble, or one in thick liquid, takes up the liquid's velocity in less than a step.
   5. **Walls** stop a bubble a radius away.
   6. **Bursting.** A bubble whose centre is in a cell the phase field calls gas is gone: at the
-     pool's surface, or inside a bubble the grid holds.
+     pool's surface, or inside a bubble the grid holds. Its slot keeps its place and size for one
+     step, marked by a negative radius, for the lift's pass (below).
 - **The second pass is the lift.** Each bubble leaves its volume in the cells round it, shared out
   by distance over twice its radius (at least 1 cell, at most 8), with a thread for each layer of
   cells. The fluid's flow pass reads that as liquid made lighter (the mixture model's buoyancy),
   applies it only to the liquid's share of each cell, and clears it. The shares are whole numbers
   of 1/65,536 of a cell, added atomically, so bubbles sharing a cell lose nothing.
+- **A burst pushes the surface down** (K5a): in the step a bubble bursts, the lift's pass spreads
+  `ripple` steps' worth of its lift over the same cells, the other way, so the liquid round it is
+  made heavier for that one step. The boiling pool's `ripple` is 400: a 2-cell bubble bursting
+  under a flat surface dips it by about 0.6 cells, and the fastest flow it makes is about
+  0.017 cells a step. What follows, the dip filling and the rings spreading, is the fluid's own
+  gravity and surface tension. Without it the plume's upwelling raises a dome over the plate;
+  with it the dome breaks into a dimpled ring.
 - **The push on the liquid is the bubble's buoyancy, not its drag.** The two are equal once a
   bubble has
   reached its speed, which takes a few steps for a new bubble and hundreds for the largest. So the
@@ -125,8 +135,10 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 - **A bubble feels its own push.** The liquid's velocity where a bubble sits includes the flow
   the bubble itself set up, so it rises faster against the box than its drag law alone would
   give. Not measured apart from the plume's own upwelling.
-- **A bubble vanishes at the surface without a ripple,** and its gas is not added to the gas
-  above.
+- **A burst is a push, not a burst.** A real one sets off the collapse of a cavity and a jet;
+  here the liquid round it is pushed down at once (a cheat, listed in the app), and its gas is not
+  added to the gas above. At 800 in place of 400 the surface rippled more, but the flow passed
+  0.1 cells a step in 20,000 steps.
 - **The liquid's volume falls steadily,** by 0.014 to 0.017% in 50,000 steps and 0.39% in a million at boiling, where the pool without
   particles moved 0.008% in 50,000 ([phase-field.md](phase-field.md)). The cause is not
   established: the vapor is not taken from the liquid's volume, so boiling is not it. At that
@@ -152,6 +164,8 @@ A fluid gets particle bubbles through the `particles` option of `createPhaseFiel
 
 ## Decisions
 
+- **The burst's push in the lift's pass, from the slot it leaves** (K5a): no buffer more, and the
+  push lands in the same cells and the same units as the lift it reverses.
 - **Particles on the GPU, in a pass of their own** (K2a; recommended, owner OK'd, 2026-12-20):
   on the CPU each step would need the flow read back.
 - **Birth where the liquid is hot enough** (K3; recommended, owner OK'd, 2026-12-20), in place of

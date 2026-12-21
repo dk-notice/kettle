@@ -116,7 +116,9 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   starts with liquid on each droplet's wall; at Furmidge's weight its upper droplet sags less
   than 5 cells in 3,000 steps, and the normals view, through the glass, draws its surface next
   to the wall at an angle inside the glass's window (within 5°); at the page's largest gravity it
-  falls more than 20 cells in 4,000 steps. Not checked: the glass and
+  falls more than 20 cells in 4,000 steps. The temperature view, of a small boiling pool from the
+  side, shows the liquid warmer than boiling over the plate, colder by the walls, and no liquid
+  above the pool. Not checked: the glass and
   shaded views' looks (the mirrored share, the tint, the glass and steel, the studio's light and
   the tone mapping are judged by eye), the glass's refractive index (a flat slab passes light
   parallel at any index), the page's controls and frame loop (both by hand in the browser, step
@@ -138,14 +140,18 @@ The full log is `build/test.log` (`build/validation.log` for the validation suit
   with the liquid's volume kept within 10⁻⁴ over 3,000 steps. No bubble forms on a plate
   cooler than its readiest site needs, and some do once it is turned up; a bubble grows in
   liquid above boiling and vanishes in liquid below it, the liquid losing or gaining the latent
-  heat within 0.1%. Not tested: the full-size scene's numbers (measured by hand, on
+  heat within 0.1%. A bubble bursting at a flat surface pushes the liquid down by between 30%
+  and all of the push it was given (the share that falls in the gas is lost), and the surface
+  over it dips by more than a quarter of a cell. Not tested: the full-size scene's numbers (measured by hand, on
   [particle-bubbles.md](features/particle-bubbles.md)), how fast a bubble grows, the rule that a
   site waits for its last bubble to clear, the page's sliders, and how the scene looks.
 - **The liquid's heat** (`tests/liquid_heat_test.js`): without bubbles. Heat from the plate
   spreads into still liquid as conduction's formula has it and settles to a straight line down
   to boiling at the surface, both within 2% of the plate's temperature; a patch of hot liquid is
   carried along and across the grid's axes to the right place within 0.3 cells, its heat kept
-  within 0.1%, nothing hotter or colder than it started. Not tested: the heat's account in a
+  within 0.1%, nothing hotter or colder than it started. Liquid over a hot plate in a closed box
+  rises and sinks by the walls once warm liquid is lighter, and does not move when it is not.
+  Not tested: the warm rise's speed against a formula, and the heat's account in a
   moving pool with a surface, which is not exact ([liquid-heat.md](features/liquid-heat.md),
   "Known limits").
 - **Kettle** (`tests/kettle_test.js`): the kettle scene through its commands, in a small box. The
