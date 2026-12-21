@@ -15,13 +15,7 @@ import {
 } from "../src/commands/droplet.js";
 import { openGpu } from "../src/commands/gpu.js";
 import { LOOP, loopBox } from "../src/commands/kettle.js";
-import {
-  endPool,
-  POOL_BOX,
-  POOL_PLUME,
-  startPool,
-  stepPool,
-} from "../src/commands/pool.js";
+import { endPool, POOL_BOX, POOL_PLUME, startPool, stepPool } from "../src/commands/pool.js";
 import {
   createView,
   drawView,
