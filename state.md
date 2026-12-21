@@ -31,8 +31,8 @@ Keeping it short without losing anything:
 - **Kettle Fun's K1, K1b, K2a, K3, K4 and K5a are done:** the phase-field pool (kept, owner,
   2026-12-18) and the boiling pool's particle bubbles that grow by heat, warm liquid that rises
   (boosted) and a push where a bubble bursts, both listed cheats, and a Temperature view (`docs/features/phase-field.md`, `particle-bubbles.md`,
-  `liquid-heat.md`, `renderer.md`). Open: whether the owner likes the motion and the ripples; K5a
-  fails on the iPhone (`docs/bugs.md`), first to fix; touch on the iPhone, by hand
+  `liquid-heat.md`, `renderer.md`). Open: whether the owner likes the motion and the ripples; K5a runs
+  on the iPhone, no slower; touch on the iPhone, by hand
   (`docs/features/app.md`). **Next for Kettle Fun:** K5b, a shimmer and a glowing plate
   (`docs/plan.md`).
 - **The order ahead** (recommended after a second opinion, owner OK'd, 2026-12-20): `docs/plan.md`,

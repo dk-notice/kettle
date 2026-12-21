@@ -220,7 +220,8 @@ The benchmark and the source are linked at the foot of the panel ([benchmark.md]
   The boiling pool, timed there through macOS's iPhone Mirroring (2026-12-20, after K4, the
   online page, 12 steps per frame): 142 to 145 steps a second at Full sharpness, 154 to 159 at
   Medium and 159 at Low, about 13 pictures a second. The phone is held back by the simulation,
-  not by drawing.
+  not by drawing. After K5a (the same way, Full sharpness, its default 12 steps per frame): 158 to
+  161 steps a second, so the warm rise and the burst push cost it nothing measurable.
 - **Touch is checked only with pointer events sent by a script** (2026-12-20), in the built-in
   Chromium at 375 × 812 and 812 × 375: pinch, a two-finger slide, a one-finger turn, a double tap,
   and a drag then a tap not counted as one. On a real iPhone it is the owner's to try. The iOS

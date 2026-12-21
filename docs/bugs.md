@@ -46,10 +46,3 @@ bugs: they are under "Known limits" on the feature's page in
   test; RTX 4090, Deno 2.9.9, NVIDIA driver 620.85, 2026-12-20; not seen again in some ten runs).
   The test had passed and `scripts/test.sh` printed its result. A guess: the GPU device torn down
   while Deno exits. If it comes back: the run's `build/test.log` and how often.
-
-- **Since K5a the boiling pool fails on the iPhone: "Compute library failed creation"** (2026-12-20,
-  iPhone 18 Pro, Safari, the online page at `ce26936`, after two reloads). The five-bubble pool
-  failed too and the floating droplet ran, so the cause is the flow pass of
-  `src/sim/phase_field.wgsl`, which K5a gave a temperature binding and a `HEAT` switch; Safari on
-  the Mac ran it. Fixed on its way (the flow pass back as before K5a, the warm rise through the
-  bubbles' lift, `docs/features/liquid-heat.md`); this entry goes once the phone runs it.
